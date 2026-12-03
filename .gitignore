@@ -64,3 +64,7 @@ drizzle_backup_*
 *.tmp
 
 AGENTS.md
+
+# Stockfish WASM engine files (copied into public/engine/ on postinstall)
+/public/engine/*.js
+/public/engine/*.wasm
