@@ -10,7 +10,7 @@ const modes = [
     subtitle: "Tactical AI",
     description: "Test your skills against our tactical chess engine at calibrated difficulty levels.",
     href: "/play?mode=bot",
-    badge: "SOON",
+    badge: "READY",
     badgeClass: "camp-badge-orange",
     btnText: "Challenge Bot",
     btnClass: "camp-btn camp-btn-yellow",
