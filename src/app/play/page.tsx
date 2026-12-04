@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { CustomChessGame } from "@/components/CustomChessGame";
@@ -63,11 +63,20 @@ function persistGuestNoticeDismissal(): void {
 
 import { FriendLobby } from "@/components/chess/FriendLobby";
 import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
+import { BotChessGame } from "@/components/chess/BotChessGame";
+import { ErrorBanner } from "@/components/ui/error-banner";
+import { useToast } from "@/components/ui/toast";
+import { formatInviteJoinError } from "@/lib/room-invite-error";
 import axios from "axios";
 
 // ── Main Play Content ────────────────────────────────────────────────────────
 
 function PlayContent() {
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
   const { data: session, isPending } = authClient.useSession();
   const [showGuestNotice, setShowGuestNotice] = useState(false);
 
@@ -96,6 +105,13 @@ function PlayContent() {
 
     let isMounted = true;
     async function loadOrJoinRoom() {
+      if (!/^[A-Z0-9]{6}$/.test(urlRoomCode!)) {
+        const msg = `Invalid invite link: "${urlRoomCode}" is not a valid 6-character room code.`;
+        setRoomError(msg);
+        toastRef.current.error("Invite link failed", { description: msg });
+        return;
+      }
+
       setIsLoadingRoom(true);
       setRoomError(null);
       try {
@@ -120,22 +136,43 @@ function PlayContent() {
         // and the join endpoint handles idempotency for already-joined users)
         const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
         if (!isMounted) return;
+        toastRef.current.success(`Joined room ${urlRoomCode}!`);
         setCurrentRoom(joinRes.data.room);
         setCurrentRole(joinRes.data.myRole);
         setCurrentColor(joinRes.data.myColor);
       } catch (err: any) {
         if (!isMounted) return;
-        // If GET failed (e.g. 403), try direct join as last resort
-        try {
-          const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
-          if (!isMounted) return;
-          setCurrentRoom(joinRes.data.room);
-          setCurrentRole(joinRes.data.myRole);
-          setCurrentColor(joinRes.data.myColor);
-        } catch (joinErr: any) {
-          if (!isMounted) return;
-          setRoomError(joinErr.response?.data?.error ?? "Failed to join room via invite link.");
+        const getStatus = err?.response?.status as number | undefined;
+        // If GET failed with 403 (waiting room user isn't part of yet), try direct join
+        if (getStatus === 403) {
+          try {
+            const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
+            if (!isMounted) return;
+            toastRef.current.success(`Joined room ${urlRoomCode}!`);
+            setCurrentRoom(joinRes.data.room);
+            setCurrentRole(joinRes.data.myRole);
+            setCurrentColor(joinRes.data.myColor);
+            return;
+          } catch (joinErr: any) {
+            if (!isMounted) return;
+            const reason = formatInviteJoinError(
+              joinErr?.response?.status,
+              joinErr?.response?.data?.error,
+              urlRoomCode!,
+            );
+            setRoomError(reason);
+            toastRef.current.error("Failed to join room", { description: reason });
+            return;
+          }
         }
+
+        const reason = formatInviteJoinError(
+          getStatus,
+          err?.response?.data?.error,
+          urlRoomCode!,
+        );
+        setRoomError(reason);
+        toastRef.current.error("Failed to join room", { description: reason });
       } finally {
         if (isMounted) setIsLoadingRoom(false);
       }
@@ -167,64 +204,6 @@ function PlayContent() {
       url.searchParams.delete("room");
       window.history.replaceState({}, "", url.toString());
     }
-  }
-
-  // Show "Coming Soon" screen if mode is bot only
-  if (mode === "bot") {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[65vh] text-center px-4 py-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-md w-full p-8 text-center"
-        >
-          <div className="w-16 h-16 rounded-2xl bg-amber-200 flex items-center justify-center mx-auto mb-4"
-            style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
-          >
-            <svg className="w-9 h-9 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="18" height="12" x="3" y="6" rx="2" />
-              <path d="M9 12h.01" />
-              <path d="M15 12h.01" />
-              <path d="M12 2v4" />
-              <path d="m5 18-2 4" />
-              <path d="m19 18 2 4" />
-            </svg>
-          </div>
-
-          <span className="camp-badge camp-badge-orange mb-3">
-            COMING SOON TO NEXT-CHESS
-          </span>
-
-          <h2 className="text-2xl font-black text-gray-950 mb-2">
-            Bot Engine In Training
-          </h2>
-          <p className="text-gray-700 text-xs sm:text-sm mb-6 leading-relaxed font-medium">
-            Our AI tactical engine is undergoing calibration. In the meantime, play a local game on the carved board or challenge a friend to an online duel.
-          </p>
-
-          <div className="flex flex-col gap-3">
-            <Link
-              href="/play?mode=friend"
-              className="camp-btn camp-btn-violet w-full py-3 text-sm font-black"
-            >
-              ⚔️ Duel a Friend
-            </Link>
-            <Link
-              href="/play?mode=local"
-              className="camp-btn camp-btn-ember w-full py-3 text-sm font-black"
-            >
-              Deploy Local Board
-            </Link>
-            <Link
-              href="/modes"
-              className="camp-btn camp-btn-white w-full py-2.5 text-xs font-bold text-gray-800"
-            >
-              ← Choose Different Mode
-            </Link>
-          </div>
-        </motion.div>
-      </div>
-    );
   }
 
   // ── Friend Mode Handling ──────────────────────────────────────────────────
@@ -262,17 +241,33 @@ function PlayContent() {
           </div>
         )}
 
+        {/* Invite link visited while signed out */}
+        {!isPending && !session && urlRoomCode && (
+          <div className="mb-6 max-w-lg mx-auto">
+            <ErrorBanner
+              variant="warning"
+              title="Sign In Required to Join Invite"
+              message={`You opened an invite for room ${urlRoomCode}. Please sign in below to join the duel.`}
+            />
+          </div>
+        )}
+
         {/* Room Join Error Banner */}
         {roomError && (
-          <div className="mb-6 p-4 max-w-lg mx-auto bg-rose-950/80 border border-rose-500 rounded-2xl text-center text-rose-200 text-xs font-bold shadow-[2px_2px_0px_#000]">
-            <p className="mb-2">{roomError}</p>
-            <button
-              type="button"
-              onClick={() => setRoomError(null)}
-              className="camp-btn camp-btn-white text-xs py-1 px-3 font-black text-gray-900"
-            >
-              Back to Lobby
-            </button>
+          <div className="mb-6 max-w-lg mx-auto">
+            <ErrorBanner
+              title="Invite Link Failed"
+              message={roomError}
+              onRetry={() => {
+                setRoomError(null);
+                if (typeof window !== "undefined") {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("room");
+                  window.history.replaceState({}, "", url.toString());
+                }
+              }}
+              retryLabel="Back to Lobby"
+            />
           </div>
         )}
 
@@ -353,9 +348,13 @@ function PlayContent() {
         </Link>
       </div>
 
-      {/* Chess Game — pass mode so the board can show a persistent indicator */}
+      {/* Chess Game — render BotChessGame for bot mode, CustomChessGame for local */}
       <div className="py-2 flex justify-center">
-        <CustomChessGame gameMode={mode} />
+        {mode === "bot" ? (
+          <BotChessGame session={session} />
+        ) : (
+          <CustomChessGame gameMode={mode} />
+        )}
       </div>
     </div>
   );

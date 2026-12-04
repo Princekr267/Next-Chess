@@ -1,36 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
+import { FieldError } from "@/components/ui/field-error";
+import { validateEmailField, validatePasswordField } from "@/lib/form-validation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
 export default function SignInPage() {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string | null; password?: string | null }>({});
+  const [resetNotice, setResetNotice] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reset") === "1") {
+        setResetNotice(true);
+      }
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const emailErr = validateEmailField(email);
+    const passwordErr = validatePasswordField(password, 1);
+    if (emailErr || passwordErr) {
+      setFieldErrors({ email: emailErr, password: passwordErr });
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     const { error } = await authClient.signIn.email({
-      email,
+      email: email.trim(),
       password,
     });
 
     setLoading(false);
 
     if (error) {
-      setError(error.message || "Invalid email or password. Please try again.");
+      const msg = error.message || "Invalid email or password. Please try again.";
+      setError(msg);
+      toast.error("Sign in failed", { description: msg });
       return;
     }
 
+    toast.success("Signed in!", { description: "Welcome back to Next-Chess." });
     router.push("/");
   }
 
@@ -64,6 +91,18 @@ export default function SignInPage() {
           </p>
         </div>
 
+        {/* Reset Success Alert */}
+        {resetNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#10b981]"
+          >
+            <span className="text-base">✓</span>
+            <span>Password updated! Sign in with your new password.</span>
+          </motion.div>
+        )}
+
         {/* Error Alert */}
         {error && (
           <motion.div
@@ -77,7 +116,7 @@ export default function SignInPage() {
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label
               htmlFor="email"
@@ -90,11 +129,17 @@ export default function SignInPage() {
               type="email"
               placeholder="tactician@nextchess.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: null }));
+              }}
+              aria-invalid={!!fieldErrors.email}
+              className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all ${
+                fieldErrors.email ? "ring-2 ring-rose-400" : "focus:ring-amber-400/50"
+              }`}
               style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
             />
+            <FieldError message={fieldErrors.email} />
           </div>
 
           <div>
@@ -105,6 +150,12 @@ export default function SignInPage() {
               >
                 Password
               </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-extrabold text-amber-700 hover:text-amber-900 underline underline-offset-2"
+              >
+                Forgot password?
+              </Link>
             </div>
             <div className="relative">
               <input
@@ -112,9 +163,14 @@ export default function SignInPage() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all pr-12"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: null }));
+                }}
+                aria-invalid={!!fieldErrors.password}
+                className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all pr-12 ${
+                  fieldErrors.password ? "ring-2 ring-rose-400" : "focus:ring-amber-400/50"
+                }`}
                 style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
               />
               <button
@@ -126,6 +182,7 @@ export default function SignInPage() {
                 {showPassword ? "HIDE" : "SHOW"}
               </button>
             </div>
+            <FieldError message={fieldErrors.password} />
           </div>
 
           {/* Submit Button */}

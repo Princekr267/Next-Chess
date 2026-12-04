@@ -18,6 +18,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
+import { useToast } from "@/components/ui/toast";
+import { ErrorBanner } from "@/components/ui/error-banner";
 
 interface FriendLobbyProps {
   session: {
@@ -41,6 +43,7 @@ const TIME_CONTROLS = [
 ];
 
 export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<"create" | "join">("create");
 
   // Create Room state
@@ -85,10 +88,15 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
       });
 
       setCreatedRoom(data.room);
+      toast.success("Private room created!", {
+        description: `Code: ${data.room.code}`,
+      });
       // Wait for guest in parent or start Pusher subscription
       onRoomReady(data.room, "host", hostColor === "random" ? "white" : hostColor);
     } catch (err: any) {
-      setCreateError(err.response?.data?.error ?? "Failed to create room. Please try again.");
+      const msg = err.response?.data?.error ?? "Failed to create room. Please try again.";
+      setCreateError(msg);
+      toast.error("Could not create room", { description: msg });
     } finally {
       setIsCreating(false);
     }
@@ -97,9 +105,13 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   // Handle Join Room
   async function handleJoinRoom(e?: React.FormEvent) {
     if (e) e.preventDefault();
-    if (!session || !joinCode.trim()) return;
+    if (!session) return;
 
     const cleanCode = joinCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setJoinError("Please enter the 6-character room code.");
+      return;
+    }
     if (cleanCode.length !== 6) {
       setJoinError("Room code must be 6 characters.");
       return;
@@ -110,9 +122,12 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
 
     try {
       const { data } = await axios.post(`/api/rooms/${cleanCode}/join`);
+      toast.success(`Joined room ${cleanCode}!`);
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: any) {
-      setJoinError(err.response?.data?.error ?? "Failed to join room. Check code and try again.");
+      const msg = err.response?.data?.error ?? "Failed to join room. Check code and try again.";
+      setJoinError(msg);
+      toast.error("Could not join room", { description: msg });
     } finally {
       setIsJoining(false);
     }
@@ -342,9 +357,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               </div>
 
               {createError && (
-                <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold">
-                  {createError}
-                </div>
+                <ErrorBanner
+                  message={createError}
+                  onDismiss={() => setCreateError(null)}
+                />
               )}
 
               {/* Submit Button */}
@@ -373,7 +389,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-6"
             >
-              <form onSubmit={handleJoinRoom} className="space-y-4">
+              <form onSubmit={handleJoinRoom} noValidate className="space-y-4">
                 <div>
                   <label
                     htmlFor="roomCodeInput"
@@ -396,9 +412,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                 </div>
 
                 {joinError && (
-                  <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold text-center">
-                    {joinError}
-                  </div>
+                  <ErrorBanner
+                    message={joinError}
+                    onDismiss={() => setJoinError(null)}
+                  />
                 )}
 
                 <button
