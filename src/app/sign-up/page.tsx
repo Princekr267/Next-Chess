@@ -24,6 +24,7 @@ export default function SignUpPage() {
       name,
       email,
       password,
+      callbackURL: "/profile",
     });
 
     setLoading(false);
@@ -33,7 +34,7 @@ export default function SignUpPage() {
       return;
     }
 
-    router.push("/");
+    router.push("/profile?checkEmail=1");
   }
 
   return (
