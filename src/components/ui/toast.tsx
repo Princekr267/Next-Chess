@@ -1,0 +1,226 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+
+export type ToastVariant = "success" | "error" | "info" | "warning";
+
+export interface ToastItem {
+  id: string;
+  variant: ToastVariant;
+  title: string;
+  description?: string;
+}
+
+export interface ToastOptions {
+  description?: string;
+  durationMs?: number;
+}
+
+export interface ToastContextValue {
+  toasts: ToastItem[];
+  show: (variant: ToastVariant, title: string, options?: ToastOptions) => string;
+  success: (title: string, options?: ToastOptions) => string;
+  error: (title: string, options?: ToastOptions) => string;
+  info: (title: string, options?: ToastOptions) => string;
+  warning: (title: string, options?: ToastOptions) => string;
+  dismiss: (id: string) => void;
+}
+
+const MAX_VISIBLE_TOASTS = 4;
+
+const NOOP_TOAST: ToastContextValue = {
+  toasts: [],
+  show: () => "",
+  success: () => "",
+  error: () => "",
+  info: () => "",
+  warning: () => "",
+  dismiss: () => {},
+};
+
+const ToastContext = createContext<ToastContextValue>(NOOP_TOAST);
+
+const VARIANT_META: Record<
+  ToastVariant,
+  {
+    surfaceStyle: React.CSSProperties;
+    textClass: string;
+    iconBgClass: string;
+    icon: React.ReactNode;
+  }
+> = {
+  success: {
+    surfaceStyle: {
+      background: "linear-gradient(145deg, #d8f4e8 0%, #b0e5d0 100%)",
+      boxShadow: "var(--clay-shadow-raised)",
+    },
+    textClass: "text-[#053d2a]",
+    iconBgClass: "camp-badge-teal",
+    icon: <CheckCircle2 className="w-4 h-4" />,
+  },
+  error: {
+    surfaceStyle: {
+      background: "linear-gradient(145deg, #fbe2e2 0%, #f5c5c5 100%)",
+      boxShadow: "var(--clay-shadow-raised)",
+    },
+    textClass: "text-[#5c1010]",
+    iconBgClass: "camp-badge-red",
+    icon: <AlertCircle className="w-4 h-4" />,
+  },
+  warning: {
+    surfaceStyle: {
+      background: "linear-gradient(145deg, #faebd4 0%, #f5d4aa 100%)",
+      boxShadow: "var(--clay-shadow-raised)",
+    },
+    textClass: "text-[#5c2000]",
+    iconBgClass: "camp-badge-orange",
+    icon: <AlertTriangle className="w-4 h-4" />,
+  },
+  info: {
+    surfaceStyle: {
+      background: "linear-gradient(145deg, #fbf1d4 0%, #f5e4b0 100%)",
+      boxShadow: "var(--clay-shadow-raised)",
+    },
+    textClass: "text-[#5c3800]",
+    iconBgClass: "camp-badge-yellow",
+    icon: <Info className="w-4 h-4" />,
+  },
+};
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const counterRef = useRef(0);
+
+  const dismiss = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  const show = useCallback(
+    (variant: ToastVariant, title: string, options?: ToastOptions): string => {
+      counterRef.current += 1;
+      const id = `toast-${counterRef.current}`;
+      const durationMs = options?.durationMs ?? (variant === "error" ? 5000 : 3500);
+
+      setToasts((prev) => {
+        const next = [...prev, { id, variant, title, description: options?.description }];
+        if (next.length > MAX_VISIBLE_TOASTS) {
+          const evicted = next.slice(0, next.length - MAX_VISIBLE_TOASTS);
+          for (const item of evicted) {
+            const oldTimer = timersRef.current.get(item.id);
+            if (oldTimer) {
+              clearTimeout(oldTimer);
+              timersRef.current.delete(item.id);
+            }
+          }
+          return next.slice(-MAX_VISIBLE_TOASTS);
+        }
+        return next;
+      });
+
+      if (durationMs > 0) {
+        const timer = setTimeout(() => {
+          timersRef.current.delete(id);
+          setToasts((prev) => prev.filter((t) => t.id !== id));
+        }, durationMs);
+        timersRef.current.set(id, timer);
+      }
+
+      return id;
+    },
+    [],
+  );
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      toasts,
+      show,
+      success: (title, opts) => show("success", title, opts),
+      error: (title, opts) => show("error", title, opts),
+      info: (title, opts) => show("info", title, opts),
+      warning: (title, opts) => show("warning", title, opts),
+      dismiss,
+    }),
+    [dismiss, show, toasts],
+  );
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+
+      {/* Top-right on desktop, top-center on mobile (below fixed navbar) */}
+      <div
+        aria-live="polite"
+        className="fixed top-20 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[100] flex flex-col gap-2.5 pointer-events-none"
+      >
+        {toasts.map((item) => {
+          const meta = VARIANT_META[item.variant];
+          return (
+            <div
+              key={item.id}
+              role={item.variant === "error" ? "alert" : "status"}
+              style={meta.surfaceStyle}
+              className={`clay-toast-enter pointer-events-auto rounded-[20px] px-4 py-3 flex items-start gap-3 ${meta.textClass}`}
+            >
+              <span
+                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBgClass}`}
+              >
+                {meta.icon}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm font-black leading-snug">{item.title}</p>
+                {item.description && (
+                  <p className="text-[11px] sm:text-xs opacity-80 font-semibold mt-0.5 leading-relaxed break-words">
+                    {item.description}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-xl opacity-65 hover:opacity-100 hover:bg-black/5 active:scale-95 transition-all shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+/**
+ * Access the global toast API. Returns a safe no-op object if called outside
+ * `<ToastProvider>` (e.g. in isolated component tests).
+ */
+export function useToast(): ToastContextValue {
+  return useContext(ToastContext);
+}

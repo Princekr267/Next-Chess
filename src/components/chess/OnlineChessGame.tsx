@@ -21,6 +21,7 @@ import {
   Wifi,
   WifiOff,
   Loader2,
+  Mail,
   Sparkles,
   X,
 } from "lucide-react";
@@ -39,6 +40,9 @@ import { GameResultCard } from "./GameResultCard";
 import { MoveHistory } from "./MoveHistory";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
 import { getPusherClient } from "@/lib/pusher-client";
+import { useToast } from "@/components/ui/toast";
+import { FieldError } from "@/components/ui/field-error";
+import { validateEmailField } from "@/lib/form-validation";
 
 /** Number of half-moves played, derived from a FEN string. */
 export function fenPly(fen: string): number {
@@ -65,6 +69,7 @@ export function OnlineChessGame({
   session,
   onExit,
 }: OnlineChessGameProps) {
+  const toast = useToast();
   const [room, setRoom] = useState(initialRoom);
   const [myColor, setMyColor] = useState<"white" | "black">(initialMyColor);
   const game = useMemo(() => new Chess(), []);
@@ -86,9 +91,15 @@ export function OnlineChessGame({
   const [opponentOnline, setOpponentOnline] = useState(true);
   const [disconnectTimer, setDisconnectTimer] = useState<number | null>(null);
 
-  // Invite link copy states
+  // Invite link copy & email invite states
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [inviteFeedback, setInviteFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Action confirmations
   const [confirmResign, setConfirmResign] = useState(false);
@@ -631,6 +642,9 @@ export function OnlineChessGame({
       }
     } catch (err: any) {
       console.error("Move failed to post", err);
+      toast.error("Move not accepted", {
+        description: "Restoring the latest room position.",
+      });
       setStatusMessage("Move not accepted. Restoring the latest room position…");
       try {
         const { data } = await axios.get(`/api/rooms/${roomCode}`);
@@ -778,9 +792,12 @@ export function OnlineChessGame({
       await axios.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-offer",
       });
+      toast.info("Draw offer sent", { description: "Waiting for opponent response." });
     } catch (err) {
       console.error("Failed to send draw offer", err);
       setDrawOfferSent(false);
+      setStatusMessage(null);
+      toast.error("Failed to send draw offer");
     }
   }
 
@@ -857,13 +874,56 @@ export function OnlineChessGame({
   }
 
   function handleCopy(text: string, isLink: boolean) {
-    navigator.clipboard.writeText(text);
-    if (isLink) {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } else {
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        if (isLink) {
+          setCopiedLink(true);
+          toast.success("Invite link copied!");
+          setTimeout(() => setCopiedLink(false), 2000);
+        } else {
+          setCopiedCode(true);
+          toast.success("Room code copied!");
+          setTimeout(() => setCopiedCode(false), 2000);
+        }
+      })
+      .catch(() => {
+        toast.error("Could not copy to clipboard");
+      });
+  }
+
+  async function handleSendEmailInvite(e: React.FormEvent) {
+    e.preventDefault();
+    if (sendingInvite) return;
+
+    const emailErr = validateEmailField(inviteEmail);
+    if (emailErr) {
+      setInviteFeedback({ type: "error", text: emailErr });
+      return;
+    }
+
+    const trimmed = inviteEmail.trim();
+    setSendingInvite(true);
+    setInviteFeedback(null);
+    try {
+      await axios.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
+      setInviteFeedback({
+        type: "success",
+        text: `Invite sent to ${trimmed}! (If they don't see it, ask them to check Spam/Promotions.)`,
+      });
+      toast.success("Invite email sent!", {
+        description: `${trimmed} · Ask them to check Spam if it isn't in Primary.`,
+      });
+      setInviteEmail("");
+    } catch (err: any) {
+      const msg = err.response?.data?.error ?? "Email not sent. Please copy the invite link instead.";
+      setInviteFeedback({
+        type: "error",
+        text: msg,
+      });
+      toast.error("Email not sent", { description: msg });
+    } finally {
+      setSendingInvite(false);
     }
   }
 
@@ -1057,6 +1117,56 @@ export function OnlineChessGame({
               {copiedLink ? "Link Copied!" : "Copy Invite Link"}
             </button>
           </div>
+
+          {myRole === "host" && (
+            <form onSubmit={handleSendEmailInvite} noValidate className="mb-6 text-left">
+              <label
+                htmlFor="friend-invite-email"
+                className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
+              >
+                Or Invite by Email
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="friend-invite-email"
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => {
+                    setInviteEmail(e.target.value);
+                    if (inviteFeedback?.type === "error") setInviteFeedback(null);
+                  }}
+                  placeholder="friend@example.com"
+                  aria-invalid={inviteFeedback?.type === "error"}
+                  className={`flex-1 min-w-0 rounded-xl border bg-white/85 px-3 py-2 text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
+                    inviteFeedback?.type === "error"
+                      ? "border-rose-400 ring-2 ring-rose-300"
+                      : "border-amber-950/25 focus:ring-purple-400"
+                  }`}
+                />
+                <button
+                  type="submit"
+                  disabled={sendingInvite}
+                  className="camp-btn camp-btn-violet py-2 px-3 text-xs font-black flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  {sendingInvite ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5" />
+                  )}
+                  <span>{sendingInvite ? "Sending..." : "Send"}</span>
+                </button>
+              </div>
+              {inviteFeedback?.type === "error" ? (
+                <FieldError message={inviteFeedback.text} />
+              ) : (
+                inviteFeedback && (
+                  <p className="text-[11px] font-bold mt-1.5 text-emerald-700">
+                    {inviteFeedback.text}
+                  </p>
+                )
+              )}
+            </form>
+          )}
 
           {/* Room Specs info pill */}
           <div className="bg-amber-950/10 rounded-xl p-3 text-xs font-bold text-amber-950/80 flex items-center justify-around mb-6">

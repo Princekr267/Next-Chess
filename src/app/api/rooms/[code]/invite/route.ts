@@ -1,0 +1,159 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { auth } from "@/lib/auth";
+import { db } from "@/db";
+import { gameRooms } from "@/db/schema";
+import {
+  buildFriendInviteEmailHtml,
+  isValidEmail,
+  sendEmail,
+} from "@/lib/email";
+
+const MAX_INVITES_PER_ROOM = 5;
+const INVITE_COOLDOWN_MS = 5_000;
+
+interface InviteTracker {
+  count: number;
+  lastSentAt: number;
+}
+
+const roomInviteLog = new Map<string, InviteTracker>();
+
+/**
+ * Pure rate-limit check so a single room cannot spam the email quota.
+ */
+export function checkInviteRateLimit(
+  roomCode: string,
+  nowMs = Date.now(),
+  store: Map<string, InviteTracker> = roomInviteLog,
+): { allowed: true } | { allowed: false; reason: string } {
+  const existing = store.get(roomCode);
+  if (!existing) {
+    return { allowed: true };
+  }
+  if (existing.count >= MAX_INVITES_PER_ROOM) {
+    return {
+      allowed: false,
+      reason: `Invite limit reached (${MAX_INVITES_PER_ROOM} emails per room). Copy the link instead.`,
+    };
+  }
+  if (nowMs - existing.lastSentAt < INVITE_COOLDOWN_MS) {
+    return {
+      allowed: false,
+      reason: "Please wait a few seconds before sending another invite.",
+    };
+  }
+  return { allowed: true };
+}
+
+/**
+ * POST /api/rooms/[code]/invite — email a direct room invite link to a friend.
+ *
+ * Body: { email: string }
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ code: string }> },
+) {
+  const { code } = await params;
+  const session = await auth.api.getSession({ headers: req.headers });
+
+  if (!session) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
+  const rawEmail =
+    typeof body === "object" && body !== null && "email" in body
+      ? (body as { email?: unknown }).email
+      : undefined;
+
+  if (typeof rawEmail !== "string" || !isValidEmail(rawEmail)) {
+    return NextResponse.json(
+      { error: "Please enter a valid email address." },
+      { status: 400 },
+    );
+  }
+
+  const recipientEmail = rawEmail.trim();
+  if (recipientEmail.toLowerCase() === session.user.email.toLowerCase()) {
+    return NextResponse.json(
+      { error: "You cannot invite your own email address." },
+      { status: 400 },
+    );
+  }
+
+  const upperCode = code.trim().toUpperCase();
+  const [room] = await db
+    .select()
+    .from(gameRooms)
+    .where(eq(gameRooms.code, upperCode));
+
+  if (!room) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
+  if (room.hostUserId !== session.user.id) {
+    return NextResponse.json(
+      { error: "Only the room host can send email invites." },
+      { status: 403 },
+    );
+  }
+
+  if (room.status !== "waiting") {
+    return NextResponse.json(
+      { error: "This room is no longer waiting for a player." },
+      { status: 409 },
+    );
+  }
+
+  const now = Date.now();
+  const limit = checkInviteRateLimit(upperCode, now);
+  if (!limit.allowed) {
+    return NextResponse.json({ error: limit.reason }, { status: 429 });
+  }
+
+  const baseUrl = (process.env.BETTER_AUTH_URL || req.nextUrl.origin).replace(
+    /\/$/,
+    "",
+  );
+  const inviteUrl = `${baseUrl}/play?mode=friend&room=${encodeURIComponent(upperCode)}`;
+  const timeLabel =
+    room.timeControl > 0
+      ? `${room.timeControl / 60}m + ${room.increment}s`
+      : "Casual (No clock)";
+
+  try {
+    await sendEmail({
+      to: recipientEmail,
+      replyTo: session.user.email,
+      subject: `${session.user.name} invited you to a Chess Duel (${upperCode})`,
+      html: buildFriendInviteEmailHtml({
+        hostName: session.user.name,
+        roomCode: upperCode,
+        inviteUrl,
+        timeLabel,
+      }),
+    });
+
+    const prev = roomInviteLog.get(upperCode);
+    roomInviteLog.set(upperCode, {
+      count: (prev?.count ?? 0) + 1,
+      lastSentAt: now,
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[rooms/invite] Failed to send invite email:", err);
+    return NextResponse.json(
+      { error: "Failed to send invite email. Please try copying the link." },
+      { status: 500 },
+    );
+  }
+}
