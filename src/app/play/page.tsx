@@ -64,6 +64,7 @@ function persistGuestNoticeDismissal(): void {
 import { FriendLobby } from "@/components/chess/FriendLobby";
 import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
 import { BotChessGame } from "@/components/chess/BotChessGame";
+import { ErrorBanner } from "@/components/ui/error-banner";
 import axios from "axios";
 
 // ── Main Play Content ────────────────────────────────────────────────────────
@@ -207,15 +208,13 @@ function PlayContent() {
 
         {/* Room Join Error Banner */}
         {roomError && (
-          <div className="mb-6 p-4 max-w-lg mx-auto bg-rose-950/80 border border-rose-500 rounded-2xl text-center text-rose-200 text-xs font-bold shadow-[2px_2px_0px_#000]">
-            <p className="mb-2">{roomError}</p>
-            <button
-              type="button"
-              onClick={() => setRoomError(null)}
-              className="camp-btn camp-btn-white text-xs py-1 px-3 font-black text-gray-900"
-            >
-              Back to Lobby
-            </button>
+          <div className="mb-6 max-w-lg mx-auto">
+            <ErrorBanner
+              title="Room Unavailable"
+              message={roomError}
+              onRetry={() => setRoomError(null)}
+              retryLabel="Back to Lobby"
+            />
           </div>
         )}
 

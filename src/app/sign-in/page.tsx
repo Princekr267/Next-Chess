@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
 export default function SignInPage() {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -37,10 +39,13 @@ export default function SignInPage() {
     setLoading(false);
 
     if (error) {
-      setError(error.message || "Invalid email or password. Please try again.");
+      const msg = error.message || "Invalid email or password. Please try again.";
+      setError(msg);
+      toast.error("Sign in failed", { description: msg });
       return;
     }
 
+    toast.success("Signed in!", { description: "Welcome back to Next-Chess." });
     router.push("/");
   }
 

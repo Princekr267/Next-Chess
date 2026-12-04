@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 import { RatingHistoryChart, RatingPoint } from "@/components/profile/RatingHistoryChart";
 import {
   parseAvatar,
@@ -66,6 +67,7 @@ function getChessTier(rating: number) {
 }
 
 export default function ProfilePage() {
+  const toast = useToast();
   const { data: session, isPending: sessionLoading } = authClient.useSession();
   const [profileData, setProfileData] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,6 +121,7 @@ export default function ProfilePage() {
       const json = await res.json();
       if (res.ok) {
         setAvatarMsg({ type: "success", text: "Chess avatar saved!" });
+        toast.success("Chess avatar saved!");
         if (profileData) {
           setProfileData({
             ...profileData,
@@ -127,10 +130,13 @@ export default function ProfilePage() {
         }
         setTimeout(() => setAvatarMsg(null), 3000);
       } else {
-        setAvatarMsg({ type: "error", text: json.error || "Failed to save avatar." });
+        const msg = json.error || "Failed to save avatar.";
+        setAvatarMsg({ type: "error", text: msg });
+        toast.error("Failed to save avatar", { description: msg });
       }
     } catch {
       setAvatarMsg({ type: "error", text: "Network error. Try again." });
+      toast.error("Network error", { description: "Could not save avatar." });
     } finally {
       setSavingAvatar(false);
     }
@@ -155,6 +161,7 @@ export default function ProfilePage() {
 
       if (res.ok) {
         setUpdateMessage({ type: "success", text: "Display name updated successfully!" });
+        toast.success("Display name updated!");
         if (profileData) {
           setProfileData({
             ...profileData,
@@ -162,10 +169,13 @@ export default function ProfilePage() {
           });
         }
       } else {
-        setUpdateMessage({ type: "error", text: json.error || "Failed to update name." });
+        const msg = json.error || "Failed to update name.";
+        setUpdateMessage({ type: "error", text: msg });
+        toast.error("Could not update name", { description: msg });
       }
     } catch {
       setUpdateMessage({ type: "error", text: "Network error. Please try again." });
+      toast.error("Network error", { description: "Could not update display name." });
     } finally {
       setUpdatingName(false);
     }
@@ -182,12 +192,17 @@ export default function ProfilePage() {
         });
         if (error) {
           setVerifyStatus("error");
+          toast.error("Could not send verification email");
           return;
         }
         setVerifyStatus("sent");
+        toast.success("Verification email sent!", {
+          description: "Check your inbox for the confirmation link.",
+        });
       }
     } catch {
       setVerifyStatus("error");
+      toast.error("Could not send verification email");
     }
   };
 

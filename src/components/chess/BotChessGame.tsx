@@ -32,6 +32,8 @@ import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
+import { useToast } from "@/components/ui/toast";
+import { ErrorBanner } from "@/components/ui/error-banner";
 import {
   BOT_DIFFICULTIES,
   formatEvalLabel,
@@ -70,6 +72,7 @@ export function BotChessGame({
   minThinkDelayMs = 350,
 }: BotChessGameProps) {
   const router = useRouter();
+  const toast = useToast();
   const game = useMemo(() => new Chess(), []);
 
   // Core board & match state
@@ -159,10 +162,11 @@ export function BotChessGame({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
+          const message =
+            err instanceof Error ? err.message : "Failed to start bot engine.";
           setEngineStatus("error");
-          setEngineError(
-            err instanceof Error ? err.message : "Failed to start bot engine.",
-          );
+          setEngineError(message);
+          toast.error("Bot engine failed to start", { description: message });
         }
       });
 
@@ -203,6 +207,9 @@ export function BotChessGame({
         console.error("Failed to save bot match:", err);
         savedRef.current = false;
         setSaveStatus("error");
+        toast.error("Could not save match", {
+          description: "Your game finished, but saving to history failed.",
+        });
       }
     },
     [difficulty, game, playerColor, resigned, session],
@@ -730,9 +737,11 @@ export function BotChessGame({
       {/* LEFT COLUMN: Chess Board Arena */}
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
         {engineError && (
-          <div className="w-full rounded-xl bg-rose-950/90 border border-rose-500 px-3.5 py-2.5 text-xs font-bold text-rose-200">
-            ⚠️ {engineError}
-          </div>
+          <ErrorBanner
+            title="Bot Engine Error"
+            message={engineError}
+            onDismiss={() => setEngineError(null)}
+          />
         )}
 
         {/* Opponent (Bot) Card */}

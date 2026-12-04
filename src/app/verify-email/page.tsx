@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 
 function sanitizeCallbackUrl(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
@@ -14,6 +15,7 @@ function sanitizeCallbackUrl(raw: string | null): string {
 }
 
 function VerifyEmailContent() {
+  const toast = useToast();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const callbackURL = sanitizeCallbackUrl(searchParams.get("callbackURL"));
@@ -35,17 +37,21 @@ function VerifyEmailContent() {
       });
 
       if (error) {
+        const msg = error.message || "This verification link is invalid or has expired.";
         setStatus("error");
-        setErrorMessage(
-          error.message || "This verification link is invalid or has expired.",
-        );
+        setErrorMessage(msg);
+        toast.error("Verification failed", { description: msg });
         return;
       }
 
       setStatus("verified");
+      toast.success("Email verified!", {
+        description: "Your Next-Chess account is now verified.",
+      });
     } catch {
       setStatus("error");
       setErrorMessage("Could not verify your email. Please request a new link.");
+      toast.error("Verification failed");
     }
   }
 
