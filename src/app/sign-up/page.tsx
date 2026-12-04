@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,10 +32,15 @@ export default function SignUpPage() {
     setLoading(false);
 
     if (error) {
-      setError(error.message || "Something went wrong. Please try again.");
+      const msg = error.message || "Something went wrong. Please try again.";
+      setError(msg);
+      toast.error("Sign up failed", { description: msg });
       return;
     }
 
+    toast.success("Account created!", {
+      description: "Check your inbox for a verification link.",
+    });
     router.push("/profile?checkEmail=1");
   }
 

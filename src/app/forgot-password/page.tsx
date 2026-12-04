@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 
 export default function ForgotPasswordPage() {
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -23,14 +25,20 @@ export default function ForgotPasswordPage() {
       });
 
       if (resetError) {
-        setError(resetError.message || "Unable to send reset email. Please try again.");
+        const msg = resetError.message || "Unable to send reset email. Please try again.";
+        setError(msg);
+        toast.error("Reset request failed", { description: msg });
         setLoading(false);
         return;
       }
 
       setSubmitted(true);
+      toast.success("Reset link sent!", {
+        description: "Check your inbox for instructions.",
+      });
     } catch {
       setError("Unable to send reset email. Please try again.");
+      toast.error("Reset request failed");
     } finally {
       setLoading(false);
     }

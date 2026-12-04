@@ -5,9 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
 
 function ResetPasswordContent() {
   const router = useRouter();
+  const toast = useToast();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const tokenError = searchParams.get("error");
@@ -45,14 +47,20 @@ function ResetPasswordContent() {
       });
 
       if (resetError) {
-        setError(resetError.message || "Reset link is invalid or expired.");
+        const msg = resetError.message || "Reset link is invalid or expired.";
+        setError(msg);
+        toast.error("Password reset failed", { description: msg });
         setLoading(false);
         return;
       }
 
+      toast.success("Password updated!", {
+        description: "You can now sign in with your new password.",
+      });
       router.push("/sign-in?reset=1");
     } catch {
       setError("Could not reset password. Please request a new link.");
+      toast.error("Could not reset password");
       setLoading(false);
     }
   }

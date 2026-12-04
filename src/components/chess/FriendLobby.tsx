@@ -18,6 +18,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
+import { useToast } from "@/components/ui/toast";
 
 interface FriendLobbyProps {
   session: {
@@ -41,6 +42,7 @@ const TIME_CONTROLS = [
 ];
 
 export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<"create" | "join">("create");
 
   // Create Room state
@@ -85,10 +87,15 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
       });
 
       setCreatedRoom(data.room);
+      toast.success("Private room created!", {
+        description: `Code: ${data.room.code}`,
+      });
       // Wait for guest in parent or start Pusher subscription
       onRoomReady(data.room, "host", hostColor === "random" ? "white" : hostColor);
     } catch (err: any) {
-      setCreateError(err.response?.data?.error ?? "Failed to create room. Please try again.");
+      const msg = err.response?.data?.error ?? "Failed to create room. Please try again.";
+      setCreateError(msg);
+      toast.error("Could not create room", { description: msg });
     } finally {
       setIsCreating(false);
     }
@@ -110,9 +117,12 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
 
     try {
       const { data } = await axios.post(`/api/rooms/${cleanCode}/join`);
+      toast.success(`Joined room ${cleanCode}!`);
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: any) {
-      setJoinError(err.response?.data?.error ?? "Failed to join room. Check code and try again.");
+      const msg = err.response?.data?.error ?? "Failed to join room. Check code and try again.";
+      setJoinError(msg);
+      toast.error("Could not join room", { description: msg });
     } finally {
       setIsJoining(false);
     }

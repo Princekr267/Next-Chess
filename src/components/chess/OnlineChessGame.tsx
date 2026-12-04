@@ -40,6 +40,7 @@ import { GameResultCard } from "./GameResultCard";
 import { MoveHistory } from "./MoveHistory";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
 import { getPusherClient } from "@/lib/pusher-client";
+import { useToast } from "@/components/ui/toast";
 
 /** Number of half-moves played, derived from a FEN string. */
 export function fenPly(fen: string): number {
@@ -66,6 +67,7 @@ export function OnlineChessGame({
   session,
   onExit,
 }: OnlineChessGameProps) {
+  const toast = useToast();
   const [room, setRoom] = useState(initialRoom);
   const [myColor, setMyColor] = useState<"white" | "black">(initialMyColor);
   const game = useMemo(() => new Chess(), []);
@@ -638,6 +640,9 @@ export function OnlineChessGame({
       }
     } catch (err: any) {
       console.error("Move failed to post", err);
+      toast.error("Move not accepted", {
+        description: "Restoring the latest room position.",
+      });
       setStatusMessage("Move not accepted. Restoring the latest room position…");
       try {
         const { data } = await axios.get(`/api/rooms/${roomCode}`);
@@ -785,9 +790,12 @@ export function OnlineChessGame({
       await axios.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-offer",
       });
+      toast.info("Draw offer sent", { description: "Waiting for opponent response." });
     } catch (err) {
       console.error("Failed to send draw offer", err);
       setDrawOfferSent(false);
+      setStatusMessage(null);
+      toast.error("Failed to send draw offer");
     }
   }
 
@@ -864,14 +872,22 @@ export function OnlineChessGame({
   }
 
   function handleCopy(text: string, isLink: boolean) {
-    navigator.clipboard.writeText(text);
-    if (isLink) {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } else {
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
-    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        if (isLink) {
+          setCopiedLink(true);
+          toast.success("Invite link copied!");
+          setTimeout(() => setCopiedLink(false), 2000);
+        } else {
+          setCopiedCode(true);
+          toast.success("Room code copied!");
+          setTimeout(() => setCopiedCode(false), 2000);
+        }
+      })
+      .catch(() => {
+        toast.error("Could not copy to clipboard");
+      });
   }
 
   async function handleSendEmailInvite(e: React.FormEvent) {
@@ -887,12 +903,15 @@ export function OnlineChessGame({
         type: "success",
         text: `Invite sent to ${trimmed}!`,
       });
+      toast.success("Invite email sent!", { description: trimmed });
       setInviteEmail("");
     } catch (err: any) {
+      const msg = err.response?.data?.error ?? "Could not send invite email.";
       setInviteFeedback({
         type: "error",
-        text: err.response?.data?.error ?? "Could not send invite email.",
+        text: msg,
       });
+      toast.error("Could not send invite", { description: msg });
     } finally {
       setSendingInvite(false);
     }
