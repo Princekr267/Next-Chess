@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
+import { db } from "@/db";
+import { gameRooms } from "@/db/schema";
 import { getPusherServer } from "@/lib/pusher-server";
 
 /**
  * POST /api/pusher/auth
- * Authenticates Pusher presence channels.
- * Called automatically by the Pusher client when subscribing to a presence- channel.
+ * Authenticates Pusher presence channels after checking room access.
  */
 export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
@@ -21,6 +23,37 @@ export async function POST(req: NextRequest) {
 
   if (!socketId || !channel) {
     return NextResponse.json({ error: "Missing socket_id or channel_name" }, { status: 400 });
+  }
+
+  // Only authorize room presence channels the user belongs to (or open waiting rooms).
+  const roomPrefix = "presence-room-";
+  if (!channel.startsWith(roomPrefix)) {
+    return NextResponse.json({ error: "Unauthorized channel" }, { status: 403 });
+  }
+
+  const roomCode = channel.slice(roomPrefix.length).trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(roomCode)) {
+    return NextResponse.json({ error: "Invalid room channel" }, { status: 400 });
+  }
+
+  const [room] = await db
+    .select({
+      status: gameRooms.status,
+      hostUserId: gameRooms.hostUserId,
+      guestUserId: gameRooms.guestUserId,
+    })
+    .from(gameRooms)
+    .where(eq(gameRooms.code, roomCode))
+    .limit(1);
+
+  if (!room) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
+  const isParticipant =
+    room.hostUserId === session.user.id || room.guestUserId === session.user.id;
+  if (!isParticipant && room.status !== "waiting") {
+    return NextResponse.json({ error: "Not authorized for this room" }, { status: 403 });
   }
 
   try {

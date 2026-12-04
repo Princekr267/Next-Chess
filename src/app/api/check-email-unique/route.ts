@@ -3,12 +3,31 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { isValidEmail } from "@/lib/email";
+import { checkFixedWindowRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const emailCheckStore = new Map<string, { count: number; resetAt: number }>();
 
 /**
  * GET /api/check-email-unique?email=...
  * Checks whether an email address is already registered in the database.
  */
 export async function GET(req: NextRequest) {
+  const clientIp = getClientIp(req.headers);
+  const rateLimit = checkFixedWindowRateLimit(`check-email:${clientIp}`, {
+    limit: 30,
+    windowMs: 60_000,
+    store: emailCheckStore,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        available: false,
+        message: "Too many checks. Please wait a moment and try again.",
+      },
+      { status: 429 },
+    );
+  }
+
   const rawEmail = req.nextUrl.searchParams.get("email") ?? "";
   const normalizedEmail = rawEmail.trim().toLowerCase();
 
