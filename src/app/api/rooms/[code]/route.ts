@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { getAdjustedRoomClocks } from "@/lib/room-clock";
 
 /**
  * GET /api/rooms/[code] — fetch current room state.
@@ -47,9 +48,14 @@ export async function GET(
   }
 
   const myColor = isHost ? hostActualColor : hostActualColor === "white" ? "black" : "white";
+  const adjustedClocks = getAdjustedRoomClocks(room);
 
   return NextResponse.json({
-    room,
+    room: {
+      ...room,
+      whiteTimeMs: adjustedClocks.whiteTimeMs,
+      blackTimeMs: adjustedClocks.blackTimeMs,
+    },
     myRole: isHost ? "host" : isGuest ? "guest" : "spectator",
     myColor,
   });

@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { matches, user } from "@/db/schema";
+import { matches } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
-import { calculateNewRating, resultToScore, PHANTOM_OPPONENT_RATING } from "@/lib/elo";
 
-// POST /api/matches -> save a finished match for the logged-in user.
-// If the match was a local game, also update their Elo rating.
+// POST /api/matches -> save a finished unrated local or bot match for the logged-in user.
+// Real Elo updates are reserved for validated online Friend Duels.
 export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
 
@@ -27,23 +26,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid result" }, { status: 400 });
   }
 
-  // Only local games are rated for now — bot games have no meaningful
-  // second rating to compare against, so we leave ratingBefore/After null.
-  let ratingBefore: number | null = null;
-  let ratingAfter: number | null = null;
-
-  if (opponentType === "local") {
-    const [currentUser] = await db
-      .select({ rating: user.rating })
-      .from(user)
-      .where(eq(user.id, session.user.id));
-
-    ratingBefore = currentUser.rating;
-    const score = resultToScore(result as "win" | "loss" | "draw");
-    ratingAfter = calculateNewRating(ratingBefore, PHANTOM_OPPONENT_RATING, score);
-
-    await db.update(user).set({ rating: ratingAfter }).where(eq(user.id, session.user.id));
-  }
+  // Keep both local pass-and-play and bot matches unrated to prevent self-play Elo farming.
+  const ratingBefore: number | null = null;
+  const ratingAfter: number | null = null;
 
   const [inserted] = await db
     .insert(matches)
