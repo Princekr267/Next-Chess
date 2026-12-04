@@ -22,6 +22,9 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: false,
     async sendResetPassword({ user, url }) {
+      if (!user.emailVerified) {
+        throw new Error("Cannot send password reset email to an unverified address.");
+      }
       await sendEmail({
         to: user.email,
         subject: "Reset your Next-Chess password",

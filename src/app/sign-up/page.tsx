@@ -1,11 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { Check, Loader2, X } from "lucide-react";
+import { evaluatePasswordStrength, type PasswordStrengthLabel } from "@/lib/password-strength";
+import { FieldError } from "@/components/ui/field-error";
+import {
+  validateEmailField,
+  validatePasswordField,
+  validateRequiredText,
+} from "@/lib/form-validation";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const STRENGTH_COLORS: Record<
+  PasswordStrengthLabel,
+  { bar: string; text: string }
+> = {
+  Empty: { bar: "bg-gray-200", text: "text-gray-500" },
+  "Very Weak": { bar: "bg-rose-500", text: "text-rose-600" },
+  Weak: { bar: "bg-amber-500", text: "text-amber-700" },
+  Strong: { bar: "bg-emerald-500", text: "text-emerald-700" },
+};
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -15,16 +35,89 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string | null;
+    email?: string | null;
+    password?: string | null;
+  }>({});
   const [loading, setLoading] = useState(false);
+
+  // Live email uniqueness check state
+  const [emailCheckState, setEmailCheckState] = useState<
+    "idle" | "checking" | "available" | "taken" | "invalid"
+  >("idle");
+  const [emailMessage, setEmailMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      if (!EMAIL_PATTERN.test(trimmed)) {
+        setEmailCheckState("invalid");
+        setEmailMessage("Enter a valid email address.");
+        return;
+      }
+
+      setEmailCheckState("checking");
+      setEmailMessage("Checking email availability...");
+
+      try {
+        const res = await fetch(
+          `/api/check-email-unique?email=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal },
+        );
+        const data = (await res.json()) as { available?: boolean; message?: string };
+        if (controller.signal.aborted) return;
+
+        if (data.available) {
+          setEmailCheckState("available");
+          setEmailMessage(data.message || "Email is available.");
+        } else {
+          setEmailCheckState("taken");
+          setEmailMessage(data.message || "This email is already registered.");
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        setEmailCheckState("idle");
+        setEmailMessage(null);
+      }
+    }, 400);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [email]);
+
+  const strength = evaluatePasswordStrength(password);
+  const strengthStyle = STRENGTH_COLORS[strength.label];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const nameErr = validateRequiredText(name, "Tactician name", 2);
+    const emailErr =
+      emailCheckState === "taken"
+        ? "This email is already registered. Please sign in instead."
+        : validateEmailField(email);
+    const passwordErr = validatePasswordField(password, 8);
+
+    if (nameErr || emailErr || passwordErr) {
+      setFieldErrors({ name: nameErr, email: emailErr, password: passwordErr });
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     const { error } = await authClient.signUp.email({
       name,
-      email,
+      email: email.trim(),
       password,
       callbackURL: "/profile",
     });
@@ -87,7 +180,7 @@ export default function SignUpPage() {
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label
               htmlFor="name"
@@ -100,11 +193,17 @@ export default function SignUpPage() {
               type="text"
               placeholder="Grandmaster Bobby"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all"
+              onChange={(e) => {
+                setName(e.target.value);
+                if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: null }));
+              }}
+              aria-invalid={!!fieldErrors.name}
+              className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all ${
+                fieldErrors.name ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
+              }`}
               style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
             />
+            <FieldError message={fieldErrors.name} />
           </div>
 
           <div>
@@ -114,16 +213,59 @@ export default function SignUpPage() {
             >
               Email Address
             </label>
-            <input
-              id="email"
-              type="email"
-              placeholder="player@nextchess.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all"
-              style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
-            />
+            <div className="relative">
+              <input
+                id="email"
+                type="email"
+                placeholder="player@nextchess.com"
+                value={email}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setEmail(next);
+                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: null }));
+                  if (!next.trim()) {
+                    setEmailCheckState("idle");
+                    setEmailMessage(null);
+                  } else {
+                    setEmailCheckState("checking");
+                    setEmailMessage("Checking email availability...");
+                  }
+                }}
+                aria-invalid={!!fieldErrors.email || emailCheckState === "taken"}
+                className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all pr-10 ${
+                  fieldErrors.email || emailCheckState === "taken"
+                    ? "ring-2 ring-rose-400"
+                    : "focus:ring-emerald-400/50"
+                }`}
+                style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
+              />
+              {emailCheckState === "checking" && (
+                <Loader2 className="w-4 h-4 animate-spin text-gray-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              )}
+              {emailCheckState === "available" && (
+                <Check className="w-4 h-4 text-emerald-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              )}
+              {(emailCheckState === "taken" || emailCheckState === "invalid") && (
+                <X className="w-4 h-4 text-rose-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              )}
+            </div>
+            {fieldErrors.email ? (
+              <FieldError message={fieldErrors.email} />
+            ) : (
+              emailMessage && (
+                <p
+                  className={`text-xs font-bold mt-1.5 ${
+                    emailCheckState === "available"
+                      ? "text-emerald-700"
+                      : emailCheckState === "taken" || emailCheckState === "invalid"
+                        ? "text-rose-600"
+                        : "text-gray-500"
+                  }`}
+                >
+                  {emailMessage}
+                </p>
+              )
+            )}
           </div>
 
           <div>
@@ -139,10 +281,14 @@ export default function SignUpPage() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-                className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all pr-12"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: null }));
+                }}
+                aria-invalid={!!fieldErrors.password}
+                className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all pr-12 ${
+                  fieldErrors.password ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
+                }`}
                 style={{ boxShadow: "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)" }}
               />
               <button
@@ -154,13 +300,52 @@ export default function SignUpPage() {
                 {showPassword ? "HIDE" : "SHOW"}
               </button>
             </div>
+            <FieldError message={fieldErrors.password} />
+
+            {password.length > 0 && (
+              <div className="mt-2.5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold">
+                  <span className="text-gray-600">Password Strength</span>
+                  <span className={strengthStyle.text}>{strength.label}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[1, 2, 3].map((segment) => (
+                    <div
+                      key={segment}
+                      className={`h-1.5 rounded-full transition-colors duration-200 ${
+                        strength.segments >= segment ? strengthStyle.bar : "bg-amber-950/15"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] font-semibold">
+                  {[
+                    { ok: strength.checks.minLength, label: "8+ characters" },
+                    { ok: strength.checks.hasLowercase, label: "Lowercase (a-z)" },
+                    { ok: strength.checks.hasUppercase, label: "Uppercase (A-Z)" },
+                    { ok: strength.checks.hasNumber, label: "Number (0-9)" },
+                    { ok: strength.checks.hasSpecial, label: "Symbol (!@#$)" },
+                  ].map((item) => (
+                    <span
+                      key={item.label}
+                      className={`flex items-center gap-1 ${
+                        item.ok ? "text-emerald-700" : "text-gray-500"
+                      }`}
+                    >
+                      <span>{item.ok ? "✓" : "○"}</span>
+                      <span>{item.label}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
-            className="camp-btn camp-btn-teal w-full py-3.5 mt-2 text-base font-black tracking-wide flex items-center justify-center gap-2"
+            disabled={loading || emailCheckState === "taken"}
+            className="camp-btn camp-btn-teal w-full py-3.5 mt-2 text-base font-black tracking-wide flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <span>Enrolling into Base...</span>
