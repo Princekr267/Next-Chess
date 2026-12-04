@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
@@ -12,7 +12,17 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reset") === "1") {
+        setResetNotice(true);
+      }
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +74,18 @@ export default function SignInPage() {
           </p>
         </div>
 
+        {/* Reset Success Alert */}
+        {resetNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#10b981]"
+          >
+            <span className="text-base">✓</span>
+            <span>Password updated! Sign in with your new password.</span>
+          </motion.div>
+        )}
+
         {/* Error Alert */}
         {error && (
           <motion.div
@@ -105,6 +127,12 @@ export default function SignInPage() {
               >
                 Password
               </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-extrabold text-amber-700 hover:text-amber-900 underline underline-offset-2"
+              >
+                Forgot password?
+              </Link>
             </div>
             <div className="relative">
               <input

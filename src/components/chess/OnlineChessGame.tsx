@@ -21,6 +21,7 @@ import {
   Wifi,
   WifiOff,
   Loader2,
+  Mail,
   Sparkles,
   X,
 } from "lucide-react";
@@ -86,9 +87,15 @@ export function OnlineChessGame({
   const [opponentOnline, setOpponentOnline] = useState(true);
   const [disconnectTimer, setDisconnectTimer] = useState<number | null>(null);
 
-  // Invite link copy states
+  // Invite link copy & email invite states
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [inviteFeedback, setInviteFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Action confirmations
   const [confirmResign, setConfirmResign] = useState(false);
@@ -867,6 +874,30 @@ export function OnlineChessGame({
     }
   }
 
+  async function handleSendEmailInvite(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = inviteEmail.trim();
+    if (!trimmed || sendingInvite) return;
+
+    setSendingInvite(true);
+    setInviteFeedback(null);
+    try {
+      await axios.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
+      setInviteFeedback({
+        type: "success",
+        text: `Invite sent to ${trimmed}!`,
+      });
+      setInviteEmail("");
+    } catch (err: any) {
+      setInviteFeedback({
+        type: "error",
+        text: err.response?.data?.error ?? "Could not send invite email.",
+      });
+    } finally {
+      setSendingInvite(false);
+    }
+  }
+
   // Highlight squares
   const customSquareStyles = useMemo(() => {
     return buildSquareStyles(selectedSquare, game, pendingPromotion);
@@ -1057,6 +1088,51 @@ export function OnlineChessGame({
               {copiedLink ? "Link Copied!" : "Copy Invite Link"}
             </button>
           </div>
+
+          {myRole === "host" && (
+            <form onSubmit={handleSendEmailInvite} className="mb-6 text-left">
+              <label
+                htmlFor="friend-invite-email"
+                className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
+              >
+                Or Invite by Email
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="friend-invite-email"
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="friend@example.com"
+                  required
+                  className="flex-1 min-w-0 rounded-xl border border-amber-950/25 bg-white/85 px-3 py-2 text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingInvite}
+                  className="camp-btn camp-btn-violet py-2 px-3 text-xs font-black flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  {sendingInvite ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5" />
+                  )}
+                  <span>{sendingInvite ? "Sending..." : "Send"}</span>
+                </button>
+              </div>
+              {inviteFeedback && (
+                <p
+                  className={`text-[11px] font-bold mt-1.5 ${
+                    inviteFeedback.type === "success"
+                      ? "text-emerald-700"
+                      : "text-rose-700"
+                  }`}
+                >
+                  {inviteFeedback.text}
+                </p>
+              )}
+            </form>
+          )}
 
           {/* Room Specs info pill */}
           <div className="bg-amber-950/10 rounded-xl p-3 text-xs font-bold text-amber-950/80 flex items-center justify-around mb-6">
