@@ -72,7 +72,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     const tc = selectedTimeControl === TIME_CONTROLS.length - 1
       ? { totalSec: customMinutes * 60, incSec: customIncrement }
       : preset;
-    const isCasual = tc?.totalSec === 0 && tc.incSec === 0;
+    const isCasual = selectedTimeControl === 0;
     if (!tc || (!isCasual && (!Number.isInteger(tc.totalSec) || tc.totalSec < 60 || tc.totalSec > 7200)) ||
       !Number.isInteger(tc.incSec) || tc.incSec < 0 || tc.incSec > 60) {
       setCreateError("Choose a starting time from 1 to 120 minutes and an increment from 0 to 60 seconds.");
@@ -420,7 +420,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
 
                 <button
                   type="submit"
-                  disabled={isJoining || joinCode.trim().length !== 6}
+                  disabled={isJoining}
                   className="camp-btn camp-btn-violet w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000] disabled:opacity-50"
                 >
                   {isJoining ? (
