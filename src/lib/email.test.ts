@@ -57,7 +57,7 @@ describe("sendEmail", () => {
       new Response(JSON.stringify({ messageId: "123" }), { status: 201 }),
     );
 
-    await sendEmail(
+    const result = await sendEmail(
       {
         to: "friend@example.com",
         subject: "Test Subject",
@@ -71,6 +71,8 @@ describe("sendEmail", () => {
         senderName: "Next-Chess",
       },
     );
+
+    expect(result).toEqual({ messageId: "123" });
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
@@ -86,6 +88,7 @@ describe("sendEmail", () => {
       to: [{ email: "friend@example.com" }],
       subject: "Test Subject",
       htmlContent: "<p>Hello</p>",
+      textContent: "Hello",
       replyTo: { email: "host@example.com" },
     });
   });
@@ -125,5 +128,19 @@ describe("sendEmail", () => {
         },
       ),
     ).rejects.toThrow(/401/);
+
+    const missingIdFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({}), { status: 201 }),
+    );
+    await expect(
+      sendEmail(
+        { to: "a@b.com", subject: "Hi", html: "<p>Hi</p>" },
+        {
+          fetchImpl: missingIdFetch,
+          apiKey: "k",
+          senderEmail: "sender@example.com",
+        },
+      ),
+    ).rejects.toThrow(/messageId/);
   });
 });

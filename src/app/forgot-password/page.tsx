@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
+import { FieldError } from "@/components/ui/field-error";
+import { validateEmailField } from "@/lib/form-validation";
 
 export default function ForgotPasswordPage() {
   const toast = useToast();
@@ -12,23 +13,34 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const validationErr = validateEmailField(email);
+    if (validationErr) {
+      setEmailError(validationErr);
+      return;
+    }
+
+    setEmailError(null);
     setLoading(true);
 
     try {
-      const { error: resetError } = await authClient.requestPasswordReset({
-        email: email.trim(),
-        redirectTo: "/reset-password",
+      const res = await fetch("/api/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
       });
 
-      if (resetError) {
-        const msg = resetError.message || "Unable to send reset email. Please try again.";
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+
+      if (!res.ok) {
+        const msg = data.error || "Unable to send reset email. Please try again.";
         setError(msg);
         toast.error("Reset request failed", { description: msg });
-        setLoading(false);
         return;
       }
 
@@ -86,7 +98,7 @@ export default function ForgotPasswordPage() {
         {submitted ? (
           <div className="space-y-5 text-center">
             <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-950 text-xs sm:text-sm font-bold leading-relaxed">
-              If an account exists for <strong>{email}</strong>, a password reset link has been sent. Check your inbox (and spam folder).
+              A password reset link has been sent to <strong>{email}</strong>. Check your inbox (and spam folder).
             </div>
             <Link
               href="/sign-in"
@@ -96,7 +108,7 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="forgot-email"
@@ -109,14 +121,20 @@ export default function ForgotPasswordPage() {
                 type="email"
                 placeholder="tactician@nextchess.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError(null);
+                }}
+                aria-invalid={!!emailError}
+                className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all ${
+                  emailError ? "ring-2 ring-rose-400" : "focus:ring-amber-400/50"
+                }`}
                 style={{
                   boxShadow:
                     "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)",
                 }}
               />
+              <FieldError message={emailError} />
             </div>
 
             <button

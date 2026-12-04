@@ -27,16 +27,20 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className={`w-full rounded-2xl border-2 px-4 py-3 flex items-start justify-between gap-3 shadow-[3px_3px_0px_rgba(0,0,0,0.45)] ${
-        isWarning
-          ? "bg-amber-950/90 border-amber-500 text-amber-100"
-          : "bg-rose-950/90 border-rose-500 text-rose-100"
+      style={{
+        background: isWarning
+          ? "linear-gradient(145deg, #faebd4 0%, #f5d4aa 100%)"
+          : "linear-gradient(145deg, #fbe2e2 0%, #f5c5c5 100%)",
+        boxShadow: "var(--clay-shadow-raised)",
+      }}
+      className={`clay-fade-in w-full rounded-[22px] px-4 py-3.5 flex items-start justify-between gap-3 ${
+        isWarning ? "text-[#5c2000]" : "text-[#5c1010]"
       } ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <span
-          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-            isWarning ? "bg-amber-400 text-amber-950" : "bg-rose-500 text-white"
+          className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+            isWarning ? "camp-badge-orange" : "camp-badge-red"
           }`}
         >
           {isWarning ? (
@@ -46,7 +50,11 @@ export function ErrorBanner({
           )}
         </span>
         <div className="min-w-0">
-          {title && <p className="text-xs font-black uppercase tracking-wider">{title}</p>}
+          {title && (
+            <p className="text-[11px] font-black uppercase tracking-wider opacity-80">
+              {title}
+            </p>
+          )}
           <p className="text-xs sm:text-sm font-bold leading-snug break-words">{message}</p>
         </div>
       </div>
@@ -56,7 +64,7 @@ export function ErrorBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="camp-btn camp-btn-white text-[11px] py-1 px-2.5 font-black text-gray-900 flex items-center gap-1"
+            className="camp-btn camp-btn-white text-[11px] py-1.5 px-3 font-black flex items-center gap-1"
           >
             <RefreshCw className="w-3 h-3" />
             <span>{retryLabel}</span>
@@ -67,7 +75,7 @@ export function ErrorBanner({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss error"
-            className="p-1 rounded-lg opacity-75 hover:opacity-100 hover:bg-white/10"
+            className="p-1 rounded-xl opacity-70 hover:opacity-100 hover:bg-black/5 transition-all"
           >
             <X className="w-4 h-4" />
           </button>

@@ -41,6 +41,8 @@ import { MoveHistory } from "./MoveHistory";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
 import { getPusherClient } from "@/lib/pusher-client";
 import { useToast } from "@/components/ui/toast";
+import { FieldError } from "@/components/ui/field-error";
+import { validateEmailField } from "@/lib/form-validation";
 
 /** Number of half-moves played, derived from a FEN string. */
 export function fenPly(fen: string): number {
@@ -892,26 +894,34 @@ export function OnlineChessGame({
 
   async function handleSendEmailInvite(e: React.FormEvent) {
     e.preventDefault();
-    const trimmed = inviteEmail.trim();
-    if (!trimmed || sendingInvite) return;
+    if (sendingInvite) return;
 
+    const emailErr = validateEmailField(inviteEmail);
+    if (emailErr) {
+      setInviteFeedback({ type: "error", text: emailErr });
+      return;
+    }
+
+    const trimmed = inviteEmail.trim();
     setSendingInvite(true);
     setInviteFeedback(null);
     try {
       await axios.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
       setInviteFeedback({
         type: "success",
-        text: `Invite sent to ${trimmed}!`,
+        text: `Invite sent to ${trimmed}! (If they don't see it, ask them to check Spam/Promotions.)`,
       });
-      toast.success("Invite email sent!", { description: trimmed });
+      toast.success("Invite email sent!", {
+        description: `${trimmed} · Ask them to check Spam if it isn't in Primary.`,
+      });
       setInviteEmail("");
     } catch (err: any) {
-      const msg = err.response?.data?.error ?? "Could not send invite email.";
+      const msg = err.response?.data?.error ?? "Email not sent. Please copy the invite link instead.";
       setInviteFeedback({
         type: "error",
         text: msg,
       });
-      toast.error("Could not send invite", { description: msg });
+      toast.error("Email not sent", { description: msg });
     } finally {
       setSendingInvite(false);
     }
@@ -1109,7 +1119,7 @@ export function OnlineChessGame({
           </div>
 
           {myRole === "host" && (
-            <form onSubmit={handleSendEmailInvite} className="mb-6 text-left">
+            <form onSubmit={handleSendEmailInvite} noValidate className="mb-6 text-left">
               <label
                 htmlFor="friend-invite-email"
                 className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
@@ -1121,10 +1131,17 @@ export function OnlineChessGame({
                   id="friend-invite-email"
                   type="email"
                   value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
+                  onChange={(e) => {
+                    setInviteEmail(e.target.value);
+                    if (inviteFeedback?.type === "error") setInviteFeedback(null);
+                  }}
                   placeholder="friend@example.com"
-                  required
-                  className="flex-1 min-w-0 rounded-xl border border-amber-950/25 bg-white/85 px-3 py-2 text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                  aria-invalid={inviteFeedback?.type === "error"}
+                  className={`flex-1 min-w-0 rounded-xl border bg-white/85 px-3 py-2 text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
+                    inviteFeedback?.type === "error"
+                      ? "border-rose-400 ring-2 ring-rose-300"
+                      : "border-amber-950/25 focus:ring-purple-400"
+                  }`}
                 />
                 <button
                   type="submit"
@@ -1139,16 +1156,14 @@ export function OnlineChessGame({
                   <span>{sendingInvite ? "Sending..." : "Send"}</span>
                 </button>
               </div>
-              {inviteFeedback && (
-                <p
-                  className={`text-[11px] font-bold mt-1.5 ${
-                    inviteFeedback.type === "success"
-                      ? "text-emerald-700"
-                      : "text-rose-700"
-                  }`}
-                >
-                  {inviteFeedback.text}
-                </p>
+              {inviteFeedback?.type === "error" ? (
+                <FieldError message={inviteFeedback.text} />
+              ) : (
+                inviteFeedback && (
+                  <p className="text-[11px] font-bold mt-1.5 text-emerald-700">
+                    {inviteFeedback.text}
+                  </p>
+                )
               )}
             </form>
           )}

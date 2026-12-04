@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { CustomChessGame } from "@/components/CustomChessGame";
@@ -65,11 +65,18 @@ import { FriendLobby } from "@/components/chess/FriendLobby";
 import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
 import { BotChessGame } from "@/components/chess/BotChessGame";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { useToast } from "@/components/ui/toast";
+import { formatInviteJoinError } from "@/lib/room-invite-error";
 import axios from "axios";
 
 // ── Main Play Content ────────────────────────────────────────────────────────
 
 function PlayContent() {
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
   const { data: session, isPending } = authClient.useSession();
   const [showGuestNotice, setShowGuestNotice] = useState(false);
 
@@ -98,6 +105,13 @@ function PlayContent() {
 
     let isMounted = true;
     async function loadOrJoinRoom() {
+      if (!/^[A-Z0-9]{6}$/.test(urlRoomCode!)) {
+        const msg = `Invalid invite link: "${urlRoomCode}" is not a valid 6-character room code.`;
+        setRoomError(msg);
+        toastRef.current.error("Invite link failed", { description: msg });
+        return;
+      }
+
       setIsLoadingRoom(true);
       setRoomError(null);
       try {
@@ -122,22 +136,43 @@ function PlayContent() {
         // and the join endpoint handles idempotency for already-joined users)
         const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
         if (!isMounted) return;
+        toastRef.current.success(`Joined room ${urlRoomCode}!`);
         setCurrentRoom(joinRes.data.room);
         setCurrentRole(joinRes.data.myRole);
         setCurrentColor(joinRes.data.myColor);
       } catch (err: any) {
         if (!isMounted) return;
-        // If GET failed (e.g. 403), try direct join as last resort
-        try {
-          const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
-          if (!isMounted) return;
-          setCurrentRoom(joinRes.data.room);
-          setCurrentRole(joinRes.data.myRole);
-          setCurrentColor(joinRes.data.myColor);
-        } catch (joinErr: any) {
-          if (!isMounted) return;
-          setRoomError(joinErr.response?.data?.error ?? "Failed to join room via invite link.");
+        const getStatus = err?.response?.status as number | undefined;
+        // If GET failed with 403 (waiting room user isn't part of yet), try direct join
+        if (getStatus === 403) {
+          try {
+            const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
+            if (!isMounted) return;
+            toastRef.current.success(`Joined room ${urlRoomCode}!`);
+            setCurrentRoom(joinRes.data.room);
+            setCurrentRole(joinRes.data.myRole);
+            setCurrentColor(joinRes.data.myColor);
+            return;
+          } catch (joinErr: any) {
+            if (!isMounted) return;
+            const reason = formatInviteJoinError(
+              joinErr?.response?.status,
+              joinErr?.response?.data?.error,
+              urlRoomCode!,
+            );
+            setRoomError(reason);
+            toastRef.current.error("Failed to join room", { description: reason });
+            return;
+          }
         }
+
+        const reason = formatInviteJoinError(
+          getStatus,
+          err?.response?.data?.error,
+          urlRoomCode!,
+        );
+        setRoomError(reason);
+        toastRef.current.error("Failed to join room", { description: reason });
       } finally {
         if (isMounted) setIsLoadingRoom(false);
       }
@@ -206,13 +241,31 @@ function PlayContent() {
           </div>
         )}
 
+        {/* Invite link visited while signed out */}
+        {!isPending && !session && urlRoomCode && (
+          <div className="mb-6 max-w-lg mx-auto">
+            <ErrorBanner
+              variant="warning"
+              title="Sign In Required to Join Invite"
+              message={`You opened an invite for room ${urlRoomCode}. Please sign in below to join the duel.`}
+            />
+          </div>
+        )}
+
         {/* Room Join Error Banner */}
         {roomError && (
           <div className="mb-6 max-w-lg mx-auto">
             <ErrorBanner
-              title="Room Unavailable"
+              title="Invite Link Failed"
               message={roomError}
-              onRetry={() => setRoomError(null)}
+              onRetry={() => {
+                setRoomError(null);
+                if (typeof window !== "undefined") {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("room");
+                  window.history.replaceState({}, "", url.toString());
+                }
+              }}
               retryLabel="Back to Lobby"
             />
           </div>
