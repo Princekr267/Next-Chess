@@ -8,10 +8,11 @@ import {
   sendEmail,
 } from "@/lib/email";
 
-const authBaseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(
-  /\/$/,
-  "",
-);
+const authBaseURL = (
+  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "http://localhost:3000"
+).replace(/\/$/, "");
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

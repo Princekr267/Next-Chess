@@ -39,8 +39,14 @@ import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
 import { MoveHistory } from "./MoveHistory";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
+import {
+  MOBILE_FULLSCREEN_WRAPPER_CLASS,
+  MOBILE_FULLSCREEN_WRAPPER_STYLE,
+  MobileFullscreenArena,
+} from "./MobileFullscreenArena";
 import { getPusherClient } from "@/lib/pusher-client";
 import { useToast } from "@/components/ui/toast";
+import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
 import { validateEmailField } from "@/lib/form-validation";
 
@@ -70,6 +76,10 @@ export function OnlineChessGame({
   onExit,
 }: OnlineChessGameProps) {
   const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
   const [room, setRoom] = useState(initialRoom);
   const [myColor, setMyColor] = useState<"white" | "black">(initialMyColor);
   const game = useMemo(() => new Chess(), []);
@@ -113,6 +123,10 @@ export function OnlineChessGame({
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [pendingFinishRetry, setPendingFinishRetry] = useState<{
+    result: "white" | "black" | "draw";
+    reason: string;
+  } | null>(null);
   const finishedRef = useRef(false);
   const isSubmittingMoveRef = useRef(false);
 
@@ -217,36 +231,13 @@ export function OnlineChessGame({
     }
   }, [initialRoom?.currentFen, initialRoom?.pgn, game]);
 
-  // Handle timeout on local player's turn
-  const handleTimeout = useCallback(async () => {
-    if (finishedRef.current || room.status !== "in_progress") return;
-    finishedRef.current = true;
-    stopClocks();
-
-    const turn = game.turn() === "w" ? "white" : "black";
-    const winner = turn === "white" ? "black" : "white";
-
-    try {
-      await axios.post(`/api/rooms/${roomCode}/finish`, {
-        result: winner,
-        reason: "timeout",
-      });
-      setGameOverResult(winner === myColor ? "win" : "loss");
-      setGameOverReason("timeout");
-      setSaveStatus("saved");
-    } catch (err) {
-      console.error("Timeout reporting failed", err);
-      setGameOverResult(winner === myColor ? "win" : "loss");
-      setGameOverReason("timeout");
-      setSaveStatus("error");
-    }
-  }, [game, myColor, room.status, roomCode, stopClocks]);
-
   // Finish game helper
   const finalizeGame = useCallback(
     async (result: "white" | "black" | "draw", reason: string) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
+      setPendingFinishRetry(null);
+      setSaveStatus("saving");
       stopClocks();
 
       try {
@@ -274,10 +265,24 @@ export function OnlineChessGame({
         setSaveStatus("saved");
       } catch (err) {
         console.error("Failed to finish game", err);
+        finishedRef.current = false;
+        setPendingFinishRetry({ result, reason });
+        setSaveStatus("error");
+        toastRef.current.error("Failed to finish match", {
+          description: "Network error saving game result. Please retry.",
+        });
       }
     },
     [myColor, roomCode, stopClocks],
   );
+
+  // Handle clock expiration for either active player (server verifies against lastMoveAt)
+  const handleTimeout = useCallback(async () => {
+    if (finishedRef.current || room.status !== "in_progress") return;
+    const turn = game.turn() === "w" ? "white" : "black";
+    const winner = turn === "white" ? "black" : "white";
+    await finalizeGame(winner, "timeout");
+  }, [finalizeGame, game, room.status]);
 
   // Pusher subscriptions
   useEffect(() => {
@@ -1051,6 +1056,15 @@ export function OnlineChessGame({
           {statusMessage}
         </motion.div>
       )}
+
+      {pendingFinishRetry && !gameOverResult && (
+        <ErrorBanner
+          title="Could not save result"
+          message="Your match ended, but saving the result failed."
+          onRetry={() => finalizeGame(pendingFinishRetry.result, pendingFinishRetry.reason)}
+          retryLabel="Retry"
+        />
+      )}
     </AnimatePresence>
   );
 
@@ -1064,14 +1078,14 @@ export function OnlineChessGame({
         : "";
 
     return (
-      <div className="flex flex-col items-center justify-center min-h-[65vh] px-4 py-8">
+      <div className="flex flex-col items-center justify-center min-h-[58vh] px-0 sm:px-4 py-2 sm:py-8">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-lg w-full p-8 text-center"
+          className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center"
         >
-          <div className="relative w-16 h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
-            <Swords className="w-8 h-8" />
+          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-3.5 sm:mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
+            <Swords className="w-7 h-7 sm:w-8 sm:h-8" />
             <span className="absolute -top-1 -right-1 flex h-4 w-4">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500" />
@@ -1080,17 +1094,17 @@ export function OnlineChessGame({
 
           <span className="camp-badge camp-badge-violet mb-2">PRIVATE ROOM CREATED</span>
 
-          <h2 className="text-2xl font-black text-gray-950 mb-1">Waiting for Friend</h2>
-          <p className="text-xs sm:text-sm text-gray-700 font-medium mb-6">
+          <h2 className="text-xl sm:text-2xl font-black text-gray-950 mb-1">Waiting for Friend</h2>
+          <p className="text-xs sm:text-sm text-gray-700 font-medium mb-5 sm:mb-6 leading-relaxed">
             Share this room code or direct link with your friend. The duel will begin automatically the moment they join!
           </p>
 
           {/* Big Room Code Display */}
-          <div className="flex items-center justify-center gap-2 mb-4">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[292px] sm:max-w-[336px] mx-auto mb-4">
             {roomCode.split("").map((char, i) => (
               <div
                 key={i}
-                className="w-12 h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_#000]"
+                className="h-11 sm:h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-lg sm:text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_#000]"
               >
                 {char}
               </div>
@@ -1098,35 +1112,35 @@ export function OnlineChessGame({
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
             <button
               type="button"
               onClick={() => handleCopy(roomCode, false)}
-              className="camp-btn camp-btn-yellow py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5"
+              className="camp-btn camp-btn-yellow !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              {copiedCode ? <Check className="w-4 h-4 text-emerald-800" /> : <Copy className="w-4 h-4" />}
-              {copiedCode ? "Code Copied!" : "Copy Code"}
+              {copiedCode ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
+              <span>{copiedCode ? "Code Copied!" : "Copy Code"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleCopy(inviteUrl, true)}
-              className="camp-btn camp-btn-white py-2.5 px-3 text-xs font-black flex items-center justify-center gap-1.5"
+              className="camp-btn camp-btn-white !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-800" /> : <Share2 className="w-4 h-4" />}
-              {copiedLink ? "Link Copied!" : "Copy Invite Link"}
+              {copiedLink ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Share2 className="w-4 h-4 shrink-0" />}
+              <span>{copiedLink ? "Link Copied!" : "Copy Invite Link"}</span>
             </button>
           </div>
 
           {myRole === "host" && (
-            <form onSubmit={handleSendEmailInvite} noValidate className="mb-6 text-left">
+            <form onSubmit={handleSendEmailInvite} noValidate className="mb-5 sm:mb-6 text-left">
               <label
                 htmlFor="friend-invite-email"
                 className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
               >
                 Or Invite by Email
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-2">
                 <input
                   id="friend-invite-email"
                   type="email"
@@ -1137,7 +1151,7 @@ export function OnlineChessGame({
                   }}
                   placeholder="friend@example.com"
                   aria-invalid={inviteFeedback?.type === "error"}
-                  className={`flex-1 min-w-0 rounded-xl border bg-white/85 px-3 py-2 text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
+                  className={`w-full sm:flex-1 min-w-0 rounded-xl border bg-white/85 px-3.5 py-2.5 sm:py-2 text-sm sm:text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
                     inviteFeedback?.type === "error"
                       ? "border-rose-400 ring-2 ring-rose-300"
                       : "border-amber-950/25 focus:ring-purple-400"
@@ -1146,14 +1160,14 @@ export function OnlineChessGame({
                 <button
                   type="submit"
                   disabled={sendingInvite}
-                  className="camp-btn camp-btn-violet py-2 px-3 text-xs font-black flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  className="camp-btn camp-btn-violet w-full sm:w-auto !py-2.5 sm:!py-2 !px-4 !text-xs font-black flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-50"
                 >
                   {sendingInvite ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : (
-                    <Mail className="w-3.5 h-3.5" />
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  <span>{sendingInvite ? "Sending..." : "Send"}</span>
+                  <span>{sendingInvite ? "Sending..." : "Send Invite"}</span>
                 </button>
               </div>
               {inviteFeedback?.type === "error" ? (
@@ -1169,16 +1183,21 @@ export function OnlineChessGame({
           )}
 
           {/* Room Specs info pill */}
-          <div className="bg-amber-950/10 rounded-xl p-3 text-xs font-bold text-amber-950/80 flex items-center justify-around mb-6">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
+          <div className="bg-amber-950/10 rounded-xl px-3 py-2.5 text-xs font-bold text-amber-950/80 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mb-5 sm:mb-6">
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
               {room.timeControl > 0 ? `${room.timeControl / 60}m + ${room.increment}s` : "Casual"}
             </span>
-            <span>•</span>
-            <span>Your Color: <strong className="capitalize">{myColor}</strong></span>
-            <span>•</span>
-            <span className="text-emerald-700 flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+            <span className="whitespace-nowrap">
+              Color:{" "}
+              <strong className="capitalize">
+                {room.hostColor === "random" ? "Random" : myColor}
+              </strong>
+            </span>
+            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+            <span className="text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               Waiting...
             </span>
           </div>
@@ -1186,9 +1205,9 @@ export function OnlineChessGame({
           <button
             type="button"
             onClick={onExit}
-            className="camp-btn camp-btn-white w-full py-2.5 text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5"
+            className="camp-btn camp-btn-white w-full !py-2.5 !px-4 !text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5"
           >
-            <LogOut className="w-3.5 h-3.5" /> Cancel and Leave Room
+            <LogOut className="w-3.5 h-3.5 shrink-0" /> Cancel and Leave Room
           </button>
         </motion.div>
       </div>
@@ -1202,15 +1221,15 @@ export function OnlineChessGame({
     return (
       <div
         ref={gameWrapperRef}
-        className="fixed inset-0 z-50 bg-[#1c1208] p-2 flex flex-col justify-between items-center w-full h-[100svh] overflow-hidden select-none touch-none"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at center, rgba(67, 52, 30, 0.45) 0%, rgba(24, 14, 6, 0.95) 100%)",
-        }}
+        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
+        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
       >
-        {/* Top: Opponent Info & Fullscreen toggle */}
-        <div className="w-full flex items-center justify-between gap-2 px-1 py-1">
-          <div className="min-w-0 flex-1">
+        <MobileFullscreenArena
+          turnLabel={currentTurnLabel}
+          turnTone={currentTurnLabel === "White" ? "white" : "black"}
+          isCheck={isCheck}
+          onExitFullscreen={toggleFullscreen}
+          topPlayer={
             <PlayerCard
               color={opponentColor}
               name={opponentName}
@@ -1222,146 +1241,114 @@ export function OnlineChessGame({
                   <ChessClock
                     timeMs={opponentColor === "white" ? whiteMs : blackMs}
                     isActive={activeClock === opponentColor && room.status === "in_progress" && !gameOverResult}
+                    onTimeout={handleTimeout}
                     color={opponentColor}
                     compact
                   />
                 ) : undefined
               }
             />
-          </div>
+          }
+          board={renderBoard({ width: "min(96vw, calc(100svh - 224px), 520px)", maxWidth: "100%" })}
+          bottomPlayer={
+            <PlayerCard
+              color={myColor}
+              name={session?.user?.name || "You"}
+              isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
+              isCompact
+              isYou
+              inputId="you-mobile-fs"
+              accessorySlot={
+                isTimed ? (
+                  <ChessClock
+                    timeMs={myColor === "white" ? whiteMs : blackMs}
+                    isActive={activeClock === myColor && room.status === "in_progress" && !gameOverResult}
+                    onTimeout={handleTimeout}
+                    color={myColor}
+                    compact
+                  />
+                ) : undefined
+              }
+            />
+          }
+          primaryActions={[
+            {
+              key: "moves",
+              label: `Moves (${moves.length})`,
+              icon: <History className="w-3.5 h-3.5" />,
+              onClick: () => setShowMobileHistory((prev) => !prev),
+              title: "View move history",
+            },
+            {
+              key: "draw",
+              label: drawOfferSent ? "Offered" : "Draw",
+              icon: <Handshake className="w-3.5 h-3.5" />,
+              onClick: handleSendDrawOffer,
+              disabled: drawOfferSent || !!gameOverResult || room.status !== "in_progress",
+              title: "Offer mutual draw",
+            },
+          ]}
+          menuActions={[
+            {
+              key: "resign",
+              label: confirmResign ? "Confirm Resign?" : "Resign",
+              icon: <Flag className="w-3.5 h-3.5" />,
+              onClick: handleResign,
+              disabled: !!gameOverResult || room.status !== "in_progress",
+              tone: confirmResign ? "danger" : "default",
+              keepMenuOpen: !confirmResign,
+              title: "Resign match",
+            },
+            {
+              key: "copy",
+              label: copiedCode ? "Code Copied!" : `Code: ${roomCode}`,
+              icon: copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />,
+              onClick: () => handleCopy(roomCode, false),
+              title: "Copy room code",
+            },
+            {
+              key: "exit",
+              label: confirmExit ? "Confirm Exit?" : "Exit Match",
+              icon: <LogOut className="w-3.5 h-3.5" />,
+              onClick: handleExitGame,
+              tone: confirmExit ? "danger" : "default",
+              keepMenuOpen: !confirmExit && !gameOverResult && room.status === "in_progress",
+              title: "Leave room",
+            },
+            {
+              key: "exit-fs",
+              label: "Exit Fullscreen",
+              icon: <Minimize2 className="w-3.5 h-3.5" />,
+              onClick: toggleFullscreen,
+              tone: "yellow",
+            },
+          ]}
+        >
+          {renderDrawOfferBanner()}
+          {renderAlerts()}
+          {renderPromotionModal()}
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="camp-badge camp-badge-violet text-[10px] px-2 py-0.5">
-              ⚔️ Duel
-            </span>
-            <span
-              className={`camp-badge text-[11px] px-2.5 py-1 ${
-                currentTurnLabel === "White" ? "camp-badge-yellow" : "camp-badge-slate"
-              }`}
-            >
-              ♟ {currentTurnLabel}
-            </span>
-            {isCheck && (
-              <span className="camp-badge camp-badge-red text-[10px] px-2 py-0.5 animate-bounce">
-                Check!
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="camp-btn camp-btn-white text-xs p-1.5 font-black text-stone-900 hover:scale-105 active:scale-95 transition-all"
-              title="Exit Fullscreen"
-            >
-              <Minimize2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          {showMobileHistory && (
+            <MoveHistory
+              moves={moves}
+              isMobileDrawer
+              onCloseDrawer={() => setShowMobileHistory(false)}
+            />
+          )}
 
-        {/* Board */}
-        <div className="flex-1 flex items-center justify-center w-full my-auto overflow-hidden">
-          {renderBoard({ width: "min(98vw, calc(100svh - 150px), 520px)", maxWidth: "100%" })}
-        </div>
-
-        {/* Bottom: Player Info & Actions */}
-        <div className="w-full flex flex-col gap-1.5 px-1 py-1">
-          <div className="w-full flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <PlayerCard
-                color={myColor}
-                name={session?.user?.name || "You"}
-                isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
-                isCompact
-                isYou
-                inputId="you-mobile-fs"
-                accessorySlot={
-                  isTimed ? (
-                    <ChessClock
-                      timeMs={myColor === "white" ? whiteMs : blackMs}
-                      isActive={activeClock === myColor && room.status === "in_progress" && !gameOverResult}
-                      onTimeout={handleTimeout}
-                      color={myColor}
-                      compact
-                    />
-                  ) : undefined
-                }
-              />
-            </div>
-          </div>
-
-          {/* Action Row on Mobile Fullscreen */}
-          <div className="flex items-center gap-1.5 justify-between">
-            <button
-              type="button"
-              disabled={drawOfferSent || !!gameOverResult || room.status !== "in_progress"}
-              onClick={handleSendDrawOffer}
-              className="camp-btn camp-btn-slate text-xs py-1.5 px-2.5 font-black flex items-center gap-1 disabled:opacity-40"
-              title="Offer mutual draw"
-            >
-              <Handshake className="w-3.5 h-3.5" />
-              <span>{drawOfferSent ? "Offered" : "Draw"}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={!!gameOverResult || room.status !== "in_progress"}
-              onClick={handleResign}
-              className={`camp-btn text-xs py-1.5 px-2.5 font-black flex items-center gap-1 disabled:opacity-40 ${
-                confirmResign ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
-              }`}
-              title="Resign game"
-            >
-              <Flag className="w-3.5 h-3.5" />
-              <span>{confirmResign ? "Confirm?" : "Resign"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowMobileHistory((prev) => !prev)}
-              className="camp-btn camp-btn-slate text-xs py-1.5 px-2.5 font-black flex items-center gap-1"
-              title="View moves"
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>{moves.length}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExitGame}
-              className={`camp-btn text-xs py-1.5 px-2.5 font-black flex items-center gap-1 ${
-                confirmExit ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
-              }`}
-              title="Exit match"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{confirmExit ? "Confirm?" : "Exit"}</span>
-            </button>
-          </div>
-        </div>
-
-        {renderDrawOfferBanner()}
-        {renderAlerts()}
-        {renderPromotionModal()}
-
-        {showMobileHistory && (
-          <MoveHistory
-            moves={moves}
-            isMobileDrawer
-            onCloseDrawer={() => setShowMobileHistory(false)}
-          />
-        )}
-
-        {gameOverResult && (
-          <GameResultCard
-            result={gameOverResult}
-            reason={gameOverReason}
-            session={session}
-            saveStatus={saveStatus}
-            onPlayAgain={onExit}
-            onExit={onExit}
-            ratingChange={ratingChange}
-            isOverlay
-          />
-        )}
+          {gameOverResult && (
+            <GameResultCard
+              result={gameOverResult}
+              reason={gameOverReason}
+              session={session}
+              saveStatus={saveStatus}
+              onPlayAgain={onExit}
+              onExit={onExit}
+              ratingChange={ratingChange}
+              isOverlay
+            />
+          )}
+        </MobileFullscreenArena>
       </div>
     );
   }
@@ -1373,7 +1360,7 @@ export function OnlineChessGame({
     return (
       <div
         ref={gameWrapperRef}
-        className="fixed inset-0 z-50 bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
+        className="fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
         style={{
           backgroundImage:
             "radial-gradient(circle at center, rgba(67, 52, 30, 0.4) 0%, rgba(20, 12, 5, 0.98) 100%)",
@@ -1392,6 +1379,7 @@ export function OnlineChessGame({
                 <ChessClock
                   timeMs={opponentColor === "white" ? whiteMs : blackMs}
                   isActive={activeClock === opponentColor && room.status === "in_progress" && !gameOverResult}
+                  onTimeout={handleTimeout}
                   color={opponentColor}
                 />
               ) : undefined
@@ -1566,6 +1554,7 @@ export function OnlineChessGame({
               <ChessClock
                 timeMs={opponentColor === "white" ? whiteMs : blackMs}
                 isActive={activeClock === opponentColor && room.status === "in_progress" && !gameOverResult}
+                onTimeout={handleTimeout}
                 color={opponentColor}
                 compact
               />
@@ -1628,6 +1617,19 @@ export function OnlineChessGame({
           {/* Alerts on mobile */}
           {renderDrawOfferBanner()}
           {renderAlerts()}
+
+          {/* Mobile Game Result Card */}
+          {gameOverResult && (
+            <GameResultCard
+              result={gameOverResult}
+              reason={gameOverReason}
+              session={session}
+              saveStatus={saveStatus}
+              onPlayAgain={onExit}
+              onExit={onExit}
+              ratingChange={ratingChange}
+            />
+          )}
 
           {/* Mobile Buttons Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

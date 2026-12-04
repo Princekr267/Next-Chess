@@ -56,9 +56,11 @@ export async function GET(req: NextRequest) {
       date: m.createdAt.toISOString(),
       result: m.result as "win" | "loss" | "draw",
       opponent:
-        m.opponentType === "local"
-          ? m.player2Name || "Local Opponent"
-          : `AI Bot (${m.botDifficulty || "Normal"})`,
+        m.opponentType === "friend"
+          ? m.player2Name || "Friend Duel"
+          : m.opponentType === "local"
+            ? m.player2Name || "Local Opponent"
+            : `AI Bot (${m.botDifficulty || "Normal"})`,
     })),
   ];
 

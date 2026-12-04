@@ -21,6 +21,11 @@ import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
 import { BoardWithCoordinates } from "./chess/BoardWithCoordinates";
+import {
+  MOBILE_FULLSCREEN_WRAPPER_CLASS,
+  MOBILE_FULLSCREEN_WRAPPER_STYLE,
+  MobileFullscreenArena,
+} from "./chess/MobileFullscreenArena";
 import type { GameMode } from "@/app/play/page";
 
 /** Badge metadata per game mode — scalable: add new modes here. */
@@ -114,6 +119,16 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
         if (data.playerTwo) setPlayerTwo(data.playerTwo);
         if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
         if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
+        if (
+          data.manualResult === "win" ||
+          data.manualResult === "loss" ||
+          data.manualResult === "draw"
+        ) {
+          setManualResult(data.manualResult);
+        }
+        if (typeof data.manualReason === "string") {
+          setManualReason(data.manualReason);
+        }
       } else if (session?.user?.name) {
         setPlayerOne(session.user.name);
       }
@@ -137,12 +152,14 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           playerTwo,
           loggedInPlayerColor,
           savedRef: savedRef.current,
+          manualResult,
+          manualReason,
         })
       );
     } catch (err) {
       console.error("Failed to persist game state:", err);
     }
-  }, [fen, playerOne, playerTwo, loggedInPlayerColor, game]);
+  }, [fen, playerOne, playerTwo, loggedInPlayerColor, manualResult, manualReason, game]);
 
   // Sync Player 1 name when user logs in
   useEffect(() => {
@@ -634,165 +651,117 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     return (
       <div
         ref={gameWrapperRef}
-        className="fixed inset-0 z-50 bg-[#1c1208] p-2 flex flex-col justify-between items-center w-full h-[100svh] overflow-hidden select-none touch-none"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at center, rgba(67, 52, 30, 0.45) 0%, rgba(24, 14, 6, 0.95) 100%)",
-        }}
+        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
+        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
       >
-        {/* Top: Opponent Info & Controls */}
-        <div className="w-full flex items-center justify-between gap-2 px-1 py-1">
-          <div className="min-w-0 flex-1">
+        <MobileFullscreenArena
+          turnLabel={turn}
+          turnTone={turn === "White" ? "white" : "black"}
+          isCheck={isCheck}
+          onExitFullscreen={toggleFullscreen}
+          topPlayer={
             <PlayerCard
               color={loggedInPlayerColor === "white" ? "black" : "white"}
               name={playerTwo}
-              onNameChange={setPlayerTwo}
               isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
               isCompact
               inputId="opponent-mobile-fs"
             />
-          </div>
+          }
+          board={renderBoard({ width: "min(96vw, calc(100svh - 224px), 520px)", maxWidth: "100%" })}
+          bottomPlayer={
+            <PlayerCard
+              color={loggedInPlayerColor}
+              name={playerOne}
+              isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
+              isCompact
+              isYou
+              inputId="you-mobile-fs"
+            />
+          }
+          primaryActions={[
+            {
+              key: "undo",
+              label: "Undo",
+              icon: <Undo2 className="w-3.5 h-3.5" />,
+              onClick: handleUndo,
+              disabled: moves.length === 0 || !!result,
+              title: "Undo move",
+            },
+            {
+              key: "moves",
+              label: `Moves (${moves.length})`,
+              icon: <History className="w-3.5 h-3.5" />,
+              onClick: () => setShowMobileHistory((prev) => !prev),
+              title: "View moves",
+            },
+          ]}
+          menuActions={[
+            {
+              key: "redo",
+              label: "Redo",
+              icon: <Redo2 className="w-3.5 h-3.5" />,
+              onClick: handleRedo,
+              disabled: redoStack.length === 0 || !!result,
+              title: "Redo move",
+            },
+            {
+              key: "draw",
+              label: "Offer Draw",
+              icon: <span>🤝</span>,
+              onClick: handleOfferDraw,
+              disabled: !gameHasStarted || !!result,
+              title: "Offer mutual draw",
+            },
+            {
+              key: "new",
+              label: confirmReset ? "Confirm Reset?" : "New Game",
+              icon: <span>↺</span>,
+              onClick: handleNewGame,
+              tone: confirmReset ? "danger" : "yellow",
+              keepMenuOpen: gameHasStarted && !result && !confirmReset,
+              title: "Start a new game",
+            },
+            {
+              key: "exit",
+              label: confirmExit ? "Confirm Exit?" : "Exit Game",
+              icon: <LogOut className="w-3.5 h-3.5" />,
+              onClick: handleExitGame,
+              tone: confirmExit ? "danger" : "default",
+              keepMenuOpen: gameHasStarted && !result && !confirmExit,
+              title: "Exit game",
+            },
+            {
+              key: "exit-fs",
+              label: "Exit Fullscreen",
+              icon: <Minimize2 className="w-3.5 h-3.5" />,
+              onClick: toggleFullscreen,
+              tone: "yellow",
+            },
+          ]}
+        >
+          {renderDrawOfferModal()}
+          {renderPromotionModal()}
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className={`camp-badge text-[10px] px-2 py-0.5 ${MODE_BADGE_META[gameMode].badgeClass}`}>
-              {MODE_BADGE_META[gameMode].icon} {MODE_BADGE_META[gameMode].label}
-            </span>
-            <span
-              className={`camp-badge text-[11px] px-2.5 py-1 ${
-                turn === "White" ? "camp-badge-yellow" : "camp-badge-slate"
-              }`}
-            >
-              ♟ {turn}
-            </span>
-            {isCheck && (
-              <span className="camp-badge camp-badge-red text-[10px] px-2 py-0.5 animate-bounce">
-                Check!
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="camp-btn camp-btn-white text-xs p-1.5 font-black text-stone-900 hover:scale-105 active:scale-95 transition-all"
-              title="Exit Fullscreen"
-            >
-              <Minimize2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          {showMobileHistory && (
+            <MoveHistory
+              moves={moves}
+              isMobileDrawer
+              onCloseDrawer={() => setShowMobileHistory(false)}
+            />
+          )}
 
-        {/* Board */}
-        <div className="flex-1 flex items-center justify-center w-full my-auto overflow-hidden">
-          {renderBoard({ width: "min(98vw, calc(100svh - 150px), 520px)", maxWidth: "100%" })}
-        </div>
-
-        {/* Bottom: Player Info & Actions */}
-        <div className="w-full flex flex-col gap-1.5 px-1 py-1">
-          <div className="w-full flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <PlayerCard
-                color={loggedInPlayerColor}
-                name={playerOne}
-                onNameChange={setPlayerOne}
-                isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
-                isCompact
-                isYou
-                inputId="you-mobile-fs"
-              />
-            </div>
-          </div>
-
-          {/* Action Row on Mobile Fullscreen */}
-          <div className="flex items-center gap-1.5 justify-between">
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={moves.length === 0 || !!result}
-              className="camp-btn camp-btn-slate text-xs py-1.5 px-2 font-black flex items-center gap-1 disabled:opacity-40"
-              title="Undo move"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>Undo</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={redoStack.length === 0 || !!result}
-              className="camp-btn camp-btn-slate text-xs py-1.5 px-2 font-black flex items-center gap-1 disabled:opacity-40"
-              title="Redo move"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-              <span>Redo</span>
-            </button>
-
-            {gameHasStarted && !result && (
-              <button
-                type="button"
-                onClick={handleOfferDraw}
-                className="camp-btn camp-btn-slate text-xs py-1.5 px-2.5 font-black flex items-center gap-1 hover:scale-105 active:scale-95 transition-all"
-                title="Offer mutual draw"
-              >
-                <span>🤝</span>
-                <span>Draw</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleExitGame}
-              className={`camp-btn text-xs py-1.5 px-2.5 font-black flex items-center gap-1 hover:scale-105 active:scale-95 transition-all ${
-                confirmExit ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-slate"
-              }`}
-              title="Exit game"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{confirmExit ? "Confirm?" : "Exit"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowMobileHistory((prev) => !prev)}
-              className="camp-btn camp-btn-slate text-xs py-1.5 px-2.5 font-black flex items-center gap-1 hover:scale-105 active:scale-95 transition-all"
-              title="View moves"
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>{moves.length}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNewGame}
-              className={`camp-btn text-xs py-1.5 px-3 font-black flex items-center gap-1 hover:scale-105 active:scale-95 transition-all ${
-                confirmReset ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-yellow"
-              }`}
-            >
-              <span>↺</span>
-              <span>{confirmReset ? "Reset?" : "New"}</span>
-            </button>
-          </div>
-        </div>
-
-        {renderDrawOfferModal()}
-        {renderPromotionModal()}
-
-        {showMobileHistory && (
-          <MoveHistory
-            moves={moves}
-            isMobileDrawer
-            onCloseDrawer={() => setShowMobileHistory(false)}
+          <GameResultCard
+            result={result}
+            reason={manualReason}
+            session={session}
+            saveStatus={saveStatus}
+            onPlayAgain={resetGame}
+            onExit={handleExitGame}
+            ratingChange={ratingChange}
+            isOverlay
           />
-        )}
-
-        <GameResultCard
-          result={result}
-          reason={manualReason}
-          session={session}
-          saveStatus={saveStatus}
-          onPlayAgain={resetGame}
-          onExit={handleExitGame}
-          ratingChange={ratingChange}
-          isOverlay
-        />
+        </MobileFullscreenArena>
       </div>
     );
   }
@@ -804,7 +773,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     return (
       <div
         ref={gameWrapperRef}
-        className="fixed inset-0 z-50 bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
+        className="fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
         style={{
           backgroundImage:
             "radial-gradient(circle at center, rgba(67, 52, 30, 0.4) 0%, rgba(20, 12, 5, 0.98) 100%)",

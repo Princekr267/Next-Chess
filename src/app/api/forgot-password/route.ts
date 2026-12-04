@@ -4,6 +4,10 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { isValidEmail } from "@/lib/email";
+import { checkFixedWindowRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const ipRateStore = new Map<string, { count: number; resetAt: number }>();
+const emailRateStore = new Map<string, { count: number; resetAt: number }>();
 
 export function checkForgotPasswordEligibility(
   foundUser: { email: string; emailVerified: boolean } | undefined,
@@ -33,6 +37,19 @@ export function checkForgotPasswordEligibility(
  * claiming the email was sent.
  */
 export async function POST(req: NextRequest) {
+  const clientIp = getClientIp(req.headers);
+  const ipLimit = checkFixedWindowRateLimit(`fp-ip:${clientIp}`, {
+    limit: 6,
+    windowMs: 60_000,
+    store: ipRateStore,
+  });
+  if (!ipLimit.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Please wait ${ipLimit.retryAfterSec}s and try again.` },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -53,6 +70,20 @@ export async function POST(req: NextRequest) {
   }
 
   const normalizedEmail = rawEmail.trim().toLowerCase();
+
+  const emailLimit = checkFixedWindowRateLimit(`fp-email:${normalizedEmail}`, {
+    limit: 1,
+    windowMs: 60_000,
+    store: emailRateStore,
+  });
+  if (!emailLimit.allowed) {
+    return NextResponse.json(
+      {
+        error: `Please wait ${emailLimit.retryAfterSec}s before requesting another reset email.`,
+      },
+      { status: 429 },
+    );
+  }
 
   try {
     const [foundUser] = await db
