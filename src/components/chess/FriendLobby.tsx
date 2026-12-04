@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
+import { ErrorBanner } from "@/components/ui/error-banner";
 
 interface FriendLobbyProps {
   session: {
@@ -104,9 +105,13 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   // Handle Join Room
   async function handleJoinRoom(e?: React.FormEvent) {
     if (e) e.preventDefault();
-    if (!session || !joinCode.trim()) return;
+    if (!session) return;
 
     const cleanCode = joinCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setJoinError("Please enter the 6-character room code.");
+      return;
+    }
     if (cleanCode.length !== 6) {
       setJoinError("Room code must be 6 characters.");
       return;
@@ -352,9 +357,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               </div>
 
               {createError && (
-                <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold">
-                  {createError}
-                </div>
+                <ErrorBanner
+                  message={createError}
+                  onDismiss={() => setCreateError(null)}
+                />
               )}
 
               {/* Submit Button */}
@@ -383,7 +389,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-6"
             >
-              <form onSubmit={handleJoinRoom} className="space-y-4">
+              <form onSubmit={handleJoinRoom} noValidate className="space-y-4">
                 <div>
                   <label
                     htmlFor="roomCodeInput"
@@ -406,9 +412,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                 </div>
 
                 {joinError && (
-                  <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold text-center">
-                    {joinError}
-                  </div>
+                  <ErrorBanner
+                    message={joinError}
+                    onDismiss={() => setJoinError(null)}
+                  />
                 )}
 
                 <button

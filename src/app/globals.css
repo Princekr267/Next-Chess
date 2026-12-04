@@ -118,6 +118,7 @@
   html {
     height: auto;
     min-height: 100%;
+    scroll-behavior: smooth;
     /* clay bg is warm mid-tone — not dark-scheme */
     color-scheme: light dark;
   }
@@ -239,18 +240,30 @@
   user-select: none;
   text-decoration: none;
   box-shadow: var(--clay-shadow-raised);
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.16s ease;
   position: relative;
 }
 
 .camp-btn:hover {
   transform: translateY(-2px);
-  filter: brightness(1.05);
+  box-shadow: var(--clay-shadow-hover);
+  filter: brightness(1.04);
 }
 
 .camp-btn:active {
-  transform: translateY(2px);
+  transform: scale(0.975) translateY(1.5px);
   box-shadow: var(--clay-shadow-pressed);
+}
+
+.camp-btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(245, 228, 176, 0.8);
+  outline-offset: 2px;
 }
 
 .camp-btn:disabled {
@@ -302,6 +315,7 @@
   border: none;
   box-shadow: var(--clay-shadow-card);
   border-radius: var(--clay-radius-md);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 
 .camp-card-dark {
@@ -310,6 +324,7 @@
   border: none;
   box-shadow: var(--clay-shadow-card-dark);
   border-radius: var(--clay-radius-md);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 
 /* ── Clay Badges ── */
@@ -405,4 +420,51 @@
 
 .board-angle:hover {
   transform: rotateX(6deg) rotateZ(0deg) translateY(-4px);
+}
+
+/* Lightweight GPU-composited microinteractions (no extra JS bundle weight) */
+@keyframes clayToastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clayFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.clay-toast-enter {
+  animation: clayToastEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.clay-fade-in {
+  animation: clayFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .clay-toast-enter,
+  .clay-fade-in {
+    animation: none;
+  }
+  .camp-btn,
+  .camp-card-canvas,
+  .camp-card-dark,
+  .board-angle {
+    transition: none;
+  }
 }

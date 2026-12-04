@@ -6,6 +6,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
+import { FieldError } from "@/components/ui/field-error";
+import { validateConfirmPassword, validatePasswordField } from "@/lib/form-validation";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -19,6 +21,10 @@ function ResetPasswordContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    newPassword?: string | null;
+    confirmPassword?: string | null;
+  }>({});
 
   const isInvalidLink = tokenError === "INVALID_TOKEN" || !token;
 
@@ -26,14 +32,13 @@ function ResetPasswordContent() {
     e.preventDefault();
     setError(null);
 
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const passwordErr = validatePasswordField(newPassword, 8);
+    const confirmErr = validateConfirmPassword(newPassword, confirmPassword);
+    if (passwordErr || confirmErr) {
+      setFieldErrors({ newPassword: passwordErr, confirmPassword: confirmErr });
       return;
     }
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+    setFieldErrors({});
     if (!token) {
       setError("Reset token is missing. Please request a new link.");
       return;
@@ -109,7 +114,7 @@ function ResetPasswordContent() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label
                   htmlFor="new-password"
@@ -123,10 +128,16 @@ function ResetPasswordContent() {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={8}
-                    className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all pr-12"
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (fieldErrors.newPassword) {
+                        setFieldErrors((prev) => ({ ...prev, newPassword: null }));
+                      }
+                    }}
+                    aria-invalid={!!fieldErrors.newPassword}
+                    className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all pr-12 ${
+                      fieldErrors.newPassword ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
+                    }`}
                     style={{
                       boxShadow:
                         "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)",
@@ -141,6 +152,7 @@ function ResetPasswordContent() {
                     {showPassword ? "HIDE" : "SHOW"}
                   </button>
                 </div>
+                <FieldError message={fieldErrors.newPassword} />
               </div>
 
               <div>
@@ -155,15 +167,22 @@ function ResetPasswordContent() {
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  className="w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all"
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (fieldErrors.confirmPassword) {
+                      setFieldErrors((prev) => ({ ...prev, confirmPassword: null }));
+                    }
+                  }}
+                  aria-invalid={!!fieldErrors.confirmPassword}
+                  className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all ${
+                    fieldErrors.confirmPassword ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
+                  }`}
                   style={{
                     boxShadow:
                       "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)",
                   }}
                 />
+                <FieldError message={fieldErrors.confirmPassword} />
               </div>
 
               <button
