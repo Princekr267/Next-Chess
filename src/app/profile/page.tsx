@@ -171,21 +171,34 @@ export default function ProfilePage() {
     }
   };
 
-  // Mock / Trigger Email Verification
+  // Trigger Email Verification
   const handleVerifyEmail = async () => {
     setVerifyStatus("sending");
     try {
       if (session?.user.email) {
-        await authClient.sendVerificationEmail({
+        const { error } = await authClient.sendVerificationEmail({
           email: session.user.email,
           callbackURL: "/profile",
         });
+        if (error) {
+          setVerifyStatus("error");
+          return;
+        }
         setVerifyStatus("sent");
       }
     } catch {
       setVerifyStatus("error");
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("checkEmail") === "1") {
+        setVerifyStatus("sent");
+      }
+    }
+  }, []);
 
   // ── Not Signed In State ──
   if (!sessionLoading && !session) {
@@ -753,6 +766,11 @@ export default function ProfilePage() {
                 {verifyStatus === "sent" && (
                   <p className="text-[11px] text-emerald-700 font-bold mt-1.5 text-center">
                     Check your inbox for the confirmation link.
+                  </p>
+                )}
+                {verifyStatus === "error" && (
+                  <p className="text-[11px] text-rose-700 font-bold mt-1.5 text-center">
+                    Could not send verification email. Please try again shortly.
                   </p>
                 )}
               </div>
