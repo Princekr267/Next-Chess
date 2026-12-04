@@ -119,7 +119,11 @@ export async function POST(
     return NextResponse.json({ error: limit.reason }, { status: 429 });
   }
 
-  const baseUrl = (process.env.BETTER_AUTH_URL || req.nextUrl.origin).replace(
+  const baseUrl = (
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    req.nextUrl.origin
+  ).replace(
     /\/$/,
     "",
   );
@@ -142,6 +146,12 @@ export async function POST(
       }),
     });
 
+    if (roomInviteLog.size >= 500) {
+      const cutoff = now - 24 * 60 * 60 * 1000;
+      for (const [k, tracker] of roomInviteLog) {
+        if (tracker.lastSentAt < cutoff) roomInviteLog.delete(k);
+      }
+    }
     const prev = roomInviteLog.get(upperCode);
     roomInviteLog.set(upperCode, {
       count: (prev?.count ?? 0) + 1,

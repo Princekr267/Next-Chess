@@ -141,8 +141,11 @@ export default function HistoryPage() {
   const draws = matches.filter((m) => m.result === "draw").length;
   const total = matches.length;
   const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+  const latestRatedMatch = matches.find(
+    (m) => m.ratingAfter != null || m.ratingBefore != null,
+  );
   const latestRating =
-    matches[0]?.ratingAfter ?? matches[0]?.ratingBefore ?? null;
+    latestRatedMatch?.ratingAfter ?? latestRatedMatch?.ratingBefore ?? null;
 
   return (
     <main className="min-h-[calc(100vh-130px)] px-4 py-10 max-w-4xl mx-auto w-full">

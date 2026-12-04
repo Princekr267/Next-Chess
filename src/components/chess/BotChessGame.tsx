@@ -32,6 +32,11 @@ import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
+import {
+  MOBILE_FULLSCREEN_WRAPPER_CLASS,
+  MOBILE_FULLSCREEN_WRAPPER_STYLE,
+  MobileFullscreenArena,
+} from "./MobileFullscreenArena";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import {
@@ -138,10 +143,25 @@ export function BotChessGame({
   // Fullscreen sync
   useEffect(() => {
     function onFullscreenChange() {
-      setIsFullscreen(!!document.fullscreenElement);
+      const isNowFullscreen = !!(
+        document.fullscreenElement ||
+        (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement
+      );
+      setIsFullscreen(isNowFullscreen);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setIsFullscreen((prev) => (prev ? false : prev));
+      }
     }
     document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   // Initialize Stockfish Web Worker once (React Strict Mode safe)
@@ -473,9 +493,26 @@ export function BotChessGame({
   async function toggleFullscreen() {
     try {
       if (!isFullscreen) {
-        await gameWrapperRef.current?.requestFullscreen?.();
-      } else if (document.fullscreenElement) {
-        await document.exitFullscreen();
+        const el = gameWrapperRef.current || document.documentElement;
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if ((el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen) {
+          await (el as unknown as { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
+        } else {
+          setIsFullscreen(true);
+        }
+      } else {
+        if (
+          document.fullscreenElement ||
+          (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement
+        ) {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if ((document as unknown as { webkitExitFullscreen?: () => Promise<void> }).webkitExitFullscreen) {
+            await (document as unknown as { webkitExitFullscreen: () => Promise<void> }).webkitExitFullscreen();
+          }
+        }
+        setIsFullscreen(false);
       }
     } catch {
       setIsFullscreen((prev) => !prev);
@@ -727,11 +764,151 @@ export function BotChessGame({
     </div>
   );
 
+  if (isFullscreen && isMobile) {
+    return (
+      <div
+        ref={gameWrapperRef}
+        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
+        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
+      >
+        <MobileFullscreenArena
+          turnLabel={
+            outcome
+              ? "Game Over"
+              : isBotThinking
+                ? "Bot thinking…"
+                : isPlayerTurn
+                  ? "Your turn"
+                  : "Bot turn"
+          }
+          turnTone={turnColor}
+          isCheck={isCheck}
+          onExitFullscreen={toggleFullscreen}
+          topPlayer={
+            <PlayerCard
+              color={botColor}
+              name={botName}
+              isTurn={!outcome && !isPlayerTurn}
+              isCompact
+              accessorySlot={botStatusBadge}
+              inputId="bot-opponent-fs"
+            />
+          }
+          board={renderBoard({ width: "min(96vw, calc(100svh - 224px), 520px)", maxWidth: "100%" })}
+          bottomPlayer={
+            <PlayerCard
+              color={playerColor}
+              name={playerName}
+              isTurn={!outcome && isPlayerTurn}
+              isCompact
+              isYou
+              inputId="bot-you-fs"
+            />
+          }
+          primaryActions={[
+            {
+              key: "undo",
+              label: "Undo",
+              icon: <Undo2 className="w-3.5 h-3.5" />,
+              onClick: handleUndo,
+              disabled: undoCount === 0 || !!outcome || isBotThinking,
+              title: "Undo back to your previous turn",
+            },
+            {
+              key: "hint",
+              label: isHintLoading ? "Thinking…" : "Hint",
+              icon: <Lightbulb className="w-3.5 h-3.5 text-amber-300" />,
+              onClick: handleHint,
+              disabled:
+                engineStatus !== "ready" ||
+                !isPlayerTurn ||
+                isBotThinking ||
+                isHintLoading ||
+                !!outcome,
+              title: "Ask Bot for a hint",
+            },
+          ]}
+          menuActions={[
+            {
+              key: "moves",
+              label: `Moves (${moves.length})`,
+              icon: <History className="w-3.5 h-3.5" />,
+              onClick: () => setShowMobileHistory(true),
+              title: "View move history",
+            },
+            {
+              key: "new",
+              label: confirmReset ? "Reset Board?" : "New Game",
+              icon: <RotateCcw className="w-3.5 h-3.5" />,
+              onClick: handleNewGame,
+              tone: confirmReset ? "danger" : "yellow",
+              keepMenuOpen: userHasMoved && !outcome && !confirmReset,
+            },
+            {
+              key: "resign",
+              label: confirmResign ? "Confirm Resign?" : "Resign",
+              icon: <Flag className="w-3.5 h-3.5" />,
+              onClick: handleResign,
+              disabled: !userHasMoved || !!outcome,
+              tone: confirmResign ? "danger" : "default",
+              keepMenuOpen: !confirmResign,
+            },
+            {
+              key: "exit",
+              label: confirmExit ? "Confirm Exit?" : "Exit Game",
+              icon: <LogOut className="w-3.5 h-3.5" />,
+              onClick: handleExitGame,
+              tone: confirmExit ? "danger" : "default",
+              keepMenuOpen: userHasMoved && !outcome && !confirmExit,
+            },
+            {
+              key: "exit-fs",
+              label: "Exit Fullscreen",
+              icon: <Minimize2 className="w-3.5 h-3.5" />,
+              onClick: toggleFullscreen,
+              tone: "yellow",
+            },
+          ]}
+        >
+          {engineError && (
+            <div className="fixed top-14 inset-x-3 z-50">
+              <ErrorBanner
+                title="Bot Engine Error"
+                message={engineError}
+                onDismiss={() => setEngineError(null)}
+              />
+            </div>
+          )}
+
+          {showMobileHistory && (
+            <MoveHistory
+              moves={moves}
+              isMobileDrawer
+              onCloseDrawer={() => setShowMobileHistory(false)}
+            />
+          )}
+
+          <GameResultCard
+            result={outcome?.result ?? null}
+            reason={outcome?.reason ?? null}
+            session={session}
+            saveStatus={saveStatus}
+            onPlayAgain={() => resetGame(playerColor)}
+            onExit={handleExitGame}
+            isOverlay
+          />
+
+          {renderPromotionModal()}
+        </MobileFullscreenArena>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={gameWrapperRef}
       className={`w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 transition-all ${
-        isFullscreen ? "fixed inset-0 z-50 bg-[#191007] p-4 sm:p-6 overflow-y-auto" : ""
+        isFullscreen ? "fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 overflow-y-auto" : ""
       }`}
     >
       {/* LEFT COLUMN: Chess Board Arena */}
