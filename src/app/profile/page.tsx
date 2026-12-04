@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/toast";
+import { validateRequiredText } from "@/lib/form-validation";
 import { RatingHistoryChart, RatingPoint } from "@/components/profile/RatingHistoryChart";
 import {
   parseAvatar,
@@ -66,6 +68,7 @@ function getChessTier(rating: number) {
 }
 
 export default function ProfilePage() {
+  const toast = useToast();
   const { data: session, isPending: sessionLoading } = authClient.useSession();
   const [profileData, setProfileData] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,6 +122,7 @@ export default function ProfilePage() {
       const json = await res.json();
       if (res.ok) {
         setAvatarMsg({ type: "success", text: "Chess avatar saved!" });
+        toast.success("Chess avatar saved!");
         if (profileData) {
           setProfileData({
             ...profileData,
@@ -127,10 +131,13 @@ export default function ProfilePage() {
         }
         setTimeout(() => setAvatarMsg(null), 3000);
       } else {
-        setAvatarMsg({ type: "error", text: json.error || "Failed to save avatar." });
+        const msg = json.error || "Failed to save avatar.";
+        setAvatarMsg({ type: "error", text: msg });
+        toast.error("Failed to save avatar", { description: msg });
       }
     } catch {
       setAvatarMsg({ type: "error", text: "Network error. Try again." });
+      toast.error("Network error", { description: "Could not save avatar." });
     } finally {
       setSavingAvatar(false);
     }
@@ -139,7 +146,12 @@ export default function ProfilePage() {
   // Handle Display Name Update
   const handleUpdateName = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editName.trim() || editName === profileData?.user.name) return;
+    const nameErr = validateRequiredText(editName, "Display name", 2);
+    if (nameErr) {
+      setUpdateMessage({ type: "error", text: nameErr });
+      return;
+    }
+    if (editName.trim() === profileData?.user.name) return;
 
     setUpdatingName(true);
     setUpdateMessage(null);
@@ -155,6 +167,7 @@ export default function ProfilePage() {
 
       if (res.ok) {
         setUpdateMessage({ type: "success", text: "Display name updated successfully!" });
+        toast.success("Display name updated!");
         if (profileData) {
           setProfileData({
             ...profileData,
@@ -162,30 +175,51 @@ export default function ProfilePage() {
           });
         }
       } else {
-        setUpdateMessage({ type: "error", text: json.error || "Failed to update name." });
+        const msg = json.error || "Failed to update name.";
+        setUpdateMessage({ type: "error", text: msg });
+        toast.error("Could not update name", { description: msg });
       }
     } catch {
       setUpdateMessage({ type: "error", text: "Network error. Please try again." });
+      toast.error("Network error", { description: "Could not update display name." });
     } finally {
       setUpdatingName(false);
     }
   };
 
-  // Mock / Trigger Email Verification
+  // Trigger Email Verification
   const handleVerifyEmail = async () => {
     setVerifyStatus("sending");
     try {
       if (session?.user.email) {
-        await authClient.sendVerificationEmail({
+        const { error } = await authClient.sendVerificationEmail({
           email: session.user.email,
           callbackURL: "/profile",
         });
+        if (error) {
+          setVerifyStatus("error");
+          toast.error("Could not send verification email");
+          return;
+        }
         setVerifyStatus("sent");
+        toast.success("Verification email sent!", {
+          description: "Check your inbox for the confirmation link.",
+        });
       }
     } catch {
       setVerifyStatus("error");
+      toast.error("Could not send verification email");
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("checkEmail") === "1") {
+        setVerifyStatus("sent");
+      }
+    }
+  }, []);
 
   // ── Not Signed In State ──
   if (!sessionLoading && !session) {
@@ -454,15 +488,17 @@ export default function ProfilePage() {
 
           {/* Quick Edit Display Name */}
           <div className="mt-6 pt-5 border-t border-amber-900/10">
-            <form onSubmit={handleUpdateName} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <form onSubmit={handleUpdateName} noValidate className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
               <div className="flex-1">
                 <input
                   type="text"
                   value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
+                  onChange={(e) => {
+                    setEditName(e.target.value);
+                    if (updateMessage?.type === "error") setUpdateMessage(null);
+                  }}
                   placeholder="Change display name"
                   maxLength={50}
-                  required
                   className="w-full px-4 py-2.5 rounded-xl bg-white/90 text-gray-900 font-bold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
                   style={{
                     boxShadow: "inset 2px 2px 6px rgba(28,18,6,0.18), inset -2px -2px 6px rgba(255,220,160,0.5)",
@@ -753,6 +789,11 @@ export default function ProfilePage() {
                 {verifyStatus === "sent" && (
                   <p className="text-[11px] text-emerald-700 font-bold mt-1.5 text-center">
                     Check your inbox for the confirmation link.
+                  </p>
+                )}
+                {verifyStatus === "error" && (
+                  <p className="text-[11px] text-rose-700 font-bold mt-1.5 text-center">
+                    Could not send verification email. Please try again shortly.
                   </p>
                 )}
               </div>
