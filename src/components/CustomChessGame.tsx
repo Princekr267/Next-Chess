@@ -8,6 +8,10 @@ import { Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock } from "lucid
 
 import { buildSquareStyles } from "./chess/board-styles";
 import { PlayerCard } from "./chess/PlayerCard";
+import { SideCapturedPieces } from "./chess/CapturedPieces";
+import { OpeningChip } from "./chess/OpeningChip";
+import { useOpening } from "./chess/useOpening";
+import { computeCaptureSummary } from "@/lib/captured";
 import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
@@ -86,6 +90,20 @@ export function CustomChessGame({
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const isRestoredRef = useRef(false);
 
+  const moves = useMemo(() => {
+    void fen;
+    return game.history();
+  }, [fen, game]);
+  const captureSummary = useMemo(() => {
+    void fen;
+    return computeCaptureSummary(fen, game.history({ verbose: true }));
+  }, [fen, game]);
+  const hasCapturedRow =
+    captureSummary.whiteCaptured.length > 0 ||
+    captureSummary.blackCaptured.length > 0 ||
+    captureSummary.materialDiff !== 0;
+  const opening = useOpening(fen, moves);
+
   // Responsive & Focus mode states
   const {
     wrapperRef: gameWrapperRef,
@@ -95,7 +113,7 @@ export function CustomChessGame({
     boardSizePx,
     exitFocusMode,
     toggleFocusMode,
-  } = useFocusMode();
+  } = useFocusMode({ hasCapturedRow });
   const focusBoardStyle = useMemo<React.CSSProperties>(
     () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
     [boardSizePx],
@@ -608,10 +626,8 @@ export function CustomChessGame({
 
   const result = getResult();
   const isCheck = game.inCheck() && !result;
-  const moves = useMemo(() => {
-    void fen;
-    return game.history();
-  }, [fen, game]);
+
+  const opponentColor: "white" | "black" = loggedInPlayerColor === "white" ? "black" : "white";
 
   // ---- Shared board renderer ----
   const customSquareStyles = useMemo(() => {
@@ -830,10 +846,11 @@ export function CustomChessGame({
           hasEssentialOverlay={Boolean(drawOffer || pendingPromotion || showRulesSheet || result)}
           topPlayer={
             <PlayerCard
-              color={loggedInPlayerColor === "white" ? "black" : "white"}
+              color={opponentColor}
               name={playerTwo}
               isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
               isCompact
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
               inputId="opponent-mobile-fs"
             />
           }
@@ -845,6 +862,7 @@ export function CustomChessGame({
               isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
               isCompact
               isYou
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={loggedInPlayerColor} compact={isMobile} />}
               inputId="you-mobile-fs"
             />
           }
@@ -862,6 +880,7 @@ export function CustomChessGame({
             <MoveHistory
               moves={moves}
               isMobileDrawer
+              openingSlot={<OpeningChip opening={opening} dark />}
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
           }
@@ -902,10 +921,11 @@ export function CustomChessGame({
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
         {/* Opponent Card */}
         <PlayerCard
-          color={loggedInPlayerColor === "white" ? "black" : "white"}
+          color={opponentColor}
           name={playerTwo}
           onNameChange={setPlayerTwo}
           isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
           inputId="opponent"
         />
 
@@ -919,6 +939,7 @@ export function CustomChessGame({
           onNameChange={setPlayerOne}
           isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
           isYou
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={loggedInPlayerColor} compact={isMobile} />}
           inputId="you"
         />
 
@@ -953,6 +974,7 @@ export function CustomChessGame({
 
           {/* Compact Read-Only Rules Chip on Mobile */}
           {renderRulesChip()}
+          {opening && <OpeningChip opening={opening} />}
 
           {hintError && (
             <div className="text-xs font-bold text-rose-300 px-2">{hintError}</div>
@@ -1104,6 +1126,7 @@ export function CustomChessGame({
           </div>
 
           {renderRulesChip()}
+          <OpeningChip opening={opening} dark />
           {hintMove && (
             <div className="text-[11px] font-bold text-emerald-300 px-1">
               {settings.hintReveal === "piece"

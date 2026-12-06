@@ -21,6 +21,10 @@ import type { UciMove } from "@/lib/engine/uci";
 
 import { buildSquareStyles } from "./board-styles";
 import { PlayerCard } from "./PlayerCard";
+import { SideCapturedPieces } from "./CapturedPieces";
+import { OpeningChip } from "./OpeningChip";
+import { useOpening } from "./useOpening";
+import { computeCaptureSummary } from "@/lib/captured";
 import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
@@ -129,6 +133,17 @@ export function BotChessGame({
   const savedRef = useRef(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
+  // Capture summary & opening book (lazy chunk loaded after first move)
+  const captureSummary = useMemo(() => {
+    void fen;
+    return computeCaptureSummary(fen, game.history({ verbose: true }));
+  }, [fen, game]);
+  const hasCapturedRow =
+    captureSummary.whiteCaptured.length > 0 ||
+    captureSummary.blackCaptured.length > 0 ||
+    captureSummary.materialDiff !== 0;
+  const opening = useOpening(fen, moves);
+
   // UI & layout states
   const {
     wrapperRef: gameWrapperRef,
@@ -138,7 +153,7 @@ export function BotChessGame({
     boardSizePx,
     exitFocusMode,
     toggleFocusMode,
-  } = useFocusMode();
+  } = useFocusMode({ hasCapturedRow });
   const focusBoardStyle = useMemo<React.CSSProperties>(
     () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
     [boardSizePx],
@@ -799,6 +814,7 @@ export function BotChessGame({
               isTurn={!outcome && !isPlayerTurn}
               isCompact
               accessorySlot={botStatusBadge}
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={botColor} compact={isMobile} />}
               inputId="bot-opponent-fs"
             />
           }
@@ -810,6 +826,7 @@ export function BotChessGame({
               isTurn={!outcome && isPlayerTurn}
               isCompact
               isYou
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={playerColor} compact={isMobile} />}
               inputId="bot-you-fs"
             />
           }
@@ -827,6 +844,7 @@ export function BotChessGame({
             <MoveHistory
               moves={moves}
               isMobileDrawer
+              openingSlot={<OpeningChip opening={opening} dark />}
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
           }
@@ -884,6 +902,7 @@ export function BotChessGame({
           name={botName}
           isTurn={!outcome && !isPlayerTurn}
           accessorySlot={botStatusBadge}
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={botColor} compact={isMobile} />}
           inputId="bot-opponent"
         />
 
@@ -896,6 +915,7 @@ export function BotChessGame({
           name={playerName}
           isTurn={!outcome && isPlayerTurn}
           isYou
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={playerColor} compact={isMobile} />}
           inputId="bot-you"
         />
 
@@ -928,6 +948,7 @@ export function BotChessGame({
           </div>
 
           <div className="w-full">{renderRulesChip()}</div>
+          {opening && <OpeningChip opening={opening} />}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <button
@@ -1067,6 +1088,7 @@ export function BotChessGame({
           </div>
 
           {renderRulesChip()}
+          <OpeningChip opening={opening} dark />
         </div>
 
         {/* 2. Move History */}

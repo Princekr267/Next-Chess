@@ -26,7 +26,7 @@ export function computeFocusBoardSize({
   const safeH = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 640;
 
   // Compact second row on strips only adds modest height in mobile when rendered.
-  const capturedExtraH = hasCapturedRow ? (isMobile ? 28 : 24) : 0;
+  const capturedExtraH = hasCapturedRow ? (isMobile ? 36 : 30) : 0;
 
   if (isMobile && isLandscape) {
     // Left column (top strip + board + bottom strip) + right vertical controls rail (~120px)
