@@ -5,10 +5,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import axios from "axios";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ReplayMatchData } from "@/components/chess/MatchReplayBoard";
+import type { GameAnalysisResult } from "@/lib/analysis/types";
 import { formatResultReasonLabel } from "@/lib/match-replay";
+
+interface LoadedReplayMatch extends ReplayMatchData {
+  analysis: GameAnalysisResult | null;
+}
 
 const DynamicMatchReplayBoard = dynamic(
   () =>
@@ -18,6 +23,19 @@ const DynamicMatchReplayBoard = dynamic(
     loading: () => (
       <div className="camp-card-dark rounded-2xl p-8 text-center text-sm font-bold text-amber-200/80">
         Loading interactive replay board…
+      </div>
+    ),
+  },
+);
+
+const DynamicAnalysisView = dynamic(
+  () =>
+    import("@/components/chess/AnalysisView").then((mod) => mod.AnalysisView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="camp-card-dark rounded-2xl p-8 text-center text-sm font-bold text-amber-200/80">
+        Loading post-game analysis…
       </div>
     ),
   },
@@ -39,7 +57,8 @@ export default function MatchReplayPage() {
   const matchId = params?.id ?? "";
   const { data: session } = authClient.useSession();
 
-  const [match, setMatch] = useState<ReplayMatchData | null>(null);
+  const [match, setMatch] = useState<LoadedReplayMatch | null>(null);
+  const [viewMode, setViewMode] = useState<"replay" | "analysis">("replay");
   const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState<
     "not-signed-in" | "not-found" | "failed" | null
@@ -52,11 +71,17 @@ export default function MatchReplayPage() {
       setLoading(true);
       setErrorState(null);
       try {
-        const { data } = await axios.get<{ match: ReplayMatchData }>(
+        const { data } = await axios.get<{ match: LoadedReplayMatch }>(
           `/api/matches/${encodeURIComponent(matchId)}`,
         );
         if (!cancelled) {
-          setMatch(data.match ?? null);
+          const loaded = data.match ?? null;
+          setMatch(loaded);
+          if (loaded?.analysis && loaded.pgn) {
+            setViewMode("analysis");
+          } else {
+            setViewMode("replay");
+          }
         }
       } catch (err: unknown) {
         if (cancelled) return;
@@ -85,11 +110,18 @@ export default function MatchReplayPage() {
   }, [matchId]);
 
   const reasonLabel = formatResultReasonLabel(match?.resultReason);
+  const opponentLabel =
+    match?.player2Name ||
+    (match?.opponentType === "bot"
+      ? `Base Bot${match.botDifficulty ? ` (${match.botDifficulty})` : ""}`
+      : match?.opponentType === "friend"
+        ? "Friend"
+        : "Opponent");
 
   return (
     <main className="min-h-[calc(100vh-130px)] px-3 sm:px-4 py-6 sm:py-8 max-w-5xl mx-auto w-full overflow-x-hidden">
       {/* Top Navigation */}
-      <div className="mb-5">
+      <div className="mb-5 flex items-center justify-between gap-2 flex-wrap">
         <Link
           href="/history"
           className="camp-btn camp-btn-slate min-h-[44px] !py-2 !px-4 !text-xs font-black inline-flex items-center gap-1.5"
@@ -97,6 +129,17 @@ export default function MatchReplayPage() {
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Back to History</span>
         </Link>
+
+        {!loading && !errorState && match?.pgn && match.pgn.trim() && viewMode === "replay" && (
+          <button
+            type="button"
+            onClick={() => setViewMode("analysis")}
+            className="camp-btn camp-btn-yellow min-h-[44px] !py-2 !px-4 !text-xs font-black inline-flex items-center gap-1.5"
+          >
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>{match.analysis ? "View Analysis" : "Analyze Game"}</span>
+          </button>
+        )}
       </div>
 
       {/* Loading */}
@@ -243,14 +286,14 @@ export default function MatchReplayPage() {
             </div>
           </header>
 
-          {/* Missing PGN Friendly State OR Dynamic Replay Board */}
+          {/* Missing PGN Friendly State OR Active View (Analysis / Replay) */}
           {!match.pgn || !match.pgn.trim() ? (
             <div className="camp-card-canvas p-8 text-center max-w-lg mx-auto w-full">
               <h2 className="text-lg font-black text-gray-900 mb-2">
                 Moves weren&apos;t saved for this game
               </h2>
               <p className="text-sm text-gray-700 font-medium mb-5">
-                This match was recorded without move notation, so move-by-move replay is unavailable.
+                This match was recorded without move notation, so replay and computer analysis are unavailable.
               </p>
               <Link
                 href="/history"
@@ -259,6 +302,20 @@ export default function MatchReplayPage() {
                 Back to History
               </Link>
             </div>
+          ) : viewMode === "analysis" ? (
+            <DynamicAnalysisView
+              pgn={match.pgn}
+              playerColor={match.playerColor}
+              playerName={session?.user?.name}
+              opponentName={opponentLabel}
+              initialAnalysis={match.analysis}
+              matchId={match.id}
+              canPersist={Boolean(session?.user)}
+              onAnalysisSaved={(saved) =>
+                setMatch((prev) => (prev ? { ...prev, analysis: saved } : prev))
+              }
+              onSwitchToReplay={() => setViewMode("replay")}
+            />
           ) : (
             <DynamicMatchReplayBoard
               match={match}

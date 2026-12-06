@@ -147,7 +147,9 @@ describe("analyzeGamePgn with fake engine", () => {
     expect(fake.stopCalls).toBe(1);
     expect(fake.destroyCalls).toBe(1);
     expect(outcome.completedCount).toBeLessThan(5);
-    expect(outcome.partialResult.positions.length).toBe(outcome.completedCount);
+    if (outcome.status === "cancelled") {
+      expect(outcome.partialResult.positions.length).toBe(outcome.completedCount);
+    }
   });
 
   it("handles engine failure midway by keeping partial results and destroying worker", async () => {

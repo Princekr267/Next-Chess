@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { useRouter } from "next/navigation";
 import {
@@ -90,6 +91,11 @@ interface BotChessGameProps {
 
 const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
 
+const DynamicAnalysisView = dynamic(
+  () => import("./AnalysisView").then((m) => m.AnalysisView),
+  { ssr: false },
+);
+
 export function BotChessGame({
   session,
   initialSettings,
@@ -160,6 +166,7 @@ export function BotChessGame({
     [boardSizePx],
   );
   const [showMobileHistory, setShowMobileHistory] = useState(false);
+  const [showAnalysisOverlay, setShowAnalysisOverlay] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -172,6 +179,13 @@ export function BotChessGame({
   const playerName = session?.user?.name || "You";
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
+
+  const openAnalysisOverlay = useCallback(async () => {
+    await exitFocusMode();
+    setShowAnalysisOverlay(true);
+  }, [exitFocusMode]);
+
+  const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
 
   const turnColor: "white" | "black" = game.turn() === "w" ? "white" : "black";
   const isPlayerTurn = turnColor === playerColor;
@@ -877,6 +891,7 @@ export function BotChessGame({
                 isAssisted={isAssisted}
                 onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
                 onRematch={onRematch}
+                onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
                 onExit={handleExitGame}
                 isOverlay
               />
@@ -1197,6 +1212,7 @@ export function BotChessGame({
           isAssisted={isAssisted}
           onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
           onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
         />
       </div>
@@ -1211,12 +1227,23 @@ export function BotChessGame({
           isAssisted={isAssisted}
           onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
           onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
         />
       </div>
 
       {renderPromotionModal()}
       {renderRulesSheet()}
+      {showAnalysisOverlay && (
+        <DynamicAnalysisView
+          pgn={inMemoryPgn}
+          playerColor={playerColor}
+          playerName={playerName}
+          opponentName={botName}
+          isOverlay
+          onClose={() => setShowAnalysisOverlay(false)}
+        />
+      )}
     </div>
   );
 }
