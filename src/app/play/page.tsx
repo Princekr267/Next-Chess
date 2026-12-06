@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { GameSetupScreen, type GameSetupResult } from "@/components/chess/GameSetupScreen";
 import { useGameSettings } from "@/components/chess/useGameSettings";
@@ -406,10 +405,8 @@ function PlayContent() {
     <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
       {/* Guest Notice — persisted dismissal via localStorage */}
       {showGuestNotice && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 flex items-start justify-between gap-4 rounded-2xl bg-amber-200 p-4 text-xs sm:text-sm text-amber-950"
+        <div
+          className="mb-6 flex items-start justify-between gap-4 rounded-2xl bg-amber-200 p-4 text-xs sm:text-sm text-amber-950 clay-fade-in motion-reduce:animate-none"
           style={{ boxShadow: "4px 4px 12px rgba(28,18,6,0.3), inset -3px -3px 8px rgba(28,18,6,0.15), inset 3px 3px 8px rgba(255,215,140,0.4)" }}
         >
           <div className="flex items-start gap-3">
@@ -431,7 +428,7 @@ function PlayContent() {
           >
             Got It
           </button>
-        </motion.div>
+        </div>
       )}
 
       {/* Board Header */}

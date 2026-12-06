@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import {
   Swords,
@@ -178,11 +177,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4 py-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-md w-full p-8 text-center"
-        >
+        <div className="camp-card-canvas max-w-md w-full p-8 text-center animate-in fade-in zoom-in-95 duration-200">
           <div
             className="w-16 h-16 rounded-2xl bg-amber-200 flex items-center justify-center mx-auto mb-4"
             style={{
@@ -218,7 +213,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               Play Local Pass & Play Instead
             </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -281,14 +276,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
         </div>
 
         {/* Tab Content */}
-        <AnimatePresence mode="wait">
-          {activeTab === "create" ? (
-            <motion.div
+        {activeTab === "create" ? (
+            <div
               key="create"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-4 min-w-0"
+              className="space-y-4 min-w-0 clay-fade-in motion-reduce:animate-none"
             >
               {/* Time Controls */}
               <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
@@ -431,14 +422,11 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   </>
                 )}
               </button>
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="join"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-6 min-w-0"
+              className="space-y-6 min-w-0 clay-fade-in motion-reduce:animate-none"
             >
               {joinPreview ? (
                 <MatchRulesPreview
@@ -501,9 +489,8 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   </button>
                 </form>
               )}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </div>
     </div>
   );

@@ -8,7 +8,6 @@ import { FieldError } from "@/components/ui/field-error";
 import { validateEmailField, validatePasswordField } from "@/lib/form-validation";
 import { sanitizeNextPath } from "@/lib/online-room-rules";
 import Link from "next/link";
-import { motion } from "framer-motion";
 
 function SignInContent() {
   const router = useRouter();
@@ -57,12 +56,7 @@ function SignInContent() {
 
   return (
     <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 350, damping: 25 }}
-        className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative"
-      >
+      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative animate-in fade-in zoom-in-95 duration-200">
         {/* Playful Floating Badge */}
         <div className="absolute -top-5 left-1/2 -translate-x-1/2">
           <span className="camp-badge camp-badge-yellow shadow-[3px_3px_0px_#000000] text-xs px-4 py-1">
@@ -87,26 +81,18 @@ function SignInContent() {
 
         {/* Reset Success Alert */}
         {resetNotice && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#10b981]"
-          >
+          <div className="mb-5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#10b981] clay-fade-in motion-reduce:animate-none">
             <span className="text-base">✓</span>
             <span>Password updated! Sign in with your new password.</span>
-          </motion.div>
+          </div>
         )}
 
         {/* Error Alert */}
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-5 p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#ef4444]"
-          >
+          <div className="mb-5 p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#ef4444] clay-fade-in motion-reduce:animate-none">
             <span className="text-base">⚠️</span>
             <span>{error}</span>
-          </motion.div>
+          </div>
         )}
 
         {/* Form */}
@@ -224,7 +210,7 @@ function SignInContent() {
             Create Account
           </Link>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

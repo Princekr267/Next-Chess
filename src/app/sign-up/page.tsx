@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Check, Loader2, X } from "lucide-react";
 import { evaluatePasswordStrength, type PasswordStrengthLabel } from "@/lib/password-strength";
 import { FieldError } from "@/components/ui/field-error";
@@ -145,12 +144,7 @@ function SignUpContent() {
 
   return (
     <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 350, damping: 25 }}
-        className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative"
-      >
+      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative animate-in fade-in zoom-in-95 duration-200">
         {/* Floating Badge */}
         <div className="absolute -top-5 left-1/2 -translate-x-1/2">
           <span className="camp-badge camp-badge-teal shadow-[3px_3px_0px_#000000] text-xs px-4 py-1 text-white">
@@ -175,14 +169,10 @@ function SignUpContent() {
 
         {/* Error Alert */}
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-5 p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#ef4444]"
-          >
+          <div className="mb-5 p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#ef4444] clay-fade-in motion-reduce:animate-none">
             <span className="text-base">⚠️</span>
             <span>{error}</span>
-          </motion.div>
+          </div>
         )}
 
         {/* Form */}
@@ -381,7 +371,7 @@ function SignUpContent() {
         >
           Sign In to Existing Account
         </Link>
-      </motion.div>
+      </div>
     </div>
   );
 }
