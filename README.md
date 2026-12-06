@@ -11,13 +11,14 @@
 | Feature | Status |
 |---|---|
 | Local pass-and-play (two players, one screen) | ✅ Ready |
-| Guest play (no account required) | ✅ Ready |
-| Account creation & authentication via better-auth | ✅ Ready |
-| Match history (saved per user) | ✅ Ready |
-| Elo-based rating system | ✅ Ready |
-| Fullscreen mode (mobile + desktop layouts) | ✅ Ready |
-| Bot mode (vs AI) | 🚧 In progress |
-| Online multiplayer (vs friend via room code) | 🚧 In progress |
+| vs Base Bot (client-side Stockfish 19 Lite WASM) | ✅ Ready |
+| Online Friend Duel (room codes, Pusher real-time, clocks) | ✅ Ready |
+| Pre-game Setup Screen (Learner/Standard/Master & custom presets) | ✅ Ready |
+| Online Match Rules (hints, takebacks with approval, Unrated tracking) | ✅ Ready |
+| Guest play (no account required for Local/Bot) | ✅ Ready |
+| Account creation & email verification via better-auth | ✅ Ready |
+| Match history, profile, and Elo progression chart | ✅ Ready |
+| Fullscreen arena mode (mobile + desktop layouts) | ✅ Ready |
 
 ---
 
@@ -29,10 +30,12 @@
 | UI | [React 19](https://react.dev) + TypeScript |
 | Styling | [Tailwind CSS 4](https://tailwindcss.com) |
 | Chess logic | [chess.js](https://github.com/jhlywa/chess.js) |
+| Bot engine | [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) (Web Worker) |
 | Chess board | [react-chessboard](https://github.com/Clariity/react-chessboard) |
 | Auth | [better-auth](https://www.better-auth.com) |
 | ORM | [Drizzle ORM](https://orm.drizzle.team) |
 | Database | PostgreSQL ([Neon](https://neon.tech)) |
+| Real-time | [Pusher](https://pusher.com) |
 | Animations | [Framer Motion](https://www.framer.com/motion/) |
 
 ---
@@ -83,17 +86,22 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ```
 src/
 ├── app/                  # Next.js App Router pages
-│   ├── api/              # API route handlers (matches, auth)
+│   ├── api/              # API routes (auth, matches, rooms, pusher)
 │   ├── history/          # Match history page
 │   ├── modes/            # Game mode selection
-│   ├── play/             # Chess game page
+│   ├── play/             # Pre-game setup, bot, local & online boards
+│   ├── profile/          # Profile, Elo chart & account settings
 │   ├── sign-in/          # Auth pages
-│   └── sign-up/
+│   ├── sign-up/
+│   ├── forgot-password/
+│   ├── reset-password/
+│   └── verify-email/
 ├── components/
-│   ├── chess/            # Chess-specific UI (board, cards, move history)
+│   ├── chess/            # Board, Bot/Online arenas, setup, rules, pieces
+│   ├── ui/               # Toast, error banners, form errors
 │   └── nav.tsx           # Site navigation
-├── db/                   # Drizzle schema + client
-└── lib/                  # Auth client, utilities
+├── db/                   # Drizzle schema + Neon client
+└── lib/                  # Auth, Elo, settings, room clocks/rules, Stockfish UCI
 ```
 
 ---
