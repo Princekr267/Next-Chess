@@ -1,4 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import type { db } from "@/db";
 import { aiUsage } from "@/db/schema";
 
 export function getUtcDateKey(now: Date = new Date()): string {
@@ -9,26 +10,11 @@ export function computeRemainingQuota(usedCount: number, dailyCap: number): numb
   return Math.max(0, dailyCap - Math.max(0, usedCount));
 }
 
-export interface UsageQueryDb {
-  select: (fields: Record<string, unknown>) => {
-    from: (table: unknown) => {
-      where: (cond: unknown) => Promise<Array<{ count?: number }>>;
-    };
-  };
-  execute: (query: unknown) => Promise<{ rows?: Array<{ count?: number }> } | Array<{ count?: number }>>;
-}
-
 /**
  * Reads today's (UTC) usage count for a user without mutating or creating rows.
  */
 export async function readUserDailyUsageCount(
-  dbClient: {
-    select: (fields: { count: typeof aiUsage.count }) => {
-      from: (table: typeof aiUsage) => {
-        where: (cond: unknown) => Promise<Array<{ count: number }>>;
-      };
-    };
-  },
+  dbClient: Pick<typeof db, "select">,
   userId: string,
   now: Date = new Date(),
 ): Promise<number> {
@@ -46,7 +32,7 @@ export async function readUserDailyUsageCount(
  */
 export async function consumeUserDailyQuota(
   dbClient: {
-    execute: (stmt: unknown) => Promise<unknown>;
+    execute: (stmt: SQL<unknown>) => Promise<unknown>;
   },
   userId: string,
   dailyCap: number,

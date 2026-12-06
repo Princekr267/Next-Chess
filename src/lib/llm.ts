@@ -39,7 +39,7 @@ export function parseDailyCap(raw: string | undefined): number {
  * Returns `enabled: false` with null metadata if flag !== `"true"`, key missing, or model missing.
  */
 export function getCoachRuntimeConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): CoachRuntimeConfig {
   const flagEnabled = env.AI_COACH_ENABLED === "true";
   const apiKey = env.GROQ_API_KEY?.trim() || null;
