@@ -1,12 +1,21 @@
 name: CI
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [ main ]
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Tests & Quality Checks
+  quality:
+    name: Lint, Typecheck & Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -16,15 +25,115 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: 'npm'
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run linter
+      - name: Run ESLint
         run: npm run lint
-        continue-on-error: true # Keep test run unblocked if linting has non-critical warnings
 
-      - name: Run unit & component tests
-        run: npm run test
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Production dependency audit (informational)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  build:
+    name: Production Next.js Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production app with dummy build-time config
+        env:
+          DATABASE_URL: postgresql://user:pass@localhost:5432/next_chess_ci
+          BETTER_AUTH_URL: http://localhost:3000
+          BETTER_AUTH_SECRET: ci-dummy-secret-not-used-at-runtime-32chars
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_PUSHER_KEY: ci_dummy_pusher_key
+          NEXT_PUBLIC_PUSHER_CLUSTER: ap2
+        run: npm run build
+
+  migrations:
+    name: Drizzle Migration Chain Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Drizzle migrations without database
+        run: npx drizzle-kit check
+
+  docker:
+    name: Docker Image Build & Health Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: next-chess:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
+            NEXT_PUBLIC_APP_URL=http://localhost:3000
+            NEXT_PUBLIC_PUSHER_KEY=ci_dummy_pusher_key
+            NEXT_PUBLIC_PUSHER_CLUSTER=ap2
+
+      - name: Smoke test /api/health and /engine assets
+        run: |
+          docker run -d --name next-chess-ci -p 3000:3000 \
+            -e DATABASE_URL=postgresql://user:pass@localhost:5432/next_chess_ci \
+            -e BETTER_AUTH_URL=http://localhost:3000 \
+            -e BETTER_AUTH_SECRET=ci-dummy-secret-not-used-at-runtime-32chars \
+            next-chess:ci
+          trap 'docker logs next-chess-ci; docker rm -f next-chess-ci' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              echo ""
+              curl -fsSI http://127.0.0.1:3000/engine/stockfish-19-lite-single.js
+              curl -fsSI http://127.0.0.1:3000/engine/stockfish-19-lite-single.wasm
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Container healthcheck timed out"
+          exit 1
