@@ -2151,6 +2151,7 @@ export function OnlineChessGame({
               isTurn={isOpponentTurn}
               isCompact
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="opponent-focus"
               accessorySlot={
                 isTimed ? (
@@ -2178,6 +2179,7 @@ export function OnlineChessGame({
               isCompact
               isYou
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={myColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="you-focus"
               accessorySlot={
                 isTimed ? (
