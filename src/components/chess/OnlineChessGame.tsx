@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -31,6 +32,7 @@ import { SideCapturedPieces } from "./CapturedPieces";
 import { OpeningChip } from "./OpeningChip";
 import { useOpening } from "./useOpening";
 import { computeCaptureSummary } from "@/lib/captured";
+import { formatSanMovetext } from "@/lib/match-records";
 import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
@@ -70,6 +72,11 @@ export function fenPly(fen: string): number {
 }
 
 const DEFAULT_BOARD_WRAPPER_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
+
+const DynamicAnalysisView = dynamic(
+  () => import("./AnalysisView").then((m) => m.AnalysisView),
+  { ssr: false },
+);
 
 export interface OnlineRoomState {
   code: string;
@@ -176,6 +183,7 @@ export function OnlineChessGame({
   const containerRef = useRef<HTMLDivElement>(null);
   const [showMobileHistory, setShowMobileHistory] = useState(false);
   const [showRulesSheet, setShowRulesSheet] = useState(false);
+  const [showAnalysisOverlay, setShowAnalysisOverlay] = useState(false);
 
   // Connection & presence state
   const [isConnected, setIsConnected] = useState(false);
@@ -1500,6 +1508,11 @@ export function OnlineChessGame({
     myRole === "host"
       ? room.guestName || "Opponent (Waiting...)"
       : room.hostName || "Host";
+  const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
+  const openAnalysisOverlay = useCallback(async () => {
+    await exitFocusMode();
+    setShowAnalysisOverlay(true);
+  }, [exitFocusMode]);
 
   const isMyTurn =
     (game.turn() === "w" && myColor === "white") || (game.turn() === "b" && myColor === "black");
@@ -2215,6 +2228,7 @@ export function OnlineChessGame({
                   session={session}
                   saveStatus={saveStatus}
                   onPlayAgain={onExit}
+                  onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
                   onExit={onExit}
                   ratingChange={ratingChange}
                   isUnrated={isUnrated}
@@ -2339,6 +2353,7 @@ export function OnlineChessGame({
               session={session}
               saveStatus={saveStatus}
               onPlayAgain={onExit}
+              onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
               onExit={onExit}
               ratingChange={ratingChange}
               isUnrated={isUnrated}
@@ -2607,6 +2622,7 @@ export function OnlineChessGame({
             session={session}
             saveStatus={saveStatus}
             onPlayAgain={onExit}
+            onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
             onExit={onExit}
             ratingChange={ratingChange}
             isUnrated={isUnrated}
@@ -2617,6 +2633,16 @@ export function OnlineChessGame({
       </div>
 
       {renderPromotionModal()}
+      {showAnalysisOverlay && (
+        <DynamicAnalysisView
+          pgn={inMemoryPgn}
+          playerColor={myColor}
+          playerName={session?.user?.name || "You"}
+          opponentName={opponentName}
+          isOverlay
+          onClose={() => setShowAnalysisOverlay(false)}
+        />
+      )}
     </div>
   );
 }

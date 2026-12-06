@@ -8,6 +8,7 @@ import type {
   AnalysisSummary,
   AnalyzedMove,
   AnalyzedPositionEval,
+  CriticalMoment,
   GameAnalysisResult,
   GamePhase,
   LabelCounts,
@@ -245,7 +246,11 @@ export function validateAnalysisPayload(
       whiteWinPctAfter: m.whiteWinPctAfter,
       whiteScoreAfter: m.whiteScoreAfter,
     })),
-    summary: parsed.summary as AnalysisSummary,
+    summary: {
+      white: parsed.summary.white as PlayerAnalysisSummary,
+      black: parsed.summary.black as PlayerAnalysisSummary,
+      criticalMoments: parsed.summary.criticalMoments as CriticalMoment[],
+    } satisfies AnalysisSummary,
   };
 
   return { ok: true, data: sanitized };

@@ -30,10 +30,11 @@ function buildFiftyMoveRulePgn(): string {
     let chosen: (typeof moves)[number] | undefined;
     for (let i = 0; i < moves.length; i += 1) {
       const cand = moves[(steps * 7 + i) % moves.length];
-      const tmp = new Chess(f.fen());
-      tmp.move(cand.san);
-      const key = tmp.fen().split(" ").slice(0, 4).join(" ");
-      if (!seen.has(key) && !tmp.isStalemate()) {
+      f.move(cand.san);
+      const key = f.fen().split(" ").slice(0, 4).join(" ");
+      const valid = !seen.has(key) && !f.isStalemate();
+      f.undo();
+      if (valid) {
         chosen = cand;
         break;
       }
