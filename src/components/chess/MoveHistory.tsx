@@ -6,13 +6,15 @@ interface MoveHistoryProps {
   isMobileDrawer?: boolean;
   onCloseDrawer?: () => void;
   className?: string;
+  openingSlot?: React.ReactNode;
 }
 
-export function MoveHistory({
+export const MoveHistory = React.memo(function MoveHistory({
   moves,
   isMobileDrawer = false,
   onCloseDrawer,
   className = "",
+  openingSlot,
 }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -35,10 +37,12 @@ export function MoveHistory({
   if (isMobileDrawer) {
     return (
       <div
-        className="absolute inset-x-3 bottom-14 z-50 rounded-2xl bg-[#20150a]/95 p-4 backdrop-blur-md max-h-[55vh] flex flex-col border border-amber-900/40 animate-in fade-in slide-in-from-bottom duration-200"
+        role="region"
+        aria-label="Move history drawer"
+        className="fixed inset-x-3 bottom-16 sm:static sm:inset-auto z-[118] rounded-2xl bg-[#20150a]/95 p-4 max-h-[55vh] flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none"
         style={{
           boxShadow:
-            "0 12px 35px rgba(20,10,3,0.7), inset -4px -4px 10px rgba(28,18,6,0.5), inset 4px 4px 10px rgba(255,210,130,0.1)",
+            "0 12px 35px rgba(20,10,3,0.75), inset -4px -4px 10px rgba(28,18,6,0.5), inset 4px 4px 10px rgba(255,210,130,0.1)",
         }}
       >
         <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-amber-900/30">
@@ -49,12 +53,14 @@ export function MoveHistory({
             <button
               type="button"
               onClick={onCloseDrawer}
-              className="p-1 rounded-lg text-amber-200/70 hover:text-white hover:bg-amber-900/30 transition-colors"
+              aria-label="Close move drawer"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-amber-200/75 hover:text-white hover:bg-amber-900/30 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
+        {openingSlot && <div className="mb-2.5">{openingSlot}</div>}
         <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1.5 font-mono text-xs max-h-48">
           {movePairs.length === 0 ? (
             <div className="text-amber-200/40 text-xs italic py-6 text-center">
@@ -126,4 +132,4 @@ export function MoveHistory({
       </div>
     </div>
   );
-}
+});

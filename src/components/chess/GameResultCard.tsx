@@ -1,14 +1,18 @@
 import React from "react";
-import { LogOut } from "lucide-react";
+import { LogOut, Sparkles } from "lucide-react";
 
 interface GameResultCardProps {
   result: "win" | "loss" | "draw" | null;
   reason?: string | null;
-  session: any;
+  session: { user?: { id?: string; name?: string | null } | null } | null | undefined;
   saveStatus: "idle" | "saving" | "saved" | "error";
   onPlayAgain: () => void;
+  onRematch?: () => void;
+  onAnalyze?: () => void;
   onExit?: () => void;
   ratingChange?: { before: number; after: number } | null;
+  isAssisted?: boolean;
+  isUnrated?: boolean;
   className?: string;
   isOverlay?: boolean;
 }
@@ -19,8 +23,12 @@ export function GameResultCard({
   session,
   saveStatus,
   onPlayAgain,
+  onRematch,
+  onAnalyze,
   onExit,
   ratingChange = null,
+  isAssisted = false,
+  isUnrated = false,
   className = "",
   isOverlay = false,
 }: GameResultCardProps) {
@@ -39,6 +47,20 @@ export function GameResultCard({
         className={`absolute inset-x-4 top-1/2 -translate-y-1/2 z-50 camp-card-canvas p-4 text-sm font-black text-center animate-in zoom-in-95 duration-200 ${className}`}
       >
         <div className="text-lg font-black mb-0.5">{resultText}</div>
+        {(isAssisted || isUnrated) && (
+          <div className="my-1 flex items-center justify-center gap-1.5 flex-wrap">
+            {isUnrated && (
+              <span className="camp-badge camp-badge-orange text-[10px] py-0.5 px-2.5">
+                Unrated · No Elo change
+              </span>
+            )}
+            {isAssisted && (
+              <span className="camp-badge camp-badge-orange text-[10px] py-0.5 px-2.5">
+                Assisted game
+              </span>
+            )}
+          </div>
+        )}
         {reason && <p className="text-xs font-bold text-amber-900/80 mb-2">{reason}</p>}
         {!session && (
           <p className="text-xs font-medium text-gray-600 mb-2">
@@ -61,18 +83,40 @@ export function GameResultCard({
         )}
         {session && saveStatus === "error" && (
           <p className="text-xs font-medium text-red-600 mb-2">
-            Couldn't save match — try again.
+            Couldn&apos;t save match — try again.
           </p>
         )}
         <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
+          {onRematch && (
+            <button
+              type="button"
+              onClick={onRematch}
+              className="camp-btn camp-btn-yellow text-xs py-2 px-4 font-black flex items-center gap-1.5"
+            >
+              <span>↺</span>
+              <span>Rematch (same settings)</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onPlayAgain}
-            className="camp-btn camp-btn-yellow text-xs py-2 px-4 font-black flex items-center gap-1.5"
+            className={`camp-btn ${
+              onRematch ? "camp-btn-white text-gray-900" : "camp-btn-yellow"
+            } text-xs py-2 px-4 font-black flex items-center gap-1.5`}
           >
-            <span>↺</span>
-            <span>Play Again</span>
+            {!onRematch && <span>↺</span>}
+            <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
           </button>
+          {onAnalyze && (
+            <button
+              type="button"
+              onClick={onAnalyze}
+              className="camp-btn camp-btn-teal text-xs py-2 px-4 font-black flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Analyze game</span>
+            </button>
+          )}
           {onExit && (
             <button
               type="button"
@@ -93,6 +137,20 @@ export function GameResultCard({
       className={`camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${className}`}
     >
       <div className="text-base sm:text-lg font-black">{resultText}</div>
+      {(isAssisted || isUnrated) && (
+        <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
+          {isUnrated && (
+            <span className="camp-badge camp-badge-orange text-[10px] py-0.5 px-2.5">
+              Unrated · No Elo change
+            </span>
+          )}
+          {isAssisted && (
+            <span className="camp-badge camp-badge-orange text-[10px] py-0.5 px-2.5">
+              Assisted game
+            </span>
+          )}
+        </div>
+      )}
       {reason && <p className="text-xs font-bold text-amber-900/80 mt-0.5">{reason}</p>}
       {!session && (
         <p className="text-xs font-medium text-gray-600 mt-1">
@@ -115,19 +173,41 @@ export function GameResultCard({
       )}
       {session && saveStatus === "error" && (
         <p className="text-xs font-medium text-red-600 mt-1">
-          Couldn't save match — try again.
+          Couldn&apos;t save match — try again.
         </p>
       )}
 
       <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
+        {onRematch && (
+          <button
+            type="button"
+            onClick={onRematch}
+            className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5"
+          >
+            <span>↺</span>
+            <span>Rematch (same settings)</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onPlayAgain}
-          className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5"
+          className={`camp-btn ${
+            onRematch ? "camp-btn-white text-gray-900" : "camp-btn-yellow"
+          } text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5`}
         >
-          <span>↺</span>
-          <span>Play Again</span>
+          {!onRematch && <span>↺</span>}
+          <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
         </button>
+        {onAnalyze && (
+          <button
+            type="button"
+            onClick={onAnalyze}
+            className="camp-btn camp-btn-teal text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Analyze game</span>
+          </button>
+        )}
         {onExit && (
           <button
             type="button"

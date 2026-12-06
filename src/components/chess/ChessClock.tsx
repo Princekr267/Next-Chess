@@ -31,24 +31,32 @@ export function ChessClock({
   compact = false,
 }: ChessClockProps) {
   const [displayMs, setDisplayMs] = useState(timeMs);
-  const lastTickRef = useRef<number>(Date.now());
+  const [prevTimeMs, setPrevTimeMs] = useState(timeMs);
+  const lastTickRef = useRef<number | null>(null);
   const timedOutRef = useRef(false);
 
-  // Sync display with external timeMs prop
-  useEffect(() => {
+  // Sync display synchronously when external timeMs prop updates
+  if (timeMs !== prevTimeMs) {
+    setPrevTimeMs(timeMs);
     setDisplayMs(timeMs);
+  }
+
+  useEffect(() => {
     timedOutRef.current = false;
   }, [timeMs]);
 
+  const isExpired = displayMs <= 0;
+
   // Tick the clock when active
   useEffect(() => {
-    if (!isActive || displayMs <= 0) return;
+    if (!isActive || isExpired) return;
 
     lastTickRef.current = Date.now();
 
     const interval = setInterval(() => {
       const now = Date.now();
-      const elapsed = now - lastTickRef.current;
+      const prevTick = lastTickRef.current ?? now;
+      const elapsed = now - prevTick;
       lastTickRef.current = now;
 
       setDisplayMs((prev) => {
@@ -62,7 +70,7 @@ export function ChessClock({
     }, 100); // tick every 100ms for smooth countdown
 
     return () => clearInterval(interval);
-  }, [isActive, displayMs <= 0, onTimeout]);
+  }, [isActive, isExpired, onTimeout]);
 
   const isLow = displayMs < 30_000; // under 30 seconds
   const isCritical = displayMs < 10_000; // under 10 seconds

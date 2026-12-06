@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
+import { PieceIcon, type PieceCode } from "./pieces";
 
 export type PromotionPiece = "q" | "r" | "b" | "n";
 
@@ -19,7 +20,7 @@ interface PieceOption {
   label: string;
   hotkey: string;
   points: string;
-  getImage: (color: "w" | "b") => string;
+  getPieceCode: (color: "w" | "b") => PieceCode;
   description: string;
 }
 
@@ -29,7 +30,7 @@ const PROMOTION_OPTIONS: PieceOption[] = [
     label: "Queen",
     hotkey: "Q",
     points: "9 pts",
-    getImage: (c) => (c === "w" ? "/wq_no_bg.png" : "/bq_no_bg.png"),
+    getPieceCode: (c) => (c === "w" ? "wQ" : "bQ"),
     description: "Most powerful piece",
   },
   {
@@ -37,7 +38,7 @@ const PROMOTION_OPTIONS: PieceOption[] = [
     label: "Knight",
     hotkey: "N",
     points: "3 pts",
-    getImage: (c) => (c === "w" ? "/wh_no_bg.png" : "/bh_no_bg.png"),
+    getPieceCode: (c) => (c === "w" ? "wN" : "bN"),
     description: "Jumps over pieces",
   },
   {
@@ -45,7 +46,7 @@ const PROMOTION_OPTIONS: PieceOption[] = [
     label: "Rook",
     hotkey: "R",
     points: "5 pts",
-    getImage: (c) => (c === "w" ? "/wr_no_bg.png" : "/br_no_bg.png"),
+    getPieceCode: (c) => (c === "w" ? "wR" : "bR"),
     description: "Ranks & files powerhouse",
   },
   {
@@ -53,7 +54,7 @@ const PROMOTION_OPTIONS: PieceOption[] = [
     label: "Bishop",
     hotkey: "B",
     points: "3 pts",
-    getImage: (c) => (c === "w" ? "/wb_no_bg.png" : "/bb_no_bg.png"),
+    getPieceCode: (c) => (c === "w" ? "wB" : "bB"),
     description: "Long-range diagonal attacker",
   },
 ];
@@ -158,10 +159,11 @@ export function PromotionModal({
 
               {/* Piece Image */}
               <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center my-1">
-                <img
-                  src={option.getImage(color)}
+                <PieceIcon
+                  piece={option.getPieceCode(color)}
+                  size="100%"
                   alt={`${colorLabel} ${option.label}`}
-                  className="w-full h-full object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-150 pointer-events-none"
+                  className="drop-shadow-md group-hover:scale-110 transition-transform duration-150"
                 />
               </div>
 

@@ -216,7 +216,7 @@ export default function ProfilePage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("checkEmail") === "1") {
-        setVerifyStatus("sent");
+        queueMicrotask(() => setVerifyStatus("sent"));
       }
     }
   }, []);
@@ -689,9 +689,11 @@ export default function ProfilePage() {
                       </span>
                       <div>
                         <span className="text-xs font-black text-gray-900 block">
-                          {m.opponentType === "local"
-                            ? `vs ${m.player2Name || "Local Player"}`
-                            : `vs Tactical Bot (${m.botDifficulty || "Normal"})`}
+                          {m.opponentType === "friend"
+                            ? `vs ${m.player2Name || "Friend"} (Friend Duel)`
+                            : m.opponentType === "local"
+                              ? `vs ${m.player2Name || "Local Player"}`
+                              : `vs Base Bot (${m.botDifficulty || "Normal"})`}
                         </span>
                         <span className="text-[11px] text-gray-500 font-medium">
                           Playing as {m.playerColor}

@@ -12,6 +12,8 @@ interface PlayerCardProps {
   isYou?: boolean;
   /** Optional slot for chess clock or badge */
   accessorySlot?: React.ReactNode;
+  /** Optional compact captured-pieces & material badge row below the player name */
+  capturedSlot?: React.ReactNode;
 }
 
 export function PlayerCard({
@@ -24,6 +26,7 @@ export function PlayerCard({
   inputId,
   isYou = false,
   accessorySlot,
+  capturedSlot,
 }: PlayerCardProps) {
   const isWhite = color === "white";
   const id = inputId || (isWhite ? "player-you" : "player-opponent");
@@ -58,30 +61,33 @@ export function PlayerCard({
           {isWhite ? "♙" : "♟"}
         </div>
 
-        {/* Player Name and Color Tag */}
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <label
-            htmlFor={id}
-            className={`text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 ${
-              isWhite ? "text-amber-300/90" : "text-stone-400"
-            }`}
-          >
-            {isWhite ? "White" : "Black"}{isYou ? " (You):" : ":"}
-          </label>
-          {onNameChange ? (
-            <input
-              id={id}
-              type="text"
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              className="bg-[#181008]/70 border border-amber-900/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm text-amber-100 font-bold focus:outline-none focus:border-amber-400 focus:bg-[#181008] transition-all w-28 sm:w-44 placeholder:text-stone-500 shadow-inner"
-              placeholder={isWhite ? "Your Name" : "Opponent Name"}
-            />
-          ) : (
-            <span className="text-xs sm:text-sm text-amber-100 font-bold truncate max-w-[130px] sm:max-w-[200px]">
-              {name}
-            </span>
-          )}
+        {/* Player Name, Color Tag & Optional Captured Pieces Row */}
+        <div className="flex flex-col justify-center min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <label
+              htmlFor={id}
+              className={`text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 ${
+                isWhite ? "text-amber-300/90" : "text-stone-400"
+              }`}
+            >
+              {isWhite ? "White" : "Black"}{isYou ? " (You):" : ":"}
+            </label>
+            {onNameChange ? (
+              <input
+                id={id}
+                type="text"
+                value={name}
+                onChange={(e) => onNameChange(e.target.value)}
+                className="bg-[#181008]/70 border border-amber-900/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm text-amber-100 font-bold focus:outline-none focus:border-amber-400 focus:bg-[#181008] transition-all w-28 sm:w-44 placeholder:text-stone-500 shadow-inner"
+                placeholder={isWhite ? "Your Name" : "Opponent Name"}
+              />
+            ) : (
+              <span className="text-xs sm:text-sm text-amber-100 font-bold truncate max-w-[130px] sm:max-w-[200px]">
+                {name}
+              </span>
+            )}
+          </div>
+          {capturedSlot}
         </div>
       </div>
 

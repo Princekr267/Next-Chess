@@ -10,6 +10,8 @@ const BASE_ROOM = {
   whiteTimeMs: 300_000,
   blackTimeMs: 300_000,
   lastMoveAt: new Date(1_000_000),
+  drawOfferBy: null as string | null,
+  drawOfferAcceptedBy: null as string | null,
 };
 
 describe("getAdjustedRoomClocks", () => {
@@ -33,7 +35,7 @@ describe("getAdjustedRoomClocks", () => {
 });
 
 describe("validateFinishOutcome", () => {
-  it("rejects fabricated checkmate on a non-checkmate board and accepts real checkmate", () => {
+  it("rejects fabricated checkmate and corrupt PGN, and accepts checkmate verified via PGN replay", () => {
     const fake = validateFinishOutcome({
       room: BASE_ROOM,
       result: "white",
@@ -41,11 +43,24 @@ describe("validateFinishOutcome", () => {
     });
     expect(fake.valid).toBe(false);
 
-    // Fool's mate (Black wins)
+    // Corrupt PGN must NOT fall back silently to a checkmate FEN
+    const corruptPgn = validateFinishOutcome({
+      room: {
+        ...BASE_ROOM,
+        currentFen: "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+        pgn: "1. invalidmove",
+      },
+      result: "black",
+      reason: "checkmate",
+    });
+    expect(corruptPgn.valid).toBe(false);
+
+    // Real Fool's mate replayed via PGN (Black wins)
     const real = validateFinishOutcome({
       room: {
         ...BASE_ROOM,
         currentFen: "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+        pgn: "1. f3 e5 2. g4 Qh4#",
       },
       result: "black",
       reason: "checkmate",
@@ -71,15 +86,70 @@ describe("validateFinishOutcome", () => {
     expect(expired).toEqual({ valid: true });
   });
 
-  it("rejects draws claimed as resignation and non-draws claimed as draw_agreement", () => {
+  it("enforces self-only resignation and rejects spoofed opponent_resignation or opponent_disconnected", () => {
+    // Only the resigning player (losing color) may submit resignation
+    const spoofedResign = validateFinishOutcome({
+      room: BASE_ROOM,
+      result: "white",
+      reason: "resignation",
+      claimantColor: "white",
+    });
+    expect(spoofedResign.valid).toBe(false);
+    if (!spoofedResign.valid) expect(spoofedResign.status).toBe(403);
+
+    const selfResign = validateFinishOutcome({
+      room: BASE_ROOM,
+      result: "white",
+      reason: "resignation",
+      claimantColor: "black",
+    });
+    expect(selfResign).toEqual({ valid: true });
+
     expect(
-      validateFinishOutcome({ room: BASE_ROOM, result: "draw", reason: "resignation" }).valid,
+      validateFinishOutcome({
+        room: BASE_ROOM,
+        result: "white",
+        reason: "opponent_resignation",
+        claimantColor: "white",
+      }).valid,
     ).toBe(false);
+
     expect(
-      validateFinishOutcome({ room: BASE_ROOM, result: "white", reason: "draw_agreement" }).valid,
+      validateFinishOutcome({
+        room: BASE_ROOM,
+        result: "white",
+        reason: "opponent_disconnected",
+        claimantColor: "white",
+      }).valid,
     ).toBe(false);
-    expect(
-      validateFinishOutcome({ room: BASE_ROOM, result: "draw", reason: "draw_agreement" }),
-    ).toEqual({ valid: true });
+  });
+
+  it("requires a stored accepted opponent offer for draw_agreement", () => {
+    // Unilateral draw agreement without stored accepted offer must fail
+    const noOffer = validateFinishOutcome({
+      room: BASE_ROOM,
+      result: "draw",
+      reason: "draw_agreement",
+      claimantColor: "white",
+    });
+    expect(noOffer.valid).toBe(false);
+
+    // Pending (unaccepted) offer also fails
+    const pendingOffer = validateFinishOutcome({
+      room: { ...BASE_ROOM, drawOfferBy: "white", drawOfferAcceptedBy: null },
+      result: "draw",
+      reason: "draw_agreement",
+      claimantColor: "black",
+    });
+    expect(pendingOffer.valid).toBe(false);
+
+    // Accepted opponent offer passes
+    const acceptedOffer = validateFinishOutcome({
+      room: { ...BASE_ROOM, drawOfferBy: "white", drawOfferAcceptedBy: "black" },
+      result: "draw",
+      reason: "draw_agreement",
+      claimantColor: "black",
+    });
+    expect(acceptedOffer).toEqual({ valid: true });
   });
 });

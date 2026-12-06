@@ -1,33 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import { FieldError } from "@/components/ui/field-error";
 import { validateEmailField, validatePasswordField } from "@/lib/form-validation";
+import { sanitizeNextPath } from "@/lib/online-room-rules";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
-export default function SignInPage() {
+function SignInContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = sanitizeNextPath(searchParams.get("next"), "/");
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string | null; password?: string | null }>({});
-  const [resetNotice, setResetNotice] = useState(false);
+  const resetNotice = searchParams.get("reset") === "1";
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("reset") === "1") {
-        setResetNotice(true);
-      }
-    }
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,7 +52,7 @@ export default function SignInPage() {
     }
 
     toast.success("Signed in!", { description: "Welcome back to Next-Chess." });
-    router.push("/");
+    router.push(nextPath);
   }
 
   return (
@@ -222,9 +216,9 @@ export default function SignInPage() {
 
         {/* Footer Link */}
         <div className="text-center text-xs font-semibold text-gray-600">
-          <span>Don't have a basecamp account? </span>
+          <span>Don&apos;t have a basecamp account? </span>
           <Link
-            href="/sign-up"
+            href={nextPath !== "/" ? `/sign-up?next=${encodeURIComponent(nextPath)}` : "/sign-up"}
             className="text-amber-600 hover:text-amber-700 font-black underline underline-offset-4 decoration-2"
           >
             Create Account
@@ -232,5 +226,13 @@ export default function SignInPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-120px)] flex items-center justify-center text-xs font-black uppercase tracking-wider text-amber-300">Loading...</div>}>
+      <SignInContent />
+    </Suspense>
   );
 }

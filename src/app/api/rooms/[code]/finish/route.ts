@@ -6,15 +6,23 @@ import { and, eq } from "drizzle-orm";
 import { getPusherServer } from "@/lib/pusher-server";
 import { calculateNewRating, resultToScore } from "@/lib/elo";
 import { validateFinishOutcome } from "@/lib/room-clock";
+import { isRoomUnrated } from "@/lib/online-room-rules";
+import { resolveParticipantColor } from "@/lib/room-server";
+import { deriveRoomFinishMatchData } from "@/lib/match-records";
+import { loadServerOpeningsSafe } from "@/lib/match-records-server";
+
+export const runtime = "nodejs";
 
 /**
- * POST /api/rooms/[code]/finish — finalize a game.
+ * POST /api/rooms/[code]/finish — finalize a completed game.
  *
  * Body: { result: "white"|"black"|"draw", reason: string }
  *
- * Saves match records for both players (if both are logged in),
- * updates Elo ratings using actual opponent ratings (not phantom),
- * and broadcasts the result via Pusher.
+ * Security & Rating Rules:
+ * - Verifies every outcome server-side via `validateFinishOutcome` (self-resign,
+ *   clock timeout, stored accepted draw offer, or strict PGN checkmate/stalemate).
+ * - Reads `hintsLimit`/`takebackLimit` directly from DB; skips Elo updates when
+ *   hints or takeback are enabled (while still writing `matches` rows with null ratings).
  */
 export async function POST(
   req: NextRequest,
@@ -27,7 +35,7 @@ export async function POST(
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const upperCode = code.toUpperCase();
+  const upperCode = code.trim().toUpperCase();
   const body = await req.json();
   const { result, reason } = body;
 
@@ -44,23 +52,34 @@ export async function POST(
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
-  if (room.status === "completed") {
-    // Idempotent — already finished
-    return NextResponse.json({ ok: true, alreadyCompleted: true });
-  }
-
-  const isParticipant = room.hostUserId === session.user.id || room.guestUserId === session.user.id;
-  if (!isParticipant) {
+  const participant = resolveParticipantColor(room, session.user.id);
+  if (!participant) {
     return NextResponse.json({ error: "Not a participant" }, { status: 403 });
   }
 
-  const outcomeCheck = validateFinishOutcome({ room, result, reason });
+  if (room.status === "completed") {
+    return NextResponse.json({ ok: true, alreadyCompleted: true });
+  }
+
+  if (room.status === "abandoned") {
+    return NextResponse.json({ ok: true, alreadyAbandoned: true, status: "abandoned" });
+  }
+
+  if (room.status !== "in_progress") {
+    return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
+  }
+
+  const outcomeCheck = validateFinishOutcome({
+    room,
+    result,
+    reason,
+    claimantColor: participant.color,
+  });
   if (!outcomeCheck.valid) {
     return NextResponse.json({ error: outcomeCheck.error }, { status: outcomeCheck.status });
   }
 
-  // Determine who is white and who is black
-  const hostIsWhite = room.hostColor === "white";
+  const hostIsWhite = room.hostColor !== "black";
   const whiteUserId = hostIsWhite ? room.hostUserId : room.guestUserId;
   const blackUserId = hostIsWhite ? room.guestUserId : room.hostUserId;
   const whiteName = hostIsWhite ? room.hostName : (room.guestName ?? "Opponent");
@@ -71,53 +90,73 @@ export async function POST(
   const blackMatchResult =
     result === "black" ? "win" : result === "white" ? "loss" : "draw";
 
-  // Run finalization, Elo updates, and match history inserts atomically.
+  // Derive SAN movetext, move count, opening, and canonical draw reason BEFORE the transaction
+  const openingsBook = room.pgn ? await loadServerOpeningsSafe() : null;
+  const finishDerived = deriveRoomFinishMatchData({
+    roomPgn: room.pgn,
+    rawReason: reason,
+    openingsBook,
+  });
+
   const txResult = await db.transaction(async (tx) => {
     const [completedRoom] = await tx
       .update(gameRooms)
-      .set({ status: "completed", result, resultReason: reason ?? null })
+      .set({
+        status: "completed",
+        result,
+        resultReason: reason ?? null,
+        takebackRequestBy: null,
+        takebackExpiresAt: null,
+      })
       .where(and(eq(gameRooms.code, upperCode), eq(gameRooms.status, "in_progress")))
-      .returning({ id: gameRooms.id });
+      .returning();
 
     if (!completedRoom) {
       return { alreadyCompleted: true as const };
     }
 
-    const players: { id: string; rating: number }[] = [];
-    for (const uid of [whiteUserId, blackUserId]) {
-      if (uid) {
-        const [u] = await tx
-          .select({ id: user.id, rating: user.rating })
-          .from(user)
-          .where(eq(user.id, uid));
-        if (u) players.push(u);
-      }
-    }
-
-    const whitePlayer = players.find((p) => p.id === whiteUserId);
-    const blackPlayer = players.find((p) => p.id === blackUserId);
+    const unrated = isRoomUnrated({
+      hintsLimit: completedRoom.hintsLimit,
+      takebackLimit: completedRoom.takebackLimit,
+    });
 
     let whiteRatingBefore: number | null = null;
     let whiteRatingAfter: number | null = null;
     let blackRatingBefore: number | null = null;
     let blackRatingAfter: number | null = null;
 
-    if (whitePlayer && blackPlayer) {
-      whiteRatingBefore = whitePlayer.rating;
-      blackRatingBefore = blackPlayer.rating;
-      whiteRatingAfter = calculateNewRating(
-        whiteRatingBefore,
-        blackRatingBefore,
-        resultToScore(whiteMatchResult as "win" | "loss" | "draw"),
-      );
-      blackRatingAfter = calculateNewRating(
-        blackRatingBefore,
-        whiteRatingBefore,
-        resultToScore(blackMatchResult as "win" | "loss" | "draw"),
-      );
+    if (!unrated) {
+      const players: { id: string; rating: number }[] = [];
+      for (const uid of [whiteUserId, blackUserId]) {
+        if (uid) {
+          const [u] = await tx
+            .select({ id: user.id, rating: user.rating })
+            .from(user)
+            .where(eq(user.id, uid));
+          if (u) players.push(u);
+        }
+      }
 
-      await tx.update(user).set({ rating: whiteRatingAfter }).where(eq(user.id, whitePlayer.id));
-      await tx.update(user).set({ rating: blackRatingAfter }).where(eq(user.id, blackPlayer.id));
+      const whitePlayer = players.find((p) => p.id === whiteUserId);
+      const blackPlayer = players.find((p) => p.id === blackUserId);
+
+      if (whitePlayer && blackPlayer) {
+        whiteRatingBefore = whitePlayer.rating;
+        blackRatingBefore = blackPlayer.rating;
+        whiteRatingAfter = calculateNewRating(
+          whiteRatingBefore,
+          blackRatingBefore,
+          resultToScore(whiteMatchResult as "win" | "loss" | "draw"),
+        );
+        blackRatingAfter = calculateNewRating(
+          blackRatingBefore,
+          whiteRatingBefore,
+          resultToScore(blackMatchResult as "win" | "loss" | "draw"),
+        );
+
+        await tx.update(user).set({ rating: whiteRatingAfter }).where(eq(user.id, whitePlayer.id));
+        await tx.update(user).set({ rating: blackRatingAfter }).where(eq(user.id, blackPlayer.id));
+      }
     }
 
     if (whiteUserId) {
@@ -131,6 +170,11 @@ export async function POST(
         result: whiteMatchResult,
         ratingBefore: whiteRatingBefore,
         ratingAfter: whiteRatingAfter,
+        pgn: finishDerived.pgn,
+        openingEco: finishDerived.openingEco,
+        openingName: finishDerived.openingName,
+        resultReason: finishDerived.resultReason,
+        moveCount: finishDerived.moveCount,
       });
     }
     if (blackUserId) {
@@ -144,11 +188,17 @@ export async function POST(
         result: blackMatchResult,
         ratingBefore: blackRatingBefore,
         ratingAfter: blackRatingAfter,
+        pgn: finishDerived.pgn,
+        openingEco: finishDerived.openingEco,
+        openingName: finishDerived.openingName,
+        resultReason: finishDerived.resultReason,
+        moveCount: finishDerived.moveCount,
       });
     }
 
     return {
       alreadyCompleted: false as const,
+      unrated,
       whiteRatingBefore,
       whiteRatingAfter,
       blackRatingBefore,
@@ -161,18 +211,19 @@ export async function POST(
   }
 
   const {
+    unrated,
     whiteRatingBefore,
     whiteRatingAfter,
     blackRatingBefore,
     blackRatingAfter,
   } = txResult;
 
-  // Broadcast the result to both players (non-fatal)
   try {
     const pusher = getPusherServer();
     await pusher.trigger(`presence-room-${upperCode}`, "game-ended", {
       result,
       reason: reason ?? null,
+      unrated,
       whiteRatingBefore,
       whiteRatingAfter,
       blackRatingBefore,
@@ -184,6 +235,7 @@ export async function POST(
 
   return NextResponse.json({
     ok: true,
+    unrated,
     whiteRatingBefore,
     whiteRatingAfter,
     blackRatingBefore,
