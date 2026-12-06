@@ -8,6 +8,10 @@ import { calculateNewRating, resultToScore } from "@/lib/elo";
 import { validateFinishOutcome } from "@/lib/room-clock";
 import { isRoomUnrated } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
+import { deriveRoomFinishMatchData } from "@/lib/match-records";
+import { loadServerOpeningsSafe } from "@/lib/match-records-server";
+
+export const runtime = "nodejs";
 
 /**
  * POST /api/rooms/[code]/finish — finalize a completed game.
@@ -86,6 +90,14 @@ export async function POST(
   const blackMatchResult =
     result === "black" ? "win" : result === "white" ? "loss" : "draw";
 
+  // Derive SAN movetext, move count, opening, and canonical draw reason BEFORE the transaction
+  const openingsBook = room.pgn ? await loadServerOpeningsSafe() : null;
+  const finishDerived = deriveRoomFinishMatchData({
+    roomPgn: room.pgn,
+    rawReason: reason,
+    openingsBook,
+  });
+
   const txResult = await db.transaction(async (tx) => {
     const [completedRoom] = await tx
       .update(gameRooms)
@@ -158,6 +170,11 @@ export async function POST(
         result: whiteMatchResult,
         ratingBefore: whiteRatingBefore,
         ratingAfter: whiteRatingAfter,
+        pgn: finishDerived.pgn,
+        openingEco: finishDerived.openingEco,
+        openingName: finishDerived.openingName,
+        resultReason: finishDerived.resultReason,
+        moveCount: finishDerived.moveCount,
       });
     }
     if (blackUserId) {
@@ -171,6 +188,11 @@ export async function POST(
         result: blackMatchResult,
         ratingBefore: blackRatingBefore,
         ratingAfter: blackRatingAfter,
+        pgn: finishDerived.pgn,
+        openingEco: finishDerived.openingEco,
+        openingName: finishDerived.openingName,
+        resultReason: finishDerived.resultReason,
+        moveCount: finishDerived.moveCount,
       });
     }
 
