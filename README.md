@@ -1,6 +1,6 @@
 # ♟ Next-Chess
 
-> A polished chess app built for the web — play locally, track your Elo, and build your match history.
+> Playful, tactical web chess with calibrated Stockfish bots, local pass-and-play, real-time online friend duels, post-game analysis, and an AI coach.
 
 ![screenshot](./screenshot.png)
 
@@ -12,13 +12,15 @@
 |---|---|
 | Local pass-and-play (two players, one screen) | ✅ Ready |
 | vs Base Bot (client-side Stockfish 19 Lite WASM) | ✅ Ready |
-| Online Friend Duel (room codes, Pusher real-time, clocks) | ✅ Ready |
-| Pre-game Setup Screen (Learner/Standard/Master & custom presets) | ✅ Ready |
-| Online Match Rules (hints, takebacks with approval, Unrated tracking) | ✅ Ready |
-| Guest play (no account required for Local/Bot) | ✅ Ready |
-| Account creation & email verification via better-auth | ✅ Ready |
-| Match history, profile, and Elo progression chart | ✅ Ready |
-| Fullscreen arena mode (mobile + desktop layouts) | ✅ Ready |
+| Online Friend Duel (room codes, Pusher real-time, server clocks) | ✅ Ready |
+| Pre-game Setup Screen (Learner / Standard / Master & custom presets) | ✅ Ready |
+| Online Match Rules (hint/takeback limits, server-verified finish & abandon, Unrated tracking) | ✅ Ready |
+| Shared Focus mode layout (mobile portrait/landscape + desktop rail) | ✅ Ready |
+| Captured pieces + live ECO opening names (`src/data/openings.json`, lazy-loaded) | ✅ Ready |
+| Match history, profile, Elo chart & interactive match replay (`/history/[id]`) | ✅ Ready |
+| Post-game Stockfish Analysis (win%, accuracy, move labels, eval graph) | ✅ Ready |
+| AI Coach (Groq JSON-mode explanations + engine template fallback & daily quota) | ✅ Ready |
+| Tactical Puzzles | 🗓 Planned |
 
 ---
 
@@ -26,90 +28,189 @@
 
 | Layer | Technology |
 |---|---|
-| Framework | [Next.js 16](https://nextjs.org) (App Router) |
-| UI | [React 19](https://react.dev) + TypeScript |
-| Styling | [Tailwind CSS 4](https://tailwindcss.com) |
-| Chess logic | [chess.js](https://github.com/jhlywa/chess.js) |
-| Bot engine | [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) (Web Worker) |
-| Chess board | [react-chessboard](https://github.com/Clariity/react-chessboard) |
-| Auth | [better-auth](https://www.better-auth.com) |
-| ORM | [Drizzle ORM](https://orm.drizzle.team) |
-| Database | PostgreSQL ([Neon](https://neon.tech)) |
-| Real-time | [Pusher](https://pusher.com) |
-| Animations | [Framer Motion](https://www.framer.com/motion/) |
+| Framework | [Next.js 16](https://nextjs.org) (App Router, `output: "standalone"`) |
+| UI & Styling | [React 19](https://react.dev), strict TypeScript, [Tailwind CSS 4](https://tailwindcss.com), pure CSS claymorphism animations |
+| Chess Logic & Board | [chess.js](https://github.com/jhlywa/chess.js), [react-chessboard v5](https://github.com/Clariity/react-chessboard) |
+| Engine | [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) (Web Worker) |
+| Auth & Email | [better-auth](https://www.better-auth.com), [Brevo](https://www.brevo.com) transactional email |
+| Database & ORM | PostgreSQL ([Neon](https://neon.tech)), [Drizzle ORM](https://orm.drizzle.team) |
+| Real-time & HTTP | [Pusher](https://pusher.com) presence channels, lightweight `fetch` wrapper (`src/lib/http.ts`) |
+| Testing | Vitest + React Testing Library + jsdom |
 
 ---
 
-## Getting Started
+## Run Locally on Your Laptop
 
-### 1. Clone & install
+Works on **Windows (PowerShell)**, **macOS**, and **Linux**. See [CONTRIBUTING.md](./CONTRIBUTING.md) for team conventions, design rules, and migration workflows.
+
+### Prerequisites
+
+- **Node.js `>= 24`** (see `.nvmrc`; check with `node -v`) and **npm**
+- **Git**
+- **A PostgreSQL database** (for example a free [Neon](https://neon.tech) branch or local Postgres instance)
+- *Optional (only needed for extra features):* [Pusher](https://pusher.com) (Online Friend Duels), [Brevo](https://www.brevo.com) (verification/invite emails), [Groq](https://console.groq.com) (AI Coach explanations)
+
+### 1. Clone & install dependencies
 
 ```bash
-git clone https://github.com/your-username/next-chess.git
-cd next-chess
-npm install
+git clone https://github.com/Princekr267/Next-Chess.git
+cd Next-Chess
+npm ci
 ```
 
-### 2. Configure environment variables
+> `npm ci` also runs `postinstall` (`npm run copy-engine`), copying Stockfish WASM files from `node_modules/stockfish/bin` into `public/engine/`.
 
-Create a `.env` file in the project root:
+### 2. Create `.env`
+
+**Windows (PowerShell):**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux:**
+
+```bash
+cp .env.example .env
+```
+
+Generate a random `BETTER_AUTH_SECRET` on any machine with Node:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Minimum `.env` needed to boot and use auth, match history, bots, local play, and post-game Stockfish analysis:
 
 ```env
-# Postgres connection string (Neon, Supabase, or any Postgres provider)
-DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
-
-# better-auth secrets
-BETTER_AUTH_SECRET=your-random-secret-here
+DATABASE_URL=postgresql://user:password@your-neon-host/dbname?sslmode=require
+BETTER_AUTH_SECRET=paste-your-generated-secret-here
 BETTER_AUTH_URL=http://localhost:3000
+
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### 3. Run database migrations
+- **Want Online Friend Duels?** Also fill in `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER` in `.env`.
+- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`.
+- **Want AI Coach?** Set `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` (without them, Coach gracefully hides the AI button and shows engine-derived summaries).
+
+### 3. Initialize your local/dev database
+
+Use your **own personal dev database / Neon branch**, then apply the reviewed SQL migrations in `drizzle/`:
 
 ```bash
-npx drizzle-kit push
+npx drizzle-kit migrate
 ```
 
-> If you prefer generating SQL migration files first: `npx drizzle-kit generate` then `npx drizzle-kit migrate`.
-
-### 4. Start the dev server
+### 4. Start the app
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser (`/api/health` returns `{"ok":true}`).
+
+- **No sign-in required** to test **vs Base Bot**, **Local Pass & Play**, and **Post-game Stockfish Analysis**.
+- **Sign up** locally to test **Match History**, **Profile / Elo chart**, **Match Replay (`/history/[id]`)**, **Friend Duels**, and **AI Coach**.
+
+### 5. Run checks locally
+
+```bash
+npm run check      # ESLint + TypeScript check + Vitest unit/component suite
+```
+
+### Laptop Troubleshooting
+
+- **Stockfish bot fails to load (`/engine/*.wasm` 404):** Run `npm run copy-engine`.
+- **Vitest feels slow or times out on high-core Windows laptops:** Run `npx vitest run --maxWorkers=4`.
+- **Online Friend Duel won't sync:** Confirm both server `PUSHER_*` and client `NEXT_PUBLIC_PUSHER_*` variables are set in `.env`, then restart `npm run dev`.
+- **AI Coach tab only shows engine summary:** Expected unless `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` are all configured on the server.
 
 ---
 
-## Project Structure
+## Scripts
 
-```
-src/
-├── app/                  # Next.js App Router pages
-│   ├── api/              # API routes (auth, matches, rooms, pusher)
-│   ├── history/          # Match history page
-│   ├── modes/            # Game mode selection
-│   ├── play/             # Pre-game setup, bot, local & online boards
-│   ├── profile/          # Profile, Elo chart & account settings
-│   ├── sign-in/          # Auth pages
-│   ├── sign-up/
-│   ├── forgot-password/
-│   ├── reset-password/
-│   └── verify-email/
-├── components/
-│   ├── chess/            # Board, Bot/Online arenas, setup, rules, pieces
-│   ├── ui/               # Toast, error banners, form errors
-│   └── nav.tsx           # Site navigation
-├── db/                   # Drizzle schema + Neon client
-└── lib/                  # Auth, Elo, settings, room clocks/rules, Stockfish UCI
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start Next.js development server |
+| `npm run build` | Build optimized production standalone bundle |
+| `npm start` | Start production Next.js server |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript (`tsc --noEmit`) |
+| `npm test` | Run Vitest unit & component tests once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run check` | Run `lint`, `typecheck`, and `test` sequentially |
+| `npm run copy-engine` | Copy Stockfish JS/WASM assets from `node_modules/stockfish/bin` into `public/engine` |
+
+---
+
+## Architecture Overview
+
+- **Browser Stockfish Workers (`public/engine/` & `src/lib/engine/StockfishEngine.ts`):** Runs single-threaded Stockfish 19 Lite WASM in a Web Worker for Bot/Hint play and uses a separate cancellable instance for post-game position analysis (`src/lib/analysis/`).
+- **App Router & API Routes (`src/app/api/`):** Node runtime routes for auth (`/api/auth/[...all]`), local/bot/history matches (`/api/matches`, `/api/matches/[id]`, `/api/matches/[id]/analysis`), online Friend Duel rooms (`/api/rooms/**`), Pusher presence auth (`/api/pusher/auth`), AI Coach (`/api/coach/status`, `/api/coach`), profile, forgot-password, and container health (`/api/health`).
+- **Real-time Sync (`src/lib/pusher-server.ts`, `src/lib/pusher-client.ts`):** Private room codes (`presence-room-<CODE>`) broadcast moves, takebacks, draw offers, and completion events backed by PostgreSQL optimistic concurrency (`version`).
+- **Database Tables (`src/db/schema.ts`):** `user`, `session`, `account`, `verification`, `game_rooms`, `matches` (with `pgn`, `analysis`, `coach_reports`, `opening_*`, `result_reason`, `move_count`), and `ai_usage`.
+
+---
+
+## Environment Variables
+
+| Variable | Scope | Side | Required | Purpose |
+|---|---|---|---|---|
+| `DATABASE_URL` | Runtime | Server | Yes | Neon / PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | Runtime | Server | Yes | Session signing key |
+| `BETTER_AUTH_URL` | Runtime | Server | Recommended | Canonical server URL for auth email links |
+| `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels | Server-side Pusher triggers & channel auth |
+| `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | Runtime | Server | For emails | Verification, password reset & invite emails |
+| `BREVO_SENDER_NAME` | Runtime | Server | No | Sender display name (defaults to `Next-Chess`) |
+| `AI_COACH_ENABLED` | Runtime | Server | No | Set `"true"` to enable live Groq AI Coach |
+| `GROQ_API_KEY` / `GROQ_MODEL` | Runtime | Server | When Coach enabled | Groq OpenAI-compatible credentials & model ID |
+| `AI_COACH_DAILY_CAP` | Runtime | Server | No | Int `1..100` requests/user/UTC day (default `10`) |
+| `NEXT_PUBLIC_BETTER_AUTH_URL` | Build-time & Runtime | Client | Recommended | Better Auth client base URL |
+| `NEXT_PUBLIC_APP_URL` | Build-time & Runtime | Public | Recommended | Shareable invite URL fallback |
+| `NEXT_PUBLIC_PUSHER_KEY` / `CLUSTER` | Build-time & Runtime | Client | For online duels | Client Pusher WebSocket connection |
+
+---
+
+## Docker Usage
+
+`Dockerfile` builds a multi-stage standalone image (`node:24-alpine`, non-root `nextjs` user), regenerates `public/engine/*` inside the builder stage, accepts **only** `NEXT_PUBLIC_*` as build `ARG`s, and configures a `HEALTHCHECK` against `/api/health`. Server secrets must be supplied at **runtime** only.
+
+```powershell
+# Build with public build-time vars (never pass server secrets as --build-arg)
+docker build `
+  --build-arg NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000 `
+  --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 `
+  -t next-chess:local .
+
+# Run with runtime secrets from .env (use --init for clean PID 1 signal forwarding)
+docker run --init --rm -p 3000:3000 --env-file .env next-chess:local
+
+# Or use Docker Compose (reads .env and enables init: true; uses external Neon DB)
+docker compose up --build
 ```
 
 ---
 
-## Deploy on Vercel
+## Deployment Notes
 
-The easiest way to deploy is via the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme).
+- Compatible with Vercel, containerized standalone Node hosts, or Kubernetes/Fly/Render using `Dockerfile`.
+- Apply reviewed Drizzle SQL migrations from `drizzle/` to your Neon database before deploying new releases.
+- `next.config.ts` uses `output: "standalone"` and traces `src/data/openings.json` automatically; ensure `public/engine/` is populated via `npm ci` (`postinstall`).
 
-Set the three environment variables (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`) in your Vercel project settings, then push to deploy.
+---
 
-See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Licenses & Attributions
+
+- **Stockfish Engine (`node_modules/stockfish`, `public/engine/`):** Licensed under **GNU General Public License v3.0 (GPL-3.0)**.
+- **Openings Dataset (`src/data/openings.json`):** Built from `lichess-org/chess-openings`, released under **CC0 1.0 Universal (Public Domain)**.
+- **Chess Piece Sprites (`public/pieces/v1/*.webp`):** Custom `.webp` piece assets committed in the repository; no separate third-party license file is present in `public/pieces/` — confirm asset ownership/terms before external commercial redistribution.
+
+---
+
+## Known Limitations
+
+- **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password` and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
+- **Guest online duels:** Creating or joining online Friend Duel rooms currently requires signing in; guests can play Bot and Local modes.
+- **Single-threaded WASM engine:** Stockfish runs in a single-threaded Web Worker in the browser (`stockfish-19-lite-single`) so Cross-Origin Isolation headers (`COOP`/`COEP`) are not required.

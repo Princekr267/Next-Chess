@@ -2,7 +2,6 @@
 // Usage: node scripts/apply-rating-migration.mjs
 
 import { neon } from "@neondatabase/serverless";
-import * as dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { readFileSync } from "fs";
