@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import axios from "axios";
+import { Play } from "lucide-react";
 
 interface Match {
   id: number;
@@ -14,6 +15,10 @@ interface Match {
   result: "win" | "loss" | "draw";
   ratingBefore: number | null;
   ratingAfter: number | null;
+  openingName: string | null;
+  moveCount: number | null;
+  resultReason: string | null;
+  hasPgn: boolean;
   createdAt: string;
 }
 
@@ -470,17 +475,44 @@ export default function HistoryPage() {
                               {formatDate(match.createdAt)}
                             </span>
                           </div>
+
+                          {(match.openingName || match.moveCount != null) && (
+                            <div className="flex items-center gap-2 mt-1.5 flex-wrap text-[11px] font-bold">
+                              {match.openingName && (
+                                <span className="camp-badge camp-badge-yellow !text-[10px] !py-0.5 !px-2 max-w-[240px] truncate">
+                                  {match.openingName}
+                                </span>
+                              )}
+                              {match.moveCount != null && match.moveCount > 0 && (
+                                <span className="text-slate-300/80 font-mono text-[11px]">
+                                  {Math.ceil(match.moveCount / 2)}{" "}
+                                  {Math.ceil(match.moveCount / 2) === 1 ? "move" : "moves"}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* Right: Rating change */}
-                      <div className="sm:text-right shrink-0">
-                        {match.ratingBefore != null && match.ratingAfter != null ? (
-                          <RatingDelta before={match.ratingBefore} after={match.ratingAfter} />
-                        ) : (
-                          <span className="text-[10px] text-slate-600 font-medium italic">
-                            Unrated
-                          </span>
+                      {/* Right: Rating change + optional Replay CTA */}
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <div className="sm:text-right">
+                          {match.ratingBefore != null && match.ratingAfter != null ? (
+                            <RatingDelta before={match.ratingBefore} after={match.ratingAfter} />
+                          ) : (
+                            <span className="text-[10px] text-slate-600 font-medium italic">
+                              Unrated
+                            </span>
+                          )}
+                        </div>
+                        {match.hasPgn && (
+                          <Link
+                            href={`/history/${match.id}`}
+                            className="camp-btn camp-btn-yellow min-h-[44px] !py-2 !px-3.5 !text-xs font-black inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Replay</span>
+                          </Link>
                         )}
                       </div>
                     </motion.div>

@@ -12,6 +12,7 @@ import { SideCapturedPieces } from "./chess/CapturedPieces";
 import { OpeningChip } from "./chess/OpeningChip";
 import { useOpening } from "./chess/useOpening";
 import { computeCaptureSummary } from "@/lib/captured";
+import { deriveClientReasonCode, formatSanMovetext, type ResultReasonCode } from "@/lib/match-records";
 import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
@@ -293,11 +294,20 @@ export function CustomChessGame({
     return "draw";
   }
 
-  async function saveMatch(outcome?: "win" | "loss" | "draw") {
+  async function saveMatch(
+    outcome?: "win" | "loss" | "draw",
+    explicitReasonCode?: ResultReasonCode | null,
+  ) {
     if (savedRef.current) return; // already saved this game
     const resultToSave = outcome || getResult();
     if (!resultToSave) return; // game not over yet
     if (!session) return; // guest — nothing to save
+
+    const reasonCode =
+      explicitReasonCode !== undefined
+        ? explicitReasonCode
+        : deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" });
+    const pgn = formatSanMovetext(game.history());
 
     savedRef.current = true;
     setSaveStatus("saving");
@@ -312,6 +322,8 @@ export function CustomChessGame({
           playerColor: loggedInPlayerColor,
           player2Name: playerTwo,
           result: resultToSave,
+          pgn,
+          reasonCode,
         }),
       });
 
@@ -368,7 +380,7 @@ export function CustomChessGame({
     setDrawOffer(null);
     setManualResult("draw");
     setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer} 🤝`);
-    saveMatch("draw");
+    saveMatch("draw", "draw_agreement");
   }
 
   function handleDeclineDraw() {
