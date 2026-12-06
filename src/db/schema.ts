@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -135,5 +135,11 @@ export const matches = pgTable("matches", {
   result: text("result").notNull(), // "win" | "loss" | "draw"
   ratingBefore: integer("rating_before"), // nullable — only set for rated games
   ratingAfter: integer("rating_after"), // nullable — only set for rated games
+  pgn: text("pgn"),
+  analysis: jsonb("analysis"),
+  openingEco: text("opening_eco"),
+  openingName: text("opening_name"),
+  resultReason: text("result_reason"),
+  moveCount: integer("move_count"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
