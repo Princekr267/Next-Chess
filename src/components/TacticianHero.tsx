@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
+import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -101,13 +101,14 @@ export function TacticianHero() {
             </p>
           </div>
 
-          <Link
+          <PlayModeLink
             href="/play?mode=bot"
+            mode="bot"
             className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Spar vs Bot</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </PlayModeLink>
         </motion.div>
 
         {/* ── B) CENTER STAGE: 3D CLAY CHESSBOARD (FULL MAJESTIC SIZE) ──────── */}
@@ -198,14 +199,15 @@ export function TacticianHero() {
               <span>Flip Board</span>
             </button>
 
-            <Link
+            <PlayModeLink
               href="/play?mode=local"
+              mode="local"
               className="px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 active:scale-95 transition-all"
               title="Launch Live Board"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Play Board</span>
-            </Link>
+            </PlayModeLink>
           </div>
 
         </div>
@@ -234,13 +236,14 @@ export function TacticianHero() {
             </p>
           </div>
 
-          <Link
+          <PlayModeLink
             href="/play?mode=friend"
+            mode="friend"
             className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Duel a Friend</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </PlayModeLink>
         </motion.div>
 
       </div>
