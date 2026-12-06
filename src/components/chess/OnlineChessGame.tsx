@@ -71,7 +71,7 @@ const MOBILE_FS_BOARD_WRAPPER_STYLE: React.CSSProperties = {
   maxWidth: "100%",
 };
 
-interface OnlineRoomState {
+export interface OnlineRoomState {
   code: string;
   hostUserId?: string | null;
   hostName: string;
@@ -292,11 +292,16 @@ export function OnlineChessGame({
   // Fullscreen listeners
   useEffect(() => {
     function onFullscreenChange() {
+      const fsDoc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        mozFullScreenElement?: Element | null;
+        msFullscreenElement?: Element | null;
+      };
       const isNowFullscreen = !!(
         document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).mozFullScreenElement ||
-        (document as any).msFullscreenElement
+        fsDoc.webkitFullscreenElement ||
+        fsDoc.mozFullScreenElement ||
+        fsDoc.msFullscreenElement
       );
       setIsFullscreen(isNowFullscreen);
     }
@@ -333,23 +338,30 @@ export function OnlineChessGame({
 
   // Load initial FEN or PGN into chess.js
   useEffect(() => {
-    if (initialRoom?.pgn) {
-      try {
-        game.loadPgn(initialRoom.pgn);
-        setFen(game.fen());
-        setMoves(game.history());
-        return;
-      } catch {}
-    }
-    if (initialRoom?.currentFen) {
-      try {
-        game.load(initialRoom.currentFen);
-        setFen(game.fen());
-        setMoves(game.history());
-      } catch (err) {
-        console.warn("Failed to load initial FEN", err);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (initialRoom?.pgn) {
+        try {
+          game.loadPgn(initialRoom.pgn);
+          setFen(game.fen());
+          setMoves(game.history());
+          return;
+        } catch {}
       }
-    }
+      if (initialRoom?.currentFen) {
+        try {
+          game.load(initialRoom.currentFen);
+          setFen(game.fen());
+          setMoves(game.history());
+        } catch (err) {
+          console.warn("Failed to load initial FEN", err);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialRoom?.currentFen, initialRoom?.pgn, game]);
 
   // Surface lazy Stockfish hint errors via toast
@@ -395,7 +407,11 @@ export function OnlineChessGame({
   // Tick 1s ONLY while a takeback countdown, cooldown, or disconnect abandon wait is active
   const lastMoveAtMs = room.lastMoveAt ? new Date(room.lastMoveAt).getTime() : null;
   const needsAbandonTicker =
-    !opponentOnline && room.status === "in_progress" && !finishedRef.current && lastMoveAtMs != null;
+    !opponentOnline &&
+    room.status === "in_progress" &&
+    !gameOverResult &&
+    !isAbandoned &&
+    lastMoveAtMs != null;
   const needsTimerTick =
     Boolean(pendingTakeback) ||
     Boolean(cooldownUntilMs && cooldownUntilMs > nowTickMs) ||
@@ -412,7 +428,7 @@ export function OnlineChessGame({
   // Clear expired cooldown automatically
   useEffect(() => {
     if (cooldownUntilMs && nowTickMs >= cooldownUntilMs) {
-      setCooldownUntilMs(null);
+      queueMicrotask(() => setCooldownUntilMs(null));
     }
   }, [cooldownUntilMs, nowTickMs]);
 
@@ -485,7 +501,54 @@ export function OnlineChessGame({
 
   // Pusher subscriptions
   useEffect(() => {
-    let channel: any = null;
+    type PusherChannelLike = {
+      bind: (event: string, cb: (data: never) => void) => void;
+      unbind_all: () => void;
+    };
+    type PresenceMembers = { count: number };
+    type PlayerJoinedEvent = { guestUserId: string; guestName: string; hostColor: PlayerColor };
+    type MoveEvent = {
+      movedBy?: string;
+      from: string;
+      to: string;
+      promotion?: string | null;
+      fen?: string;
+      pgn?: string;
+      version?: number;
+      whiteTimeMs?: number | null;
+      blackTimeMs?: number | null;
+    };
+    type DrawEvent = { fromColor?: PlayerColor; accepted?: boolean };
+    type AssistUpdateEvent = {
+      whiteHintsUsed?: number;
+      blackHintsUsed?: number;
+      whiteTakebacksUsed?: number;
+      blackTakebacksUsed?: number;
+    };
+    type TakebackRequestEvent = { fromColor: PlayerColor; fromName?: string; remainingMs?: number };
+    type TakebackResponseEvent = {
+      accepted?: boolean;
+      reason?: string;
+      requesterColor?: PlayerColor;
+      cooldownUntil?: string | null;
+      fen?: string;
+      pgn?: string;
+      version?: number;
+      whiteTimeMs?: number | null;
+      blackTimeMs?: number | null;
+      whiteTakebacksUsed?: number;
+      blackTakebacksUsed?: number;
+    };
+    type GameEndedEvent = {
+      result: "white" | "black" | "draw";
+      reason: string;
+      whiteRatingBefore?: number | null;
+      whiteRatingAfter?: number | null;
+      blackRatingBefore?: number | null;
+      blackRatingAfter?: number | null;
+    };
+
+    let channel: PusherChannelLike | null = null;
     let connectionStateHandler: ((state: { current: string }) => void) | null = null;
 
     const pusher = getPusherClient();
@@ -496,9 +559,9 @@ export function OnlineChessGame({
 
     try {
       const channelName = `presence-room-${roomCode.toUpperCase()}`;
-      channel = pusher.subscribe(channelName);
+      channel = pusher.subscribe(channelName) as unknown as PusherChannelLike;
 
-      channel.bind("pusher:subscription_succeeded", (members: any) => {
+      channel.bind("pusher:subscription_succeeded", (members: PresenceMembers) => {
         setIsConnected(true);
         setOpponentOnline(members.count >= 2);
       });
@@ -521,7 +584,7 @@ export function OnlineChessGame({
       });
 
       // Guest joined event
-      channel.bind("player-joined", (data: any) => {
+      channel.bind("player-joined", (data: PlayerJoinedEvent) => {
         setRoom((prev) => ({
           ...prev,
           guestUserId: data.guestUserId,
@@ -547,7 +610,7 @@ export function OnlineChessGame({
       });
 
       // Opponent move event
-      channel.bind("move", (data: any) => {
+      channel.bind("move", (data: MoveEvent) => {
         if (data.movedBy === session?.user?.id) return; // ignore our own broadcast
 
         clearHint();
@@ -582,7 +645,7 @@ export function OnlineChessGame({
             }));
 
             const byColor = moveResult.color === "w" ? "white" : "black";
-            onMoveMade(byColor, data.whiteTimeMs, data.blackTimeMs);
+            onMoveMade(byColor, data.whiteTimeMs ?? undefined, data.blackTimeMs ?? undefined);
 
             if (game.isGameOver()) {
               if (game.isCheckmate()) {
@@ -614,7 +677,7 @@ export function OnlineChessGame({
               lastMoveAt: new Date().toISOString(),
             }));
             const byColor = game.turn() === "w" ? "black" : "white";
-            onMoveMade(byColor, data.whiteTimeMs, data.blackTimeMs);
+            onMoveMade(byColor, data.whiteTimeMs ?? undefined, data.blackTimeMs ?? undefined);
           }
         } catch (err) {
           console.error("Error applying opponent move", err);
@@ -640,13 +703,13 @@ export function OnlineChessGame({
       });
 
       // Draw offer & response events
-      channel.bind("draw-offer", (data: any) => {
+      channel.bind("draw-offer", (data: DrawEvent) => {
         if (data.fromColor && data.fromColor !== myColor) {
           setDrawOfferReceived(true);
         }
       });
 
-      channel.bind("draw-response", (data: any) => {
+      channel.bind("draw-response", (data: DrawEvent) => {
         if (data.fromColor && data.fromColor !== myColor && !data.accepted) {
           setDrawOfferSent(false);
           setStatusMessage("Opponent declined the draw offer.");
@@ -655,7 +718,7 @@ export function OnlineChessGame({
       });
 
       // Live assist counter update (hints / takebacks used by either side)
-      channel.bind("assist-update", (data: any) => {
+      channel.bind("assist-update", (data: AssistUpdateEvent) => {
         setRoom((prev) => ({
           ...prev,
           whiteHintsUsed: data.whiteHintsUsed ?? prev.whiteHintsUsed,
@@ -666,7 +729,7 @@ export function OnlineChessGame({
       });
 
       // Takeback request event
-      channel.bind("takeback-request", (data: any) => {
+      channel.bind("takeback-request", (data: TakebackRequestEvent) => {
         const rem = data.remainingMs ?? TAKEBACK_EXPIRE_MS;
         const expMs = Date.now() + rem;
         setNowTickMs(Date.now());
@@ -683,7 +746,7 @@ export function OnlineChessGame({
       });
 
       // Takeback response (accept / decline / expire)
-      channel.bind("takeback-response", (data: any) => {
+      channel.bind("takeback-response", (data: TakebackResponseEvent) => {
         setPendingTakeback(null);
         setDrawOfferReceived(false);
         setDrawOfferSent(false);
@@ -742,7 +805,7 @@ export function OnlineChessGame({
       });
 
       // Game ended event (both players finish strictly via server confirmation)
-      channel.bind("game-ended", (data: any) => {
+      channel.bind("game-ended", (data: GameEndedEvent) => {
         finishedRef.current = true;
         setPendingTakeback(null);
         stopClocks();

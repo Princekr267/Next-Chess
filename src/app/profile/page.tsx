@@ -216,7 +216,7 @@ export default function ProfilePage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("checkEmail") === "1") {
-        setVerifyStatus("sent");
+        queueMicrotask(() => setVerifyStatus("sent"));
       }
     }
   }, []);
