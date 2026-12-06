@@ -19,7 +19,6 @@
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^1.0.0-rc.4",
-    "framer-motion": "^13.1.1",
     "lucide-react": "^1.37.0",
     "next": "^16.5.0",
     "pusher": "^5.3.4",
