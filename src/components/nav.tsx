@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { parseAvatar } from "@/lib/avatar";
 
 const navLinks = [
@@ -124,12 +123,12 @@ export function Nav() {
         background: isScrolled
           ? "rgba(15, 23, 42, 0.9)"
           : "rgba(15, 23, 42, 0.75)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
         boxShadow:
           "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
         border: "1px solid rgba(255,255,255,0.08)",
-        transition: "all 0.3s ease",
+        transition: "background-color 0.25s ease",
       }}
     >
       <BrandLogo />
@@ -233,27 +232,19 @@ export function Nav() {
 
     return (
       <div className="md:hidden w-full max-w-md px-3" ref={containerRef}>
-        <motion.div
-          layout
-          initial={false}
-          animate={{
-            borderRadius: isOpen ? 22 : 9999,
-          }}
-          transition={{
-            layout: { type: "spring", stiffness: 380, damping: 32 },
-            borderRadius: { duration: 0.2, ease: "easeInOut" },
-          }}
+        <div
+          className={isOpen ? "rounded-[22px]" : "rounded-[28px]"}
           style={{
             background: isScrolled
               ? "rgba(15, 23, 42, 0.92)"
               : "rgba(15, 23, 42, 0.85)",
-            backdropFilter: "blur(18px)",
-            WebkitBackdropFilter: "blur(18px)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
             boxShadow:
               "8px 8px 24px rgba(0,0,0,0.4), inset -4px -4px 10px rgba(0,0,0,0.25), inset 4px 4px 10px rgba(255,255,255,0.06)",
             border: "1px solid rgba(255,255,255,0.1)",
             overflow: "hidden",
-            transition: "background 0.3s ease, box-shadow 0.3s ease",
+            transition: "background-color 0.25s ease, border-radius 0.2s ease-in-out",
           }}
         >
           {/* Top header row */}
@@ -280,14 +271,12 @@ export function Nav() {
               )}
 
               {/* Hamburger / Close Toggle button */}
-              <motion.button
+              <button
                 type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
                 aria-label={isOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isOpen}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.92 }}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-200 transition-colors"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-200 hover:scale-105 active:scale-92 transition-transform duration-150"
                 style={{
                   background: isOpen
                     ? "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)"
@@ -298,10 +287,8 @@ export function Nav() {
                   color: isOpen ? "#78350f" : undefined,
                 }}
               >
-                <motion.svg
-                  animate={{ rotate: isOpen ? 90 : 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="w-4 h-4"
+                <svg
+                  className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2.5}
@@ -318,21 +305,19 @@ export function Nav() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
                     </>
                   )}
-                </motion.svg>
-              </motion.button>
+                </svg>
+              </button>
             </div>
           </div>
 
           {/* Expanded mobile panel */}
-          <AnimatePresence>
-            {isOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.22, ease: "easeInOut" }}
-                style={{ overflow: "hidden" }}
-              >
+          <div
+            className={`grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-in-out ${
+              isOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"
+            }`}
+            aria-hidden={!isOpen}
+          >
+            <div className="overflow-hidden">
                 <div className="px-3 pb-3.5 pt-1 flex flex-col gap-2">
                   <div className="h-px bg-slate-700/60 my-1" />
 
@@ -483,10 +468,9 @@ export function Nav() {
                     </div>
                   )}
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   };
@@ -494,18 +478,12 @@ export function Nav() {
   return (
     <>
       {/* Mobile backdrop overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden pointer-events-auto"
-          />
-        )}
-      </AnimatePresence>
+      {isOpen && (
+        <div
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 md:hidden pointer-events-auto animate-in fade-in duration-150"
+        />
+      )}
 
       <header className="fixed top-0 left-0 right-0 z-50 px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none">
         <div className="pointer-events-auto w-full flex justify-center">

@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { GameSetupScreen, type GameSetupResult } from "@/components/chess/GameSetupScreen";
 import { useGameSettings } from "@/components/chess/useGameSettings";
@@ -63,19 +62,21 @@ function persistGuestNoticeDismissal(): void {
   }
 }
 
-import { FriendLobby } from "@/components/chess/FriendLobby";
-import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
-import axios from "axios";
+import { http } from "@/lib/http";
 
 const loadBotChessGame = () =>
   import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
 const loadCustomChessGame = () =>
   import("@/components/CustomChessGame").then((m) => m.CustomChessGame);
+const loadFriendLobby = () =>
+  import("@/components/chess/FriendLobby").then((m) => m.FriendLobby);
+const loadOnlineChessGame = () =>
+  import("@/components/chess/OnlineChessGame").then((m) => m.OnlineChessGame);
 
 const DynamicBotChessGame = dynamic(loadBotChessGame, {
   ssr: false,
@@ -91,6 +92,24 @@ const DynamicCustomChessGame = dynamic(loadCustomChessGame, {
   loading: () => (
     <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
       Preparing Chess Board...
+    </div>
+  ),
+});
+
+const DynamicFriendLobby = dynamic(loadFriendLobby, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Preparing Friend Lobby...
+    </div>
+  ),
+});
+
+const DynamicOnlineChessGame = dynamic(loadOnlineChessGame, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Connecting to Duel Room...
     </div>
   ),
 });
@@ -197,14 +216,21 @@ function PlayContent() {
       setRoomError(null);
       setInvitePreview(null);
       try {
-        const { data } = await axios.get(`/api/rooms/${urlRoomCode}/preview`);
+        const { data } = await http.get<{
+          viewerRole?: string;
+          preview?: RoomRulesPreviewData;
+        }>(`/api/rooms/${urlRoomCode}/preview`);
         if (!isMounted) return;
 
         if (
           session?.user?.id &&
           (data.viewerRole === "host" || data.viewerRole === "guest")
         ) {
-          const roomRes = await axios.get(`/api/rooms/${urlRoomCode}`);
+          const roomRes = await http.get<{
+            room: OnlineRoomState;
+            myRole: "host" | "guest" | "spectator";
+            myColor: "white" | "black";
+          }>(`/api/rooms/${urlRoomCode}`);
           if (!isMounted) return;
           setCurrentRoom(roomRes.data.room);
           setCurrentRole(roomRes.data.myRole);
@@ -212,7 +238,7 @@ function PlayContent() {
           return;
         }
 
-        setInvitePreview(data.preview);
+        setInvitePreview(data.preview ?? null);
       } catch (err: unknown) {
         if (!isMounted) return;
         const axiosErr = err as { response?: { status?: number; data?: { error?: string } } };
@@ -239,7 +265,11 @@ function PlayContent() {
     setIsJoiningInvite(true);
     setRoomError(null);
     try {
-      const joinRes = await axios.post(`/api/rooms/${invitePreview.code}/join`);
+      const joinRes = await http.post<{
+        room: OnlineRoomState;
+        myRole: "host" | "guest" | "spectator";
+        myColor: "white" | "black";
+      }>(`/api/rooms/${invitePreview.code}/join`);
       toastRef.current.success(`Joined room ${invitePreview.code}!`);
       setInvitePreview(null);
       setCurrentRoom(joinRes.data.room);
@@ -351,7 +381,7 @@ function PlayContent() {
         {/* Either show the active Online Game, Pre-Join Rules Preview, or the Lobby */}
         {!isLoadingRoom && (
           currentRoom ? (
-            <OnlineChessGame
+            <DynamicOnlineChessGame
               roomCode={currentRoom.code}
               initialRoom={currentRoom}
               myRole={currentRole}
@@ -372,7 +402,7 @@ function PlayContent() {
               }}
             />
           ) : (
-            <FriendLobby
+            <DynamicFriendLobby
               session={session}
               onRoomReady={handleRoomReady}
             />
@@ -386,10 +416,8 @@ function PlayContent() {
     <div className="p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
       {/* Guest Notice — persisted dismissal via localStorage */}
       {showGuestNotice && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 flex items-start justify-between gap-4 rounded-2xl bg-amber-200 p-4 text-xs sm:text-sm text-amber-950"
+        <div
+          className="mb-6 flex items-start justify-between gap-4 rounded-2xl bg-amber-200 p-4 text-xs sm:text-sm text-amber-950 clay-fade-in motion-reduce:animate-none"
           style={{ boxShadow: "4px 4px 12px rgba(28,18,6,0.3), inset -3px -3px 8px rgba(28,18,6,0.15), inset 3px 3px 8px rgba(255,215,140,0.4)" }}
         >
           <div className="flex items-start gap-3">
@@ -411,7 +439,7 @@ function PlayContent() {
           >
             Got It
           </button>
-        </motion.div>
+        </div>
       )}
 
       {/* Board Header */}

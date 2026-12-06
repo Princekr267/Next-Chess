@@ -3,8 +3,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
-import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   Copy,
   Check,
@@ -430,7 +429,7 @@ export function OnlineChessGame({
     }
     if (nowTickMs >= pendingTakeback.expiresAtMs && expireSentRef.current !== pendingTakeback.expiresAtMs) {
       expireSentRef.current = pendingTakeback.expiresAtMs;
-      axios
+      http
         .post(`/api/rooms/${roomCode}/takeback`, { action: "expire" })
         .catch(() => {});
     }
@@ -446,7 +445,12 @@ export function OnlineChessGame({
       stopClocks();
 
       try {
-        const { data } = await axios.post(`/api/rooms/${roomCode}/finish`, {
+        const { data } = await http.post<{
+          whiteRatingBefore?: number | null;
+          blackRatingBefore?: number | null;
+          whiteRatingAfter?: number | null;
+          blackRatingAfter?: number | null;
+        }>(`/api/rooms/${roomCode}/finish`, {
           result,
           reason,
         });
@@ -671,8 +675,8 @@ export function OnlineChessGame({
           }
         } catch (err) {
           console.error("Error applying opponent move", err);
-          axios
-            .get(`/api/rooms/${roomCode}`)
+          http
+            .get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`)
             .then(({ data: state }) => {
               if (!state.room || isSubmittingMoveRef.current) return;
               if (state.room.pgn) game.loadPgn(state.room.pgn);
@@ -896,14 +900,16 @@ export function OnlineChessGame({
     const interval = setInterval(async () => {
       const state = latestStateRef.current;
       try {
-        const { data } = await axios.get(`/api/rooms/${roomCode}`);
+        const { data } = await http.get<{ room?: OnlineRoomState; myColor?: "white" | "black" }>(
+          `/api/rooms/${roomCode}`,
+        );
         if (!data.room) return;
-        const srv = data.room as OnlineRoomState;
+        const srv = data.room;
 
         // Detect guest join (waiting -> in_progress)
         if (srv.status === "in_progress" && state.room.status === "waiting") {
           setRoom(srv);
-          setMyColor(data.myColor);
+          if (data.myColor) setMyColor(data.myColor);
 
           if (state.isTimed) {
             state.syncClocks(
@@ -1019,7 +1025,13 @@ export function OnlineChessGame({
     async (from: string, to: string, prevFenSnapshot: string, promotion?: string) => {
       isSubmittingMoveRef.current = true;
       try {
-        const { data } = await axios.post(`/api/rooms/${roomCode}/move`, {
+        const { data } = await http.post<{
+          fen?: string;
+          pgn?: string;
+          version?: number;
+          whiteTimeMs?: number;
+          blackTimeMs?: number;
+        }>(`/api/rooms/${roomCode}/move`, {
           from,
           to,
           promotion,
@@ -1055,7 +1067,7 @@ export function OnlineChessGame({
         });
         setStatusMessage("Move not accepted. Restoring the latest room position…");
         try {
-          const { data } = await axios.get(`/api/rooms/${roomCode}`);
+          const { data } = await http.get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`);
           const serverRoom = data.room as OnlineRoomState | undefined;
           if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
           else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
@@ -1269,7 +1281,11 @@ export function OnlineChessGame({
 
     setIsRequestingHint(true);
     try {
-      const { data } = await axios.post(`/api/rooms/${roomCode}/assist`, { type: "hint" });
+      const { data } = await http.post<{
+        whiteHintsUsed?: number;
+        blackHintsUsed?: number;
+        remaining?: number;
+      }>(`/api/rooms/${roomCode}/assist`, { type: "hint" });
       setRoom((prev) => ({
         ...prev,
         whiteHintsUsed: data.whiteHintsUsed ?? prev.whiteHintsUsed,
@@ -1294,7 +1310,7 @@ export function OnlineChessGame({
     if (isRequestingTakeback) return;
     setIsRequestingTakeback(true);
     try {
-      const { data } = await axios.post(`/api/rooms/${roomCode}/takeback`, {
+      const { data } = await http.post<{ remainingMs?: number }>(`/api/rooms/${roomCode}/takeback`, {
         action: "request",
       });
       setNowTickMs(Date.now());
@@ -1319,7 +1335,7 @@ export function OnlineChessGame({
     if (isRespondingTakeback) return;
     setIsRespondingTakeback(true);
     try {
-      await axios.post(`/api/rooms/${roomCode}/takeback`, {
+      await http.post(`/api/rooms/${roomCode}/takeback`, {
         action: "respond",
         accept,
       });
@@ -1342,7 +1358,7 @@ export function OnlineChessGame({
     if (isClaimingAbandon || finishedRef.current) return;
     setIsClaimingAbandon(true);
     try {
-      await axios.post(`/api/rooms/${roomCode}/abandon`);
+      await http.post(`/api/rooms/${roomCode}/abandon`);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       toast.error("Cannot declare abandoned yet", {
@@ -1358,7 +1374,7 @@ export function OnlineChessGame({
     setDrawOfferSent(true);
     setStatusMessage("Draw offer sent. Waiting for response...");
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-offer",
       });
       toast.info("Draw offer sent", { description: "Waiting for opponent response." });
@@ -1373,7 +1389,7 @@ export function OnlineChessGame({
   async function handleAcceptDraw() {
     setDrawOfferReceived(false);
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-response",
         payload: { accepted: true },
       });
@@ -1389,7 +1405,7 @@ export function OnlineChessGame({
   async function handleDeclineDraw() {
     setDrawOfferReceived(false);
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-response",
         payload: { accepted: false },
       });
@@ -1455,7 +1471,7 @@ export function OnlineChessGame({
     setSendingInvite(true);
     setInviteFeedback(null);
     try {
-      await axios.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
+      await http.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
       setInviteFeedback({
         type: "success",
         text: `Invite sent to ${trimmed}! (If they don't see it, ask them to check Spam/Promotions.)`,
@@ -1721,38 +1737,30 @@ export function OnlineChessGame({
   );
 
   // Draw Offer Banner
-  const renderDrawOfferBanner = () => (
-    <AnimatePresence>
-      {drawOfferReceived && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_#000]"
-        >
-          <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
-            <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAcceptDraw}
-              className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
-            >
-              Accept
-            </button>
-            <button
-              type="button"
-              onClick={handleDeclineDraw}
-              className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
-            >
-              Decline
-            </button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  const renderDrawOfferBanner = () =>
+    drawOfferReceived ? (
+      <div className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_#000] animate-in fade-in zoom-in-95 duration-150">
+        <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
+          <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAcceptDraw}
+            className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            onClick={handleDeclineDraw}
+            className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
+          >
+            Decline
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   // Status, Takeback, & Disconnect / Abandon Alerts
   const renderAlerts = () => (
@@ -1845,11 +1853,7 @@ export function OnlineChessGame({
 
     return (
       <div className="flex flex-col items-center justify-center min-h-[58vh] px-0 sm:px-4 py-2 sm:py-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center"
-        >
+        <div className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200">
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-3.5 sm:mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
             <Swords className="w-7 h-7 sm:w-8 sm:h-8" />
             <span className="absolute -top-1 -right-1 flex h-4 w-4">
@@ -1977,7 +1981,7 @@ export function OnlineChessGame({
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" /> Cancel and Leave Room
           </button>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -2151,6 +2155,7 @@ export function OnlineChessGame({
               isTurn={isOpponentTurn}
               isCompact
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="opponent-focus"
               accessorySlot={
                 isTimed ? (
@@ -2178,6 +2183,7 @@ export function OnlineChessGame({
               isCompact
               isYou
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={myColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="you-focus"
               accessorySlot={
                 isTimed ? (

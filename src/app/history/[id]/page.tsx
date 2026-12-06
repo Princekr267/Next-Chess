@@ -4,15 +4,17 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ReplayMatchData } from "@/components/chess/MatchReplayBoard";
 import type { GameAnalysisResult } from "@/lib/analysis/types";
+import type { CoachReportsMap } from "@/lib/coach/types";
 import { formatResultReasonLabel } from "@/lib/match-replay";
 
 interface LoadedReplayMatch extends ReplayMatchData {
   analysis: GameAnalysisResult | null;
+  coachReports?: CoachReportsMap | null;
 }
 
 const DynamicMatchReplayBoard = dynamic(
@@ -71,7 +73,7 @@ export default function MatchReplayPage() {
       setLoading(true);
       setErrorState(null);
       try {
-        const { data } = await axios.get<{ match: LoadedReplayMatch }>(
+        const { data } = await http.get<{ match: LoadedReplayMatch }>(
           `/api/matches/${encodeURIComponent(matchId)}`,
         );
         if (!cancelled) {
@@ -311,6 +313,24 @@ export default function MatchReplayPage() {
               initialAnalysis={match.analysis}
               matchId={match.id}
               canPersist={Boolean(session?.user)}
+              result={match.result}
+              resultReason={match.resultReason}
+              openingEco={match.openingEco}
+              openingName={match.openingName}
+              initialCoachReports={match.coachReports ?? null}
+              onCoachReportSaved={(savedReport) =>
+                setMatch((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        coachReports: {
+                          ...(prev.coachReports ?? {}),
+                          [savedReport.cacheKey]: savedReport,
+                        },
+                      }
+                    : prev,
+                )
+              }
               onAnalysisSaved={(saved) =>
                 setMatch((prev) => (prev ? { ...prev, analysis: saved } : prev))
               }
