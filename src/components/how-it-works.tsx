@@ -1,9 +1,4 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { HowItWorksCta } from "@/components/HowItWorksCta";
 
 const steps = [
   {
@@ -30,15 +25,6 @@ const steps = [
 ];
 
 export function HowItWorks() {
-  const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
-
-  const handlePlayClick = () => {
-    router.push("/modes");
-  };
-
-  const buttonLabel = isPending ? "Checking..." : session ? "Enter Next-Chess & Play" : "Play as a Guest";
-
   return (
     <section className="py-20 px-4 w-full">
       <div className="mx-auto max-w-5xl">
@@ -46,15 +32,9 @@ export function HowItWorks() {
           <span className="camp-badge camp-badge-yellow mb-3">
             ♟ WELCOME TO NEXT-CHESS
           </span>
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3"
-          >
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 clay-fade-in motion-reduce:animate-none">
             How <span className="text-amber-400">Next-Chess</span> Works
-          </motion.h2>
+          </h2>
           <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium">
             Jump in, challenge a bot, or sit across the board with a friend for fireside chess.
           </p>
@@ -62,13 +42,10 @@ export function HowItWorks() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {steps.map((step, i) => (
-            <motion.div
+            <div
               key={step.number}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.12 }}
-              className="camp-card-canvas p-6 flex flex-col justify-between"
+              style={{ animationDelay: `${i * 90}ms` }}
+              className="camp-card-canvas p-6 flex flex-col justify-between clay-fade-in motion-reduce:animate-none"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -93,27 +70,12 @@ export function HowItWorks() {
                 <span>TACTICAL MOVE</span>
                 <span className="text-amber-500 text-base">➔</span>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 
         {/* Tactile CTA button */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mt-12"
-        >
-          <button
-            type="button"
-            className="camp-btn camp-btn-yellow text-base px-8 py-3.5 font-black"
-            onClick={handlePlayClick}
-            disabled={isPending}
-          >
-            <span>{buttonLabel}</span>
-            <span className="text-lg">➔</span>
-          </button>
-        </motion.div>
+        <HowItWorksCta />
       </div>
     </section>
   );
