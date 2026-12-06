@@ -2,13 +2,18 @@
   "name": "next-chess",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm test",
     "copy-engine": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('public/engine',{recursive:true});for(const f of ['stockfish-19-lite-single.js','stockfish-19-lite-single.wasm'])fs.copyFileSync(p.join('node_modules/stockfish/bin',f),p.join('public/engine',f));\"",
     "postinstall": "npm run copy-engine"
   },
