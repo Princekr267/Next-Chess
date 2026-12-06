@@ -3,12 +3,13 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { generateRoomCode } from "@/lib/room-code";
+import { parseOnlineMatchRules } from "@/lib/online-room-rules";
 import { eq } from "drizzle-orm";
 
 /**
  * POST /api/rooms — create a new game room.
  *
- * Body: { timeControl?: number, increment?: number, hostColor?: "white"|"black"|"random" }
+ * Body: { timeControl?: number, increment?: number, hostColor?: "white"|"black"|"random", rules?: object }
  */
 export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
   const timeControl: number = body.timeControl ?? 0; // seconds, 0 = casual
   const increment: number = body.increment ?? 0;
   const hostColor: string = body.hostColor ?? "white";
+  const rules = parseOnlineMatchRules(body.rules);
 
   if (
     !Number.isInteger(timeControl) || timeControl < 0 || timeControl > 7200 ||
@@ -63,6 +65,9 @@ export async function POST(req: NextRequest) {
       increment,
       whiteTimeMs,
       blackTimeMs,
+      hintsLimit: rules.hintsLimit,
+      takebackLimit: rules.takebackLimit,
+      hintReveal: rules.hintReveal,
     })
     .returning();
 

@@ -464,7 +464,178 @@ a:focus-visible {
   .camp-btn,
   .camp-card-canvas,
   .camp-card-dark,
-  .board-angle {
+  .board-angle,
+  .clay-chip,
+  .clay-chip-quiet,
+  .clay-section-header,
+  .clay-segment,
+  .clay-stepper,
+  .clay-toggle-knob {
     transition: none;
   }
+}
+
+/* ==========================================================================
+   REUSABLE CLAYMORPHISM SURFACE & CONTROL PRIMITIVES
+   Built exclusively from existing hue-tinted CSS variables; no box-shadow
+   transitions or blur filters (instant shadow swap on :active).
+   ========================================================================== */
+
+/* Soft raised clay container for grouped settings cards */
+.clay-raised {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  color: #2e2010;
+  border-radius: var(--clay-radius-md);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+/* Smaller raised clay tile for individual controls and read-only items */
+.clay-raised-sm {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  color: #2e2010;
+  border-radius: var(--clay-radius-sm);
+  box-shadow: var(--clay-shadow-badge);
+}
+
+/* Raised clay header strip inside expandable sections */
+.clay-section-header {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  color: #2e2010;
+  box-shadow: var(--clay-shadow-badge);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-section-header:active {
+  box-shadow: var(--clay-shadow-pressed);
+  transform: scale(0.99);
+}
+
+/* Raised warm bar for sticky setup header / footer */
+.clay-bar-surface {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  box-shadow: var(--clay-shadow-badge);
+}
+
+/* Recessed input and segmented-track trough (light clay inset depth) */
+.clay-inset {
+  background: linear-gradient(145deg, var(--base-card) 0%, var(--base-cream) 100%);
+  color: #2e2010;
+  border-radius: var(--clay-radius-sm);
+  box-shadow:
+    inset 3px 3px 8px var(--cs-mid),
+    inset -3px -3px 8px var(--cs-light);
+}
+
+.clay-inset::placeholder {
+  color: #63492e;
+  opacity: 0.85;
+}
+
+/* Small raised pill for presets, difficulty, side choice, and quick chips */
+.clay-chip {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  color: #3b2c18;
+  border-radius: var(--clay-radius-sm);
+  box-shadow: var(--clay-shadow-badge);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-chip[aria-pressed="true"],
+.clay-chip-selected {
+  background: linear-gradient(145deg, var(--base-yellow) 0%, #e0b84c 100%);
+  color: #4a2c00;
+  box-shadow: var(--clay-shadow-badge);
+  font-weight: 900;
+}
+
+.clay-chip.clay-chip-dark-selected {
+  background: linear-gradient(145deg, var(--clay-bg-raised) 0%, var(--clay-bg-surface) 100%);
+  color: var(--base-text-light);
+  box-shadow: var(--clay-shadow-badge);
+  font-weight: 900;
+}
+
+.clay-chip:active,
+.clay-chip-quiet:active {
+  box-shadow: var(--clay-shadow-pressed);
+  transform: scale(0.97);
+}
+
+/* Quieter raised clay pill for secondary actions (Save preset, Reset) */
+.clay-chip-quiet {
+  background: linear-gradient(145deg, var(--base-card) 0%, var(--base-orange) 100%);
+  color: #5c3800;
+  border-radius: var(--clay-radius-sm);
+  box-shadow: var(--clay-shadow-badge);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Segmented option inside a .clay-inset track */
+.clay-segment {
+  color: #5c4630;
+  border-radius: 12px;
+  font-weight: 700;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-segment[aria-pressed="true"] {
+  background: linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%);
+  color: #5c3800;
+  box-shadow: var(--clay-shadow-badge);
+  font-weight: 900;
+}
+
+.clay-segment:active {
+  box-shadow: var(--clay-shadow-pressed);
+  transform: scale(0.97);
+}
+
+/* Round raised stepper / icon button with 44px minimum target */
+.clay-stepper {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--clay-radius-pill);
+  background: linear-gradient(145deg, var(--base-yellow) 0%, var(--base-card) 100%);
+  color: #5c3800;
+  box-shadow: var(--clay-shadow-badge);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-stepper:active:not(:disabled) {
+  box-shadow: var(--clay-shadow-pressed);
+  transform: scale(0.95);
+}
+
+/* Recessed switch track + raised clay knob (never animated box-shadow) */
+.clay-toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  padding: 3px;
+  border-radius: var(--clay-radius-pill);
+  background: var(--base-card);
+  box-shadow:
+    inset 3px 3px 7px var(--cs-mid),
+    inset -2px -2px 6px var(--cs-light);
+  flex-shrink: 0;
+}
+
+.clay-toggle-track[data-checked="true"] {
+  background: linear-gradient(145deg, var(--base-teal) 0%, #70c8a8 100%);
+}
+
+.clay-toggle-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--clay-radius-pill);
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
+  box-shadow: var(--clay-shadow-badge);
+  transform: translateX(0);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-toggle-track[data-checked="true"] .clay-toggle-knob {
+  transform: translateX(22px);
 }

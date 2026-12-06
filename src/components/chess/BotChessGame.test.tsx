@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DifficultyId } from "@/lib/engine/difficulty";
 import type { EngineSearchResult } from "@/lib/engine/StockfishEngine";
+import { BUILTIN_PRESETS } from "@/lib/game-settings";
 import { BotChessGame, type BotEngine } from "./BotChessGame";
 
 const pushMock = vi.fn();
@@ -81,6 +82,7 @@ class FakeBotEngine implements BotEngine {
 describe("BotChessGame", () => {
   beforeEach(() => {
     pushMock.mockReset();
+    window.localStorage.clear();
   });
 
   it("initializes engine on mount and destroys it on unmount", async () => {
@@ -161,27 +163,23 @@ describe("BotChessGame", () => {
     });
   });
 
-  it("lets the player switch to Black and triggers White's opening bot move", async () => {
+  it("triggers White's opening bot move when starting as Black", async () => {
     const fakeEngine = new FakeBotEngine(async () => ({
       move: { from: "e2", to: "e4", uci: "e2e4" },
       scoreCp: 30,
     }));
-    const user = userEvent.setup();
 
     render(
       <BotChessGame
         session={null}
+        initialPlayerColor="black"
         createEngine={() => fakeEngine}
         minThinkDelayMs={0}
       />,
     );
 
-    await waitFor(() => expect(fakeEngine.initCalls).toBe(1));
-
-    const blackButtons = screen.getAllByRole("button", { name: /black/i });
-    await user.click(blackButtons[0]);
-
     await waitFor(() => {
+      expect(fakeEngine.initCalls).toBe(1);
       expect(screen.getByTestId("mock-chessboard")).toHaveAttribute("data-orientation", "black");
       expect(fakeEngine.searches).toHaveLength(1);
       expect(screen.getByTestId("mock-chessboard")).toHaveAttribute(
@@ -205,5 +203,51 @@ describe("BotChessGame", () => {
     await waitFor(() => {
       expect(screen.getByText(/WASM load failed/)).toBeInTheDocument();
     });
+  });
+
+  it("enforces Master preset and decrements limited hint counts cleanly with read-only rules sheet", async () => {
+    const fakeEngine = new FakeBotEngine(async () => ({
+      move: { from: "d2", to: "d4", uci: "d2d4" },
+      scoreCp: 35,
+    }));
+    const user = userEvent.setup();
+    const standardSettings = BUILTIN_PRESETS.find((p) => p.id === "standard")!.settings;
+    const masterSettings = BUILTIN_PRESETS.find((p) => p.id === "master")!.settings;
+
+    const { rerender } = render(
+      <BotChessGame
+        session={null}
+        initialSettings={standardSettings}
+        createEngine={() => fakeEngine}
+        minThinkDelayMs={0}
+      />,
+    );
+
+    await waitFor(() => expect(fakeEngine.initCalls).toBe(1));
+
+    // Standard preset starts with 3 hints -> using one decrements to 2 left
+    const hintBtn = screen.getAllByRole("button", { name: /hint \(3 left\)/i })[0];
+    await user.click(hintBtn);
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: /hint \(2 left\)/i })[0]).toBeInTheDocument();
+    });
+
+    // Open read-only Rules sheet during gameplay
+    await user.click(screen.getAllByRole("button", { name: /view active match rules/i })[0]);
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Active Match Rules/i);
+    await user.click(screen.getByRole("button", { name: /close active rules sheet/i }));
+
+    // Re-render with Master preset -> Hint & Undo disabled
+    rerender(
+      <BotChessGame
+        session={null}
+        initialSettings={masterSettings}
+        createEngine={() => fakeEngine}
+        minThinkDelayMs={0}
+      />,
+    );
+
+    expect(screen.getAllByRole("button", { name: /hint \(off\)/i })[0]).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: /undo \(off\)/i })[0]).toBeDisabled();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import {
   validatePasswordField,
   validateRequiredText,
 } from "@/lib/form-validation";
+import { sanitizeNextPath } from "@/lib/online-room-rules";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,8 +28,11 @@ const STRENGTH_COLORS: Record<
   Strong: { bar: "bg-emerald-500", text: "text-emerald-700" },
 };
 
-export default function SignUpPage() {
+function SignUpContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get("next");
+  const nextPath = rawNext ? sanitizeNextPath(rawNext, "") : "";
   const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -119,7 +123,7 @@ export default function SignUpPage() {
       name,
       email: email.trim(),
       password,
-      callbackURL: "/profile",
+      callbackURL: nextPath || "/profile",
     });
 
     setLoading(false);
@@ -132,9 +136,11 @@ export default function SignUpPage() {
     }
 
     toast.success("Account created!", {
-      description: "Check your inbox for a verification link.",
+      description: nextPath
+        ? "Returning you to your friend duel invite."
+        : "Check your inbox for a verification link.",
     });
-    router.push("/profile?checkEmail=1");
+    router.push(nextPath || "/profile?checkEmail=1");
   }
 
   return (
@@ -370,12 +376,20 @@ export default function SignUpPage() {
 
         {/* Sign In Link */}
         <Link
-          href="/sign-in"
+          href={nextPath ? `/sign-in?next=${encodeURIComponent(nextPath)}` : "/sign-in"}
           className="camp-btn camp-btn-white w-full py-2.5 text-xs font-bold text-gray-800 block text-center mb-4"
         >
           Sign In to Existing Account
         </Link>
       </motion.div>
     </div>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-120px)] flex items-center justify-center text-xs font-black uppercase tracking-wider text-amber-300">Loading...</div>}>
+      <SignUpContent />
+    </Suspense>
   );
 }

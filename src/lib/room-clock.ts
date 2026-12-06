@@ -9,6 +9,10 @@ export interface RoomClockState {
   whiteTimeMs: number | null;
   blackTimeMs: number | null;
   lastMoveAt: Date | null;
+  hostUserId?: string | null;
+  guestUserId?: string | null;
+  drawOfferBy?: string | null;
+  drawOfferAcceptedBy?: string | null;
 }
 
 const TIMEOUT_GRACE_MS = 2500;
@@ -16,7 +20,7 @@ const TIMEOUT_GRACE_MS = 2500;
 /** Load a room's chess position from PGN (when available) or FEN. */
 export function loadRoomChess(currentFen: string, pgn?: string | null): Chess {
   const chess = new Chess();
-  if (pgn) {
+  if (pgn && pgn.trim()) {
     try {
       chess.loadPgn(pgn);
       return chess;
@@ -26,6 +30,31 @@ export function loadRoomChess(currentFen: string, pgn?: string | null): Chess {
   }
   chess.load(currentFen);
   return chess;
+}
+
+/**
+ * Strictly replay stored PGN with chess.js when present so fabricated checkmate
+ * or stalemate FENs cannot bypass PGN history checks.
+ */
+function loadStrictPgnChess(
+  currentFen: string,
+  pgn?: string | null,
+): { ok: true; chess: Chess } | { ok: false; error: string } {
+  const chess = new Chess();
+  if (pgn && pgn.trim()) {
+    try {
+      chess.loadPgn(pgn);
+      return { ok: true, chess };
+    } catch {
+      return { ok: false, error: "Stored game PGN is invalid" };
+    }
+  }
+  try {
+    chess.load(currentFen);
+    return { ok: true, chess };
+  } catch {
+    return { ok: false, error: "Stored board position is invalid" };
+  }
 }
 
 /**
@@ -63,16 +92,17 @@ export function getAdjustedRoomClocks(
 }
 
 /**
- * Validate finish claims against authoritative server room state so clients
- * cannot fabricate checkmates, draws, or early timeouts.
+ * Validate finish claims against authoritative server room state so neither player
+ * can claim fabricated checkmates, draws, early timeouts, or opponent resignations.
  */
 export function validateFinishOutcome(params: {
   room: RoomClockState;
   result: unknown;
   reason?: unknown;
+  claimantColor?: "white" | "black";
   nowMs?: number;
 }): { valid: true } | { valid: false; status: number; error: string } {
-  const { room, result, reason, nowMs = Date.now() } = params;
+  const { room, result, reason, claimantColor, nowMs = Date.now() } = params;
 
   if (result !== "white" && result !== "black" && result !== "draw") {
     return { valid: false, status: 400, error: "Invalid result" };
@@ -81,11 +111,14 @@ export function validateFinishOutcome(params: {
   const normalizedReason = typeof reason === "string" ? reason.trim() : "";
 
   if (normalizedReason === "checkmate") {
-    const chess = loadRoomChess(room.currentFen, room.pgn);
-    if (!chess.isCheckmate()) {
+    const replay = loadStrictPgnChess(room.currentFen, room.pgn);
+    if (!replay.ok) {
+      return { valid: false, status: 409, error: replay.error };
+    }
+    if (!replay.chess.isCheckmate()) {
       return { valid: false, status: 409, error: "Position is not checkmate" };
     }
-    const expectedWinner = chess.turn() === "w" ? "black" : "white";
+    const expectedWinner = replay.chess.turn() === "w" ? "black" : "white";
     if (result !== expectedWinner) {
       return { valid: false, status: 409, error: "Result does not match checkmate winner" };
     }
@@ -93,8 +126,11 @@ export function validateFinishOutcome(params: {
   }
 
   if (normalizedReason === "stalemate" || normalizedReason === "stalemate_or_repetition") {
-    const chess = loadRoomChess(room.currentFen, room.pgn);
-    if (!chess.isDraw()) {
+    const replay = loadStrictPgnChess(room.currentFen, room.pgn);
+    if (!replay.ok) {
+      return { valid: false, status: 409, error: replay.error };
+    }
+    if (!replay.chess.isDraw()) {
       return { valid: false, status: 409, error: "Position is not a draw" };
     }
     if (result !== "draw") {
@@ -106,6 +142,15 @@ export function validateFinishOutcome(params: {
   if (normalizedReason === "draw_agreement") {
     if (result !== "draw") {
       return { valid: false, status: 409, error: "Draw agreement must report a draw" };
+    }
+    const offeredBy = room.drawOfferBy;
+    const acceptedBy = room.drawOfferAcceptedBy;
+    const isValidOffer =
+      (offeredBy === "white" || offeredBy === "black") &&
+      (acceptedBy === "white" || acceptedBy === "black") &&
+      offeredBy !== acceptedBy;
+    if (!isValidOffer) {
+      return { valid: false, status: 409, error: "Draw requires a stored accepted draw offer" };
     }
     return { valid: true };
   }
@@ -126,13 +171,16 @@ export function validateFinishOutcome(params: {
     return { valid: true };
   }
 
-  if (
-    normalizedReason === "resignation" ||
-    normalizedReason === "opponent_resignation" ||
-    normalizedReason === "opponent_disconnected"
-  ) {
+  if (normalizedReason === "resignation") {
     if (result === "draw") {
-      return { valid: false, status: 400, error: "Invalid result for resignation/disconnect" };
+      return { valid: false, status: 400, error: "Invalid result for resignation" };
+    }
+    if (!claimantColor || claimantColor === result) {
+      return {
+        valid: false,
+        status: 403,
+        error: "Only the resigning player can submit resignation",
+      };
     }
     return { valid: true };
   }
