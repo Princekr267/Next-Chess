@@ -3,7 +3,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
-import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import {
   Copy,
@@ -1721,38 +1720,30 @@ export function OnlineChessGame({
   );
 
   // Draw Offer Banner
-  const renderDrawOfferBanner = () => (
-    <AnimatePresence>
-      {drawOfferReceived && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_#000]"
-        >
-          <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
-            <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAcceptDraw}
-              className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
-            >
-              Accept
-            </button>
-            <button
-              type="button"
-              onClick={handleDeclineDraw}
-              className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
-            >
-              Decline
-            </button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  const renderDrawOfferBanner = () =>
+    drawOfferReceived ? (
+      <div className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_#000] animate-in fade-in zoom-in-95 duration-150">
+        <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
+          <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAcceptDraw}
+            className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            onClick={handleDeclineDraw}
+            className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
+          >
+            Decline
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   // Status, Takeback, & Disconnect / Abandon Alerts
   const renderAlerts = () => (
@@ -1845,11 +1836,7 @@ export function OnlineChessGame({
 
     return (
       <div className="flex flex-col items-center justify-center min-h-[58vh] px-0 sm:px-4 py-2 sm:py-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center"
-        >
+        <div className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200">
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-3.5 sm:mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
             <Swords className="w-7 h-7 sm:w-8 sm:h-8" />
             <span className="absolute -top-1 -right-1 flex h-4 w-4">
@@ -1977,7 +1964,7 @@ export function OnlineChessGame({
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" /> Cancel and Leave Room
           </button>
-        </motion.div>
+        </div>
       </div>
     );
   }

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import { validateRequiredText } from "@/lib/form-validation";
@@ -225,11 +224,7 @@ export default function ProfilePage() {
   if (!sessionLoading && !session) {
     return (
       <div className="min-h-[calc(100vh-140px)] flex items-center justify-center px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md camp-card-canvas p-8 text-center"
-        >
+        <div className="w-full max-w-md camp-card-canvas p-8 text-center animate-in fade-in zoom-in-95 duration-200">
           <div
             className="w-16 h-16 rounded-3xl bg-amber-200 flex items-center justify-center mx-auto mb-4 text-3xl font-black"
             style={{
@@ -251,7 +246,7 @@ export default function ProfilePage() {
               Create Account
             </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -321,13 +316,9 @@ export default function ProfilePage() {
         <span className="camp-badge camp-badge-yellow mb-2 shadow-[2px_2px_0px_#000000]">
           👤 TACTICIAN DOSSIER
         </span>
-        <motion.h1
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-3xl sm:text-4xl font-black text-white tracking-tight"
-        >
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight clay-fade-in motion-reduce:animate-none">
           Player Profile & Rating
-        </motion.h1>
+        </h1>
         <p className="text-sm text-slate-400 mt-1 font-medium">
           Live Elo calculations, battle metrics, and tactical performance history.
         </p>
@@ -336,11 +327,7 @@ export default function ProfilePage() {
       {/* ── Profile Top Grid (Identity + Big Rating Card) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Left: Player Identity Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="lg:col-span-2 camp-card-canvas p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden"
-        >
+        <div className="lg:col-span-2 camp-card-canvas p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden clay-fade-in motion-reduce:animate-none">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             {/* Clay Avatar */}
             <div
@@ -470,20 +457,15 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <AnimatePresence>
-              {avatarMsg && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className={`text-xs font-bold mt-2.5 ${
-                    avatarMsg.type === "success" ? "text-emerald-700" : "text-rose-700"
-                  }`}
-                >
-                  {avatarMsg.text}
-                </motion.p>
-              )}
-            </AnimatePresence>
+            {avatarMsg && (
+              <p
+                className={`clay-fade-in motion-reduce:animate-none text-xs font-bold mt-2.5 ${
+                  avatarMsg.type === "success" ? "text-emerald-700" : "text-rose-700"
+                }`}
+              >
+                {avatarMsg.text}
+              </p>
+            )}
           </div>
 
           {/* Quick Edit Display Name */}
@@ -514,29 +496,22 @@ export default function ProfilePage() {
               </button>
             </form>
 
-            <AnimatePresence>
-              {updateMessage && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className={`text-xs font-bold mt-2 ${
-                    updateMessage.type === "success" ? "text-emerald-700" : "text-rose-700"
-                  }`}
-                >
-                  {updateMessage.text}
-                </motion.p>
-              )}
-            </AnimatePresence>
+            {updateMessage && (
+              <p
+                className={`clay-fade-in motion-reduce:animate-none text-xs font-bold mt-2 ${
+                  updateMessage.type === "success" ? "text-emerald-700" : "text-rose-700"
+                }`}
+              >
+                {updateMessage.text}
+              </p>
+            )}
           </div>
-        </motion.div>
+        </div>
 
         {/* Right: Big Tactical Rating Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="camp-card-dark p-6 sm:p-8 flex flex-col justify-between text-center relative overflow-hidden"
+        <div
+          style={{ animationDelay: "80ms" }}
+          className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 flex flex-col justify-between text-center relative overflow-hidden"
         >
           <div className="absolute top-3 right-3 opacity-15 text-6xl font-black select-none pointer-events-none">
             ♟
@@ -566,7 +541,7 @@ export default function ProfilePage() {
               <strong className="text-white font-black text-sm">{stats.ratedGamesCount}</strong>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* ── Stats Summary Row (4 mini clay cards) ── */}
@@ -609,11 +584,9 @@ export default function ProfilePage() {
       </div>
 
       {/* ── Rating History Chart Section ── */}
-      <motion.section
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.12 }}
-        className="camp-card-dark p-6 sm:p-8 mb-8"
+      <section
+        style={{ animationDelay: "120ms" }}
+        className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 mb-8"
       >
         <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-900/30 pb-4">
           <div>
@@ -639,7 +612,7 @@ export default function ProfilePage() {
           currentRating={user.rating}
           peakRating={stats.peakRating}
         />
-      </motion.section>
+      </section>
 
       {/* ── Recent Matches & Account Details ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
