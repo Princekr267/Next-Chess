@@ -4,6 +4,7 @@ import {
   buildPositionCommand,
   parseBestMove,
   parseInfoScore,
+  type GoLimit,
   type UciMove,
   type UciScore,
 } from "./uci";
@@ -39,6 +40,8 @@ export interface StockfishEngineOptions {
 
 export interface SearchOptions {
   difficulty: DifficultyId;
+  /** Optional per-search budget override (depth or movetime); defaults to preset limit. */
+  limit?: GoLimit;
 }
 
 export interface EngineSearchResult {
@@ -187,7 +190,7 @@ export class StockfishEngine {
    * sent while Stockfish is mid-search. Callers that want to interrupt a search
    * should call `stop()` and await the active search before starting a new one.
    */
-  getBestMove(fen: string, { difficulty }: SearchOptions): Promise<EngineSearchResult> {
+  getBestMove(fen: string, { difficulty, limit }: SearchOptions): Promise<EngineSearchResult> {
     if (this.destroyed) {
       return Promise.reject(new Error("StockfishEngine has been destroyed."));
     }
@@ -207,7 +210,7 @@ export class StockfishEngine {
       const config = DIFFICULTY_CONFIGS[difficulty];
       optionCommands = toUciOptionCommands(difficulty);
       positionCommand = buildPositionCommand(fen);
-      goCommand = buildGoCommand(config.searchLimit);
+      goCommand = buildGoCommand(limit ?? config.searchLimit);
     } catch (err) {
       return Promise.reject(err instanceof Error ? err : new Error("Invalid search parameters."));
     }
