@@ -3,7 +3,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   Copy,
   Check,
@@ -429,7 +429,7 @@ export function OnlineChessGame({
     }
     if (nowTickMs >= pendingTakeback.expiresAtMs && expireSentRef.current !== pendingTakeback.expiresAtMs) {
       expireSentRef.current = pendingTakeback.expiresAtMs;
-      axios
+      http
         .post(`/api/rooms/${roomCode}/takeback`, { action: "expire" })
         .catch(() => {});
     }
@@ -445,7 +445,12 @@ export function OnlineChessGame({
       stopClocks();
 
       try {
-        const { data } = await axios.post(`/api/rooms/${roomCode}/finish`, {
+        const { data } = await http.post<{
+          whiteRatingBefore?: number | null;
+          blackRatingBefore?: number | null;
+          whiteRatingAfter?: number | null;
+          blackRatingAfter?: number | null;
+        }>(`/api/rooms/${roomCode}/finish`, {
           result,
           reason,
         });
@@ -670,8 +675,8 @@ export function OnlineChessGame({
           }
         } catch (err) {
           console.error("Error applying opponent move", err);
-          axios
-            .get(`/api/rooms/${roomCode}`)
+          http
+            .get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`)
             .then(({ data: state }) => {
               if (!state.room || isSubmittingMoveRef.current) return;
               if (state.room.pgn) game.loadPgn(state.room.pgn);
@@ -895,14 +900,16 @@ export function OnlineChessGame({
     const interval = setInterval(async () => {
       const state = latestStateRef.current;
       try {
-        const { data } = await axios.get(`/api/rooms/${roomCode}`);
+        const { data } = await http.get<{ room?: OnlineRoomState; myColor?: "white" | "black" }>(
+          `/api/rooms/${roomCode}`,
+        );
         if (!data.room) return;
-        const srv = data.room as OnlineRoomState;
+        const srv = data.room;
 
         // Detect guest join (waiting -> in_progress)
         if (srv.status === "in_progress" && state.room.status === "waiting") {
           setRoom(srv);
-          setMyColor(data.myColor);
+          if (data.myColor) setMyColor(data.myColor);
 
           if (state.isTimed) {
             state.syncClocks(
@@ -1018,7 +1025,13 @@ export function OnlineChessGame({
     async (from: string, to: string, prevFenSnapshot: string, promotion?: string) => {
       isSubmittingMoveRef.current = true;
       try {
-        const { data } = await axios.post(`/api/rooms/${roomCode}/move`, {
+        const { data } = await http.post<{
+          fen?: string;
+          pgn?: string;
+          version?: number;
+          whiteTimeMs?: number;
+          blackTimeMs?: number;
+        }>(`/api/rooms/${roomCode}/move`, {
           from,
           to,
           promotion,
@@ -1054,7 +1067,7 @@ export function OnlineChessGame({
         });
         setStatusMessage("Move not accepted. Restoring the latest room position…");
         try {
-          const { data } = await axios.get(`/api/rooms/${roomCode}`);
+          const { data } = await http.get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`);
           const serverRoom = data.room as OnlineRoomState | undefined;
           if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
           else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
@@ -1268,7 +1281,11 @@ export function OnlineChessGame({
 
     setIsRequestingHint(true);
     try {
-      const { data } = await axios.post(`/api/rooms/${roomCode}/assist`, { type: "hint" });
+      const { data } = await http.post<{
+        whiteHintsUsed?: number;
+        blackHintsUsed?: number;
+        remaining?: number;
+      }>(`/api/rooms/${roomCode}/assist`, { type: "hint" });
       setRoom((prev) => ({
         ...prev,
         whiteHintsUsed: data.whiteHintsUsed ?? prev.whiteHintsUsed,
@@ -1293,7 +1310,7 @@ export function OnlineChessGame({
     if (isRequestingTakeback) return;
     setIsRequestingTakeback(true);
     try {
-      const { data } = await axios.post(`/api/rooms/${roomCode}/takeback`, {
+      const { data } = await http.post<{ remainingMs?: number }>(`/api/rooms/${roomCode}/takeback`, {
         action: "request",
       });
       setNowTickMs(Date.now());
@@ -1318,7 +1335,7 @@ export function OnlineChessGame({
     if (isRespondingTakeback) return;
     setIsRespondingTakeback(true);
     try {
-      await axios.post(`/api/rooms/${roomCode}/takeback`, {
+      await http.post(`/api/rooms/${roomCode}/takeback`, {
         action: "respond",
         accept,
       });
@@ -1341,7 +1358,7 @@ export function OnlineChessGame({
     if (isClaimingAbandon || finishedRef.current) return;
     setIsClaimingAbandon(true);
     try {
-      await axios.post(`/api/rooms/${roomCode}/abandon`);
+      await http.post(`/api/rooms/${roomCode}/abandon`);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       toast.error("Cannot declare abandoned yet", {
@@ -1357,7 +1374,7 @@ export function OnlineChessGame({
     setDrawOfferSent(true);
     setStatusMessage("Draw offer sent. Waiting for response...");
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-offer",
       });
       toast.info("Draw offer sent", { description: "Waiting for opponent response." });
@@ -1372,7 +1389,7 @@ export function OnlineChessGame({
   async function handleAcceptDraw() {
     setDrawOfferReceived(false);
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-response",
         payload: { accepted: true },
       });
@@ -1388,7 +1405,7 @@ export function OnlineChessGame({
   async function handleDeclineDraw() {
     setDrawOfferReceived(false);
     try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
+      await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-response",
         payload: { accepted: false },
       });
@@ -1454,7 +1471,7 @@ export function OnlineChessGame({
     setSendingInvite(true);
     setInviteFeedback(null);
     try {
-      await axios.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
+      await http.post(`/api/rooms/${roomCode}/invite`, { email: trimmed });
       setInviteFeedback({
         type: "success",
         text: `Invite sent to ${trimmed}! (If they don't see it, ask them to check Spam/Promotions.)`,

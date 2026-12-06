@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   Swords,
   Clock,
@@ -97,12 +97,15 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     }
 
     try {
-      const { data } = await axios.post("/api/rooms", {
-        timeControl: tc.totalSec,
-        increment: tc.incSec,
-        hostColor,
-        rules,
-      });
+      const { data } = await http.post<{ room: Parameters<FriendLobbyProps["onRoomReady"]>[0] }>(
+        "/api/rooms",
+        {
+          timeControl: tc.totalSec,
+          increment: tc.incSec,
+          hostColor,
+          rules,
+        },
+      );
 
       toast.success("Private room created!", {
         description: `Code: ${data.room.code}`,
@@ -137,13 +140,20 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     setJoinError(null);
 
     try {
-      const { data } = await axios.get(`/api/rooms/${cleanCode}/preview`);
+      const { data } = await http.get<{
+        viewerRole?: string;
+        preview?: RoomRulesPreviewData;
+      }>(`/api/rooms/${cleanCode}/preview`);
       if (data.viewerRole === "host" || data.viewerRole === "guest") {
-        const roomRes = await axios.get(`/api/rooms/${cleanCode}`);
+        const roomRes = await http.get<{
+          room: Parameters<FriendLobbyProps["onRoomReady"]>[0];
+          myRole: "host" | "guest";
+          myColor: "white" | "black";
+        }>(`/api/rooms/${cleanCode}`);
         onRoomReady(roomRes.data.room, roomRes.data.myRole, roomRes.data.myColor);
         return;
       }
-      setJoinPreview(data.preview);
+      setJoinPreview(data.preview ?? null);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       const msg =
@@ -161,7 +171,11 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     setIsJoining(true);
     setJoinError(null);
     try {
-      const { data } = await axios.post(`/api/rooms/${joinPreview.code}/join`);
+      const { data } = await http.post<{
+        room: Parameters<FriendLobbyProps["onRoomReady"]>[0];
+        myRole: "host" | "guest";
+        myColor: "white" | "black";
+      }>(`/api/rooms/${joinPreview.code}/join`);
       toast.success(`Joined room ${joinPreview.code}!`);
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: unknown) {

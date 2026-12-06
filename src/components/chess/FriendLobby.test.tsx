@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { ONLINE_MAX_HINTS, ONLINE_MAX_UNDOS } from "@/lib/game-settings";
 import { FriendLobby } from "./FriendLobby";
 import MatchRulesPreview from "./MatchRulesPreview";
 
-vi.mock("axios", () => ({
-  default: {
+vi.mock("@/lib/http", () => ({
+  http: {
     post: vi.fn(),
     get: vi.fn(),
   },
@@ -63,7 +63,7 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
 
   it("renders shared online rules without Unlimited and sends default Phase B payload to POST /api/rooms", async () => {
     const user = userEvent.setup();
-    const mockedPost = vi.mocked(axios.post);
+    const mockedPost = vi.mocked(http.post);
     mockedPost.mockResolvedValueOnce({
       data: {
         room: {
@@ -108,7 +108,7 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
 
   it("enforces ONLINE_MAX caps, toggles Unrated badge live, and posts configured Phase B rules payload", async () => {
     const user = userEvent.setup();
-    const mockedPost = vi.mocked(axios.post);
+    const mockedPost = vi.mocked(http.post);
     mockedPost.mockResolvedValueOnce({
       data: {
         room: {
