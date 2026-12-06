@@ -1,25 +1,42 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import {
   Swords,
   Clock,
-  Copy,
-  Check,
-  Share2,
   Users,
   Sparkles,
   ArrowRight,
   Loader2,
-  RefreshCw,
-  LogOut,
   ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { DEFAULT_ONLINE_RULES, type OnlineMatchRules } from "@/lib/online-room-rules";
+import type { OnlineRoomState } from "./OnlineChessGame";
+import type { RoomRulesPreviewData } from "./MatchRulesPreview";
+
+const MatchRulesSelector = dynamic(() => import("./MatchRulesSelector"), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-amber-950/15 bg-white/50 p-4 text-xs font-bold text-amber-900/70">
+      Loading match rules...
+    </div>
+  ),
+});
+
+const MatchRulesPreview = dynamic(() => import("./MatchRulesPreview"), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-amber-950/15 bg-white/50 p-4 text-xs font-bold text-amber-900/70 text-center">
+      Loading room rules...
+    </div>
+  ),
+});
 
 interface FriendLobbyProps {
   session: {
@@ -30,7 +47,7 @@ interface FriendLobbyProps {
       rating?: number;
     };
   } | null;
-  onRoomReady: (room: any, role: "host" | "guest", color: "white" | "black") => void;
+  onRoomReady: (room: OnlineRoomState, role: "host" | "guest", color: "white" | "black") => void;
 }
 
 const TIME_CONTROLS = [
@@ -51,13 +68,13 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   const [customMinutes, setCustomMinutes] = useState(15);
   const [customIncrement, setCustomIncrement] = useState(0);
   const [hostColor, setHostColor] = useState<"white" | "black" | "random">("white");
+  const [rules, setRules] = useState<OnlineMatchRules>(DEFAULT_ONLINE_RULES);
   const [isCreating, setIsCreating] = useState(false);
-  const [createdRoom, setCreatedRoom] = useState<any | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Join Room state
   const [joinCode, setJoinCode] = useState("");
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [joinPreview, setJoinPreview] = useState<RoomRulesPreviewData | null>(null);
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -85,16 +102,16 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
         timeControl: tc.totalSec,
         increment: tc.incSec,
         hostColor,
+        rules,
       });
 
-      setCreatedRoom(data.room);
       toast.success("Private room created!", {
         description: `Code: ${data.room.code}`,
       });
-      // Wait for guest in parent or start Pusher subscription
       onRoomReady(data.room, "host", hostColor === "random" ? "white" : hostColor);
-    } catch (err: any) {
-      const msg = err.response?.data?.error ?? "Failed to create room. Please try again.";
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      const msg = axiosErr.response?.data?.error ?? "Failed to create room. Please try again.";
       setCreateError(msg);
       toast.error("Could not create room", { description: msg });
     } finally {
@@ -102,8 +119,8 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     }
   }
 
-  // Handle Join Room
-  async function handleJoinRoom(e?: React.FormEvent) {
+  // Step 1 of Join: fetch pre-join rules preview (unless already host/guest)
+  async function handleLookupRoom(e?: React.FormEvent) {
     if (e) e.preventDefault();
     if (!session) return;
 
@@ -117,34 +134,45 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
       return;
     }
 
-    setIsJoining(true);
+    setIsLoadingPreview(true);
     setJoinError(null);
 
     try {
-      const { data } = await axios.post(`/api/rooms/${cleanCode}/join`);
-      toast.success(`Joined room ${cleanCode}!`);
+      const { data } = await axios.get(`/api/rooms/${cleanCode}/preview`);
+      if (data.viewerRole === "host" || data.viewerRole === "guest") {
+        const roomRes = await axios.get(`/api/rooms/${cleanCode}`);
+        onRoomReady(roomRes.data.room, roomRes.data.myRole, roomRes.data.myColor);
+        return;
+      }
+      setJoinPreview(data.preview);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      const msg =
+        axiosErr.response?.data?.error ?? "Failed to load room details. Check code and try again.";
+      setJoinError(msg);
+      toast.error("Could not find room", { description: msg });
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  }
+
+  // Step 2 of Join: explicitly confirm "Join with these rules"
+  async function handleConfirmJoinWithRules() {
+    if (!session || !joinPreview) return;
+    setIsJoining(true);
+    setJoinError(null);
+    try {
+      const { data } = await axios.post(`/api/rooms/${joinPreview.code}/join`);
+      toast.success(`Joined room ${joinPreview.code}!`);
       onRoomReady(data.room, data.myRole, data.myColor);
-    } catch (err: any) {
-      const msg = err.response?.data?.error ?? "Failed to join room. Check code and try again.";
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      const msg = axiosErr.response?.data?.error ?? "Failed to join room. Check code and try again.";
       setJoinError(msg);
       toast.error("Could not join room", { description: msg });
     } finally {
       setIsJoining(false);
     }
-  }
-
-  function handleCopyCode(code: string) {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
-  }
-
-  function handleCopyLink(code: string) {
-    if (typeof window === "undefined") return;
-    const url = `${window.location.origin}/play?mode=friend&room=${code}`;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
   }
 
   if (!session) {
@@ -196,28 +224,30 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   }
 
   return (
-    <div className="w-full max-w-xl mx-auto px-4 py-6">
-      <div className="camp-card-canvas p-6 sm:p-8">
+    <div className="w-full max-w-xl mx-auto px-3 sm:px-4 py-3 sm:py-5 min-w-0">
+      <div className="camp-card-canvas p-4 sm:p-6 min-w-0">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-amber-950/15">
-          <div className="flex items-center gap-3">
+        <div className="clay-raised-sm p-3.5 flex items-center justify-between gap-3 mb-5 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-11 h-11 rounded-xl bg-purple-400 flex items-center justify-center text-black"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-[#250d54] shrink-0"
               style={{
-                boxShadow:
-                  "3px 3px 8px rgba(28,18,6,0.35), inset -2px -2px 5px rgba(28,18,6,0.2), inset 2px 2px 5px rgba(255,215,140,0.4)",
+                background: "linear-gradient(145deg, var(--base-violet) 0%, #c0b0f0 100%)",
+                boxShadow: "var(--clay-shadow-badge)",
               }}
             >
               <Swords className="w-6 h-6" />
             </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-gray-950 tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-2xl font-black text-[#2e2010] tracking-tight">
                 Friend Duel Lobby
               </h2>
-              <p className="text-xs font-bold text-amber-900/80">
-                Playing as <span className="text-black font-black">{session.user.name}</span>
+              <p className="text-xs font-bold text-[#5c4630] flex flex-wrap items-center gap-1.5 mt-0.5">
+                <span>
+                  Playing as <span className="text-[#2e2010] font-black">{session.user.name}</span>
+                </span>
                 {session.user.rating && (
-                  <span className="ml-2 camp-badge camp-badge-yellow text-[10px] py-0 px-2">
+                  <span className="camp-badge camp-badge-yellow !text-xs !py-0.5 !px-2.5">
                     {session.user.rating} ELO
                   </span>
                 )}
@@ -225,32 +255,26 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
             </div>
           </div>
 
-          <span className="camp-badge camp-badge-teal text-[11px] hidden sm:inline-flex">
+          <span className="camp-badge camp-badge-teal !text-xs hidden sm:inline-flex shrink-0">
             STABLE REAL-TIME
           </span>
         </div>
 
-        {/* Tab Selector */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-amber-950/10 rounded-2xl mb-6">
+        {/* Tab Selector (recessed track + raised active pill) */}
+        <div className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 rounded-2xl mb-5 min-w-0">
           <button
             type="button"
+            aria-pressed={activeTab === "create"}
             onClick={() => setActiveTab("create")}
-            className={`py-2.5 text-xs sm:text-sm font-black rounded-xl transition-all ${
-              activeTab === "create"
-                ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                : "text-amber-950/70 hover:text-amber-950"
-            }`}
+            className="clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
           >
             Create New Room
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === "join"}
             onClick={() => setActiveTab("join")}
-            className={`py-2.5 text-xs sm:text-sm font-black rounded-xl transition-all ${
-              activeTab === "join"
-                ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                : "text-amber-950/70 hover:text-amber-950"
-            }`}
+            className="clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
           >
             Join with Code
           </button>
@@ -264,97 +288,124 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="space-y-6"
+              className="space-y-4 min-w-0"
             >
               {/* Time Controls */}
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-amber-950/80 mb-2 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Time Control
+              <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
+                <label className="text-xs font-black uppercase tracking-wider text-[#5c3800] flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#c97d10] shrink-0" /> Time Control
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {TIME_CONTROLS.map((tc, idx) => (
-                    <button
-                      key={tc.label}
-                      type="button"
-                      onClick={() => setSelectedTimeControl(idx)}
-                      className={`p-3 rounded-xl border text-left transition-all ${
-                        selectedTimeControl === idx
-                          ? "bg-amber-100 border-amber-900 shadow-[2px_2px_0px_#000] scale-[1.02]"
-                          : "bg-white/60 border-amber-950/20 hover:bg-white text-gray-800"
-                      }`}
-                    >
-                      <div className="font-black text-sm text-gray-950">{tc.label}</div>
-                      <div className="text-[11px] font-bold text-amber-900/70">{tc.desc}</div>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
+                  {TIME_CONTROLS.map((tc, idx) => {
+                    const isSelected = selectedTimeControl === idx;
+                    return (
+                      <button
+                        key={tc.label}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedTimeControl(idx)}
+                        className={`clay-chip min-h-[44px] min-w-0 p-2.5 text-left ${
+                          isSelected ? "clay-chip-selected" : ""
+                        } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
+                      >
+                        <div className="font-black text-sm text-[#2e2010]">{tc.label}</div>
+                        <div className="text-xs font-bold text-[#5c4630]">{tc.desc}</div>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {selectedTimeControl === TIME_CONTROLS.length - 1 && (
+                  <div className="clay-raised-sm grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3 p-3.5 min-w-0">
+                    <label className="text-xs font-black text-[#2e2010] min-w-0">
+                      Starting minutes
+                      <input
+                        type="number"
+                        min={1}
+                        max={120}
+                        step={1}
+                        value={customMinutes}
+                        onChange={(e) => setCustomMinutes(Number(e.target.value))}
+                        className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                      />
+                    </label>
+                    <label className="text-xs font-black text-[#2e2010] min-w-0">
+                      Increment (seconds)
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        step={1}
+                        value={customIncrement}
+                        onChange={(e) => setCustomIncrement(Number(e.target.value))}
+                        className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
 
-              {selectedTimeControl === TIME_CONTROLS.length - 1 && (
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-amber-950/20 bg-white/60 p-3">
-                  <label className="text-xs font-bold text-amber-950">
-                    Starting minutes
-                    <input type="number" min={1} max={120} step={1} value={customMinutes}
-                      onChange={(e) => setCustomMinutes(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-amber-950/20 bg-white p-2 text-sm text-gray-950" />
-                  </label>
-                  <label className="text-xs font-bold text-amber-950">
-                    Increment (seconds)
-                    <input type="number" min={0} max={60} step={1} value={customIncrement}
-                      onChange={(e) => setCustomIncrement(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-amber-950/20 bg-white p-2 text-sm text-gray-950" />
-                  </label>
-                </div>
-              )}
-
               {/* Side / Color Selection */}
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-amber-950/80 mb-2">
+              <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#5c3800]">
                   Your Color Preference
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
                   <button
                     type="button"
+                    aria-pressed={hostColor === "white"}
                     onClick={() => setHostColor("white")}
-                    className={`py-3 px-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all ${
-                      hostColor === "white"
-                        ? "bg-white border-amber-900 shadow-[2px_2px_0px_#000] ring-2 ring-amber-600"
-                        : "bg-white/40 border-amber-950/20 hover:bg-white/70"
-                    }`}
+                    className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+                      hostColor === "white" ? "clay-chip-selected" : ""
+                    } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-amber-100 border border-amber-400 shadow-sm" />
-                    <span className="text-xs font-black text-gray-950">White</span>
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{
+                        background: "linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%)",
+                        boxShadow: "var(--clay-shadow-badge)",
+                      }}
+                    />
+                    <span className="text-xs font-black text-[#2e2010]">White</span>
                   </button>
 
                   <button
                     type="button"
+                    aria-pressed={hostColor === "random"}
                     onClick={() => setHostColor("random")}
-                    className={`py-3 px-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all ${
-                      hostColor === "random"
-                        ? "bg-amber-200 border-amber-900 shadow-[2px_2px_0px_#000] ring-2 ring-amber-600"
-                        : "bg-white/40 border-amber-950/20 hover:bg-white/70"
-                    }`}
+                    className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+                      hostColor === "random" ? "clay-chip-selected" : ""
+                    } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
                   >
-                    <span className="text-base leading-none">🎲</span>
-                    <span className="text-xs font-black text-gray-950">Random</span>
+                    <span className="text-sm leading-none">🎲</span>
+                    <span className="text-xs font-black text-[#2e2010]">Random</span>
                   </button>
 
                   <button
                     type="button"
+                    aria-pressed={hostColor === "black"}
                     onClick={() => setHostColor("black")}
-                    className={`py-3 px-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all ${
-                      hostColor === "black"
-                        ? "bg-slate-900 text-white border-black shadow-[2px_2px_0px_#000] ring-2 ring-amber-600"
-                        : "bg-white/40 border-amber-950/20 hover:bg-white/70"
-                    }`}
+                    className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+                      hostColor === "black" ? "clay-chip-dark-selected" : ""
+                    } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
                   >
-                    <span className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 shadow-sm" />
-                    <span className={`text-xs font-black ${hostColor === "black" ? "text-white" : "text-gray-950"}`}>
+                    <span
+                      className="w-4 h-4 rounded-full bg-[#4a3828]"
+                      style={{ boxShadow: "var(--clay-shadow-badge)" }}
+                    />
+                    <span
+                      className={`text-xs font-black ${
+                        hostColor === "black" ? "text-[#fdf3e3]" : "text-[#2e2010]"
+                      }`}
+                    >
                       Black
                     </span>
                   </button>
                 </div>
               </div>
+
+              {/* Match Rules Configurator (lazy loaded) */}
+              <MatchRulesSelector rules={rules} onChange={setRules} />
 
               {createError && (
                 <ErrorBanner
@@ -368,7 +419,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                 type="button"
                 onClick={handleCreateRoom}
                 disabled={isCreating}
-                className="camp-btn camp-btn-ember w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000]"
+                className="camp-btn camp-btn-ember min-h-[44px] w-full !py-3.5 text-sm font-black flex items-center justify-center gap-2"
               >
                 {isCreating ? (
                   <>
@@ -387,53 +438,69 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="space-y-6"
+              className="space-y-6 min-w-0"
             >
-              <form onSubmit={handleJoinRoom} noValidate className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="roomCodeInput"
-                    className="block text-xs font-black uppercase tracking-wider text-amber-950/80 mb-2"
-                  >
-                    Enter 6-Character Room Code
-                  </label>
-                  <input
-                    id="roomCodeInput"
-                    type="text"
-                    maxLength={6}
-                    value={joinCode}
-                    onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                    placeholder="e.g. 7X8K2M"
-                    className="w-full text-center tracking-[0.35em] text-2xl font-mono font-black py-3.5 px-4 rounded-xl border-2 border-amber-950/30 bg-white focus:outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-500/20 text-gray-950"
-                  />
-                  <p className="text-[11px] font-bold text-amber-900/70 mt-1.5 text-center">
-                    Ask your friend for their room code or click the direct invite link.
-                  </p>
-                </div>
+              {joinPreview ? (
+                <MatchRulesPreview
+                  preview={joinPreview}
+                  authenticated={Boolean(session)}
+                  isJoining={isJoining}
+                  error={joinError}
+                  onJoinWithRules={handleConfirmJoinWithRules}
+                  onBack={() => {
+                    setJoinPreview(null);
+                    setJoinError(null);
+                  }}
+                />
+              ) : (
+                <form onSubmit={handleLookupRoom} noValidate className="clay-raised p-4 sm:p-5 space-y-4 min-w-0">
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="roomCodeInput"
+                      className="block text-xs font-black uppercase tracking-wider text-[#5c3800] mb-2"
+                    >
+                      Enter 6-Character Room Code
+                    </label>
+                    <input
+                      id="roomCodeInput"
+                      type="text"
+                      maxLength={6}
+                      value={joinCode}
+                      onChange={(e) =>
+                        setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+                      }
+                      placeholder="e.g. 7X8K2M"
+                      className="clay-inset min-h-[44px] w-full text-center tracking-[0.35em] text-2xl font-mono font-black py-3.5 px-4 focus:outline-2 focus:outline-[#c97d10]"
+                    />
+                    <p className="text-xs font-bold text-[#5c4630] mt-2 text-center">
+                      You will review the host&apos;s rules before joining.
+                    </p>
+                  </div>
 
-                {joinError && (
-                  <ErrorBanner
-                    message={joinError}
-                    onDismiss={() => setJoinError(null)}
-                  />
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isJoining}
-                  className="camp-btn camp-btn-violet w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000] disabled:opacity-50"
-                >
-                  {isJoining ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Entering Arena...
-                    </>
-                  ) : (
-                    <>
-                      <Users className="w-4 h-4" /> Join Game
-                    </>
+                  {joinError && (
+                    <ErrorBanner
+                      message={joinError}
+                      onDismiss={() => setJoinError(null)}
+                    />
                   )}
-                </button>
-              </form>
+
+                  <button
+                    type="submit"
+                    disabled={isLoadingPreview}
+                    className="camp-btn camp-btn-violet min-h-[44px] w-full !py-3.5 text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isLoadingPreview ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" /> Checking Room Rules...
+                      </>
+                    ) : (
+                      <>
+                        <Users className="w-4 h-4" /> Review Room Rules
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
