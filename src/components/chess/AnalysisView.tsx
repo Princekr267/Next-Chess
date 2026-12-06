@@ -48,7 +48,7 @@ interface AnalysisViewProps {
   isOverlay?: boolean;
 }
 
-const BOARD_STYLE: React.CSSProperties = { maxWidth: "min(92vw, 520px)" };
+const BOARD_STYLE: React.CSSProperties = { maxWidth: "min(92vw, 470px)" };
 const noopDrop = () => false;
 const noopClick = () => {};
 
@@ -84,6 +84,7 @@ export function AnalysisView({
   const [orientation, setOrientation] = useState<"white" | "black">(playerColor);
   const [mobileTab, setMobileTab] = useState<"board" | "graph" | "moves">("board");
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const moveListContainerRef = useRef<HTMLDivElement | null>(null);
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
 
   const {
@@ -164,15 +165,18 @@ export function AnalysisView({
     return () => window.removeEventListener("keydown", handleKey);
   }, [maxPly]);
 
-  // Auto-scroll highlighted move inside move list
+  // Scroll ONLY inside the moves list box so arrow keys never scroll the outer viewport away from the board
   useEffect(() => {
+    const container = moveListContainerRef.current;
     const el = activeMoveRef.current;
-    if (!el || typeof el.scrollIntoView !== "function") return;
-    const reduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    if (!container || !el) return;
+    const childTop = el.offsetTop;
+    const childBottom = childTop + el.offsetHeight;
+    if (childTop < container.scrollTop) {
+      container.scrollTop = childTop;
+    } else if (childBottom > container.scrollTop + container.clientHeight) {
+      container.scrollTop = childBottom - container.clientHeight;
+    }
   }, [selectedPly, mobileTab]);
 
   const safePly = Math.min(selectedPly, maxPly);
@@ -617,7 +621,10 @@ export function AnalysisView({
         </span>
       </div>
 
-      <div className="max-h-72 overflow-y-auto pr-1 space-y-1">
+      <div
+        ref={moveListContainerRef}
+        className="relative max-h-64 overflow-y-auto pr-1 space-y-1"
+      >
         {movePairs.map((pair) => {
           const wMove = moveByPly.get(pair.white.ply);
           const bMove = pair.black ? moveByPly.get(pair.black.ply) : undefined;
@@ -787,7 +794,7 @@ export function AnalysisView({
       {/* Desktop 2-Column + Mobile Tabbed Body */}
       <div className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
         <div
-          className={`w-full max-w-[min(92vw,520px)] shrink-0 ${
+          className={`w-full max-w-[min(92vw,470px)] shrink-0 lg:sticky lg:top-4 ${
             mobileTab === "board" ? "block" : "hidden lg:block"
           }`}
         >

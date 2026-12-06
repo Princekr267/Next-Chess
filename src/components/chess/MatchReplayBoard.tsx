@@ -69,6 +69,7 @@ export function MatchReplayBoard({
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1); // 1x default (900ms)
   const [copied, setCopied] = useState(false);
+  const moveListContainerRef = useRef<HTMLDivElement | null>(null);
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
 
   const safePly = Math.min(ply, maxPly);
@@ -123,15 +124,18 @@ export function MatchReplayBoard({
     };
   }, [isPlaying, maxPly, speedIdx]);
 
-  // Auto-scroll highlighted move into view inside its panel
+  // Scroll ONLY inside the moves list box so stepping never scrolls the outer viewport away from the board
   useEffect(() => {
+    const container = moveListContainerRef.current;
     const el = activeMoveRef.current;
-    if (!el || typeof el.scrollIntoView !== "function") return;
-    const reduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    if (!container || !el) return;
+    const childTop = el.offsetTop;
+    const childBottom = childTop + el.offsetHeight;
+    if (childTop < container.scrollTop) {
+      container.scrollTop = childTop;
+    } else if (childBottom > container.scrollTop + container.clientHeight) {
+      container.scrollTop = childBottom - container.clientHeight;
+    }
   }, [safePly]);
 
   const goFirst = useCallback(() => {
@@ -258,7 +262,7 @@ export function MatchReplayBoard({
   return (
     <div className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 overflow-x-hidden">
       {/* LEFT COLUMN: Board + Player Strips */}
-      <div className="w-full max-w-[min(92vw,560px)] flex flex-col items-center gap-2.5 shrink-0">
+      <div className="w-full max-w-[min(92vw,560px)] flex flex-col items-center gap-2.5 shrink-0 lg:sticky lg:top-4">
         <PlayerCard
           color={topColor}
           name={topName}
@@ -453,7 +457,10 @@ export function MatchReplayBoard({
             </span>
           </div>
 
-          <div className="max-h-72 overflow-y-auto pr-1 space-y-1">
+          <div
+            ref={moveListContainerRef}
+            className="relative max-h-72 overflow-y-auto pr-1 space-y-1"
+          >
             {movePairs.map((pair) => {
               const whiteActive = safePly === pair.white.ply;
               const blackActive = pair.black ? safePly === pair.black.ply : false;

@@ -877,6 +877,7 @@ export function CustomChessGame({
               isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
               isCompact
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="opponent-mobile-fs"
             />
           }
@@ -889,6 +890,7 @@ export function CustomChessGame({
               isCompact
               isYou
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={loggedInPlayerColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="you-mobile-fs"
             />
           }
