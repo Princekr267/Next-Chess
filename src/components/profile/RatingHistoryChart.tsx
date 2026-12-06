@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 
 export interface RatingPoint {
   id: number;
@@ -265,12 +264,7 @@ export function RatingHistoryChart({
 
         {/* Floating Tooltip Card */}
         {activePoint && (
-          <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.15 }}
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-amber-900/30 text-xs text-slate-200"
-          >
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-amber-900/30 text-xs text-slate-200 clay-fade-in motion-reduce:animate-none">
             <div className="flex items-center gap-2">
               <span
                 className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
@@ -317,7 +311,7 @@ export function RatingHistoryChart({
                 </span>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
 
