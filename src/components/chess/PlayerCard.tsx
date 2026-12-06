@@ -14,6 +14,8 @@ interface PlayerCardProps {
   accessorySlot?: React.ReactNode;
   /** Optional compact captured-pieces & material badge row below the player name */
   capturedSlot?: React.ReactNode;
+  /** Keep captured row vertical space reserved even when empty so strip height stays constant */
+  reserveCapturedSpace?: boolean;
 }
 
 export function PlayerCard({
@@ -27,6 +29,7 @@ export function PlayerCard({
   isYou = false,
   accessorySlot,
   capturedSlot,
+  reserveCapturedSpace = false,
 }: PlayerCardProps) {
   const isWhite = color === "white";
   const id = inputId || (isWhite ? "player-you" : "player-opponent");
@@ -87,7 +90,11 @@ export function PlayerCard({
               </span>
             )}
           </div>
-          {capturedSlot}
+          {reserveCapturedSpace ? (
+            <div className="min-h-[18px] flex items-center">{capturedSlot}</div>
+          ) : (
+            capturedSlot
+          )}
         </div>
       </div>
 

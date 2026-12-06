@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
+import { http } from "@/lib/http";
 import {
   Swords,
   Clock,
@@ -98,12 +97,15 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     }
 
     try {
-      const { data } = await axios.post("/api/rooms", {
-        timeControl: tc.totalSec,
-        increment: tc.incSec,
-        hostColor,
-        rules,
-      });
+      const { data } = await http.post<{ room: Parameters<FriendLobbyProps["onRoomReady"]>[0] }>(
+        "/api/rooms",
+        {
+          timeControl: tc.totalSec,
+          increment: tc.incSec,
+          hostColor,
+          rules,
+        },
+      );
 
       toast.success("Private room created!", {
         description: `Code: ${data.room.code}`,
@@ -138,13 +140,20 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     setJoinError(null);
 
     try {
-      const { data } = await axios.get(`/api/rooms/${cleanCode}/preview`);
+      const { data } = await http.get<{
+        viewerRole?: string;
+        preview?: RoomRulesPreviewData;
+      }>(`/api/rooms/${cleanCode}/preview`);
       if (data.viewerRole === "host" || data.viewerRole === "guest") {
-        const roomRes = await axios.get(`/api/rooms/${cleanCode}`);
+        const roomRes = await http.get<{
+          room: Parameters<FriendLobbyProps["onRoomReady"]>[0];
+          myRole: "host" | "guest";
+          myColor: "white" | "black";
+        }>(`/api/rooms/${cleanCode}`);
         onRoomReady(roomRes.data.room, roomRes.data.myRole, roomRes.data.myColor);
         return;
       }
-      setJoinPreview(data.preview);
+      setJoinPreview(data.preview ?? null);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       const msg =
@@ -162,7 +171,11 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
     setIsJoining(true);
     setJoinError(null);
     try {
-      const { data } = await axios.post(`/api/rooms/${joinPreview.code}/join`);
+      const { data } = await http.post<{
+        room: Parameters<FriendLobbyProps["onRoomReady"]>[0];
+        myRole: "host" | "guest";
+        myColor: "white" | "black";
+      }>(`/api/rooms/${joinPreview.code}/join`);
       toast.success(`Joined room ${joinPreview.code}!`);
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: unknown) {
@@ -178,11 +191,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4 py-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="camp-card-canvas max-w-md w-full p-8 text-center"
-        >
+        <div className="camp-card-canvas max-w-md w-full p-8 text-center animate-in fade-in zoom-in-95 duration-200">
           <div
             className="w-16 h-16 rounded-2xl bg-amber-200 flex items-center justify-center mx-auto mb-4"
             style={{
@@ -218,7 +227,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               Play Local Pass & Play Instead
             </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -281,14 +290,10 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
         </div>
 
         {/* Tab Content */}
-        <AnimatePresence mode="wait">
-          {activeTab === "create" ? (
-            <motion.div
+        {activeTab === "create" ? (
+            <div
               key="create"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-4 min-w-0"
+              className="space-y-4 min-w-0 clay-fade-in motion-reduce:animate-none"
             >
               {/* Time Controls */}
               <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
@@ -431,14 +436,11 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   </>
                 )}
               </button>
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="join"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-6 min-w-0"
+              className="space-y-6 min-w-0 clay-fade-in motion-reduce:animate-none"
             >
               {joinPreview ? (
                 <MatchRulesPreview
@@ -501,9 +503,8 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   </button>
                 </form>
               )}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </div>
     </div>
   );

@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { Play } from "lucide-react";
 
 interface Match {
@@ -91,7 +90,7 @@ export default function HistoryPage() {
   useEffect(() => {
     async function getHistory() {
       try {
-        const { data } = await axios.get("/api/matches");
+        const { data } = await http.get<{ matches?: Match[] }>("/api/matches");
         setMatches(data.matches ?? []);
       } catch (err: unknown) {
         const status =
@@ -160,13 +159,9 @@ export default function HistoryPage() {
         <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
           📜 MATCH RECORDS
         </span>
-        <motion.h1
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2"
-        >
+        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2 clay-fade-in motion-reduce:animate-none">
           Your Battle History
-        </motion.h1>
+        </h1>
         <p className="text-slate-400 text-sm mt-1.5 font-medium">
           Every game recorded, every rating point tracked.
         </p>
@@ -216,11 +211,7 @@ export default function HistoryPage() {
         <>
           {/* Stats Bar */}
           {total > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8"
-            >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 clay-fade-in motion-reduce:animate-none">
               {[
                 { label: "Matches", value: total, cls: "text-white" },
                 { label: "Wins", value: wins, cls: "text-emerald-400" },
@@ -237,15 +228,13 @@ export default function HistoryPage() {
                   </div>
                 </div>
               ))}
-            </motion.div>
+            </div>
           )}
 
           {/* Current Rating */}
           {latestRating != null && (
-            <motion.div
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40"
+            <div
+              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40 clay-fade-in motion-reduce:animate-none"
               style={{ boxShadow: "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.08)" }}
             >
               <span className="w-9 h-9 rounded-xl bg-amber-200 flex items-center justify-center text-amber-900 font-black text-sm shrink-0"
@@ -259,7 +248,7 @@ export default function HistoryPage() {
                 </div>
                 <div className="text-xl font-black text-amber-300">{latestRating}</div>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* Empty state */}
@@ -408,22 +397,20 @@ export default function HistoryPage() {
               {paginatedMatches.length > 0 && (
                 <div className="flex flex-col gap-3">
                   {paginatedMatches.map((match, i) => (
-                    <motion.div
+                    <div
                       key={match.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.03 }}
-                      className={`relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
+                      style={{
+                        animationDelay: `${i * 30}ms`,
+                        boxShadow:
+                          "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.06)",
+                      }}
+                      className={`clay-fade-in motion-reduce:animate-none relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
                         match.result === "win"
                           ? "bg-emerald-950/40"
                           : match.result === "loss"
                           ? "bg-rose-950/40"
                           : "bg-slate-800/60"
                       }`}
-                      style={{
-                        boxShadow:
-                          "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.06)",
-                      }}
                     >
                       {/* Left: result + opponent */}
                       <div className="flex items-center gap-3 min-w-0">
@@ -515,7 +502,7 @@ export default function HistoryPage() {
                           </Link>
                         )}
                       </div>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               )}

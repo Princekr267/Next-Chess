@@ -269,12 +269,13 @@ export function useFocusMode(options?: {
     };
   }, [releaseWakeLock]);
 
+  // Always reserve captured-row budget so Focus board size never jumps mid-game on capture/undo
   const boardSizePx = computeFocusBoardSize({
     viewportWidth: viewport.width,
     viewportHeight: viewport.height,
     isMobile: viewport.isMobile,
     isLandscape: viewport.isLandscape,
-    hasCapturedRow,
+    hasCapturedRow: disabled ? hasCapturedRow : true,
   });
 
   return {

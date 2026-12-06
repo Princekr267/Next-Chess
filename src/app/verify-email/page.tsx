@@ -3,7 +3,6 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 
@@ -57,12 +56,7 @@ function VerifyEmailContent() {
 
   return (
     <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 350, damping: 25 }}
-        className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative text-center"
-      >
+      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative text-center animate-in fade-in zoom-in-95 duration-200">
         <div className="absolute -top-5 left-1/2 -translate-x-1/2">
           <span className="camp-badge camp-badge-yellow shadow-[3px_3px_0px_#000000] text-xs px-4 py-1">
             ✉️ EMAIL VERIFICATION
@@ -141,7 +135,7 @@ function VerifyEmailContent() {
             )}
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

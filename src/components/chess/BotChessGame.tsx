@@ -838,6 +838,7 @@ export function BotChessGame({
               isCompact
               accessorySlot={botStatusBadge}
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={botColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="bot-opponent-fs"
             />
           }
@@ -850,6 +851,7 @@ export function BotChessGame({
               isCompact
               isYou
               capturedSlot={<SideCapturedPieces summary={captureSummary} side={playerColor} compact={isMobile} />}
+              reserveCapturedSpace
               inputId="bot-you-fs"
             />
           }

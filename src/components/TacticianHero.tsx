@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
+import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -31,11 +30,8 @@ export function TacticianHero() {
       <div className="text-center max-w-3xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 relative z-10">
         
         {/* Status Pill */}
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
+        <div
+          className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
           <span>♟ NEXT-CHESS • ARTISANAL CLAY ARENA</span>
@@ -44,31 +40,27 @@ export function TacticianHero() {
               @{session.user.name || "player"}
             </span>
           )}
-        </motion.div>
+        </div>
 
         {/* Main Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.05 }}
-          className="text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
+        <h1
+          style={{ animationDelay: "40ms" }}
+          className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
         >
           Tactical Depth. Zero Clutter.{" "}
           <span className="text-[#f5e4b0] underline decoration-[#b84e10]/40 decoration-wavy underline-offset-4">
             100% Tactile.
           </span>
-        </motion.h1>
+        </h1>
 
         {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.1 }}
-          className="text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
+        <p
+          style={{ animationDelay: "80ms" }}
+          className="clay-fade-in motion-reduce:animate-none text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
         >
           Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D.
           Play instantly as a guest or duel friends with private room codes.
-        </motion.p>
+        </p>
 
       </div>
 
@@ -76,11 +68,9 @@ export function TacticianHero() {
       <div className="w-full flex flex-col lg:flex-row items-center justify-center gap-4 sm:gap-6 lg:gap-8 z-10">
         
         {/* ── A) LEFT BENEFIT CARD: BOT SPARRING HIGHLIGHT ──────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, x: -14 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
+        <div
+          style={{ animationDelay: "100ms" }}
+          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -101,14 +91,15 @@ export function TacticianHero() {
             </p>
           </div>
 
-          <Link
+          <PlayModeLink
             href="/play?mode=bot"
+            mode="bot"
             className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Spar vs Bot</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </motion.div>
+          </PlayModeLink>
+        </div>
 
         {/* ── B) CENTER STAGE: 3D CLAY CHESSBOARD (FULL MAJESTIC SIZE) ──────── */}
         <div className="relative flex flex-col items-center order-1 lg:order-2 w-full max-w-[360px] sm:max-w-[430px] md:max-w-[480px] lg:max-w-[500px]">
@@ -198,24 +189,23 @@ export function TacticianHero() {
               <span>Flip Board</span>
             </button>
 
-            <Link
+            <PlayModeLink
               href="/play?mode=local"
+              mode="local"
               className="px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 active:scale-95 transition-all"
               title="Launch Live Board"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Play Board</span>
-            </Link>
+            </PlayModeLink>
           </div>
 
         </div>
 
         {/* ── C) RIGHT BENEFIT CARD: PASS & PLAY & FRIEND DUEL HIGHLIGHT ───── */}
-        <motion.div
-          initial={{ opacity: 0, x: 14 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
+        <div
+          style={{ animationDelay: "100ms" }}
+          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -234,14 +224,15 @@ export function TacticianHero() {
             </p>
           </div>
 
-          <Link
+          <PlayModeLink
             href="/play?mode=friend"
+            mode="friend"
             className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Duel a Friend</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </motion.div>
+          </PlayModeLink>
+        </div>
 
       </div>
 

@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -141,5 +141,23 @@ export const matches = pgTable("matches", {
   openingName: text("opening_name"),
   resultReason: text("result_reason"),
   moveCount: integer("move_count"),
+  coachReports: jsonb("coach_reports"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    usageDate: text("usage_date").notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [uniqueIndex("ai_usage_user_date_idx").on(table.userId, table.usageDate)],
+);
