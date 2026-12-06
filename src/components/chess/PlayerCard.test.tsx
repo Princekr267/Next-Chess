@@ -92,4 +92,19 @@ describe("PlayerCard", () => {
 
     expect(handleChange).toHaveBeenCalledWith("A");
   });
+
+  it("renders optional capturedSlot row below the player name without touching accessorySlot", () => {
+    render(
+      <PlayerCard
+        color="white"
+        name="Magnus"
+        isTurn={true}
+        accessorySlot={<span data-testid="clock-slot">05:00</span>}
+        capturedSlot={<span data-testid="captured-slot">+3</span>}
+      />,
+    );
+
+    expect(screen.getByTestId("clock-slot")).toBeInTheDocument();
+    expect(screen.getByTestId("captured-slot")).toBeInTheDocument();
+  });
 });
