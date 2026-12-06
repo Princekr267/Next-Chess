@@ -4,7 +4,15 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getPusherServer } from "@/lib/pusher-server";
-import { Chess } from "chess.js";
+import { loadRoomChess } from "@/lib/room-clock";
+import {
+  isPendingTakebackActive,
+  TAKEBACK_COOLDOWN_MS,
+} from "@/lib/online-room-rules";
+import {
+  expireStaleTakebackIfNeeded,
+  resolveParticipantColor,
+} from "@/lib/room-server";
 
 /**
  * POST /api/rooms/[code]/move — record a move and relay it to the opponent.
@@ -22,7 +30,7 @@ export async function POST(
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const upperCode = code.toUpperCase();
+  const upperCode = code.trim().toUpperCase();
   const body = await req.json();
   const { from, to, promotion } = body;
 
@@ -30,78 +38,99 @@ export async function POST(
     return NextResponse.json({ error: "Missing move data" }, { status: 400 });
   }
 
-  const [room] = await db
+  const [initialRoom] = await db
     .select()
     .from(gameRooms)
     .where(eq(gameRooms.code, upperCode));
 
-  if (!room) {
+  if (!initialRoom) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
-  if (room.status !== "in_progress") {
+  if (initialRoom.status !== "in_progress") {
     return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
   }
 
-  const isHost = room.hostUserId === session.user.id;
-  const isGuest = room.guestUserId === session.user.id;
-  if (!isHost && !isGuest) {
+  const participant = resolveParticipantColor(initialRoom, session.user.id);
+  if (!participant) {
     return NextResponse.json({ error: "Not a participant" }, { status: 403 });
   }
 
-  const moverColor = isHost
-    ? room.hostColor
-    : room.hostColor === "white" ? "black" : "white";
-  const chess = new Chess();
+  const nowMs = Date.now();
+  const room = await expireStaleTakebackIfNeeded(initialRoom, upperCode, nowMs, false);
+  const moverColor = participant.color;
+
+  const chess = loadRoomChess(room.currentFen, room.pgn);
   try {
-    if (room.pgn) chess.loadPgn(room.pgn);
-    else chess.load(room.currentFen);
     const turnColor = chess.turn() === "w" ? "white" : "black";
     if (turnColor !== moverColor) {
       return NextResponse.json({ error: "It is not your turn" }, { status: 409 });
     }
     chess.move({ from, to, promotion });
   } catch {
-    return NextResponse.json({ error: "Move is not legal for the current position" }, { status: 409 });
+    return NextResponse.json(
+      { error: "Move is not legal for the current position" },
+      { status: 409 },
+    );
   }
 
-  const now = new Date();
+  const now = new Date(nowMs);
   let whiteTimeMs = room.whiteTimeMs;
   let blackTimeMs = room.blackTimeMs;
   if (room.timeControl > 0) {
     const elapsed = room.lastMoveAt
-      ? Math.max(0, now.getTime() - room.lastMoveAt.getTime())
+      ? Math.max(0, nowMs - room.lastMoveAt.getTime())
       : 0;
     if (moverColor === "white") {
-      whiteTimeMs = Math.max(0, (whiteTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
+      whiteTimeMs =
+        Math.max(0, (whiteTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
     } else {
-      blackTimeMs = Math.max(0, (blackTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
+      blackTimeMs =
+        Math.max(0, (blackTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
     }
   }
 
-  // Compare the position read above so concurrent or stale moves cannot overwrite it.
+  const hadActiveTakeback = isPendingTakebackActive(room, nowMs);
+  const nextCooldownUntil = hadActiveTakeback
+    ? new Date(nowMs + TAKEBACK_COOLDOWN_MS)
+    : room.takebackCooldownUntil;
+
+  // Compare version & FEN in WHERE so concurrent moves or takeback accepts cannot race.
   const [updated] = await db
     .update(gameRooms)
     .set({
       currentFen: chess.fen(),
       pgn: chess.pgn(),
+      prevFen: room.currentFen,
+      prevPgn: room.pgn ?? "",
       whiteTimeMs,
       blackTimeMs,
       lastMoveAt: now,
+      version: room.version + 1,
+      takebackRequestBy: null,
+      takebackExpiresAt: null,
+      takebackCooldownUntil: nextCooldownUntil,
+      drawOfferBy: null,
+      drawOfferAcceptedBy: null,
     })
-    .where(and(
-      eq(gameRooms.code, upperCode),
-      eq(gameRooms.status, "in_progress"),
-      eq(gameRooms.currentFen, room.currentFen),
-    ))
-    .returning({ currentFen: gameRooms.currentFen });
+    .where(
+      and(
+        eq(gameRooms.code, upperCode),
+        eq(gameRooms.status, "in_progress"),
+        eq(gameRooms.version, room.version),
+        eq(gameRooms.currentFen, room.currentFen),
+      ),
+    )
+    .returning({ currentFen: gameRooms.currentFen, version: gameRooms.version });
 
   if (!updated) {
-    return NextResponse.json({ error: "Position changed; reload the latest move" }, { status: 409 });
+    return NextResponse.json(
+      { error: "Position changed; reload the latest move" },
+      { status: 409 },
+    );
   }
 
-  // Relay move to the channel — both players receive it,
-  // but the sender's client ignores its own moves. (non-fatal)
+  // Relay move to the channel (non-fatal)
   try {
     const pusher = getPusherServer();
     await pusher.trigger(`presence-room-${upperCode}`, "move", {
@@ -112,11 +141,19 @@ export async function POST(
       pgn: chess.pgn(),
       whiteTimeMs,
       blackTimeMs,
+      version: updated.version,
       movedBy: session.user.id,
     });
   } catch (err) {
     console.error("[rooms/move] Pusher trigger failed (non-fatal):", err);
   }
 
-  return NextResponse.json({ ok: true, fen: chess.fen(), pgn: chess.pgn(), whiteTimeMs, blackTimeMs });
+  return NextResponse.json({
+    ok: true,
+    fen: chess.fen(),
+    pgn: chess.pgn(),
+    whiteTimeMs,
+    blackTimeMs,
+    version: updated.version,
+  });
 }

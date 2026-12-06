@@ -4,9 +4,13 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getAdjustedRoomClocks } from "@/lib/room-clock";
+import {
+  expireStaleTakebackIfNeeded,
+  resolveParticipantColor,
+} from "@/lib/room-server";
 
 /**
- * GET /api/rooms/[code] — fetch current room state.
+ * GET /api/rooms/[code] — fetch authoritative room state for participants.
  * Used for initial load, reconnection, and state recovery.
  */
 export async function GET(
@@ -22,41 +26,42 @@ export async function GET(
 
   const upperCode = code.trim().toUpperCase();
 
-  const [room] = await db
+  const [initialRoom] = await db
     .select()
     .from(gameRooms)
     .where(eq(gameRooms.code, upperCode));
 
-  if (!room) {
+  if (!initialRoom) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
-  // Determine this user's role and color
-  const isHost = room.hostUserId === session.user.id;
-  const isGuest = room.guestUserId === session.user.id;
-
-  if (!isHost && !isGuest && room.status !== "waiting") {
-    return NextResponse.json({ error: "Room is not open for joining" }, { status: 403 });
+  const participant = resolveParticipantColor(initialRoom, session.user.id);
+  if (!participant) {
+    return NextResponse.json({ error: "Not authorized for this room" }, { status: 403 });
   }
 
-  // Resolve the actual colors (handle "random" assignment)
-  let hostActualColor = room.hostColor;
-  if (hostActualColor === "random") {
-    // Random was resolved at join time, infer from the DB
-    // If guest hasn't joined yet, it's still random
-    hostActualColor = "white"; // default until resolved
-  }
+  const nowMs = Date.now();
+  const room = await expireStaleTakebackIfNeeded(initialRoom, upperCode, nowMs, true);
+  const adjustedClocks = getAdjustedRoomClocks(room, nowMs);
 
-  const myColor = isHost ? hostActualColor : hostActualColor === "white" ? "black" : "white";
-  const adjustedClocks = getAdjustedRoomClocks(room);
+  const takebackRemainingMs =
+    room.takebackRequestBy && room.takebackExpiresAt
+      ? Math.max(0, room.takebackExpiresAt.getTime() - nowMs)
+      : 0;
+  const takebackCooldownRemainingMs = room.takebackCooldownUntil
+    ? Math.max(0, room.takebackCooldownUntil.getTime() - nowMs)
+    : 0;
 
   return NextResponse.json({
     room: {
       ...room,
       whiteTimeMs: adjustedClocks.whiteTimeMs,
       blackTimeMs: adjustedClocks.blackTimeMs,
+      takebackRemainingMs,
+      takebackCooldownRemainingMs,
+      serverNowMs: nowMs,
     },
-    myRole: isHost ? "host" : isGuest ? "guest" : "spectator",
-    myColor,
+    myRole: participant.role,
+    myColor: participant.color,
   });
 }

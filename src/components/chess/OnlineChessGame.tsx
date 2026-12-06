@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { Chess, Square } from "chess.js";
-import { Chessboard } from "react-chessboard";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import {
@@ -17,28 +16,24 @@ import {
   Maximize2,
   Minimize2,
   History,
-  AlertCircle,
-  Wifi,
   WifiOff,
   Loader2,
   Mail,
-  Sparkles,
-  X,
+  Lightbulb,
+  RotateCcw,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 
-import { customPieces } from "./pieces";
-import {
-  buildSquareStyles,
-  darkSquareStyle,
-  lightSquareStyle,
-  dropSquareStyle,
-} from "./board-styles";
+import { buildSquareStyles } from "./board-styles";
 import { PlayerCard } from "./PlayerCard";
 import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
 import { MoveHistory } from "./MoveHistory";
-import { BoardWithCoordinates } from "./BoardWithCoordinates";
+import { MemoizedChessboard, type PieceDropArgs, type SquareClickArgs } from "./MemoizedChessboard";
+import { useHintEngine } from "./useHintEngine";
+import { useGameSettings } from "./useGameSettings";
 import {
   MOBILE_FULLSCREEN_WRAPPER_CLASS,
   MOBILE_FULLSCREEN_WRAPPER_STYLE,
@@ -49,6 +44,14 @@ import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
 import { validateEmailField } from "@/lib/form-validation";
+import {
+  ABANDON_AFTER_MS,
+  formatOnlineRulesChip,
+  isRoomUnrated,
+  TAKEBACK_EXPIRE_MS,
+  type OnlineMatchRules,
+  type PlayerColor,
+} from "@/lib/online-room-rules";
 
 /** Number of half-moves played, derived from a FEN string. */
 export function fenPly(fen: string): number {
@@ -58,12 +61,57 @@ export function fenPly(fen: string): number {
   return (fullmove - 1) * 2 + (parts[1] === "b" ? 1 : 0);
 }
 
+const DEFAULT_BOARD_WRAPPER_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
+const DESKTOP_FS_BOARD_WRAPPER_STYLE: React.CSSProperties = {
+  width: "min(84vh, calc(100vw - 420px), 820px)",
+  maxWidth: "100%",
+};
+const MOBILE_FS_BOARD_WRAPPER_STYLE: React.CSSProperties = {
+  width: "min(96vw, calc(100svh - 224px), 520px)",
+  maxWidth: "100%",
+};
+
+interface OnlineRoomState {
+  code: string;
+  hostUserId?: string | null;
+  hostName: string;
+  guestUserId?: string | null;
+  guestName?: string | null;
+  hostColor: string;
+  timeControl: number;
+  increment: number;
+  currentFen: string;
+  pgn?: string | null;
+  whiteTimeMs: number | null;
+  blackTimeMs: number | null;
+  status: string;
+  result?: string | null;
+  resultReason?: string | null;
+  lastMoveAt?: string | Date | null;
+  hintsLimit?: number;
+  takebackLimit?: number;
+  hintReveal?: string;
+  whiteHintsUsed?: number;
+  blackHintsUsed?: number;
+  whiteTakebacksUsed?: number;
+  blackTakebacksUsed?: number;
+  version?: number;
+  prevFen?: string | null;
+  prevPgn?: string | null;
+  takebackRequestBy?: string | null;
+  takebackExpiresAt?: string | Date | null;
+  takebackCooldownUntil?: string | Date | null;
+  takebackRemainingMs?: number;
+  takebackCooldownRemainingMs?: number;
+  drawOfferBy?: string | null;
+}
+
 interface OnlineChessGameProps {
   roomCode: string;
-  initialRoom: any;
+  initialRoom: OnlineRoomState;
   myRole: "host" | "guest" | "spectator";
   myColor: "white" | "black";
-  session: any;
+  session: { user?: { id?: string; name?: string | null } | null } | null | undefined;
   onExit: () => void;
 }
 
@@ -80,9 +128,21 @@ export function OnlineChessGame({
   useEffect(() => {
     toastRef.current = toast;
   }, [toast]);
-  const [room, setRoom] = useState(initialRoom);
+  const [room, setRoom] = useState<OnlineRoomState>(initialRoom);
   const [myColor, setMyColor] = useState<"white" | "black">(initialMyColor);
   const game = useMemo(() => new Chess(), []);
+
+  // Local-only visual assists (legal moves, last-move highlight, auto-queen)
+  const { settings: localPrefs } = useGameSettings();
+
+  // Lazy hint engine (Stockfish loaded via dynamic import only on first hint click)
+  const {
+    hintMove,
+    isLoading: hintLoading,
+    error: hintError,
+    requestHint,
+    clearHint,
+  } = useHintEngine();
 
   // Board state
   const [fen, setFen] = useState(() => initialRoom?.currentFen || game.fen());
@@ -99,7 +159,50 @@ export function OnlineChessGame({
   // Connection & presence state
   const [isConnected, setIsConnected] = useState(false);
   const [opponentOnline, setOpponentOnline] = useState(true);
-  const [disconnectTimer, setDisconnectTimer] = useState<number | null>(null);
+
+  // Assist, takeback & abandon states
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const [isRequestingHint, setIsRequestingHint] = useState(false);
+  const [isRequestingTakeback, setIsRequestingTakeback] = useState(false);
+  const [isRespondingTakeback, setIsRespondingTakeback] = useState(false);
+  const [isClaimingAbandon, setIsClaimingAbandon] = useState(false);
+  const [pendingTakeback, setPendingTakeback] = useState<{
+    fromColor: PlayerColor;
+    fromName?: string;
+    expiresAtMs: number;
+  } | null>(() => {
+    if (
+      initialRoom.takebackRequestBy === "white" ||
+      initialRoom.takebackRequestBy === "black"
+    ) {
+      const rem = initialRoom.takebackRemainingMs ?? 0;
+      if (rem > 0) {
+        return {
+          fromColor: initialRoom.takebackRequestBy,
+          expiresAtMs: Date.now() + rem,
+        };
+      }
+      if (initialRoom.takebackExpiresAt) {
+        const expMs = new Date(initialRoom.takebackExpiresAt).getTime();
+        if (expMs > Date.now()) {
+          return { fromColor: initialRoom.takebackRequestBy, expiresAtMs: expMs };
+        }
+      }
+    }
+    return null;
+  });
+  const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(() => {
+    if ((initialRoom.takebackCooldownRemainingMs ?? 0) > 0) {
+      return Date.now() + (initialRoom.takebackCooldownRemainingMs ?? 0);
+    }
+    if (initialRoom.takebackCooldownUntil) {
+      const ms = new Date(initialRoom.takebackCooldownUntil).getTime();
+      return ms > Date.now() ? ms : null;
+    }
+    return null;
+  });
+  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
+  const expireSentRef = useRef<number | null>(null);
 
   // Invite link copy & email invite states
   const [copiedCode, setCopiedCode] = useState(false);
@@ -114,20 +217,38 @@ export function OnlineChessGame({
   // Action confirmations
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [drawOfferReceived, setDrawOfferReceived] = useState(false);
-  const [drawOfferSent, setDrawOfferSent] = useState(false);
+  const [drawOfferReceived, setDrawOfferReceived] = useState(
+    () =>
+      Boolean(initialRoom.drawOfferBy) &&
+      initialRoom.drawOfferBy !== initialMyColor &&
+      initialRoom.status === "in_progress",
+  );
+  const [drawOfferSent, setDrawOfferSent] = useState(
+    () => initialRoom.drawOfferBy === initialMyColor && initialRoom.status === "in_progress",
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Game over state
-  const [gameOverResult, setGameOverResult] = useState<"win" | "loss" | "draw" | null>(null);
-  const [gameOverReason, setGameOverReason] = useState<string | null>(null);
+  // Game over / abandoned state
+  const [gameOverResult, setGameOverResult] = useState<"win" | "loss" | "draw" | null>(() => {
+    if (initialRoom.status !== "completed" || !initialRoom.result) return null;
+    if (initialRoom.result === "draw") return "draw";
+    return initialRoom.result === initialMyColor ? "win" : "loss";
+  });
+  const [gameOverReason, setGameOverReason] = useState<string | null>(
+    () => initialRoom.resultReason ?? null,
+  );
+  const [isAbandoned, setIsAbandoned] = useState(() => initialRoom.status === "abandoned");
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">(() =>
+    initialRoom.status === "completed" ? "saved" : "idle",
+  );
   const [pendingFinishRetry, setPendingFinishRetry] = useState<{
     result: "white" | "black" | "draw";
     reason: string;
   } | null>(null);
-  const finishedRef = useRef(false);
+  const finishedRef = useRef(
+    initialRoom.status === "completed" || initialRoom.status === "abandoned",
+  );
   const isSubmittingMoveRef = useRef(false);
 
   // Pawn promotion
@@ -231,6 +352,84 @@ export function OnlineChessGame({
     }
   }, [initialRoom?.currentFen, initialRoom?.pgn, game]);
 
+  // Surface lazy Stockfish hint errors via toast
+  useEffect(() => {
+    if (hintError) {
+      toastRef.current.error("Hint unavailable", { description: hintError });
+    }
+  }, [hintError]);
+
+  // Derived rules & assist counters from authoritative room state
+  const rules: OnlineMatchRules = useMemo(
+    () => ({
+      hintsLimit: room.hintsLimit ?? 0,
+      takebackLimit: room.takebackLimit ?? 0,
+      hintReveal: room.hintReveal === "piece" ? "piece" : "move",
+    }),
+    [room.hintsLimit, room.takebackLimit, room.hintReveal],
+  );
+  const isUnrated = isRoomUnrated(rules);
+  const rulesChipText = useMemo(() => formatOnlineRulesChip(rules), [rules]);
+
+  const myHintsUsed = myColor === "white" ? (room.whiteHintsUsed ?? 0) : (room.blackHintsUsed ?? 0);
+  const oppHintsUsed =
+    myColor === "white" ? (room.blackHintsUsed ?? 0) : (room.whiteHintsUsed ?? 0);
+  const myHintsLeft = Math.max(0, rules.hintsLimit - myHintsUsed);
+  const oppHintsLeft = Math.max(0, rules.hintsLimit - oppHintsUsed);
+
+  const myTakebacksUsed =
+    myColor === "white" ? (room.whiteTakebacksUsed ?? 0) : (room.blackTakebacksUsed ?? 0);
+  const oppTakebacksUsed =
+    myColor === "white" ? (room.blackTakebacksUsed ?? 0) : (room.whiteTakebacksUsed ?? 0);
+  const myTakebacksLeft = Math.max(0, rules.takebackLimit - myTakebacksUsed);
+  const oppTakebacksLeft = Math.max(0, rules.takebackLimit - oppTakebacksUsed);
+
+  const takebackRemainingMs = pendingTakeback
+    ? Math.max(0, pendingTakeback.expiresAtMs - nowTickMs)
+    : 0;
+  const takebackRemainingSec = Math.ceil(takebackRemainingMs / 1000);
+  const cooldownSecondsLeft = cooldownUntilMs
+    ? Math.max(0, Math.ceil((cooldownUntilMs - nowTickMs) / 1000))
+    : 0;
+
+  // Tick 1s ONLY while a takeback countdown, cooldown, or disconnect abandon wait is active
+  const lastMoveAtMs = room.lastMoveAt ? new Date(room.lastMoveAt).getTime() : null;
+  const needsAbandonTicker =
+    !opponentOnline && room.status === "in_progress" && !finishedRef.current && lastMoveAtMs != null;
+  const needsTimerTick =
+    Boolean(pendingTakeback) ||
+    Boolean(cooldownUntilMs && cooldownUntilMs > nowTickMs) ||
+    needsAbandonTicker;
+
+  useEffect(() => {
+    if (!needsTimerTick) return;
+    const id = setInterval(() => {
+      setNowTickMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [needsTimerTick]);
+
+  // Clear expired cooldown automatically
+  useEffect(() => {
+    if (cooldownUntilMs && nowTickMs >= cooldownUntilMs) {
+      setCooldownUntilMs(null);
+    }
+  }, [cooldownUntilMs, nowTickMs]);
+
+  // Notify server once when a 15s takeback request expires locally
+  useEffect(() => {
+    if (!pendingTakeback) {
+      expireSentRef.current = null;
+      return;
+    }
+    if (nowTickMs >= pendingTakeback.expiresAtMs && expireSentRef.current !== pendingTakeback.expiresAtMs) {
+      expireSentRef.current = pendingTakeback.expiresAtMs;
+      axios
+        .post(`/api/rooms/${roomCode}/takeback`, { action: "expire" })
+        .catch(() => {});
+    }
+  }, [pendingTakeback, nowTickMs, roomCode]);
+
   // Finish game helper
   const finalizeGame = useCallback(
     async (result: "white" | "black" | "draw", reason: string) => {
@@ -314,22 +513,22 @@ export function OnlineChessGame({
 
       channel.bind("pusher:member_added", () => {
         setOpponentOnline(true);
-        setDisconnectTimer(null);
       });
 
       channel.bind("pusher:member_removed", () => {
         setOpponentOnline(false);
-        setDisconnectTimer(60); // 60s countdown
+        setNowTickMs(Date.now());
       });
 
       // Guest joined event
       channel.bind("player-joined", (data: any) => {
-        setRoom((prev: any) => ({
+        setRoom((prev) => ({
           ...prev,
           guestUserId: data.guestUserId,
           guestName: data.guestName,
           hostColor: data.hostColor,
           status: "in_progress",
+          lastMoveAt: new Date().toISOString(),
         }));
 
         if (myRole === "host") {
@@ -338,7 +537,6 @@ export function OnlineChessGame({
           setMyColor(data.hostColor === "white" ? "black" : "white");
         }
 
-        // Start white clock if timed
         if (isTimed) {
           syncClocks(
             initialWhiteMs ?? 300000,
@@ -352,6 +550,12 @@ export function OnlineChessGame({
       channel.bind("move", (data: any) => {
         if (data.movedBy === session?.user?.id) return; // ignore our own broadcast
 
+        clearHint();
+        setPendingTakeback(null);
+        setDrawOfferReceived(false);
+        setDrawOfferSent(false);
+
+        const prevFenBeforeMove = game.fen();
         try {
           const moveResult = game.move({
             from: data.from,
@@ -360,15 +564,26 @@ export function OnlineChessGame({
           });
 
           if (moveResult) {
-            setFen(game.fen());
+            const nextFen = game.fen();
+            const nextPgn = game.pgn();
+            setFen(nextFen);
             setMoves(game.history());
             setSelectedSquare(null);
+            setRoom((prev) => ({
+              ...prev,
+              currentFen: nextFen,
+              pgn: nextPgn,
+              prevFen: prevFenBeforeMove,
+              version: data.version ?? (prev.version ?? 0) + 1,
+              lastMoveAt: new Date().toISOString(),
+              takebackRequestBy: null,
+              takebackExpiresAt: null,
+              drawOfferBy: null,
+            }));
 
-            // Switch clock to our turn
             const byColor = moveResult.color === "w" ? "white" : "black";
             onMoveMade(byColor, data.whiteTimeMs, data.blackTimeMs);
 
-            // Check game over on received move
             if (game.isGameOver()) {
               if (game.isCheckmate()) {
                 const winner = game.turn() === "w" ? "black" : "white";
@@ -378,73 +593,158 @@ export function OnlineChessGame({
               }
             }
           } else if (data.fen) {
-            game.load(data.fen);
+            if (data.pgn) {
+              try {
+                game.loadPgn(data.pgn);
+              } catch {
+                game.load(data.fen);
+              }
+            } else {
+              game.load(data.fen);
+            }
             setFen(game.fen());
             setMoves(game.history());
             setSelectedSquare(null);
+            setRoom((prev) => ({
+              ...prev,
+              currentFen: game.fen(),
+              pgn: game.pgn(),
+              prevFen: prevFenBeforeMove,
+              version: data.version ?? (prev.version ?? 0) + 1,
+              lastMoveAt: new Date().toISOString(),
+            }));
             const byColor = game.turn() === "w" ? "black" : "white";
             onMoveMade(byColor, data.whiteTimeMs, data.blackTimeMs);
           }
         } catch (err) {
-          if (data.fen) {
-            try {
-              game.load(data.fen);
-              setFen(game.fen());
-              setMoves(game.history());
-              setSelectedSquare(null);
-              const byColor = game.turn() === "w" ? "black" : "white";
-              onMoveMade(byColor, data.whiteTimeMs, data.blackTimeMs);
-            } catch (loadErr) {
-              console.error("Error loading fen on opponent move", loadErr);
-            }
-          }
           console.error("Error applying opponent move", err);
-          axios.get(`/api/rooms/${roomCode}`).then(({ data: state }) => {
-            if (!state.room || isSubmittingMoveRef.current) return;
-            if (state.room.currentFen && fenPly(state.room.currentFen) > fenPly(game.fen())) {
+          axios
+            .get(`/api/rooms/${roomCode}`)
+            .then(({ data: state }) => {
+              if (!state.room || isSubmittingMoveRef.current) return;
               if (state.room.pgn) game.loadPgn(state.room.pgn);
               else game.load(state.room.currentFen);
               setRoom(state.room);
               setFen(game.fen());
               setMoves(game.history());
-            }
-            if (isTimed && state.room.whiteTimeMs != null && state.room.blackTimeMs != null) {
-              syncClocks(state.room.whiteTimeMs, state.room.blackTimeMs,
-                game.turn() === "w" ? "white" : "black");
-            }
-          }).catch((syncError) => console.error("Room state recovery failed", syncError));
+              if (isTimed && state.room.whiteTimeMs != null && state.room.blackTimeMs != null) {
+                syncClocks(
+                  state.room.whiteTimeMs,
+                  state.room.blackTimeMs,
+                  game.turn() === "w" ? "white" : "black",
+                );
+              }
+            })
+            .catch((syncError) => console.error("Room state recovery failed", syncError));
         }
       });
 
-      // Draw offer event
+      // Draw offer & response events
       channel.bind("draw-offer", (data: any) => {
-        if (data.fromUserId !== session?.user?.id) {
+        if (data.fromColor && data.fromColor !== myColor) {
           setDrawOfferReceived(true);
         }
       });
 
-      // Draw response event
       channel.bind("draw-response", (data: any) => {
-        if (data.fromUserId !== session?.user?.id) {
-          if (!data.accepted) {
-            setDrawOfferSent(false);
-            setStatusMessage("Opponent declined the draw offer.");
-            setTimeout(() => setStatusMessage(null), 4000);
+        if (data.fromColor && data.fromColor !== myColor && !data.accepted) {
+          setDrawOfferSent(false);
+          setStatusMessage("Opponent declined the draw offer.");
+          setTimeout(() => setStatusMessage(null), 4000);
+        }
+      });
+
+      // Live assist counter update (hints / takebacks used by either side)
+      channel.bind("assist-update", (data: any) => {
+        setRoom((prev) => ({
+          ...prev,
+          whiteHintsUsed: data.whiteHintsUsed ?? prev.whiteHintsUsed,
+          blackHintsUsed: data.blackHintsUsed ?? prev.blackHintsUsed,
+          whiteTakebacksUsed: data.whiteTakebacksUsed ?? prev.whiteTakebacksUsed,
+          blackTakebacksUsed: data.blackTakebacksUsed ?? prev.blackTakebacksUsed,
+        }));
+      });
+
+      // Takeback request event
+      channel.bind("takeback-request", (data: any) => {
+        const rem = data.remainingMs ?? TAKEBACK_EXPIRE_MS;
+        const expMs = Date.now() + rem;
+        setNowTickMs(Date.now());
+        setPendingTakeback({
+          fromColor: data.fromColor,
+          fromName: data.fromName,
+          expiresAtMs: expMs,
+        });
+        if (data.fromColor !== myColor) {
+          const msg = `${data.fromName || "Opponent"} requested to take back their last move.`;
+          setLiveAnnouncement(msg);
+          toastRef.current.info("Takeback requested", { description: msg });
+        }
+      });
+
+      // Takeback response (accept / decline / expire)
+      channel.bind("takeback-response", (data: any) => {
+        setPendingTakeback(null);
+        setDrawOfferReceived(false);
+        setDrawOfferSent(false);
+        if (data.cooldownUntil) {
+          const cdMs = new Date(data.cooldownUntil).getTime();
+          if (cdMs > Date.now()) setCooldownUntilMs(cdMs);
+        }
+
+        if (data.accepted) {
+          clearHint();
+          try {
+            if (data.pgn) game.loadPgn(data.pgn);
+            else if (data.fen) game.load(data.fen);
+          } catch {
+            if (data.fen) game.load(data.fen);
+          }
+          setFen(game.fen());
+          setMoves(game.history());
+          setSelectedSquare(null);
+          setRoom((prev) => ({
+            ...prev,
+            currentFen: data.fen ?? game.fen(),
+            pgn: data.pgn ?? game.pgn(),
+            prevFen: null,
+            prevPgn: null,
+            version: data.version ?? (prev.version ?? 0) + 1,
+            whiteTimeMs: data.whiteTimeMs ?? prev.whiteTimeMs,
+            blackTimeMs: data.blackTimeMs ?? prev.blackTimeMs,
+            whiteTakebacksUsed: data.whiteTakebacksUsed ?? prev.whiteTakebacksUsed,
+            blackTakebacksUsed: data.blackTakebacksUsed ?? prev.blackTakebacksUsed,
+            lastMoveAt: new Date().toISOString(),
+            takebackRequestBy: null,
+            takebackExpiresAt: null,
+            drawOfferBy: null,
+          }));
+          if (isTimed && data.whiteTimeMs != null && data.blackTimeMs != null) {
+            syncClocks(
+              data.whiteTimeMs,
+              data.blackTimeMs,
+              game.turn() === "w" ? "white" : "black",
+            );
+          }
+          const msg = "Takeback accepted — position restored to before the last move.";
+          setLiveAnnouncement(msg);
+          toastRef.current.success("Takeback accepted", { description: msg });
+        } else {
+          const reasonText =
+            data.reason === "expired"
+              ? "Takeback request expired after 15s."
+              : "Takeback request declined.";
+          setLiveAnnouncement(reasonText);
+          if (data.requesterColor === myColor) {
+            toastRef.current.info(reasonText);
           }
         }
       });
 
-      // Resignation event
-      channel.bind("resign", (data: any) => {
-        if (data.fromUserId !== session?.user?.id) {
-          const winner = myColor;
-          finalizeGame(winner, "opponent_resignation");
-        }
-      });
-
-      // Game ended event
+      // Game ended event (both players finish strictly via server confirmation)
       channel.bind("game-ended", (data: any) => {
         finishedRef.current = true;
+        setPendingTakeback(null);
         stopClocks();
 
         const isWhite = myColor === "white";
@@ -464,6 +764,19 @@ export function OnlineChessGame({
           setRatingChange({ before, after });
         }
         setSaveStatus("saved");
+      });
+
+      // Server-verified abandoned event
+      channel.bind("game-abandoned", () => {
+        finishedRef.current = true;
+        setPendingTakeback(null);
+        stopClocks();
+        setIsAbandoned(true);
+        setRoom((prev) => ({ ...prev, status: "abandoned", result: null, resultReason: "abandoned" }));
+        setLiveAnnouncement("Match declared abandoned. No rating changes recorded.");
+        toastRef.current.info("Match abandoned", {
+          description: "Ended with no winner or Elo change.",
+        });
       });
     } catch (err) {
       console.warn("Pusher client error", err);
@@ -491,6 +804,7 @@ export function OnlineChessGame({
     onMoveMade,
     stopClocks,
     syncClocks,
+    clearHint,
   ]);
 
   // Polling fallback ref with constant dependencies
@@ -504,6 +818,7 @@ export function OnlineChessGame({
     syncClocks,
     finalizeGame,
     stopClocks,
+    clearHint,
   });
 
   useEffect(() => {
@@ -517,6 +832,7 @@ export function OnlineChessGame({
       syncClocks,
       finalizeGame,
       stopClocks,
+      clearHint,
     };
   });
 
@@ -529,50 +845,71 @@ export function OnlineChessGame({
       try {
         const { data } = await axios.get(`/api/rooms/${roomCode}`);
         if (!data.room) return;
+        const srv = data.room as OnlineRoomState;
 
-        // Detect guest join (waiting → in_progress)
-        if (data.room.status === "in_progress" && state.room.status === "waiting") {
-          setRoom(data.room);
+        // Detect guest join (waiting -> in_progress)
+        if (srv.status === "in_progress" && state.room.status === "waiting") {
+          setRoom(srv);
           setMyColor(data.myColor);
 
-          // Start clocks if timed
           if (state.isTimed) {
             state.syncClocks(
-              data.room.whiteTimeMs ?? state.initialWhiteMs ?? 300000,
-              data.room.blackTimeMs ?? state.initialBlackMs ?? 300000,
+              srv.whiteTimeMs ?? state.initialWhiteMs ?? 300000,
+              srv.blackTimeMs ?? state.initialBlackMs ?? 300000,
               "white",
             );
           }
         }
 
-        // Sync FEN & PGN (opponent's moves via polling)
-        // Only adopt the server position if it is ahead of ours;
-        // if it is behind, our own move is still being saved.
+        // Sync takeback / cooldown / draw offer / counters cleanly from authoritative DB
         if (
-          !isSubmittingMoveRef.current &&
-          data.room.currentFen &&
-          data.room.currentFen !== state.game.fen() &&
-          fenPly(data.room.currentFen) > fenPly(state.game.fen())
+          (srv.takebackRequestBy === "white" || srv.takebackRequestBy === "black") &&
+          (srv.takebackRemainingMs ?? 0) > 0
         ) {
-          if (data.room.pgn) {
+          setPendingTakeback({
+            fromColor: srv.takebackRequestBy,
+            expiresAtMs: Date.now() + (srv.takebackRemainingMs ?? 0),
+          });
+        } else {
+          setPendingTakeback(null);
+        }
+
+        if ((srv.takebackCooldownRemainingMs ?? 0) > 0) {
+          setCooldownUntilMs(Date.now() + (srv.takebackCooldownRemainingMs ?? 0));
+        } else {
+          setCooldownUntilMs(null);
+        }
+
+        setDrawOfferReceived(
+          Boolean(srv.drawOfferBy) &&
+            srv.drawOfferBy !== state.myColor &&
+            srv.status === "in_progress",
+        );
+        setDrawOfferSent(srv.drawOfferBy === state.myColor && srv.status === "in_progress");
+
+        // Sync position whenever server version advances (covers both forward moves & takebacks)
+        const serverVer = srv.version ?? 0;
+        const localVer = state.room.version ?? 0;
+        if (!isSubmittingMoveRef.current && serverVer > localVer && srv.currentFen) {
+          state.clearHint();
+          if (srv.pgn) {
             try {
-              state.game.loadPgn(data.room.pgn);
+              state.game.loadPgn(srv.pgn);
             } catch {
-              state.game.load(data.room.currentFen);
+              state.game.load(srv.currentFen);
             }
           } else {
-            state.game.load(data.room.currentFen);
+            state.game.load(srv.currentFen);
           }
+          setRoom(srv);
           setFen(state.game.fen());
           setMoves(state.game.history());
 
-          // Sync clocks from server
-          if (state.isTimed && data.room.whiteTimeMs != null && data.room.blackTimeMs != null) {
+          if (state.isTimed && srv.whiteTimeMs != null && srv.blackTimeMs != null) {
             const turn = state.game.turn() === "w" ? "white" : "black";
-            state.syncClocks(data.room.whiteTimeMs, data.room.blackTimeMs, turn);
+            state.syncClocks(srv.whiteTimeMs, srv.blackTimeMs, turn);
           }
 
-          // Check game over
           if (state.game.isGameOver() && !finishedRef.current) {
             if (state.game.isCheckmate()) {
               const winner = state.game.turn() === "w" ? "black" : "white";
@@ -581,14 +918,31 @@ export function OnlineChessGame({
               state.finalizeGame("draw", "stalemate_or_repetition");
             }
           }
+        } else if (!isSubmittingMoveRef.current) {
+          // Keep assist counters synced even when version hasn't changed (hint uses)
+          setRoom((prev) => ({
+            ...prev,
+            whiteHintsUsed: srv.whiteHintsUsed ?? prev.whiteHintsUsed,
+            blackHintsUsed: srv.blackHintsUsed ?? prev.blackHintsUsed,
+            whiteTakebacksUsed: srv.whiteTakebacksUsed ?? prev.whiteTakebacksUsed,
+            blackTakebacksUsed: srv.blackTakebacksUsed ?? prev.blackTakebacksUsed,
+          }));
         }
 
-        // Detect game completed by opponent (resignation, timeout, etc.)
-        if (data.room.status === "completed" && !finishedRef.current) {
+        // Detect game abandoned
+        if (srv.status === "abandoned" && !finishedRef.current) {
+          finishedRef.current = true;
+          state.stopClocks();
+          setIsAbandoned(true);
+          setRoom(srv);
+        }
+
+        // Detect game completed by opponent
+        if (srv.status === "completed" && !finishedRef.current) {
           finishedRef.current = true;
           state.stopClocks();
           const isWhite = state.myColor === "white";
-          const result = data.room.result;
+          const result = srv.result;
           const myResult =
             result === "draw"
               ? "draw"
@@ -596,7 +950,7 @@ export function OnlineChessGame({
               ? "win"
               : "loss";
           setGameOverResult(myResult);
-          setGameOverReason(data.room.resultReason ?? "unknown");
+          setGameOverReason(srv.resultReason ?? "unknown");
           setSaveStatus("saved");
         }
       } catch {
@@ -607,101 +961,110 @@ export function OnlineChessGame({
     return () => clearInterval(interval);
   }, [roomCode, isConnected]);
 
-  // Disconnect timer countdown
-  useEffect(() => {
-    if (disconnectTimer === null || disconnectTimer <= 0) return;
-
-    const t = setInterval(() => {
-      setDisconnectTimer((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(t);
-          if (room.status === "in_progress" && !finishedRef.current) {
-            finalizeGame(myColor, "opponent_disconnected");
-          }
-          return null;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(t);
-  }, [disconnectTimer, finalizeGame, myColor, room.status]);
-
   // Move submission to server
-  async function submitMove(from: string, to: string, promotion?: string) {
-    isSubmittingMoveRef.current = true;
-    try {
-      const { data } = await axios.post(`/api/rooms/${roomCode}/move`, { from, to, promotion });
-      if (isTimed) {
-        const movedColor = game.turn() === "w" ? "black" : "white";
-        onMoveMade(movedColor, data.whiteTimeMs, data.blackTimeMs);
-      }
-
-      if (game.isGameOver()) {
-        if (game.isCheckmate()) {
-          const winner = game.turn() === "w" ? "black" : "white";
-          await finalizeGame(winner, "checkmate");
-        } else if (game.isDraw()) {
-          await finalizeGame("draw", "stalemate");
-        }
-      }
-    } catch (err: any) {
-      console.error("Move failed to post", err);
-      toast.error("Move not accepted", {
-        description: "Restoring the latest room position.",
-      });
-      setStatusMessage("Move not accepted. Restoring the latest room position…");
+  const submitMove = useCallback(
+    async (from: string, to: string, prevFenSnapshot: string, promotion?: string) => {
+      isSubmittingMoveRef.current = true;
       try {
-        const { data } = await axios.get(`/api/rooms/${roomCode}`);
-        const serverRoom = data.room;
-        if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
-        else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
-        if (serverRoom) {
-          setRoom(serverRoom);
-          setFen(game.fen());
-          setMoves(game.history());
-          if (isTimed && serverRoom.whiteTimeMs != null && serverRoom.blackTimeMs != null) {
-            syncClocks(serverRoom.whiteTimeMs, serverRoom.blackTimeMs,
-              game.turn() === "w" ? "white" : "black");
-          }
-          if (serverRoom.status === "completed") {
-            finishedRef.current = true;
-            stopClocks();
-            setGameOverReason(serverRoom.resultReason ?? "unknown");
-            setGameOverResult(serverRoom.result === "draw" ? "draw" :
-              serverRoom.result === myColor ? "win" : "loss");
+        const { data } = await axios.post(`/api/rooms/${roomCode}/move`, {
+          from,
+          to,
+          promotion,
+        });
+        setRoom((prev) => ({
+          ...prev,
+          currentFen: data.fen ?? game.fen(),
+          pgn: data.pgn ?? game.pgn(),
+          prevFen: prevFenSnapshot,
+          version: data.version ?? (prev.version ?? 0) + 1,
+          lastMoveAt: new Date().toISOString(),
+          takebackRequestBy: null,
+          takebackExpiresAt: null,
+          drawOfferBy: null,
+        }));
+        if (isTimed) {
+          const movedColor = game.turn() === "w" ? "black" : "white";
+          onMoveMade(movedColor, data.whiteTimeMs, data.blackTimeMs);
+        }
+
+        if (game.isGameOver()) {
+          if (game.isCheckmate()) {
+            const winner = game.turn() === "w" ? "black" : "white";
+            await finalizeGame(winner, "checkmate");
+          } else if (game.isDraw()) {
+            await finalizeGame("draw", "stalemate");
           }
         }
-      } catch (syncError) {
-        console.error("Room state recovery failed", syncError);
+      } catch (err) {
+        console.error("Move failed to post", err);
+        toastRef.current.error("Move not accepted", {
+          description: "Restoring the latest room position.",
+        });
+        setStatusMessage("Move not accepted. Restoring the latest room position…");
+        try {
+          const { data } = await axios.get(`/api/rooms/${roomCode}`);
+          const serverRoom = data.room as OnlineRoomState | undefined;
+          if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
+          else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
+          if (serverRoom) {
+            setRoom(serverRoom);
+            setFen(game.fen());
+            setMoves(game.history());
+            if (isTimed && serverRoom.whiteTimeMs != null && serverRoom.blackTimeMs != null) {
+              syncClocks(
+                serverRoom.whiteTimeMs,
+                serverRoom.blackTimeMs,
+                game.turn() === "w" ? "white" : "black",
+              );
+            }
+            if (serverRoom.status === "completed") {
+              finishedRef.current = true;
+              stopClocks();
+              setGameOverReason(serverRoom.resultReason ?? "unknown");
+              setGameOverResult(
+                serverRoom.result === "draw"
+                  ? "draw"
+                  : serverRoom.result === myColor
+                  ? "win"
+                  : "loss",
+              );
+            }
+          }
+        } catch (syncError) {
+          console.error("Room state recovery failed", syncError);
+        }
+        setTimeout(() => setStatusMessage(null), 4000);
+      } finally {
+        isSubmittingMoveRef.current = false;
       }
-      setTimeout(() => setStatusMessage(null), 4000);
-    } finally {
-      isSubmittingMoveRef.current = false;
-    }
-  }
+    },
+    [roomCode, game, isTimed, onMoveMade, finalizeGame, syncClocks, stopClocks, myColor],
+  );
 
   // Promotion detection helper
-  function isPromotionMove(from: string, to: string): boolean {
-    const piece = game.get(from as Square);
-    if (!piece || piece.type !== "p") return false;
-    const isPawnPromotion =
-      (piece.color === "w" && to[1] === "8") ||
-      (piece.color === "b" && to[1] === "1");
-    return isPawnPromotion;
-  }
+  const isPromotionMove = useCallback(
+    (from: string, to: string): boolean => {
+      const piece = game.get(from as Square);
+      if (!piece || piece.type !== "p") return false;
+      return (piece.color === "w" && to[1] === "8") || (piece.color === "b" && to[1] === "1");
+    },
+    [game],
+  );
 
   function handleSelectPromotionPiece(pieceChoice: PromotionPiece) {
     if (!pendingPromotion) return;
     const { from, to } = pendingPromotion;
+    const prevSnapshot = game.fen();
 
     try {
       const move = game.move({ from, to, promotion: pieceChoice });
       if (move) {
+        clearHint();
+        setPendingTakeback(null);
         setFen(game.fen());
         setMoves(game.history());
         setSelectedSquare(null);
-        submitMove(from, to, pieceChoice);
+        submitMove(from, to, prevSnapshot, pieceChoice);
       }
     } catch (err) {
       console.warn("Promotion move failed", err);
@@ -710,82 +1073,230 @@ export function OnlineChessGame({
     }
   }
 
-  function onPieceDrop({
-    sourceSquare,
-    targetSquare,
-  }: {
-    piece: any;
-    sourceSquare: string;
-    targetSquare: string | null;
-  }): boolean {
-    if (!targetSquare || finishedRef.current || room.status !== "in_progress") return false;
+  const onPieceDrop = useCallback(
+    ({ sourceSquare, targetSquare }: PieceDropArgs): boolean => {
+      if (!targetSquare || finishedRef.current || room.status !== "in_progress") return false;
 
-    // Check if it's player's turn
-    const isMyTurn = (game.turn() === "w" && myColor === "white") || (game.turn() === "b" && myColor === "black");
-    if (!isMyTurn) return false;
+      const isTurn =
+        (game.turn() === "w" && myColor === "white") ||
+        (game.turn() === "b" && myColor === "black");
+      if (!isTurn) return false;
 
-    // Promotion check
-    if (isPromotionMove(sourceSquare, targetSquare)) {
-      setPendingPromotion({
-        from: sourceSquare as Square,
-        to: targetSquare as Square,
-        color: game.turn(),
-      });
-      return false;
-    }
+      const prevSnapshot = game.fen();
 
-    try {
-      const move = game.move({ from: sourceSquare, to: targetSquare });
-      if (!move) return false;
-
-      setFen(game.fen());
-      setMoves(game.history());
-      setSelectedSquare(null);
-      submitMove(sourceSquare, targetSquare);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function onSquareClick({ square }: { square: string }) {
-    if (finishedRef.current || room.status !== "in_progress") return;
-
-    const isMyTurn = (game.turn() === "w" && myColor === "white") || (game.turn() === "b" && myColor === "black");
-    if (!isMyTurn) return;
-
-    const clicked = square as Square;
-
-    if (selectedSquare) {
-      if (isPromotionMove(selectedSquare, clicked)) {
+      if (isPromotionMove(sourceSquare, targetSquare)) {
+        if (localPrefs.autoQueen) {
+          try {
+            const qMove = game.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+            if (!qMove) return false;
+            clearHint();
+            setPendingTakeback(null);
+            setFen(game.fen());
+            setMoves(game.history());
+            setSelectedSquare(null);
+            submitMove(sourceSquare, targetSquare, prevSnapshot, "q");
+            return true;
+          } catch {
+            return false;
+          }
+        }
         setPendingPromotion({
-          from: selectedSquare,
-          to: clicked,
+          from: sourceSquare as Square,
+          to: targetSquare as Square,
           color: game.turn(),
         });
-        return;
+        return false;
       }
 
       try {
-        const move = game.move({ from: selectedSquare, to: clicked });
-        if (move) {
-          setFen(game.fen());
-          setMoves(game.history());
-          setSelectedSquare(null);
-          submitMove(selectedSquare, clicked);
-          return;
-        }
+        const move = game.move({ from: sourceSquare, to: targetSquare });
+        if (!move) return false;
+
+        clearHint();
+        setPendingTakeback(null);
+        setFen(game.fen());
+        setMoves(game.history());
+        setSelectedSquare(null);
+        submitMove(sourceSquare, targetSquare, prevSnapshot);
+        return true;
       } catch {
-        // illegal move
+        return false;
       }
+    },
+    [room.status, game, myColor, isPromotionMove, localPrefs.autoQueen, clearHint, submitMove],
+  );
+
+  const onSquareClick = useCallback(
+    ({ square }: SquareClickArgs) => {
+      if (finishedRef.current || room.status !== "in_progress") return;
+
+      const isTurn =
+        (game.turn() === "w" && myColor === "white") ||
+        (game.turn() === "b" && myColor === "black");
+      if (!isTurn) return;
+
+      const clicked = square as Square;
+      const prevSnapshot = game.fen();
+
+      if (selectedSquare) {
+        if (isPromotionMove(selectedSquare, clicked)) {
+          if (localPrefs.autoQueen) {
+            try {
+              const qMove = game.move({ from: selectedSquare, to: clicked, promotion: "q" });
+              if (qMove) {
+                clearHint();
+                setPendingTakeback(null);
+                setFen(game.fen());
+                setMoves(game.history());
+                setSelectedSquare(null);
+                submitMove(selectedSquare, clicked, prevSnapshot, "q");
+                return;
+              }
+            } catch {
+              // illegal promotion
+            }
+          } else {
+            setPendingPromotion({
+              from: selectedSquare,
+              to: clicked,
+              color: game.turn(),
+            });
+            return;
+          }
+        }
+
+        try {
+          const move = game.move({ from: selectedSquare, to: clicked });
+          if (move) {
+            clearHint();
+            setPendingTakeback(null);
+            setFen(game.fen());
+            setMoves(game.history());
+            setSelectedSquare(null);
+            submitMove(selectedSquare, clicked, prevSnapshot);
+            return;
+          }
+        } catch {
+          // illegal move
+        }
+      }
+
+      const piece = game.get(clicked);
+      if (piece && piece.color === (myColor === "white" ? "w" : "b")) {
+        setSelectedSquare(clicked);
+      } else {
+        setSelectedSquare(null);
+      }
+    },
+    [
+      room.status,
+      game,
+      myColor,
+      selectedSquare,
+      isPromotionMove,
+      localPrefs.autoQueen,
+      clearHint,
+      submitMove,
+    ],
+  );
+
+  // Assist (Hint) action — authorizes server-side before launching lazy Stockfish in client
+  async function handleRequestHint() {
+    if (
+      isRequestingHint ||
+      hintLoading ||
+      rules.hintsLimit === 0 ||
+      myHintsLeft <= 0 ||
+      !isMyTurn ||
+      room.status !== "in_progress" ||
+      finishedRef.current
+    ) {
+      return;
     }
 
-    // Select piece if it's player's piece
-    const piece = game.get(clicked);
-    if (piece && piece.color === (myColor === "white" ? "w" : "b")) {
-      setSelectedSquare(clicked);
-    } else {
-      setSelectedSquare(null);
+    setIsRequestingHint(true);
+    try {
+      const { data } = await axios.post(`/api/rooms/${roomCode}/assist`, { type: "hint" });
+      setRoom((prev) => ({
+        ...prev,
+        whiteHintsUsed: data.whiteHintsUsed ?? prev.whiteHintsUsed,
+        blackHintsUsed: data.blackHintsUsed ?? prev.blackHintsUsed,
+      }));
+      const msg = `Hint used (${data.remaining} left).`;
+      setLiveAnnouncement(msg);
+      toast.info("Calculating hint", { description: msg });
+      await requestHint(game.fen());
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Could not get hint", {
+        description: axiosErr.response?.data?.error ?? "Please retry.",
+      });
+    } finally {
+      setIsRequestingHint(false);
+    }
+  }
+
+  // Takeback actions
+  async function handleRequestTakeback() {
+    if (isRequestingTakeback) return;
+    setIsRequestingTakeback(true);
+    try {
+      const { data } = await axios.post(`/api/rooms/${roomCode}/takeback`, {
+        action: "request",
+      });
+      setNowTickMs(Date.now());
+      setPendingTakeback({
+        fromColor: myColor,
+        fromName: session?.user?.name || "You",
+        expiresAtMs: Date.now() + (data.remainingMs ?? TAKEBACK_EXPIRE_MS),
+      });
+      setLiveAnnouncement("Takeback requested. Waiting up to 15 seconds for opponent.");
+      toast.info("Takeback requested", { description: "Waiting for opponent response (15s)." });
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Cannot request takeback", {
+        description: axiosErr.response?.data?.error ?? "Try again after another move.",
+      });
+    } finally {
+      setIsRequestingTakeback(false);
+    }
+  }
+
+  async function handleRespondTakeback(accept: boolean) {
+    if (isRespondingTakeback) return;
+    setIsRespondingTakeback(true);
+    try {
+      await axios.post(`/api/rooms/${roomCode}/takeback`, {
+        action: "respond",
+        accept,
+      });
+      if (!accept) {
+        setPendingTakeback(null);
+        setLiveAnnouncement("You declined the takeback request.");
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Takeback response failed", {
+        description: axiosErr.response?.data?.error ?? "Please refresh the room.",
+      });
+    } finally {
+      setIsRespondingTakeback(false);
+    }
+  }
+
+  // Server-verified abandon action (opponent's turn past 3 minutes)
+  async function handleDeclareAbandoned() {
+    if (isClaimingAbandon || finishedRef.current) return;
+    setIsClaimingAbandon(true);
+    try {
+      await axios.post(`/api/rooms/${roomCode}/abandon`);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Cannot declare abandoned yet", {
+        description: axiosErr.response?.data?.error ?? "Please wait until 3 minutes elapse.",
+      });
+    } finally {
+      setIsClaimingAbandon(false);
     }
   }
 
@@ -808,7 +1319,18 @@ export function OnlineChessGame({
 
   async function handleAcceptDraw() {
     setDrawOfferReceived(false);
-    await finalizeGame("draw", "draw_agreement");
+    try {
+      await axios.post(`/api/rooms/${roomCode}/event`, {
+        type: "draw-response",
+        payload: { accepted: true },
+      });
+      await finalizeGame("draw", "draw_agreement");
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Could not accept draw", {
+        description: axiosErr.response?.data?.error ?? "Offer may no longer be active.",
+      });
+    }
   }
 
   async function handleDeclineDraw() {
@@ -823,7 +1345,7 @@ export function OnlineChessGame({
     }
   }
 
-  // Resignation action
+  // Resignation action — only resigning player calls /finish with reason "resignation"
   async function handleResign() {
     if (!confirmResign) {
       setConfirmResign(true);
@@ -832,11 +1354,6 @@ export function OnlineChessGame({
     }
     setConfirmResign(false);
     const winner = myColor === "white" ? "black" : "white";
-    try {
-      await axios.post(`/api/rooms/${roomCode}/event`, {
-        type: "resign",
-      });
-    } catch {}
     await finalizeGame(winner, "resignation");
   }
 
@@ -857,18 +1374,17 @@ export function OnlineChessGame({
         const el = gameWrapperRef.current || document.documentElement;
         if (el.requestFullscreen) {
           await el.requestFullscreen();
-        } else if ((el as any).webkitRequestFullscreen) {
-          await (el as any).webkitRequestFullscreen();
-        } else if ((el as any).msRequestFullscreen) {
-          await (el as any).msRequestFullscreen();
+        } else if ((el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen) {
+          await (el as unknown as { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
         } else {
           setIsFullscreen(true);
         }
       } else {
-        if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
+        if (
+          document.fullscreenElement ||
+          (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement
+        ) {
           if (document.exitFullscreen) await document.exitFullscreen();
-          else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
-          else if ((document as any).msExitFullscreen) await (document as any).msExitFullscreen();
         }
         setIsFullscreen(false);
       }
@@ -920,8 +1436,10 @@ export function OnlineChessGame({
         description: `${trimmed} · Ask them to check Spam if it isn't in Primary.`,
       });
       setInviteEmail("");
-    } catch (err: any) {
-      const msg = err.response?.data?.error ?? "Email not sent. Please copy the invite link instead.";
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      const msg =
+        axiosErr.response?.data?.error ?? "Email not sent. Please copy the invite link instead.";
       setInviteFeedback({
         type: "error",
         text: msg,
@@ -932,10 +1450,30 @@ export function OnlineChessGame({
     }
   }
 
+  const lastMoveSquares = useMemo(() => {
+    const history = game.history({ verbose: true });
+    const last = history[history.length - 1];
+    return last ? { from: last.from, to: last.to } : null;
+  }, [game, fen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Highlight squares
   const customSquareStyles = useMemo(() => {
-    return buildSquareStyles(selectedSquare, game, pendingPromotion);
-  }, [game, selectedSquare, pendingPromotion]);
+    return buildSquareStyles(selectedSquare, game, pendingPromotion, {
+      showLegalMoves: localPrefs.showLegalMoves,
+      lastMove: localPrefs.highlightLastMove ? lastMoveSquares : null,
+      hintMove,
+      hintReveal: rules.hintReveal,
+    });
+  }, [
+    game,
+    selectedSquare,
+    pendingPromotion,
+    localPrefs.showLegalMoves,
+    localPrefs.highlightLastMove,
+    lastMoveSquares,
+    hintMove,
+    rules.hintReveal,
+  ]);
 
   const opponentColor = myColor === "white" ? "black" : "white";
   const opponentName =
@@ -945,43 +1483,75 @@ export function OnlineChessGame({
 
   const isMyTurn =
     (game.turn() === "w" && myColor === "white") || (game.turn() === "b" && myColor === "black");
-  const isOpponentTurn = !isMyTurn && room.status === "in_progress" && !gameOverResult;
-  const isCheck = game.inCheck() && !gameOverResult;
+  const isOpponentTurn = !isMyTurn && room.status === "in_progress" && !gameOverResult && !isAbandoned;
+  const isCheck = game.inCheck() && !gameOverResult && !isAbandoned;
   const currentTurnLabel = game.turn() === "w" ? "White" : "Black";
 
-  // Shared board renderer with external border coordinates
-  const renderBoard = (style?: React.CSSProperties) => (
-    <div
-      ref={containerRef}
-      className="w-full shrink-0 touch-none select-none"
-      style={{ margin: "0 auto", ...style }}
-    >
-      <BoardWithCoordinates orientation={myColor}>
-        <Chessboard
-          options={{
-            id: `online-board-${roomCode}`,
-            position: fen,
-            boardOrientation: myColor,
-            onPieceDrop,
-            onSquareClick,
-            squareStyles: customSquareStyles,
-            pieces: customPieces,
-            boardStyle: {
-              borderRadius: "8px",
-              boxShadow: "inset 0 0 8px rgba(0,0,0,0.6), 0 4px 18px rgba(0,0,0,0.45)",
-              overflow: "hidden",
-              aspectRatio: "1 / 1",
-              touchAction: "none",
-            },
-            darkSquareStyle,
-            lightSquareStyle,
-            dropSquareStyle,
-            animationDurationInMs: 180,
-            showNotation: false, // clean squares: coordinates rendered on outside wooden border!
-          }}
-        />
-      </BoardWithCoordinates>
-    </div>
+  const abandonElapsedMs =
+    lastMoveAtMs != null ? Math.max(0, nowTickMs - lastMoveAtMs) : 0;
+  const abandonRemainingSec = Math.max(
+    0,
+    Math.ceil((ABANDON_AFTER_MS - abandonElapsedMs) / 1000),
+  );
+  const canClaimAbandon =
+    isOpponentTurn && lastMoveAtMs != null && abandonElapsedMs >= ABANDON_AFTER_MS;
+
+  const canUseHint =
+    rules.hintsLimit > 0 &&
+    myHintsLeft > 0 &&
+    isMyTurn &&
+    room.status === "in_progress" &&
+    !gameOverResult &&
+    !isAbandoned &&
+    !isRequestingHint &&
+    !hintLoading;
+
+  const canRequestTakeback =
+    rules.takebackLimit > 0 &&
+    myTakebacksLeft > 0 &&
+    room.status === "in_progress" &&
+    !gameOverResult &&
+    !isAbandoned &&
+    !isMyTurn &&
+    Boolean(room.prevFen) &&
+    !pendingTakeback &&
+    cooldownSecondsLeft === 0 &&
+    !isRequestingTakeback;
+
+  const hintButtonLabel =
+    rules.hintsLimit === 0
+      ? "Hint (Off)"
+      : hintLoading || isRequestingHint
+        ? "Hint..."
+        : `Hint (${myHintsLeft} left)`;
+
+  const takebackButtonLabel =
+    rules.takebackLimit === 0
+      ? "Takeback (Off)"
+      : pendingTakeback?.fromColor === myColor
+        ? `Pending (${takebackRemainingSec}s)`
+        : cooldownSecondsLeft > 0
+          ? `Wait ${cooldownSecondsLeft}s`
+          : `Takeback (${myTakebacksLeft} left)`;
+
+  const totalAssistsUsed =
+    (room.whiteHintsUsed ?? 0) +
+    (room.blackHintsUsed ?? 0) +
+    (room.whiteTakebacksUsed ?? 0) +
+    (room.blackTakebacksUsed ?? 0);
+
+  // Shared memoized board renderer
+  const renderBoard = (wrapperStyle?: React.CSSProperties) => (
+    <MemoizedChessboard
+      boardId={`online-board-${roomCode}`}
+      position={fen}
+      orientation={myColor}
+      squareStyles={customSquareStyles}
+      wrapperStyle={wrapperStyle}
+      containerRef={containerRef}
+      onPieceDrop={onPieceDrop}
+      onSquareClick={onSquareClick}
+    />
   );
 
   // Promotion Selection Modal
@@ -994,6 +1564,127 @@ export function OnlineChessGame({
       onSelectPiece={handleSelectPromotionPiece}
       onCancel={() => setPendingPromotion(null)}
     />
+  );
+
+  // Accessible Rules Chip + Assist Counters (identical data for desktop/mobile)
+  const renderRulesAndCounters = (darkTheme: boolean) => {
+    const hasAssists = rules.hintsLimit > 0 || rules.takebackLimit > 0;
+    return (
+      <div className="w-full flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`camp-badge text-[10px] py-0.5 px-2.5 inline-flex items-center gap-1 ${
+              isUnrated ? "camp-badge-orange" : "camp-badge-teal"
+            }`}
+          >
+            {isUnrated ? (
+              <>
+                <AlertTriangle className="w-3 h-3 shrink-0" /> Unrated
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-3 h-3 shrink-0" /> Rated
+              </>
+            )}
+          </span>
+          <span
+            className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+              darkTheme
+                ? "bg-[#181008] border border-amber-900/50 text-amber-200/90"
+                : "bg-amber-950/15 text-amber-950"
+            }`}
+          >
+            {rulesChipText}
+          </span>
+        </div>
+
+        {hasAssists && (
+          <div
+            className={`grid grid-cols-2 gap-1.5 text-[11px] font-bold rounded-xl px-2.5 py-1.5 ${
+              darkTheme
+                ? "bg-[#160e07] border border-amber-900/40 text-amber-100/90"
+                : "bg-white/75 border border-amber-950/15 text-gray-900"
+            }`}
+            aria-label="Assist counters for both players"
+          >
+            <div className="truncate">
+              <span className="opacity-70">You: </span>
+              {rules.hintsLimit > 0 && <span>H {myHintsLeft}/{rules.hintsLimit}</span>}
+              {rules.hintsLimit > 0 && rules.takebackLimit > 0 && <span> · </span>}
+              {rules.takebackLimit > 0 && <span>T {myTakebacksLeft}/{rules.takebackLimit}</span>}
+            </div>
+            <div className="truncate text-right">
+              <span className="opacity-70">{opponentName}: </span>
+              {rules.hintsLimit > 0 && <span>H {oppHintsLeft}/{rules.hintsLimit}</span>}
+              {rules.hintsLimit > 0 && rules.takebackLimit > 0 && <span> · </span>}
+              {rules.takebackLimit > 0 && <span>T {oppTakebacksLeft}/{rules.takebackLimit}</span>}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Takeback Dialog (for opponent) + Pending Status (for requester)
+  const renderTakebackDialog = () => (
+    <>
+      {pendingTakeback && pendingTakeback.fromColor !== myColor && (
+        <div
+          role="alertdialog"
+          aria-live="assertive"
+          aria-label="Opponent takeback request"
+          className="w-full p-3.5 bg-sky-100 border-2 border-sky-800 rounded-xl space-y-2.5 shadow-[3px_3px_0px_#000] transition-opacity motion-reduce:transition-none"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-black text-sky-950 flex items-center gap-2">
+              <RotateCcw className="w-4 h-4 text-sky-700 shrink-0" />
+              {pendingTakeback.fromName || opponentName} asks to take back their move
+            </span>
+            <span className="text-xs font-mono font-black text-sky-900 tabular-nums shrink-0">
+              {takebackRemainingSec}s
+            </span>
+          </div>
+
+          <div className="h-1.5 w-full rounded-full bg-sky-200 overflow-hidden">
+            <div
+              className="h-full bg-sky-700 origin-left transition-transform duration-300 motion-reduce:transition-none"
+              style={{
+                transform: `scaleX(${Math.max(0, Math.min(1, takebackRemainingMs / TAKEBACK_EXPIRE_MS))})`,
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isRespondingTakeback}
+              onClick={() => handleRespondTakeback(true)}
+              className="camp-btn camp-btn-yellow min-h-[44px] py-2 px-3 text-xs font-black shadow-[1px_1px_0px_#000] disabled:opacity-50"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              disabled={isRespondingTakeback}
+              onClick={() => handleRespondTakeback(false)}
+              className="camp-btn camp-btn-slate min-h-[44px] py-2 px-3 text-xs font-bold shadow-[1px_1px_0px_#000] disabled:opacity-50"
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pendingTakeback && pendingTakeback.fromColor === myColor && (
+        <div className="w-full p-2.5 bg-sky-100/90 border border-sky-700 rounded-xl text-xs font-bold text-sky-950 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5">
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            Takeback request sent. Waiting on opponent...
+          </span>
+          <span className="font-mono font-black tabular-nums">{takebackRemainingSec}s</span>
+        </div>
+      )}
+    </>
   );
 
   // Draw Offer Banner
@@ -1013,14 +1704,14 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={handleAcceptDraw}
-              className="camp-btn camp-btn-yellow py-1 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
+              className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
             >
               Accept
             </button>
             <button
               type="button"
               onClick={handleDeclineDraw}
-              className="camp-btn camp-btn-slate py-1 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
+              className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
             >
               Decline
             </button>
@@ -1030,31 +1721,50 @@ export function OnlineChessGame({
     </AnimatePresence>
   );
 
-  // Status & Disconnect Alerts
+  // Status, Takeback, & Disconnect / Abandon Alerts
   const renderAlerts = () => (
-    <AnimatePresence>
-      {disconnectTimer !== null && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          className="w-full p-3 bg-amber-500/95 text-amber-950 border border-amber-900 rounded-xl text-xs sm:text-sm font-black flex items-center justify-between shadow-[2px_2px_0px_#000]"
-        >
-          <span className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4" /> Opponent disconnected. Auto-win in {disconnectTimer}s...
-          </span>
-        </motion.div>
+    <>
+      <div className="sr-only" aria-live="polite">
+        {liveAnnouncement}
+      </div>
+
+      {renderTakebackDialog()}
+
+      {!opponentOnline && room.status === "in_progress" && !gameOverResult && !isAbandoned && (
+        <div className="w-full p-3 bg-amber-500/95 text-amber-950 border border-amber-900 rounded-xl text-xs font-bold space-y-2 shadow-[2px_2px_0px_#000]">
+          <div className="flex items-start gap-2">
+            <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Opponent disconnected. Disconnects never grant automatic wins; if it remains their turn
+              without a move for 3 minutes, you can declare the game abandoned (void, no rating change).
+            </span>
+          </div>
+          {isOpponentTurn && lastMoveAtMs != null && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] font-black tabular-nums">
+                {canClaimAbandon
+                  ? "3 minutes elapsed — ready to close."
+                  : `Abandon available in ${Math.floor(abandonRemainingSec / 60)}:${String(abandonRemainingSec % 60).padStart(2, "0")}`}
+              </span>
+              {canClaimAbandon && (
+                <button
+                  type="button"
+                  disabled={isClaimingAbandon}
+                  onClick={handleDeclareAbandoned}
+                  className="camp-btn camp-btn-white min-h-[44px] py-1.5 px-3 text-xs font-black text-amber-950 disabled:opacity-50"
+                >
+                  {isClaimingAbandon ? "Closing..." : "Declare Abandoned"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {statusMessage && (
-        <motion.div
-          initial={{ opacity: 0, y: -5 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          className="w-full p-2 bg-amber-100 border border-amber-700 rounded-lg text-xs font-bold text-amber-950 text-center"
-        >
+        <div className="w-full p-2 bg-amber-100 border border-amber-700 rounded-lg text-xs font-bold text-amber-950 text-center">
           {statusMessage}
-        </motion.div>
+        </div>
       )}
 
       {pendingFinishRetry && !gameOverResult && (
@@ -1065,8 +1775,31 @@ export function OnlineChessGame({
           retryLabel="Retry"
         />
       )}
-    </AnimatePresence>
+    </>
   );
+
+  const renderAbandonedCard = (isOverlay = false) =>
+    isAbandoned ? (
+      <div
+        className={`${
+          isOverlay
+            ? "absolute inset-x-4 top-1/2 -translate-y-1/2 z-50"
+            : "w-full"
+        } camp-card-canvas px-4 py-4 text-center space-y-2`}
+      >
+        <div className="text-base sm:text-lg font-black text-gray-950">Match Abandoned</div>
+        <p className="text-xs font-bold text-amber-900/80">
+          Ended cleanly due to inactivity — no winner declared and no Elo rating or match history recorded.
+        </p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-2 px-4 font-black inline-flex items-center gap-1.5"
+        >
+          <LogOut className="w-3.5 h-3.5" /> Back to Lobby
+        </button>
+      </div>
+    ) : null;
 
   // ══════════════════════════════════════════════════════════════════════════
   // 1. WAITING ROOM VIEW
@@ -1196,6 +1929,8 @@ export function OnlineChessGame({
               </strong>
             </span>
             <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+            <span className="whitespace-nowrap">{rulesChipText}</span>
+            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
             <span className="text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               Waiting...
@@ -1249,7 +1984,7 @@ export function OnlineChessGame({
               }
             />
           }
-          board={renderBoard({ width: "min(96vw, calc(100svh - 224px), 520px)", maxWidth: "100%" })}
+          board={renderBoard(MOBILE_FS_BOARD_WRAPPER_STYLE)}
           bottomPlayer={
             <PlayerCard
               color={myColor}
@@ -1273,6 +2008,24 @@ export function OnlineChessGame({
           }
           primaryActions={[
             {
+              key: "hint",
+              label: hintButtonLabel,
+              icon: <Lightbulb className="w-3.5 h-3.5" />,
+              onClick: handleRequestHint,
+              disabled: !canUseHint,
+              title: "Calculate private hint",
+            },
+            {
+              key: "takeback",
+              label: takebackButtonLabel,
+              icon: <RotateCcw className="w-3.5 h-3.5" />,
+              onClick: handleRequestTakeback,
+              disabled: !canRequestTakeback,
+              title: "Request takeback of last move",
+            },
+          ]}
+          menuActions={[
+            {
               key: "moves",
               label: `Moves (${moves.length})`,
               icon: <History className="w-3.5 h-3.5" />,
@@ -1281,20 +2034,18 @@ export function OnlineChessGame({
             },
             {
               key: "draw",
-              label: drawOfferSent ? "Offered" : "Draw",
+              label: drawOfferSent ? "Draw Offered" : "Offer Draw",
               icon: <Handshake className="w-3.5 h-3.5" />,
               onClick: handleSendDrawOffer,
-              disabled: drawOfferSent || !!gameOverResult || room.status !== "in_progress",
+              disabled: drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress",
               title: "Offer mutual draw",
             },
-          ]}
-          menuActions={[
             {
               key: "resign",
               label: confirmResign ? "Confirm Resign?" : "Resign",
               icon: <Flag className="w-3.5 h-3.5" />,
               onClick: handleResign,
-              disabled: !!gameOverResult || room.status !== "in_progress",
+              disabled: !!gameOverResult || isAbandoned || room.status !== "in_progress",
               tone: confirmResign ? "danger" : "default",
               keepMenuOpen: !confirmResign,
               title: "Resign match",
@@ -1345,9 +2096,12 @@ export function OnlineChessGame({
               onPlayAgain={onExit}
               onExit={onExit}
               ratingChange={ratingChange}
+              isUnrated={isUnrated}
+              isAssisted={totalAssistsUsed > 0}
               isOverlay
             />
           )}
+          {renderAbandonedCard(true)}
         </MobileFullscreenArena>
       </div>
     );
@@ -1386,7 +2140,7 @@ export function OnlineChessGame({
             }
           />
 
-          {renderBoard({ width: "min(84vh, calc(100vw - 420px), 820px)", maxWidth: "100%" })}
+          {renderBoard(DESKTOP_FS_BOARD_WRAPPER_STYLE)}
 
           <PlayerCard
             color={myColor}
@@ -1465,6 +2219,7 @@ export function OnlineChessGame({
               )}
             </div>
 
+            {renderRulesAndCounters(true)}
             {renderDrawOfferBanner()}
             {renderAlerts()}
           </div>
@@ -1479,12 +2234,35 @@ export function OnlineChessGame({
               boxShadow: "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
             }}
           >
+            {(rules.hintsLimit > 0 || rules.takebackLimit > 0) && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={!canUseHint}
+                  onClick={handleRequestHint}
+                  className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                  <span>{hintButtonLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRequestTakeback}
+                  onClick={handleRequestTakeback}
+                  className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>{takebackButtonLabel}</span>
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={drawOfferSent || !!gameOverResult || room.status !== "in_progress"}
+                disabled={drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress"}
                 onClick={handleSendDrawOffer}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               >
                 <Handshake className="w-3.5 h-3.5" />
                 <span>{drawOfferSent ? "Draw Offered" : "Offer Draw"}</span>
@@ -1492,9 +2270,9 @@ export function OnlineChessGame({
 
               <button
                 type="button"
-                disabled={!!gameOverResult || room.status !== "in_progress"}
+                disabled={!!gameOverResult || isAbandoned || room.status !== "in_progress"}
                 onClick={handleResign}
-                className={`camp-btn text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
+                className={`camp-btn min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
                   confirmResign ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
                 }`}
               >
@@ -1506,7 +2284,7 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={handleExitGame}
-              className={`camp-btn w-full text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
+              className={`camp-btn min-h-[44px] w-full text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
                 confirmExit ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-yellow"
               }`}
             >
@@ -1524,8 +2302,11 @@ export function OnlineChessGame({
               onPlayAgain={onExit}
               onExit={onExit}
               ratingChange={ratingChange}
+              isUnrated={isUnrated}
+              isAssisted={totalAssistsUsed > 0}
             />
           )}
+          {renderAbandonedCard(false)}
         </div>
 
         {renderPromotionModal()}
@@ -1563,7 +2344,7 @@ export function OnlineChessGame({
         />
 
         {/* Board Tray with outer wood coordinates */}
-        {renderBoard({ maxWidth: "min(98vw, 560px)" })}
+        {renderBoard(DEFAULT_BOARD_WRAPPER_STYLE)}
 
         {/* Player (You) Card with integrated Clock */}
         <PlayerCard
@@ -1614,11 +2395,14 @@ export function OnlineChessGame({
             </button>
           </div>
 
+          {/* Rules & Assist Counters (mobile) */}
+          {renderRulesAndCounters(false)}
+
           {/* Alerts on mobile */}
           {renderDrawOfferBanner()}
           {renderAlerts()}
 
-          {/* Mobile Game Result Card */}
+          {/* Mobile Game Result / Abandoned Card */}
           {gameOverResult && (
             <GameResultCard
               result={gameOverResult}
@@ -1628,16 +2412,44 @@ export function OnlineChessGame({
               onPlayAgain={onExit}
               onExit={onExit}
               ratingChange={ratingChange}
+              isUnrated={isUnrated}
+              isAssisted={totalAssistsUsed > 0}
             />
           )}
+          {renderAbandonedCard(false)}
 
           {/* Mobile Buttons Grid */}
+          {(rules.hintsLimit > 0 || rules.takebackLimit > 0) && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={!canUseHint}
+                onClick={handleRequestHint}
+                className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                title="Calculate private hint"
+              >
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                <span>{hintButtonLabel}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!canRequestTakeback}
+                onClick={handleRequestTakeback}
+                className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                title="Request takeback of your last move"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>{takebackButtonLabel}</span>
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
-              disabled={drawOfferSent || !!gameOverResult || room.status !== "in_progress"}
+              disabled={drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress"}
               onClick={handleSendDrawOffer}
-              className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+              className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Offer mutual draw"
             >
               <Handshake className="w-3.5 h-3.5" />
@@ -1646,9 +2458,9 @@ export function OnlineChessGame({
 
             <button
               type="button"
-              disabled={!!gameOverResult || room.status !== "in_progress"}
+              disabled={!!gameOverResult || isAbandoned || room.status !== "in_progress"}
               onClick={handleResign}
-              className={`camp-btn text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
+              className={`camp-btn min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
                 confirmResign ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
               }`}
               title="Resign game"
@@ -1660,7 +2472,7 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="camp-btn camp-btn-white text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
+              className="camp-btn camp-btn-white min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
               title="Fullscreen Mode"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -1670,7 +2482,7 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={handleExitGame}
-              className={`camp-btn text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
+              className={`camp-btn min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
                 confirmExit ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
               }`}
               title="Exit game"
@@ -1765,6 +2577,7 @@ export function OnlineChessGame({
             )}
           </div>
 
+          {renderRulesAndCounters(true)}
           {renderDrawOfferBanner()}
           {renderAlerts()}
         </div>
@@ -1780,12 +2593,37 @@ export function OnlineChessGame({
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
           }}
         >
+          {(rules.hintsLimit > 0 || rules.takebackLimit > 0) && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={!canUseHint}
+                onClick={handleRequestHint}
+                className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                title="Calculate private hint"
+              >
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                <span>{hintButtonLabel}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!canRequestTakeback}
+                onClick={handleRequestTakeback}
+                className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                title="Request takeback of your last move"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>{takebackButtonLabel}</span>
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              disabled={drawOfferSent || !!gameOverResult || room.status !== "in_progress"}
+              disabled={drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress"}
               onClick={handleSendDrawOffer}
-              className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+              className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Offer mutual draw"
             >
               <Handshake className="w-3.5 h-3.5" />
@@ -1794,9 +2632,9 @@ export function OnlineChessGame({
 
             <button
               type="button"
-              disabled={!!gameOverResult || room.status !== "in_progress"}
+              disabled={!!gameOverResult || isAbandoned || room.status !== "in_progress"}
               onClick={handleResign}
-              className={`camp-btn text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
+              className={`camp-btn min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
                 confirmResign ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
               }`}
               title="Resign game"
@@ -1810,7 +2648,7 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="camp-btn camp-btn-white text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
+              className="camp-btn camp-btn-white min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
               title="Fullscreen Mode"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -1820,7 +2658,7 @@ export function OnlineChessGame({
             <button
               type="button"
               onClick={handleExitGame}
-              className={`camp-btn text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
+              className={`camp-btn min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
                 confirmExit ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
               }`}
               title="Exit room to modes"
@@ -1841,8 +2679,11 @@ export function OnlineChessGame({
             onPlayAgain={onExit}
             onExit={onExit}
             ratingChange={ratingChange}
+            isUnrated={isUnrated}
+            isAssisted={totalAssistsUsed > 0}
           />
         )}
+        {renderAbandonedCard(false)}
       </div>
 
       {renderPromotionModal()}

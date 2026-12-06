@@ -1,5 +1,13 @@
 import React from "react";
 import { Chess, Square } from "chess.js";
+import type { HintRevealMode } from "@/lib/game-settings";
+
+export interface BuildSquareStylesOptions {
+  showLegalMoves?: boolean;
+  lastMove?: { from: string; to: string } | null;
+  hintMove?: { from: string; to: string } | null;
+  hintReveal?: HintRevealMode;
+}
 
 export const darkSquareStyle: React.CSSProperties = {
   backgroundColor: "#4a3828",
@@ -54,9 +62,24 @@ export function getLightNotationStyle(isMobile: boolean): React.CSSProperties {
 export function buildSquareStyles(
   selectedSquare: Square | null,
   game: Chess,
-  pendingPromotion?: { from: string; to: string } | null
+  pendingPromotion?: { from: string; to: string } | null,
+  options: BuildSquareStylesOptions = {}
 ): Record<string, React.CSSProperties> {
+  const {
+    showLegalMoves = true,
+    lastMove = null,
+    hintMove = null,
+    hintReveal = "move",
+  } = options;
   const styles: Record<string, React.CSSProperties> = {};
+
+  if (lastMove) {
+    const lastMoveStyle: React.CSSProperties = {
+      backgroundColor: "rgba(245, 158, 11, 0.24)",
+    };
+    styles[lastMove.from] = lastMoveStyle;
+    styles[lastMove.to] = lastMoveStyle;
+  }
 
   if (pendingPromotion) {
     styles[pendingPromotion.from] = {
@@ -70,28 +93,41 @@ export function buildSquareStyles(
     return styles;
   }
 
-  if (!selectedSquare) {
-    return styles;
+  if (selectedSquare) {
+    styles[selectedSquare] = {
+      backgroundColor: "rgba(30, 144, 255, 0.4)",
+    };
+
+    if (showLegalMoves) {
+      const legalMoves = game.moves({
+        square: selectedSquare,
+        verbose: true,
+      });
+
+      for (const move of legalMoves) {
+        const isCapture = move.captured != null;
+
+        styles[move.to] = {
+          background: isCapture
+            ? "radial-gradient(circle, transparent 55%, rgba(220, 20, 60, 0.55) 55%)"
+            : "radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 20%)",
+          borderRadius: "50%",
+        };
+      }
+    }
   }
 
-  styles[selectedSquare] = {
-    backgroundColor: "rgba(30, 144, 255, 0.4)",
-  };
-
-  const legalMoves = game.moves({
-    square: selectedSquare,
-    verbose: true,
-  });
-
-  for (const move of legalMoves) {
-    const isCapture = move.captured != null;
-
-    styles[move.to] = {
-      background: isCapture
-        ? "radial-gradient(circle, transparent 55%, rgba(220, 20, 60, 0.55) 55%)"
-        : "radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 20%)",
-      borderRadius: "50%",
+  if (hintMove) {
+    styles[hintMove.from] = {
+      backgroundColor: "rgba(16, 185, 129, 0.45)",
+      boxShadow: "inset 0 0 0 2px #10b981",
     };
+    if (hintReveal === "move") {
+      styles[hintMove.to] = {
+        backgroundColor: "rgba(16, 185, 129, 0.6)",
+        boxShadow: "inset 0 0 0 3px #34d399",
+      };
+    }
   }
 
   return styles;

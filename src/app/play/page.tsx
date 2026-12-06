@@ -1,10 +1,12 @@
 "use client";
-import { useState, useEffect, useRef, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect, useRef, Suspense, useCallback } from "react";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { CustomChessGame } from "@/components/CustomChessGame";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { GameSetupScreen, type GameSetupResult } from "@/components/chess/GameSetupScreen";
+import { useGameSettings } from "@/components/chess/useGameSettings";
 
 // ── Shared types & constants ──────────────────────────────────────────────────
 
@@ -63,15 +65,48 @@ function persistGuestNoticeDismissal(): void {
 
 import { FriendLobby } from "@/components/chess/FriendLobby";
 import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
-import { BotChessGame } from "@/components/chess/BotChessGame";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
+import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import axios from "axios";
+
+const loadBotChessGame = () =>
+  import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
+const loadCustomChessGame = () =>
+  import("@/components/CustomChessGame").then((m) => m.CustomChessGame);
+
+const DynamicBotChessGame = dynamic(loadBotChessGame, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Preparing Bot Arena...
+    </div>
+  ),
+});
+
+const DynamicCustomChessGame = dynamic(loadCustomChessGame, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Preparing Chess Board...
+    </div>
+  ),
+});
+
+const MatchRulesPreview = dynamic(() => import("@/components/chess/MatchRulesPreview"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-8 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Loading room rules...
+    </div>
+  ),
+});
 
 // ── Main Play Content ────────────────────────────────────────────────────────
 
 function PlayContent() {
+  const router = useRouter();
   const toast = useToast();
   const toastRef = useRef(toast);
   useEffect(() => {
@@ -85,10 +120,53 @@ function PlayContent() {
   const urlRoomCode = searchParams.get("room")?.toUpperCase() || null;
   const meta = MODE_META[mode];
 
+  // Bot & Local pre-game setup vs active board state
+  const {
+    settings: savedDefaultSettings,
+    userPresets,
+    isLoaded: settingsLoaded,
+    saveDefaultSettings,
+    saveCurrentAsPreset,
+    deletePreset,
+  } = useGameSettings();
+  const [activeOfflineMatch, setActiveOfflineMatch] = useState<{
+    mode: "bot" | "local";
+    config: GameSetupResult;
+    instanceKey: number;
+  } | null>(null);
+
+  const handleCloseSetup = useCallback(() => {
+    router.push("/modes");
+  }, [router]);
+
+  const handlePrefetchBoard = useCallback(() => {
+    if (mode === "bot") {
+      void loadBotChessGame();
+    } else if (mode === "local") {
+      void loadCustomChessGame();
+    }
+  }, [mode]);
+
+  const handleStartOfflineMatch = useCallback(
+    (offlineMode: "bot" | "local", config: GameSetupResult, saveAsDefault: boolean) => {
+      if (saveAsDefault) {
+        saveDefaultSettings(config.settings);
+      }
+      setActiveOfflineMatch((prev) => ({
+        mode: offlineMode,
+        config,
+        instanceKey: (prev?.instanceKey ?? 0) + 1,
+      }));
+    },
+    [saveDefaultSettings],
+  );
+
   // Friend mode states
   const [currentRoom, setCurrentRoom] = useState<any | null>(null);
   const [currentRole, setCurrentRole] = useState<"host" | "guest" | "spectator">("host");
   const [currentColor, setCurrentColor] = useState<"white" | "black">("white");
+  const [invitePreview, setInvitePreview] = useState<RoomRulesPreviewData | null>(null);
+  const [isJoiningInvite, setIsJoiningInvite] = useState(false);
   const [isLoadingRoom, setIsLoadingRoom] = useState(false);
   const [roomError, setRoomError] = useState<string | null>(null);
 
@@ -99,12 +177,14 @@ function PlayContent() {
     }
   }, [isPending, session]);
 
-  // If a ?room=CODE param is present in URL and user is logged in, auto-load or join room
+  // If ?room=CODE is present in URL:
+  // - Existing host/guest skip preview and load directly into the room.
+  // - Visitors (signed in or signed out) load the read-only preview first and never auto-join.
   useEffect(() => {
-    if (mode !== "friend" || !urlRoomCode || !session?.user?.id) return;
+    if (mode !== "friend" || !urlRoomCode || isPending) return;
 
     let isMounted = true;
-    async function loadOrJoinRoom() {
+    async function loadInvitePreviewOrRoom() {
       if (!/^[A-Z0-9]{6}$/.test(urlRoomCode!)) {
         const msg = `Invalid invite link: "${urlRoomCode}" is not a valid 6-character room code.`;
         setRoomError(msg);
@@ -114,75 +194,69 @@ function PlayContent() {
 
       setIsLoadingRoom(true);
       setRoomError(null);
+      setInvitePreview(null);
       try {
-        // First, try to get the room state
-        const { data } = await axios.get(`/api/rooms/${urlRoomCode}`);
+        const { data } = await axios.get(`/api/rooms/${urlRoomCode}/preview`);
         if (!isMounted) return;
 
-        if (data.room) {
-          const isHost = data.room.hostUserId === session?.user?.id;
-          const isGuest = data.room.guestUserId === session?.user?.id;
-
-          if (isHost || isGuest) {
-            // Already a participant — load directly
-            setCurrentRoom(data.room);
-            setCurrentRole(data.myRole);
-            setCurrentColor(data.myColor);
-            return;
-          }
+        if (
+          session?.user?.id &&
+          (data.viewerRole === "host" || data.viewerRole === "guest")
+        ) {
+          const roomRes = await axios.get(`/api/rooms/${urlRoomCode}`);
+          if (!isMounted) return;
+          setCurrentRoom(roomRes.data.room);
+          setCurrentRole(roomRes.data.myRole);
+          setCurrentColor(roomRes.data.myColor);
+          return;
         }
 
-        // Not a participant yet — try to join (works for "waiting" rooms,
-        // and the join endpoint handles idempotency for already-joined users)
-        const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
+        setInvitePreview(data.preview);
+      } catch (err: unknown) {
         if (!isMounted) return;
-        toastRef.current.success(`Joined room ${urlRoomCode}!`);
-        setCurrentRoom(joinRes.data.room);
-        setCurrentRole(joinRes.data.myRole);
-        setCurrentColor(joinRes.data.myColor);
-      } catch (err: any) {
-        if (!isMounted) return;
-        const getStatus = err?.response?.status as number | undefined;
-        // If GET failed with 403 (waiting room user isn't part of yet), try direct join
-        if (getStatus === 403) {
-          try {
-            const joinRes = await axios.post(`/api/rooms/${urlRoomCode}/join`);
-            if (!isMounted) return;
-            toastRef.current.success(`Joined room ${urlRoomCode}!`);
-            setCurrentRoom(joinRes.data.room);
-            setCurrentRole(joinRes.data.myRole);
-            setCurrentColor(joinRes.data.myColor);
-            return;
-          } catch (joinErr: any) {
-            if (!isMounted) return;
-            const reason = formatInviteJoinError(
-              joinErr?.response?.status,
-              joinErr?.response?.data?.error,
-              urlRoomCode!,
-            );
-            setRoomError(reason);
-            toastRef.current.error("Failed to join room", { description: reason });
-            return;
-          }
-        }
-
+        const axiosErr = err as { response?: { status?: number; data?: { error?: string } } };
         const reason = formatInviteJoinError(
-          getStatus,
-          err?.response?.data?.error,
+          axiosErr?.response?.status,
+          axiosErr?.response?.data?.error,
           urlRoomCode!,
         );
         setRoomError(reason);
-        toastRef.current.error("Failed to join room", { description: reason });
+        toastRef.current.error("Failed to open invite", { description: reason });
       } finally {
         if (isMounted) setIsLoadingRoom(false);
       }
     }
 
-    loadOrJoinRoom();
+    loadInvitePreviewOrRoom();
     return () => {
       isMounted = false;
     };
-  }, [mode, urlRoomCode, session?.user?.id]);
+  }, [mode, urlRoomCode, isPending, session?.user?.id]);
+
+  async function handleConfirmInviteJoin() {
+    if (!invitePreview || !session?.user?.id) return;
+    setIsJoiningInvite(true);
+    setRoomError(null);
+    try {
+      const joinRes = await axios.post(`/api/rooms/${invitePreview.code}/join`);
+      toastRef.current.success(`Joined room ${invitePreview.code}!`);
+      setInvitePreview(null);
+      setCurrentRoom(joinRes.data.room);
+      setCurrentRole(joinRes.data.myRole);
+      setCurrentColor(joinRes.data.myColor);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { error?: string } } };
+      const reason = formatInviteJoinError(
+        axiosErr?.response?.status,
+        axiosErr?.response?.data?.error,
+        invitePreview.code,
+      );
+      setRoomError(reason);
+      toastRef.current.error("Failed to join room", { description: reason });
+    } finally {
+      setIsJoiningInvite(false);
+    }
+  }
 
   function handleDismissGuestNotice() {
     setShowGuestNotice(false);
@@ -225,12 +299,14 @@ function PlayContent() {
             </span>
           </div>
 
-          <Link
-            href="/modes"
-            className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black"
-          >
-            ⇄ Change Mode
-          </Link>
+          {!currentRoom && (
+            <Link
+              href="/modes"
+              className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black"
+            >
+              ⇄ Change Mode
+            </Link>
+          )}
         </div>
 
         {/* Loading direct link */}
@@ -241,19 +317,19 @@ function PlayContent() {
           </div>
         )}
 
-        {/* Invite link visited while signed out */}
-        {!isPending && !session && urlRoomCode && (
+        {/* Invite link visited while signed out (fallback if preview failed to load) */}
+        {!isPending && !session && urlRoomCode && !invitePreview && !isLoadingRoom && (
           <div className="mb-6 max-w-lg mx-auto">
             <ErrorBanner
               variant="warning"
               title="Sign In Required to Join Invite"
-              message={`You opened an invite for room ${urlRoomCode}. Please sign in below to join the duel.`}
+              message={`You opened an invite for room ${urlRoomCode}. Please sign in to join the duel.`}
             />
           </div>
         )}
 
         {/* Room Join Error Banner */}
-        {roomError && (
+        {roomError && !invitePreview && (
           <div className="mb-6 max-w-lg mx-auto">
             <ErrorBanner
               title="Invite Link Failed"
@@ -271,7 +347,7 @@ function PlayContent() {
           </div>
         )}
 
-        {/* Either show the active Online Game or the Lobby */}
+        {/* Either show the active Online Game, Pre-Join Rules Preview, or the Lobby */}
         {!isLoadingRoom && (
           currentRoom ? (
             <OnlineChessGame
@@ -281,6 +357,18 @@ function PlayContent() {
               myColor={currentColor}
               session={session}
               onExit={handleExitFriendGame}
+            />
+          ) : invitePreview ? (
+            <MatchRulesPreview
+              preview={invitePreview}
+              authenticated={Boolean(session?.user?.id)}
+              isJoining={isJoiningInvite}
+              error={roomError}
+              onJoinWithRules={handleConfirmInviteJoin}
+              onBack={() => {
+                setInvitePreview(null);
+                handleExitFriendGame();
+              }}
             />
           ) : (
             <FriendLobby
@@ -340,20 +428,62 @@ function PlayContent() {
           </span>
         </div>
 
-        <Link
-          href="/modes"
-          className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black"
-        >
-          ⇄ Change Mode
-        </Link>
+        {(!activeOfflineMatch || activeOfflineMatch.mode !== mode) && (
+          <Link
+            href="/modes"
+            className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black"
+          >
+            ⇄ Change Mode
+          </Link>
+        )}
       </div>
 
-      {/* Chess Game — render BotChessGame for bot mode, CustomChessGame for local */}
+      {/* Pre-Game Setup Screen or Active Chess Board (bot & local) */}
       <div className="py-2 flex justify-center">
-        {mode === "bot" ? (
-          <BotChessGame session={session} />
+        {!activeOfflineMatch || activeOfflineMatch.mode !== mode ? (
+          <GameSetupScreen
+            key={mode}
+            variant={mode}
+            savedSettings={savedDefaultSettings}
+            isLoaded={settingsLoaded}
+            userPresets={userPresets}
+            initialPlayerOne={session?.user?.name || "Player 1"}
+            onStart={(config, saveAsDefault) => handleStartOfflineMatch(mode, config, saveAsDefault)}
+            onSavePreset={saveCurrentAsPreset}
+            onDeletePreset={deletePreset}
+            onClose={handleCloseSetup}
+            onPrefetchGame={handlePrefetchBoard}
+          />
+        ) : mode === "bot" ? (
+          <DynamicBotChessGame
+            key={`bot-${activeOfflineMatch.instanceKey}`}
+            session={session}
+            initialSettings={activeOfflineMatch.config.settings}
+            initialDifficulty={activeOfflineMatch.config.difficulty}
+            initialPlayerColor={activeOfflineMatch.config.playerColor}
+            onReturnToSetup={() => setActiveOfflineMatch(null)}
+            onRematch={() =>
+              setActiveOfflineMatch((prev) =>
+                prev ? { ...prev, instanceKey: prev.instanceKey + 1 } : null,
+              )
+            }
+          />
         ) : (
-          <CustomChessGame gameMode={mode} />
+          <DynamicCustomChessGame
+            key={`local-${activeOfflineMatch.instanceKey}`}
+            gameMode={mode}
+            freshStart
+            initialSettings={activeOfflineMatch.config.settings}
+            initialPlayerColor={activeOfflineMatch.config.playerColor}
+            initialPlayerOne={activeOfflineMatch.config.playerOne}
+            initialPlayerTwo={activeOfflineMatch.config.playerTwo}
+            onReturnToSetup={() => setActiveOfflineMatch(null)}
+            onRematch={() =>
+              setActiveOfflineMatch((prev) =>
+                prev ? { ...prev, instanceKey: prev.instanceKey + 1 } : null,
+              )
+            }
+          />
         )}
       </div>
     </div>
