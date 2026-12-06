@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -33,6 +34,19 @@ import type {
   GameAnalysisResult,
   MoveLabel,
 } from "@/lib/analysis/types";
+import type { CoachReportsMap, StoredCoachReport } from "@/lib/coach/types";
+
+const DynamicCoachPanel = dynamic(
+  () => import("./CoachPanel").then((mod) => mod.CoachPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="camp-card-dark rounded-2xl p-6 text-center text-xs font-bold text-amber-200/80">
+        Loading coach…
+      </div>
+    ),
+  },
+);
 
 interface AnalysisViewProps {
   pgn: string;
@@ -42,13 +56,19 @@ interface AnalysisViewProps {
   initialAnalysis?: GameAnalysisResult | null;
   matchId?: number | null;
   canPersist?: boolean;
+  result?: "win" | "loss" | "draw";
+  resultReason?: string | null;
+  openingEco?: string | null;
+  openingName?: string | null;
+  initialCoachReports?: CoachReportsMap | null;
+  onCoachReportSaved?: (report: StoredCoachReport) => void;
   onAnalysisSaved?: (analysis: GameAnalysisResult) => void;
   onSwitchToReplay?: () => void;
   onClose?: () => void;
   isOverlay?: boolean;
 }
 
-const BOARD_STYLE: React.CSSProperties = { maxWidth: "min(92vw, 520px)" };
+const BOARD_STYLE: React.CSSProperties = { maxWidth: "min(92vw, 470px)" };
 const noopDrop = () => false;
 const noopClick = () => {};
 
@@ -72,6 +92,12 @@ export function AnalysisView({
   initialAnalysis = null,
   matchId = null,
   canPersist = false,
+  result = "draw",
+  resultReason = null,
+  openingEco = null,
+  openingName = null,
+  initialCoachReports = null,
+  onCoachReportSaved,
   onAnalysisSaved,
   onSwitchToReplay,
   onClose,
@@ -82,8 +108,10 @@ export function AnalysisView({
 
   const [selectedPly, setSelectedPly] = useState(0);
   const [orientation, setOrientation] = useState<"white" | "black">(playerColor);
-  const [mobileTab, setMobileTab] = useState<"board" | "graph" | "moves">("board");
+  const [mobileTab, setMobileTab] = useState<"board" | "graph" | "moves" | "coach">("board");
+  const [desktopPanel, setDesktopPanel] = useState<"analysis" | "coach">("analysis");
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const moveListContainerRef = useRef<HTMLDivElement | null>(null);
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
 
   const {
@@ -164,15 +192,18 @@ export function AnalysisView({
     return () => window.removeEventListener("keydown", handleKey);
   }, [maxPly]);
 
-  // Auto-scroll highlighted move inside move list
+  // Scroll ONLY inside the moves list box so arrow keys never scroll the outer viewport away from the board
   useEffect(() => {
+    const container = moveListContainerRef.current;
     const el = activeMoveRef.current;
-    if (!el || typeof el.scrollIntoView !== "function") return;
-    const reduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    if (!container || !el) return;
+    const childTop = el.offsetTop;
+    const childBottom = childTop + el.offsetHeight;
+    if (childTop < container.scrollTop) {
+      container.scrollTop = childTop;
+    } else if (childBottom > container.scrollTop + container.clientHeight) {
+      container.scrollTop = childBottom - container.clientHeight;
+    }
   }, [selectedPly, mobileTab]);
 
   const safePly = Math.min(selectedPly, maxPly);
@@ -617,7 +648,10 @@ export function AnalysisView({
         </span>
       </div>
 
-      <div className="max-h-72 overflow-y-auto pr-1 space-y-1">
+      <div
+        ref={moveListContainerRef}
+        className="relative max-h-64 overflow-y-auto pr-1 space-y-1"
+      >
         {movePairs.map((pair) => {
           const wMove = moveByPly.get(pair.white.ply);
           const bMove = pair.black ? moveByPly.get(pair.black.ply) : undefined;
@@ -753,17 +787,22 @@ export function AnalysisView({
         </div>
       )}
 
-      {/* Mobile Tabs (< lg): Board | Graph | Moves */}
+      {/* Mobile Tabs (< lg): Board | Graph | Moves | Coach (once analysis done) */}
       <div
         role="tablist"
         aria-label="Analysis views"
-        className="grid grid-cols-3 gap-2 lg:hidden"
+        className={`grid gap-2 lg:hidden ${
+          status === "completed" && analysis ? "grid-cols-4" : "grid-cols-3"
+        }`}
       >
         {(
           [
             { id: "board", label: "Board" },
             { id: "graph", label: "Graph" },
             { id: "moves", label: "Moves" },
+            ...(status === "completed" && analysis
+              ? [{ id: "coach" as const, label: "Coach" }]
+              : []),
           ] as const
         ).map((tab) => {
           const active = mobileTab === tab.id;
@@ -787,7 +826,7 @@ export function AnalysisView({
       {/* Desktop 2-Column + Mobile Tabbed Body */}
       <div className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
         <div
-          className={`w-full max-w-[min(92vw,520px)] shrink-0 ${
+          className={`w-full max-w-[min(92vw,470px)] shrink-0 lg:sticky lg:top-4 ${
             mobileTab === "board" ? "block" : "hidden lg:block"
           }`}
         >
@@ -795,18 +834,87 @@ export function AnalysisView({
         </div>
 
         <div className="w-full max-w-[min(92vw,520px)] lg:max-w-md flex flex-col gap-4 shrink-0">
-          {renderSpeedControls}
+          {/* Desktop Panel Toggle: Engine Analysis vs AI Coach (only when analysis finished) */}
+          {status === "completed" && analysis && (
+            <div
+              role="tablist"
+              aria-label="Desktop analysis panel"
+              className="hidden lg:grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#181008]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={desktopPanel === "analysis"}
+                onClick={() => setDesktopPanel("analysis")}
+                className={`camp-btn min-h-[44px] !py-1.5 !text-xs font-black ${
+                  desktopPanel === "analysis" ? "camp-btn-yellow" : "camp-btn-slate opacity-80"
+                }`}
+              >
+                Engine Analysis
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={desktopPanel === "coach"}
+                onClick={() => setDesktopPanel("coach")}
+                className={`camp-btn min-h-[44px] !py-1.5 !text-xs font-black ${
+                  desktopPanel === "coach" ? "camp-btn-yellow" : "camp-btn-slate opacity-80"
+                }`}
+              >
+                Coach
+              </button>
+            </div>
+          )}
 
-          <div className={mobileTab === "graph" ? "block" : "hidden lg:block"}>
-            {renderGraphBlock}
-          </div>
+          {/* Coach Panel (lazy-loaded ONLY when Coach tab is active) */}
+          {status === "completed" &&
+            analysis &&
+            (mobileTab === "coach" || desktopPanel === "coach") && (
+              <div
+                className={
+                  mobileTab === "coach" && desktopPanel === "coach"
+                    ? "block"
+                    : mobileTab === "coach"
+                      ? "block lg:hidden"
+                      : "hidden lg:block"
+                }
+              >
+                <DynamicCoachPanel
+                  pgn={pgn}
+                  analysis={analysis}
+                  playerColor={playerColor}
+                  matchId={matchId}
+                  isSignedIn={canPersist}
+                  result={result}
+                  resultReason={resultReason}
+                  openingEco={openingEco}
+                  openingName={openingName}
+                  initialCoachReports={initialCoachReports}
+                  onCoachReportSaved={onCoachReportSaved}
+                  onJumpToPly={(ply) => {
+                    setSelectedPly(ply);
+                    setMobileTab("board");
+                  }}
+                />
+              </div>
+            )}
 
-          <div className={mobileTab !== "moves" ? "block" : "hidden lg:block"}>
-            {renderSummaryCard}
-          </div>
+          <div className={desktopPanel === "coach" ? "lg:hidden flex flex-col gap-4" : "flex flex-col gap-4"}>
+            <div className={mobileTab === "coach" ? "hidden lg:block" : "block"}>
+              {renderSpeedControls}
+            </div>
 
-          <div className={mobileTab === "moves" ? "block" : "hidden lg:block"}>
-            {renderMoveListCard}
+            <div className={mobileTab === "graph" ? "block" : "hidden lg:block"}>
+              {renderGraphBlock}
+            </div>
+
+            <div className={mobileTab !== "moves" && mobileTab !== "coach" ? "block" : "hidden lg:block"}>
+              {renderSummaryCard}
+            </div>
+
+            <div className={mobileTab === "moves" ? "block" : "hidden lg:block"}>
+              {renderMoveListCard}
+            </div>
           </div>
         </div>
       </div>

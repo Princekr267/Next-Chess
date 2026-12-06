@@ -1,7 +1,5 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { PlayModeLink, type PlayPreloadMode } from "@/components/PlayModeLink";
 
 const modes = [
   {
@@ -73,31 +71,23 @@ export default function ModesPage() {
         <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
           ♟ NEXT-CHESS MODES
         </span>
-        <motion.h1
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3"
-        >
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 clay-fade-in motion-reduce:animate-none">
           Choose How to Play
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium"
+        </h1>
+        <p
+          style={{ animationDelay: "60ms" }}
+          className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium clay-fade-in motion-reduce:animate-none"
         >
           Solo training against our bot or head-to-head fireside chess with friends.
-        </motion.p>
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
         {modes.map((mode, index) => (
-          <motion.div
+          <div
             key={mode.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.12 }}
-            className="camp-card-canvas relative flex flex-col justify-between p-6 hover:-translate-y-1 transition-transform"
+            style={{ animationDelay: `${index * 90}ms` }}
+            className="camp-card-canvas relative flex flex-col justify-between p-6 hover:-translate-y-1 transition-transform clay-fade-in motion-reduce:animate-none"
           >
             {mode.badge && (
               <span className={`absolute -top-3 right-4 camp-badge ${mode.badgeClass}`}>
@@ -124,13 +114,14 @@ export default function ModesPage() {
               </p>
             </div>
 
-            <Link
+            <PlayModeLink
               href={mode.href}
+              mode={mode.id as PlayPreloadMode}
               className={`w-full py-3 text-center block ${mode.btnClass} shadow-[3px_3px_0px_#000000]`}
             >
               {mode.btnText}
-            </Link>
-          </motion.div>
+            </PlayModeLink>
+          </div>
         ))}
       </div>
 
