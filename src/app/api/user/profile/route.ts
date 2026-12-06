@@ -3,6 +3,9 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches, user } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
+import { MATCH_LIST_COLUMNS } from "@/lib/match-records-server";
+
+export const runtime = "nodejs";
 
 // GET /api/user/profile
 // Fetches the authenticated user's profile, tactical Elo rating, match stats, and chronological rating history for the chart.
@@ -22,9 +25,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  // Fetch all matches for this user ordered chronologically (oldest to newest)
+  // Fetch all matches for this user ordered chronologically (explicitly excluding pgn & analysis)
   const userMatches = await db
-    .select()
+    .select(MATCH_LIST_COLUMNS)
     .from(matches)
     .where(eq(matches.userId, session.user.id))
     .orderBy(asc(matches.createdAt));
