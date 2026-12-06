@@ -6,7 +6,9 @@ interface Bucket {
 const DEFAULT_MAX_BUCKETS = 1000;
 
 /**
- * Simple bounded fixed-window rate limiter for API routes.
+ * Best-effort bounded fixed-window in-memory rate limiter for API routes.
+ * Note: state lives in the local Node process `Map`, so counters reset on
+ * restart and are not shared across multiple server instances/containers.
  * Prunes expired buckets before inserting new keys so memory stays bounded.
  */
 export function checkFixedWindowRateLimit(

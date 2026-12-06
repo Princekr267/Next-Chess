@@ -20,7 +20,8 @@ interface InviteTracker {
 const roomInviteLog = new Map<string, InviteTracker>();
 
 /**
- * Pure rate-limit check so a single room cannot spam the email quota.
+ * Best-effort in-memory per-instance rate-limit check so a single room cannot
+ * spam the email quota (resets on restart and is not shared across instances).
  */
 export function checkInviteRateLimit(
   roomCode: string,
