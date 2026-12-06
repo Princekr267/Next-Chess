@@ -240,4 +240,31 @@ describe("StockfishEngine", () => {
 
     engine.destroy();
   });
+
+  it("supports an optional GoLimit override (movetime or depth) without affecting preset options", async () => {
+    const worker = createAutoInitFakeWorker((_cmd, w) => {
+      queueMicrotask(() => {
+        w.emitMessage("info depth 10 score cp 44 pv e2e4");
+        w.emitMessage("bestmove e2e4");
+      });
+    });
+
+    const engine = new StockfishEngine({ workerFactory: () => worker });
+    await engine.init();
+
+    await engine.getBestMove(START_FEN, {
+      difficulty: "full",
+      limit: { type: "movetime", movetimeMs: 120 },
+    });
+    expect(worker.posted).toContain("go movetime 120");
+    expect(worker.posted).toContain("setoption name UCI_LimitStrength value false");
+
+    await engine.getBestMove(START_FEN, {
+      difficulty: "full",
+      limit: { type: "depth", depth: 8 },
+    });
+    expect(worker.posted).toContain("go depth 8");
+
+    engine.destroy();
+  });
 });

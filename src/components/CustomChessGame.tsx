@@ -1,31 +1,39 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
-import { Chessboard } from "react-chessboard";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Maximize2, Minimize2, History, Undo2, Redo2, LogOut } from "lucide-react";
+import { Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock } from "lucide-react";
 
-import { customPieces } from "./chess/pieces";
-import {
-  buildSquareStyles,
-  darkSquareStyle,
-  lightSquareStyle,
-  dropSquareStyle,
-  getDarkNotationStyle,
-  getLightNotationStyle,
-} from "./chess/board-styles";
+import { buildSquareStyles } from "./chess/board-styles";
 import { PlayerCard } from "./chess/PlayerCard";
+import { SideCapturedPieces } from "./chess/CapturedPieces";
+import { OpeningChip } from "./chess/OpeningChip";
+import { useOpening } from "./chess/useOpening";
+import { computeCaptureSummary } from "@/lib/captured";
+import { deriveClientReasonCode, formatSanMovetext, type ResultReasonCode } from "@/lib/match-records";
 import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
-import { BoardWithCoordinates } from "./chess/BoardWithCoordinates";
+import { MemoizedChessboard } from "./chess/MemoizedChessboard";
 import {
-  MOBILE_FULLSCREEN_WRAPPER_CLASS,
-  MOBILE_FULLSCREEN_WRAPPER_STYLE,
-  MobileFullscreenArena,
-} from "./chess/MobileFullscreenArena";
+  FOCUS_WRAPPER_CLASS,
+  FOCUS_WRAPPER_STYLE,
+  FocusLayout,
+  type FocusActionItem,
+} from "./chess/FocusLayout";
+import { useFocusMode } from "./chess/useFocusMode";
+import { ReadOnlyRulesSheet } from "./chess/ReadOnlyRulesSheet";
+import { useHintEngine } from "./chess/useHintEngine";
+import {
+  canUse,
+  DEFAULT_GAME_SETTINGS,
+  formatAssistLabel,
+  formatQuotaSummary,
+  type GameSettings,
+} from "@/lib/game-settings";
 import type { GameMode } from "@/app/play/page";
 
 /** Badge metadata per game mode — scalable: add new modes here. */
@@ -35,7 +43,34 @@ const MODE_BADGE_META: Record<GameMode, { icon: string; label: string; badgeClas
   friend:{ icon: "⚔️", label: "Friend", badgeClass: "camp-badge-violet" },
 };
 
-export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode }) {
+const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
+
+const DynamicAnalysisView = dynamic(
+  () => import("./chess/AnalysisView").then((m) => m.AnalysisView),
+  { ssr: false },
+);
+
+interface CustomChessGameProps {
+  gameMode?: GameMode;
+  initialSettings?: GameSettings;
+  initialPlayerColor?: "white" | "black";
+  initialPlayerOne?: string;
+  initialPlayerTwo?: string;
+  freshStart?: boolean;
+  onReturnToSetup?: () => void;
+  onRematch?: () => void;
+}
+
+export function CustomChessGame({
+  gameMode = "local",
+  initialSettings,
+  initialPlayerColor = "white",
+  initialPlayerOne,
+  initialPlayerTwo,
+  freshStart = false,
+  onReturnToSetup,
+  onRematch,
+}: CustomChessGameProps) {
   const router = useRouter();
   const game = useMemo(() => new Chess(), []);
   const [fen, setFen] = useState(game.fen());
@@ -46,12 +81,14 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   );
 
   const { data: session } = authClient.useSession();
-  const [playerOne, setPlayerOne] = useState(session?.user?.name || "Player 1");
-  const [playerTwo, setPlayerTwo] = useState("Player 2");
+  const [playerOne, setPlayerOne] = useState(
+    initialPlayerOne || session?.user?.name || "Player 1",
+  );
+  const [playerTwo, setPlayerTwo] = useState(initialPlayerTwo || "Player 2");
 
-  // NEW: The color the logged-in player is playing.
-  // Locked once the first move is made to avoid mid-game confusion.
-  const [loggedInPlayerColor, setLoggedInPlayerColor] = useState<"white" | "black">("white");
+  const [loggedInPlayerColor, setLoggedInPlayerColor] = useState<"white" | "black">(
+    initialPlayerColor,
+  );
   const gameHasStarted = game.history().length > 0;
 
   // Guard so we only ever save once per finished game
@@ -60,12 +97,37 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const isRestoredRef = useRef(false);
 
-  // Responsive & fullscreen states
-  const gameWrapperRef = useRef<HTMLDivElement>(null);
+  const moves = useMemo(() => {
+    void fen;
+    return game.history();
+  }, [fen, game]);
+  const captureSummary = useMemo(() => {
+    void fen;
+    return computeCaptureSummary(fen, game.history({ verbose: true }));
+  }, [fen, game]);
+  const hasCapturedRow =
+    captureSummary.whiteCaptured.length > 0 ||
+    captureSummary.blackCaptured.length > 0 ||
+    captureSummary.materialDiff !== 0;
+  const opening = useOpening(fen, moves);
+
+  // Responsive & Focus mode states
+  const {
+    wrapperRef: gameWrapperRef,
+    isFocusMode,
+    isMobile,
+    isLandscape,
+    boardSizePx,
+    exitFocusMode,
+    toggleFocusMode,
+  } = useFocusMode({ hasCapturedRow });
+  const focusBoardStyle = useMemo<React.CSSProperties>(
+    () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
+    [boardSizePx],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [showMobileHistory, setShowMobileHistory] = useState(false);
+  const [showAnalysisOverlay, setShowAnalysisOverlay] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [redoStack, setRedoStack] = useState<{ from: string; to: string; promotion?: string }[]>([]);
 
@@ -75,6 +137,24 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   const [confirmExit, setConfirmExit] = useState(false);
   const [drawOffer, setDrawOffer] = useState<"White" | "Black" | null>(null);
 
+  const settings = initialSettings ?? DEFAULT_GAME_SETTINGS;
+  const [showRulesSheet, setShowRulesSheet] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState<{ white: number; black: number }>({
+    white: 0,
+    black: 0,
+  });
+  const [undosUsed, setUndosUsed] = useState<{ white: number; black: number }>({
+    white: 0,
+    black: 0,
+  });
+  const {
+    hintMove,
+    isLoading: isHintLoading,
+    error: hintError,
+    requestHint,
+    clearHint,
+  } = useHintEngine();
+
   // Pawn promotion choice state
   const [pendingPromotion, setPendingPromotion] = useState<{
     from: Square;
@@ -82,62 +162,85 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     color: "w" | "b";
   } | null>(null);
 
-  // Track window resize for mobile optimizations
+  // Restore game state from localStorage on mount (unless starting fresh from setup screen)
   useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth < 768);
-    }
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Restore game state from localStorage on mount
-  useEffect(() => {
-    try {
-      const saved =
-        localStorage.getItem("next_chess_local_game") ||
-        localStorage.getItem("chess_base_local_game");
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (data.pgn) {
-          try {
-            game.loadPgn(data.pgn);
-          } catch {
-            if (data.fen) game.load(data.fen);
-          }
-        } else if (data.fen) {
-          game.load(data.fen);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        if (freshStart) {
+          localStorage.removeItem("next_chess_local_game");
+          localStorage.removeItem("chess_base_local_game");
+          isRestoredRef.current = true;
+          return;
         }
-        setFen(game.fen());
-        setTurn(game.turn() === "w" ? "White" : "Black");
-        if (data.playerOne && data.playerOne !== "Player 1") {
-          setPlayerOne(data.playerOne);
+        const saved =
+          localStorage.getItem("next_chess_local_game") ||
+          localStorage.getItem("chess_base_local_game");
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data.pgn) {
+            try {
+              game.loadPgn(data.pgn);
+            } catch {
+              if (data.fen) game.load(data.fen);
+            }
+          } else if (data.fen) {
+            game.load(data.fen);
+          }
+          setFen(game.fen());
+          setTurn(game.turn() === "w" ? "White" : "Black");
+          if (data.playerOne && data.playerOne !== "Player 1") {
+            setPlayerOne(data.playerOne);
+          } else if (session?.user?.name) {
+            setPlayerOne(session.user.name);
+          }
+          if (data.playerTwo) setPlayerTwo(data.playerTwo);
+          if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
+          if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
+          if (
+            data.manualResult === "win" ||
+            data.manualResult === "loss" ||
+            data.manualResult === "draw"
+          ) {
+            setManualResult(data.manualResult);
+          }
+          if (typeof data.manualReason === "string") {
+            setManualReason(data.manualReason);
+          }
+          if (
+            data.hintsUsed &&
+            typeof data.hintsUsed.white === "number" &&
+            typeof data.hintsUsed.black === "number"
+          ) {
+            setHintsUsed({
+              white: Math.max(0, Math.floor(data.hintsUsed.white)),
+              black: Math.max(0, Math.floor(data.hintsUsed.black)),
+            });
+          }
+          if (
+            data.undosUsed &&
+            typeof data.undosUsed.white === "number" &&
+            typeof data.undosUsed.black === "number"
+          ) {
+            setUndosUsed({
+              white: Math.max(0, Math.floor(data.undosUsed.white)),
+              black: Math.max(0, Math.floor(data.undosUsed.black)),
+            });
+          }
         } else if (session?.user?.name) {
           setPlayerOne(session.user.name);
         }
-        if (data.playerTwo) setPlayerTwo(data.playerTwo);
-        if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
-        if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
-        if (
-          data.manualResult === "win" ||
-          data.manualResult === "loss" ||
-          data.manualResult === "draw"
-        ) {
-          setManualResult(data.manualResult);
-        }
-        if (typeof data.manualReason === "string") {
-          setManualReason(data.manualReason);
-        }
-      } else if (session?.user?.name) {
-        setPlayerOne(session.user.name);
+      } catch (err) {
+        console.error("Failed to restore game from localStorage:", err);
+      } finally {
+        isRestoredRef.current = true;
       }
-    } catch (err) {
-      console.error("Failed to restore game from localStorage:", err);
-    } finally {
-      isRestoredRef.current = true;
-    }
-  }, [game, session?.user?.name]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [freshStart, game, session?.user?.name]);
 
   // Persist game state to localStorage
   useEffect(() => {
@@ -154,79 +257,24 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           savedRef: savedRef.current,
           manualResult,
           manualReason,
+          hintsUsed,
+          undosUsed,
         })
       );
     } catch (err) {
       console.error("Failed to persist game state:", err);
     }
-  }, [fen, playerOne, playerTwo, loggedInPlayerColor, manualResult, manualReason, game]);
+  }, [fen, playerOne, playerTwo, loggedInPlayerColor, manualResult, manualReason, hintsUsed, undosUsed, game]);
 
   // Sync Player 1 name when user logs in
   useEffect(() => {
     if (session?.user?.name) {
-      setPlayerOne((prev) => (prev === "Player 1" || !prev ? session.user.name : prev));
+      const name = session.user.name;
+      queueMicrotask(() => {
+        setPlayerOne((prev) => (prev === "Player 1" || !prev ? name : prev));
+      });
     }
   }, [session?.user?.name]);
-
-  // Fullscreen listeners
-  useEffect(() => {
-    function onFullscreenChange() {
-      const isNowFullscreen = !!(
-        document.fullscreenElement ||
-        // @ts-ignore
-        document.webkitFullscreenElement ||
-        // @ts-ignore
-        document.mozFullScreenElement ||
-        // @ts-ignore
-        document.msFullscreenElement
-      );
-      setIsFullscreen(isNowFullscreen);
-      setTimeout(() => window.dispatchEvent(new Event("resize")), 100);
-    }
-
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
-    document.addEventListener("mozfullscreenchange", onFullscreenChange);
-    document.addEventListener("MSFullscreenChange", onFullscreenChange);
-
-    return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", onFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", onFullscreenChange);
-    };
-  }, []);
-
-  async function toggleFullscreen() {
-    try {
-      if (!isFullscreen) {
-        const el = gameWrapperRef.current;
-        if (!el) return;
-        if (el.requestFullscreen) {
-          await el.requestFullscreen();
-        } else if ((el as any).webkitRequestFullscreen) {
-          await (el as any).webkitRequestFullscreen();
-        } else if ((el as any).msRequestFullscreen) {
-          await (el as any).msRequestFullscreen();
-        } else {
-          setIsFullscreen(true);
-        }
-      } else {
-        if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
-          else if ((document as any).msExitFullscreen) await (document as any).msExitFullscreen();
-        } else {
-          setIsFullscreen(false);
-        }
-      }
-    } catch (err) {
-      console.warn("Fullscreen toggle fallback:", err);
-      setIsFullscreen((prev) => !prev);
-    } finally {
-      setTimeout(() => window.dispatchEvent(new Event("resize")), 100);
-    }
-  }
 
   // ---- Result detection ----
   // Returns result from the logged-in player's perspective, or null if game isn't over.
@@ -253,11 +301,20 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     return "draw";
   }
 
-  async function saveMatch(outcome?: "win" | "loss" | "draw") {
+  async function saveMatch(
+    outcome?: "win" | "loss" | "draw",
+    explicitReasonCode?: ResultReasonCode | null,
+  ) {
     if (savedRef.current) return; // already saved this game
     const resultToSave = outcome || getResult();
     if (!resultToSave) return; // game not over yet
     if (!session) return; // guest — nothing to save
+
+    const reasonCode =
+      explicitReasonCode !== undefined
+        ? explicitReasonCode
+        : deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" });
+    const pgn = formatSanMovetext(game.history());
 
     savedRef.current = true;
     setSaveStatus("saving");
@@ -272,6 +329,8 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           playerColor: loggedInPlayerColor,
           player2Name: playerTwo,
           result: resultToSave,
+          pgn,
+          reasonCode,
         }),
       });
 
@@ -298,9 +357,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   function handleExitGame() {
     // If game has NOT started or match is already finished, exit immediately without 2-click confirm
     if (!gameHasStarted || result) {
-      if (typeof document !== "undefined" && document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
+      void exitFocusMode();
       resetGame();
       router.push("/modes");
       return;
@@ -313,9 +370,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     }
     setConfirmExit(false);
     setPendingPromotion(null);
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    void exitFocusMode();
     resetGame();
     router.push("/modes");
   }
@@ -332,7 +387,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     setDrawOffer(null);
     setManualResult("draw");
     setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer} 🤝`);
-    saveMatch("draw");
+    saveMatch("draw", "draw_agreement");
   }
 
   function handleDeclineDraw() {
@@ -351,9 +406,13 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     setConfirmReset(false);
     setManualResult(null);
     setManualReason(null);
+    setHintsUsed({ white: 0, black: 0 });
+    setUndosUsed({ white: 0, black: 0 });
+    clearHint();
     setConfirmExit(false);
     setDrawOffer(null);
     setPendingPromotion(null);
+    setShowAnalysisOverlay(false);
     setRedoStack([]);
     setLoggedInPlayerColor("white"); // reset color choice for next game
     if (session?.user?.name) setPlayerOne(session.user.name);
@@ -364,23 +423,43 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   }
 
   function handleNewGame() {
-    if (game.history().length === 0 || game.isGameOver()) {
+    const returnOrReset = () => {
       resetGame();
+      onReturnToSetup?.();
+    };
+    if (game.history().length === 0 || game.isGameOver()) {
+      returnOrReset();
       return;
     }
     if (confirmReset) {
-      resetGame();
+      returnOrReset();
     } else {
       setConfirmReset(true);
       setTimeout(() => setConfirmReset(false), 4000);
     }
   }
 
+  const turnSide: "white" | "black" = turn === "White" ? "white" : "black";
+  const lastVerboseMove = game.history({ verbose: true }).at(-1) ?? null;
+  const undoTargetSide: "white" | "black" = lastVerboseMove
+    ? lastVerboseMove.color === "w"
+      ? "white"
+      : "black"
+    : turnSide;
+
+  const canUndoByRule = canUse(settings.undo, undosUsed[undoTargetSide]);
+  const canHintByRule = canUse(settings.hints, hintsUsed[turnSide]);
+  const isAssisted =
+    hintsUsed.white + hintsUsed.black + undosUsed.white + undosUsed.black > 0;
+
   function handleUndo() {
-    if (game.history().length === 0 || !!result) return;
+    if (game.history().length === 0 || !!result || !canUndoByRule) return;
     setPendingPromotion(null);
+    clearHint();
     const undoneMove = game.undo();
     if (undoneMove) {
+      const undoneSide: "white" | "black" = undoneMove.color === "w" ? "white" : "black";
+      setUndosUsed((prev) => ({ ...prev, [undoneSide]: prev[undoneSide] + 1 }));
       setRedoStack((prev) => [
         ...prev,
         { from: undoneMove.from, to: undoneMove.to, promotion: undoneMove.promotion },
@@ -396,8 +475,9 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   }
 
   function handleRedo() {
-    if (redoStack.length === 0 || !!result) return;
+    if (redoStack.length === 0 || !!result || settings.undo.mode === "off") return;
     setPendingPromotion(null);
+    clearHint();
     const nextMove = redoStack[redoStack.length - 1];
     try {
       const redone = game.move(nextMove);
@@ -410,6 +490,15 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
       }
     } catch (err) {
       console.warn("Failed to redo move:", err);
+    }
+  }
+
+  async function handleHint() {
+    if (!!result || !!pendingPromotion || isHintLoading || !canHintByRule) return;
+    const requestedSide = turnSide;
+    const move = await requestHint(game.fen());
+    if (move) {
+      setHintsUsed((prev) => ({ ...prev, [requestedSide]: prev[requestedSide] + 1 }));
     }
   }
 
@@ -431,6 +520,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     try {
       const move = game.move({ from, to, promotion: pieceChoice });
       if (move) {
+        clearHint();
         setRedoStack([]); // Clear redo history on new move
         setFen(game.fen());
         setTurn(game.turn() === "w" ? "White" : "Black");
@@ -461,6 +551,21 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
 
     // Check if this move requires pawn promotion
     if (isPromotionMove(sourceSquare, targetSquare)) {
+      if (settings.autoQueen) {
+        try {
+          const promoted = game.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+          if (!promoted) return false;
+          clearHint();
+          setRedoStack([]);
+          setFen(game.fen());
+          setTurn(game.turn() === "w" ? "White" : "Black");
+          setSelectedSquare(null);
+          saveMatchIfFinished();
+          return true;
+        } catch {
+          return false;
+        }
+      }
       setPendingPromotion({
         from: sourceSquare as Square,
         to: targetSquare as Square,
@@ -472,6 +577,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     try {
       const move = game.move({ from: sourceSquare, to: targetSquare });
       if (move === null) return false;
+      clearHint();
       setRedoStack([]); // Clear redo history on new move
       setFen(game.fen());
       setTurn(game.turn() === "w" ? "White" : "Black");
@@ -489,17 +595,35 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
     if (selectedSquare) {
       // Check if this move requires pawn promotion
       if (isPromotionMove(selectedSquare, clickedSquare)) {
-        setPendingPromotion({
-          from: selectedSquare,
-          to: clickedSquare,
-          color: game.turn(),
-        });
-        return;
+        if (settings.autoQueen) {
+          try {
+            const promoted = game.move({ from: selectedSquare, to: clickedSquare, promotion: "q" });
+            if (promoted) {
+              clearHint();
+              setRedoStack([]);
+              setFen(game.fen());
+              setTurn(game.turn() === "w" ? "White" : "Black");
+              setSelectedSquare(null);
+              saveMatchIfFinished();
+              return;
+            }
+          } catch {
+            // Fall through if invalid
+          }
+        } else {
+          setPendingPromotion({
+            from: selectedSquare,
+            to: clickedSquare,
+            color: game.turn(),
+          });
+          return;
+        }
       }
 
       try {
         const move = game.move({ from: selectedSquare, to: clickedSquare });
         if (move) {
+          clearHint();
           setRedoStack([]); // Clear redo history on new move
           setFen(game.fen());
           setTurn(game.turn() === "w" ? "White" : "Black");
@@ -522,77 +646,92 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
 
   const result = getResult();
   const isCheck = game.inCheck() && !result;
-  const moves = game.history();
+
+  const opponentColor: "white" | "black" = loggedInPlayerColor === "white" ? "black" : "white";
+  const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
+
+  async function openAnalysisOverlay() {
+    await exitFocusMode();
+    setShowAnalysisOverlay(true);
+  }
 
   // ---- Shared board renderer ----
-  const renderBoard = (style?: React.CSSProperties) => (
-    <div
-      ref={containerRef}
-      className="w-full shrink-0 touch-none select-none"
-      style={{ margin: "0 auto", ...style }}
-    >
-      <BoardWithCoordinates orientation={loggedInPlayerColor}>
-        <Chessboard
-          options={{
-            id: "custom-board",
-            position: fen,
-            boardOrientation: loggedInPlayerColor,
-            onPieceDrop,
-            onSquareClick,
-            squareStyles: buildSquareStyles(selectedSquare, game, pendingPromotion),
-            pieces: customPieces,
-            boardStyle: {
-              borderRadius: "8px",
-              boxShadow: "inset 0 0 8px rgba(0,0,0,0.6), 0 4px 18px rgba(0,0,0,0.45)",
-              overflow: "hidden",
-              aspectRatio: "1 / 1",
-              touchAction: "none",
-            },
-            darkSquareStyle,
-            lightSquareStyle,
-            dropSquareStyle,
-            animationDurationInMs: 200,
-            showNotation: false,
-          }}
-        />
-      </BoardWithCoordinates>
-    </div>
+  const customSquareStyles = useMemo(() => {
+    void fen;
+    const last = settings.highlightLastMove
+      ? game.history({ verbose: true }).at(-1) ?? null
+      : null;
+    return buildSquareStyles(selectedSquare, game, pendingPromotion, {
+      showLegalMoves: settings.showLegalMoves,
+      lastMove: last ? { from: last.from, to: last.to } : null,
+      hintMove,
+      hintReveal: settings.hintReveal,
+    });
+  }, [
+    fen,
+    game,
+    hintMove,
+    pendingPromotion,
+    selectedSquare,
+    settings.highlightLastMove,
+    settings.hintReveal,
+    settings.showLegalMoves,
+  ]);
+
+  const undoDisabled = moves.length === 0 || !!result || !canUndoByRule;
+  const redoDisabled =
+    redoStack.length === 0 || !!result || settings.undo.mode === "off";
+  const hintDisabled = !!result || !!pendingPromotion || isHintLoading || !canHintByRule;
+  const undoLabel = formatAssistLabel("Undo", settings.undo, undosUsed[undoTargetSide]);
+  const hintLabel = isHintLoading
+    ? "Thinking…"
+    : formatAssistLabel("Hint", settings.hints, hintsUsed[turnSide]);
+
+  const renderBoard = (wrapperStyle?: React.CSSProperties) => (
+    <MemoizedChessboard
+      boardId="custom-board"
+      position={fen}
+      orientation={loggedInPlayerColor}
+      squareStyles={customSquareStyles}
+      animationDurationInMs={200}
+      wrapperStyle={wrapperStyle}
+      containerRef={containerRef}
+      onPieceDrop={onPieceDrop}
+      onSquareClick={onSquareClick}
+    />
   );
 
-  // NEW: Color picker shown above the board (only before game starts)
-  const renderColorPicker = () => (
-    <div className="flex items-center gap-2 flex-wrap justify-center">
-      <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-        You play as:
+  // Compact read-only Rules chip & modal sheet
+  const renderRulesChip = () => (
+    <button
+      type="button"
+      onClick={() => setShowRulesSheet(true)}
+      aria-label="View active match rules"
+      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#181008] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+    >
+      <span className="flex items-center gap-1.5 truncate">
+        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+        <span className="truncate">
+          Rules · W H:{formatQuotaSummary(settings.hints, hintsUsed.white)} U:
+          {formatQuotaSummary(settings.undo, undosUsed.white)} · B H:
+          {formatQuotaSummary(settings.hints, hintsUsed.black)} U:
+          {formatQuotaSummary(settings.undo, undosUsed.black)}
+        </span>
       </span>
-      <button
-        type="button"
-        disabled={gameHasStarted}
-        onClick={() => setLoggedInPlayerColor("white")}
-        className={`camp-btn text-xs py-1 px-3 font-black shadow-[2px_2px_0px_#000000] transition-all ${
-          loggedInPlayerColor === "white"
-            ? "camp-btn-yellow"
-            : "camp-btn-white text-gray-700 opacity-70"
-        } disabled:cursor-not-allowed`}
-      >
-        ♙ White
-      </button>
-      <button
-        type="button"
-        disabled={gameHasStarted}
-        onClick={() => setLoggedInPlayerColor("black")}
-        className={`camp-btn text-xs py-1 px-3 font-black shadow-[2px_2px_0px_#000000] transition-all ${
-          loggedInPlayerColor === "black"
-            ? "camp-btn-slate"
-            : "camp-btn-white text-gray-700 opacity-70"
-        } disabled:cursor-not-allowed`}
-      >
-        ♟ Black
-      </button>
-      {gameHasStarted && (
-        <span className="text-[10px] text-slate-500 italic">(locked after first move)</span>
-      )}
-    </div>
+      <span className="text-[11px] font-black text-amber-300 shrink-0">View</span>
+    </button>
+  );
+
+  const renderRulesSheet = () => (
+    <ReadOnlyRulesSheet
+      isOpen={showRulesSheet}
+      mode="local"
+      settings={settings}
+      subtitle={`${playerOne} (${loggedInPlayerColor === "white" ? "White" : "Black"}) vs ${playerTwo}`}
+      hintsSummary={`W ${formatQuotaSummary(settings.hints, hintsUsed.white)} · B ${formatQuotaSummary(settings.hints, hintsUsed.black)}`}
+      undoSummary={`W ${formatQuotaSummary(settings.undo, undosUsed.white)} · B ${formatQuotaSummary(settings.undo, undosUsed.black)}`}
+      onClose={() => setShowRulesSheet(false)}
+    />
   );
 
   // Draw Offer Confirmation Modal
@@ -645,30 +784,103 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
   );
 
   // =========================================================================
-  // 1. MOBILE FULLSCREEN VIEW
+  // 1. SHARED FOCUS MODE (Mobile Portrait / Landscape + Desktop Vignette)
   // =========================================================================
-  if (isFullscreen && isMobile) {
+  if (isFocusMode) {
+    const focusToolbarActions: FocusActionItem[] = [
+      {
+        key: "undo",
+        label: undoLabel,
+        icon: <Undo2 className="w-4 h-4" />,
+        onClick: handleUndo,
+        disabled: undoDisabled,
+        shortcut: "U",
+        tooltip: "Undo move (U)",
+      },
+      {
+        key: "hint",
+        label: hintLabel,
+        icon: <Lightbulb className="w-4 h-4 text-amber-300" />,
+        onClick: handleHint,
+        disabled: hintDisabled,
+        shortcut: "H",
+        tooltip: "Get engine hint (H)",
+      },
+      {
+        key: "moves",
+        label: `Moves (${moves.length})`,
+        icon: <History className="w-4 h-4" />,
+        onClick: () => setShowMobileHistory((prev) => !prev),
+        shortcut: "M",
+        tooltip: "Move history (M)",
+      },
+    ];
+
+    const focusMenuActions: FocusActionItem[] = [
+      {
+        key: "rules",
+        label: "Match Rules",
+        icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "redo",
+        label: "Redo",
+        icon: <Redo2 className="w-3.5 h-3.5" />,
+        onClick: handleRedo,
+        disabled: redoDisabled,
+        tooltip: "Redo move",
+      },
+      {
+        key: "draw",
+        label: "Offer Draw",
+        icon: <span>🤝</span>,
+        onClick: handleOfferDraw,
+        disabled: !gameHasStarted || !!result,
+      },
+      {
+        key: "new",
+        label: confirmReset ? "Confirm Reset?" : "New Game",
+        icon: <span>↺</span>,
+        onClick: handleNewGame,
+        tone: confirmReset ? "danger" : "yellow",
+        keepMenuOpen: gameHasStarted && !result && !confirmReset,
+      },
+      {
+        key: "exit",
+        label: confirmExit ? "Confirm Exit?" : "Exit Game",
+        icon: <LogOut className="w-3.5 h-3.5" />,
+        onClick: handleExitGame,
+        tone: confirmExit ? "danger" : "default",
+        keepMenuOpen: gameHasStarted && !result && !confirmExit,
+      },
+    ];
+
     return (
       <div
         ref={gameWrapperRef}
-        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
-        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
+        className={FOCUS_WRAPPER_CLASS}
+        style={FOCUS_WRAPPER_STYLE}
       >
-        <MobileFullscreenArena
-          turnLabel={turn}
-          turnTone={turn === "White" ? "white" : "black"}
+        <FocusLayout
+          onExit={() => void exitFocusMode()}
+          isMobile={isMobile}
+          isLandscape={isLandscape}
+          boardSizePx={boardSizePx}
+          isGameOver={Boolean(result)}
           isCheck={isCheck}
-          onExitFullscreen={toggleFullscreen}
+          hasEssentialOverlay={Boolean(drawOffer || pendingPromotion || showRulesSheet || result)}
           topPlayer={
             <PlayerCard
-              color={loggedInPlayerColor === "white" ? "black" : "white"}
+              color={opponentColor}
               name={playerTwo}
               isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
               isCompact
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
               inputId="opponent-mobile-fs"
             />
           }
-          board={renderBoard({ width: "min(96vw, calc(100svh - 224px), 520px)", maxWidth: "100%" })}
+          board={renderBoard(focusBoardStyle)}
           bottomPlayer={
             <PlayerCard
               color={loggedInPlayerColor}
@@ -676,282 +888,50 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
               isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
               isCompact
               isYou
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={loggedInPlayerColor} compact={isMobile} />}
               inputId="you-mobile-fs"
             />
           }
-          primaryActions={[
-            {
-              key: "undo",
-              label: "Undo",
-              icon: <Undo2 className="w-3.5 h-3.5" />,
-              onClick: handleUndo,
-              disabled: moves.length === 0 || !!result,
-              title: "Undo move",
-            },
-            {
-              key: "moves",
-              label: `Moves (${moves.length})`,
-              icon: <History className="w-3.5 h-3.5" />,
-              onClick: () => setShowMobileHistory((prev) => !prev),
-              title: "View moves",
-            },
-          ]}
-          menuActions={[
-            {
-              key: "redo",
-              label: "Redo",
-              icon: <Redo2 className="w-3.5 h-3.5" />,
-              onClick: handleRedo,
-              disabled: redoStack.length === 0 || !!result,
-              title: "Redo move",
-            },
-            {
-              key: "draw",
-              label: "Offer Draw",
-              icon: <span>🤝</span>,
-              onClick: handleOfferDraw,
-              disabled: !gameHasStarted || !!result,
-              title: "Offer mutual draw",
-            },
-            {
-              key: "new",
-              label: confirmReset ? "Confirm Reset?" : "New Game",
-              icon: <span>↺</span>,
-              onClick: handleNewGame,
-              tone: confirmReset ? "danger" : "yellow",
-              keepMenuOpen: gameHasStarted && !result && !confirmReset,
-              title: "Start a new game",
-            },
-            {
-              key: "exit",
-              label: confirmExit ? "Confirm Exit?" : "Exit Game",
-              icon: <LogOut className="w-3.5 h-3.5" />,
-              onClick: handleExitGame,
-              tone: confirmExit ? "danger" : "default",
-              keepMenuOpen: gameHasStarted && !result && !confirmExit,
-              title: "Exit game",
-            },
-            {
-              key: "exit-fs",
-              label: "Exit Fullscreen",
-              icon: <Minimize2 className="w-3.5 h-3.5" />,
-              onClick: toggleFullscreen,
-              tone: "yellow",
-            },
-          ]}
-        >
-          {renderDrawOfferModal()}
-          {renderPromotionModal()}
-
-          {showMobileHistory && (
+          toolbarActions={focusToolbarActions}
+          menuActions={focusMenuActions}
+          drawerOpen={showMobileHistory}
+          onToggleDrawer={() => setShowMobileHistory((prev) => !prev)}
+          onShortcutHint={() => {
+            if (!hintDisabled) void handleHint();
+          }}
+          onShortcutUndo={() => {
+            if (!undoDisabled) handleUndo();
+          }}
+          drawer={
             <MoveHistory
               moves={moves}
               isMobileDrawer
+              openingSlot={<OpeningChip opening={opening} dark />}
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
-          )}
+          }
+          overlays={
+            <>
+              {renderDrawOfferModal()}
+              {renderPromotionModal()}
 
-          <GameResultCard
-            result={result}
-            reason={manualReason}
-            session={session}
-            saveStatus={saveStatus}
-            onPlayAgain={resetGame}
-            onExit={handleExitGame}
-            ratingChange={ratingChange}
-            isOverlay
-          />
-        </MobileFullscreenArena>
-      </div>
-    );
-  }
-
-  // =========================================================================
-  // 2. DESKTOP FULLSCREEN ARENA
-  // =========================================================================
-  if (isFullscreen && !isMobile) {
-    return (
-      <div
-        ref={gameWrapperRef}
-        className="fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at center, rgba(67, 52, 30, 0.4) 0%, rgba(20, 12, 5, 0.98) 100%)",
-        }}
-      >
-        {/* Left: Massive Board */}
-        <div className="flex flex-col items-center gap-3">
-          <PlayerCard
-            color={loggedInPlayerColor === "white" ? "black" : "white"}
-            name={playerTwo}
-            onNameChange={setPlayerTwo}
-            isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
-            inputId="opponent-fs"
-            className="max-w-[min(90vh,calc(100vw-420px),820px)]"
-          />
-
-          {renderBoard({ width: "min(84vh, calc(100vw - 420px), 820px)", maxWidth: "100%" })}
-
-          <PlayerCard
-            color={loggedInPlayerColor}
-            name={playerOne}
-            onNameChange={setPlayerOne}
-            isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
-            isYou
-            inputId="you-fs"
-            className="max-w-[min(90vh,calc(100vw-420px),820px)]"
-          />
-        </div>
-
-        {/* Right: Side Dashboard */}
-        <div className="w-84 lg:w-96 flex flex-col gap-4 shrink-0 max-h-[92vh] justify-between">
-          {/* Status & Exit */}
-          <div className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
-            style={{
-              boxShadow: "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-200/60">
-                  Theater Arena
-                </span>
-                <span className={`camp-badge text-[10px] px-2 py-0.5 ${MODE_BADGE_META[gameMode].badgeClass}`}>
-                  {MODE_BADGE_META[gameMode].icon} {MODE_BADGE_META[gameMode].label}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                title="Exit Fullscreen (Esc)"
-                className="camp-btn camp-btn-white text-xs py-1 px-3 font-black flex items-center gap-1.5 text-stone-950 hover:scale-105 active:scale-95 transition-all"
-              >
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>Exit Arena</span>
-              </button>
-            </div>
-
-            {/* Turn Banner */}
-            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#181008] border border-amber-950">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${
-                    turn === "White"
-                      ? "bg-amber-300 text-amber-950"
-                      : "bg-[#100a05] text-amber-100 border border-amber-900/50"
-                  }`}
-                >
-                  {turn === "White" ? "♙" : "♟"}
-                </div>
-                <div>
-                  <div className="text-sm font-black text-amber-100">
-                    {turn}&apos;s Turn
-                  </div>
-                  <div className="text-[11px] font-medium text-amber-300/70">
-                    {turn === "White" ? playerOne : playerTwo} to move
-                  </div>
-                </div>
-              </div>
-
-              {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
-                </span>
-              )}
-            </div>
-
-            {/* Color Picker (only before game starts) */}
-            {!gameHasStarted && (
-              <div className="pt-1 border-t border-amber-950/60">
-                {renderColorPicker()}
-              </div>
-            )}
-          </div>
-
-          {/* Move Notation Log */}
-          <MoveHistory moves={moves} className="flex-1 min-h-[220px]" />
-
-          {/* Action Buttons Panel */}
-          <div
-            className="rounded-2xl p-3.5 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-2.5"
-            style={{
-              boxShadow: "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
-            }}
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={moves.length === 0 || !!result}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-                title="Undo last move"
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-                <span>Undo Move</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRedo}
-                disabled={redoStack.length === 0 || !!result}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-                title="Redo move"
-              >
-                <Redo2 className="w-3.5 h-3.5" />
-                <span>Redo Move</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleOfferDraw}
-                disabled={!gameHasStarted || !!result}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-                title="Offer mutual draw"
-              >
-                <span>🤝</span>
-                <span>Offer Draw</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExitGame}
-                className={`camp-btn text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
-                  confirmExit ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-slate"
-                }`}
-                title="Exit game to modes"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>{confirmExit ? "Confirm Exit?" : "Exit Game"}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNewGame}
-              className={`camp-btn w-full text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
-                confirmReset ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-yellow"
-              }`}
-            >
-              <span>↺</span>
-              <span>{confirmReset ? "Reset?" : "New Game"}</span>
-            </button>
-          </div>
-
-          <GameResultCard
-            result={result}
-            reason={manualReason}
-            session={session}
-            saveStatus={saveStatus}
-            onPlayAgain={resetGame}
-            onExit={handleExitGame}
-            ratingChange={ratingChange}
-          />
-        </div>
-
-        {renderDrawOfferModal()}
-        {renderPromotionModal()}
+              <GameResultCard
+                result={result}
+                reason={manualReason}
+                session={session}
+                saveStatus={saveStatus}
+                isAssisted={isAssisted}
+                onPlayAgain={onReturnToSetup ?? resetGame}
+                onRematch={onRematch}
+                onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
+                onExit={handleExitGame}
+                ratingChange={ratingChange}
+                isOverlay
+              />
+              {renderRulesSheet()}
+            </>
+          }
+        />
       </div>
     );
   }
@@ -968,15 +948,16 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
         {/* Opponent Card */}
         <PlayerCard
-          color={loggedInPlayerColor === "white" ? "black" : "white"}
+          color={opponentColor}
           name={playerTwo}
           onNameChange={setPlayerTwo}
           isTurn={turn === (loggedInPlayerColor === "white" ? "Black" : "White")}
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
           inputId="opponent"
         />
 
         {/* Board Tray */}
-        {renderBoard({ maxWidth: "min(98vw, 560px)" })}
+        {renderBoard(DEFAULT_BOARD_STYLE)}
 
         {/* Player (You) Card */}
         <PlayerCard
@@ -985,6 +966,7 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           onNameChange={setPlayerOne}
           isTurn={turn === (loggedInPlayerColor === "white" ? "White" : "Black")}
           isYou
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={loggedInPlayerColor} compact={isMobile} />}
           inputId="you"
         />
 
@@ -1017,9 +999,12 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
             </button>
           </div>
 
-          {/* Color picker on mobile before game starts */}
-          {!gameHasStarted && (
-            <div className="py-1">{renderColorPicker()}</div>
+          {/* Compact Read-Only Rules Chip on Mobile */}
+          {renderRulesChip()}
+          {opening && <OpeningChip opening={opening} />}
+
+          {hintError && (
+            <div className="text-xs font-bold text-rose-300 px-2">{hintError}</div>
           )}
 
           {/* Mobile Buttons Grid */}
@@ -1027,23 +1012,34 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
             <button
               type="button"
               onClick={handleUndo}
-              disabled={moves.length === 0 || !!result}
+              disabled={undoDisabled}
               className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Undo last move"
             >
               <Undo2 className="w-3.5 h-3.5" />
-              <span>Undo</span>
+              <span>{undoLabel}</span>
             </button>
 
             <button
               type="button"
               onClick={handleRedo}
-              disabled={redoStack.length === 0 || !!result}
+              disabled={redoDisabled}
               className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Redo move"
             >
               <Redo2 className="w-3.5 h-3.5" />
               <span>Redo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleHint}
+              disabled={hintDisabled}
+              className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+              title="Ask Stockfish for a hint"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+              <span>{hintLabel}</span>
             </button>
 
             <button
@@ -1071,12 +1067,12 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
 
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={toggleFocusMode}
               className="camp-btn camp-btn-white text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
-              title="Full Arena View"
+              title="Focus mode (F)"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span>Fullscreen</span>
+              <span>Focus</span>
             </button>
 
             <button
@@ -1156,11 +1152,17 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
             )}
           </div>
 
-          {/* Pre-game Color Choice */}
-          {!gameHasStarted && (
-            <div className="pt-2 border-t border-amber-950/60">
-              {renderColorPicker()}
+          {renderRulesChip()}
+          <OpeningChip opening={opening} dark />
+          {hintMove && (
+            <div className="text-[11px] font-bold text-emerald-300 px-1">
+              {settings.hintReveal === "piece"
+                ? `Hint: move piece on ${hintMove.from}`
+                : `Hint: ${hintMove.from} → ${hintMove.to}`}
             </div>
+          )}
+          {hintError && (
+            <p className="text-[11px] font-bold text-rose-300 px-1">{hintError}</p>
           )}
         </div>
 
@@ -1180,28 +1182,39 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           </div>
 
           <div className="flex flex-col gap-2">
-            {/* Row 1: Undo and Redo */}
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* Row 1: Undo, Redo, Hint */}
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={handleUndo}
-                disabled={moves.length === 0 || !!result}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 disabled:opacity-40"
+                disabled={undoDisabled}
+                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Undo last move"
               >
-                <Undo2 className="w-4 h-4" />
-                <span>Undo Move</span>
+                <Undo2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{undoLabel}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleRedo}
-                disabled={redoStack.length === 0 || !!result}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 disabled:opacity-40"
+                disabled={redoDisabled}
+                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Redo move"
               >
-                <Redo2 className="w-4 h-4" />
-                <span>Redo Move</span>
+                <Redo2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Redo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleHint}
+                disabled={hintDisabled}
+                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                title="Get Stockfish hint"
+              >
+                <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span className="truncate">{hintLabel}</span>
               </button>
             </div>
 
@@ -1233,16 +1246,16 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
               </button>
             </div>
 
-            {/* Row 3: Fullscreen and New Game */}
+            {/* Row 3: Focus and New Game */}
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={toggleFullscreen}
+                onClick={toggleFocusMode}
                 className="camp-btn camp-btn-white text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 text-stone-900"
-                title="Play in Theater Fullscreen Arena"
+                title="Focus mode (F)"
               >
                 <Maximize2 className="w-4 h-4" />
-                <span>Fullscreen</span>
+                <span>Focus</span>
               </button>
 
               <button
@@ -1267,15 +1280,19 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           reason={manualReason}
           session={session}
           saveStatus={saveStatus}
-          onPlayAgain={resetGame}
+          isAssisted={isAssisted}
+          onPlayAgain={onReturnToSetup ?? resetGame}
+          onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
           ratingChange={ratingChange}
         />
       </div>
 
-      {/* Draw Offer Modal */}
+      {/* Draw Offer & Rules Modals */}
       {renderDrawOfferModal()}
       {renderPromotionModal()}
+      {renderRulesSheet()}
 
       {/* Game Result Card on Mobile (< lg) */}
       <div className="w-full max-w-[min(98vw,560px)] lg:hidden">
@@ -1284,11 +1301,25 @@ export function CustomChessGame({ gameMode = "local" }: { gameMode?: GameMode })
           reason={manualReason}
           session={session}
           saveStatus={saveStatus}
-          onPlayAgain={resetGame}
+          isAssisted={isAssisted}
+          onPlayAgain={onReturnToSetup ?? resetGame}
+          onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
           ratingChange={ratingChange}
         />
       </div>
+
+      {showAnalysisOverlay && (
+        <DynamicAnalysisView
+          pgn={inMemoryPgn}
+          playerColor={loggedInPlayerColor}
+          playerName={playerOne}
+          opponentName={playerTwo}
+          isOverlay
+          onClose={() => setShowAnalysisOverlay(false)}
+        />
+      )}
     </div>
   );
 }

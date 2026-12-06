@@ -33,7 +33,7 @@ export function Nav() {
 
   // Close expanded panel on route change
   useEffect(() => {
-    setIsOpen(false);
+    queueMicrotask(() => setIsOpen(false));
   }, [pathname]);
 
   // Scroll-compact: shrinks pill background/opacity when scrolled
@@ -117,7 +117,7 @@ export function Nav() {
   );
 
   // ── Desktop (md+): always-visible inline pill ──────────────────────────────
-  const DesktopNav = () => (
+  const renderDesktopNav = () => (
     <div
       className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full"
       style={{
@@ -228,7 +228,7 @@ export function Nav() {
   );
 
   // ── Mobile (< md): responsive clay bar with smooth drawer ──────────────────
-  const MobileNav = () => {
+  const renderMobileNav = () => {
     const avatar = session ? parseAvatar(session.user.image, session.user.name) : null;
 
     return (
@@ -509,8 +509,8 @@ export function Nav() {
 
       <header className="fixed top-0 left-0 right-0 z-50 px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none">
         <div className="pointer-events-auto w-full flex justify-center">
-          <DesktopNav />
-          <MobileNav />
+          {renderDesktopNav()}
+          {renderMobileNav()}
         </div>
       </header>
     </>

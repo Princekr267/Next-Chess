@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 
   const isParticipant =
     room.hostUserId === session.user.id || room.guestUserId === session.user.id;
-  if (!isParticipant && room.status !== "waiting") {
+  if (!isParticipant) {
     return NextResponse.json({ error: "Not authorized for this room" }, { status: 403 });
   }
 
