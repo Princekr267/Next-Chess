@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
+import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
   RotateCcw,
   ArrowRight,
@@ -94,7 +95,9 @@ export function TacticianHero() {
               Calibrated AI Bots
             </h3>
             <p className="text-xs text-[#d8c5aa] leading-relaxed">
-              From 800 casual warmups to 2800 GM depth. Instant moves with local WASM calculation and zero lag.
+              From {DIFFICULTY_CONFIGS.beginner.label} warmups up to{" "}
+              {DIFFICULTY_CONFIGS.expert.label} (~{DIFFICULTY_CONFIGS.expert.uciElo} Elo) in local
+              Stockfish WASM with zero lag.
             </p>
           </div>
 
