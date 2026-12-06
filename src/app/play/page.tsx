@@ -63,8 +63,6 @@ function persistGuestNoticeDismissal(): void {
   }
 }
 
-import { FriendLobby } from "@/components/chess/FriendLobby";
-import { OnlineChessGame } from "@/components/chess/OnlineChessGame";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
@@ -76,6 +74,10 @@ const loadBotChessGame = () =>
   import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
 const loadCustomChessGame = () =>
   import("@/components/CustomChessGame").then((m) => m.CustomChessGame);
+const loadFriendLobby = () =>
+  import("@/components/chess/FriendLobby").then((m) => m.FriendLobby);
+const loadOnlineChessGame = () =>
+  import("@/components/chess/OnlineChessGame").then((m) => m.OnlineChessGame);
 
 const DynamicBotChessGame = dynamic(loadBotChessGame, {
   ssr: false,
@@ -91,6 +93,24 @@ const DynamicCustomChessGame = dynamic(loadCustomChessGame, {
   loading: () => (
     <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
       Preparing Chess Board...
+    </div>
+  ),
+});
+
+const DynamicFriendLobby = dynamic(loadFriendLobby, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Preparing Friend Lobby...
+    </div>
+  ),
+});
+
+const DynamicOnlineChessGame = dynamic(loadOnlineChessGame, {
+  ssr: false,
+  loading: () => (
+    <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+      Connecting to Duel Room...
     </div>
   ),
 });
@@ -351,7 +371,7 @@ function PlayContent() {
         {/* Either show the active Online Game, Pre-Join Rules Preview, or the Lobby */}
         {!isLoadingRoom && (
           currentRoom ? (
-            <OnlineChessGame
+            <DynamicOnlineChessGame
               roomCode={currentRoom.code}
               initialRoom={currentRoom}
               myRole={currentRole}
@@ -372,7 +392,7 @@ function PlayContent() {
               }}
             />
           ) : (
-            <FriendLobby
+            <DynamicFriendLobby
               session={session}
               onRoomReady={handleRoomReady}
             />

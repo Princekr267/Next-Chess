@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { PlayModeLink, type PlayPreloadMode } from "@/components/PlayModeLink";
 
 const modes = [
   {
@@ -124,12 +125,13 @@ export default function ModesPage() {
               </p>
             </div>
 
-            <Link
+            <PlayModeLink
               href={mode.href}
+              mode={mode.id as PlayPreloadMode}
               className={`w-full py-3 text-center block ${mode.btnClass} shadow-[3px_3px_0px_#000000]`}
             >
               {mode.btnText}
-            </Link>
+            </PlayModeLink>
           </motion.div>
         ))}
       </div>
