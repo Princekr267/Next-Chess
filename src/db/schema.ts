@@ -92,6 +92,26 @@ export const gameRooms = pgTable(
     result: text("result"), // "white" | "black" | "draw" | null
     resultReason: text("result_reason"), // "checkmate" | "resignation" | "timeout" | "draw_agreement" | "stalemate" | "abandoned"
     lastMoveAt: timestamp("last_move_at"),
+    // Phase B online match rules (immutable once created; defaults preserve existing rows)
+    hintsLimit: integer("hints_limit").notNull().default(0),
+    takebackLimit: integer("takeback_limit").notNull().default(0),
+    hintReveal: text("hint_reveal").notNull().default("move"), // "piece" | "move"
+    // Per-player assist counters
+    whiteHintsUsed: integer("white_hints_used").notNull().default(0),
+    blackHintsUsed: integer("black_hints_used").notNull().default(0),
+    whiteTakebacksUsed: integer("white_takebacks_used").notNull().default(0),
+    blackTakebacksUsed: integer("black_takebacks_used").notNull().default(0),
+    // Optimistic concurrency version + one-move snapshot (FEN/PGN only, clocks preserved)
+    version: integer("version").notNull().default(0),
+    prevFen: text("prev_fen"),
+    prevPgn: text("prev_pgn"),
+    // Pending takeback state & cooldown
+    takebackRequestBy: text("takeback_request_by"), // "white" | "black" | null
+    takebackExpiresAt: timestamp("takeback_expires_at"),
+    takebackCooldownUntil: timestamp("takeback_cooldown_until"),
+    // Stored draw offer / acceptance state
+    drawOfferBy: text("draw_offer_by"), // "white" | "black" | null
+    drawOfferAcceptedBy: text("draw_offer_accepted_by"), // "white" | "black" | null
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

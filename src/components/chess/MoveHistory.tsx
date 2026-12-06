@@ -8,7 +8,7 @@ interface MoveHistoryProps {
   className?: string;
 }
 
-export function MoveHistory({
+export const MoveHistory = React.memo(function MoveHistory({
   moves,
   isMobileDrawer = false,
   onCloseDrawer,
@@ -126,4 +126,4 @@ export function MoveHistory({
       </div>
     </div>
   );
-}
+});
