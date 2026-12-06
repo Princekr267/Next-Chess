@@ -25,6 +25,7 @@ import { SideCapturedPieces } from "./CapturedPieces";
 import { OpeningChip } from "./OpeningChip";
 import { useOpening } from "./useOpening";
 import { computeCaptureSummary } from "@/lib/captured";
+import { deriveClientReasonCode, formatSanMovetext, type ResultReasonCode } from "@/lib/match-records";
 import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
@@ -216,10 +217,16 @@ export function BotChessGame({
 
   // Save finished bot match to /api/matches (unrated)
   const saveMatch = useCallback(
-    async (explicitOutcome?: "win" | "loss" | "draw") => {
+    async (explicitOutcome?: "win" | "loss" | "draw", explicitReasonCode?: ResultReasonCode | null) => {
       if (savedRef.current || !session?.user) return;
       const currentOutcome = explicitOutcome ?? getBotGameOutcome(game, playerColor, resigned)?.result;
       if (!currentOutcome) return;
+
+      const reasonCode =
+        explicitReasonCode !== undefined
+          ? explicitReasonCode
+          : deriveClientReasonCode(game, { resigned });
+      const pgn = formatSanMovetext(game.history());
 
       savedRef.current = true;
       setSaveStatus("saving");
@@ -234,6 +241,8 @@ export function BotChessGame({
             playerColor,
             player2Name: `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`,
             result: currentOutcome,
+            pgn,
+            reasonCode,
           }),
         });
         if (!res.ok) throw new Error("Failed to save match");
@@ -337,7 +346,7 @@ export function BotChessGame({
 
           const finished = getBotGameOutcome(game, playerColor, false);
           if (finished) {
-            void saveMatch(finished.result);
+            void saveMatch(finished.result, deriveClientReasonCode(game));
           }
         }
       } catch (err: unknown) {
@@ -496,7 +505,7 @@ export function BotChessGame({
     setPendingPromotion(null);
     setHintMove(null);
     setResigned(true);
-    void saveMatch("loss");
+    void saveMatch("loss", "resignation");
   }
 
   function handleExitGame() {
