@@ -39,22 +39,93 @@
 
 ---
 
-## Getting Started (Windows / PowerShell)
+## Run Locally on Your Laptop
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for team conventions, design rules, and migration workflows.
+Works on **Windows (PowerShell)**, **macOS**, and **Linux**. See [CONTRIBUTING.md](./CONTRIBUTING.md) for team conventions, design rules, and migration workflows.
+
+### Prerequisites
+
+- **Node.js `>= 24`** (see `.nvmrc`; check with `node -v`) and **npm**
+- **Git**
+- **A PostgreSQL database** (for example a free [Neon](https://neon.tech) branch or local Postgres instance)
+- *Optional (only needed for extra features):* [Pusher](https://pusher.com) (Online Friend Duels), [Brevo](https://www.brevo.com) (verification/invite emails), [Groq](https://console.groq.com) (AI Coach explanations)
+
+### 1. Clone & install dependencies
+
+```bash
+git clone https://github.com/Princekr267/Next-Chess.git
+cd Next-Chess
+npm ci
+```
+
+> `npm ci` also runs `postinstall` (`npm run copy-engine`), copying Stockfish WASM files from `node_modules/stockfish/bin` into `public/engine/`.
+
+### 2. Create `.env`
+
+**Windows (PowerShell):**
 
 ```powershell
-# 1. Install dependencies (Node >= 24 per .nvmrc) and copy Stockfish WASM into public/engine/
-npm ci
-
-# 2. Configure local environment variables
 Copy-Item .env.example .env
+```
 
-# 3. Start local dev server
+**macOS / Linux:**
+
+```bash
+cp .env.example .env
+```
+
+Generate a random `BETTER_AUTH_SECRET` on any machine with Node:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Minimum `.env` needed to boot and use auth, match history, bots, local play, and post-game Stockfish analysis:
+
+```env
+DATABASE_URL=postgresql://user:password@your-neon-host/dbname?sslmode=require
+BETTER_AUTH_SECRET=paste-your-generated-secret-here
+BETTER_AUTH_URL=http://localhost:3000
+
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+- **Want Online Friend Duels?** Also fill in `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER` in `.env`.
+- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`.
+- **Want AI Coach?** Set `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` (without them, Coach gracefully hides the AI button and shows engine-derived summaries).
+
+### 3. Initialize your local/dev database
+
+Use your **own personal dev database / Neon branch**, then apply the reviewed SQL migrations in `drizzle/`:
+
+```bash
+npx drizzle-kit migrate
+```
+
+### 4. Start the app
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000) in your browser (`/api/health` returns `{"ok":true}`).
+
+- **No sign-in required** to test **vs Base Bot**, **Local Pass & Play**, and **Post-game Stockfish Analysis**.
+- **Sign up** locally to test **Match History**, **Profile / Elo chart**, **Match Replay (`/history/[id]`)**, **Friend Duels**, and **AI Coach**.
+
+### 5. Run checks locally
+
+```bash
+npm run check      # ESLint + TypeScript check + Vitest unit/component suite
+```
+
+### Laptop Troubleshooting
+
+- **Stockfish bot fails to load (`/engine/*.wasm` 404):** Run `npm run copy-engine`.
+- **Vitest feels slow or times out on high-core Windows laptops:** Run `npx vitest run --maxWorkers=4`.
+- **Online Friend Duel won't sync:** Confirm both server `PUSHER_*` and client `NEXT_PUBLIC_PUSHER_*` variables are set in `.env`, then restart `npm run dev`.
+- **AI Coach tab only shows engine summary:** Expected unless `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` are all configured on the server.
 
 ---
 
