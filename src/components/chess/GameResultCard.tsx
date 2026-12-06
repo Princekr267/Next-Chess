@@ -1,5 +1,5 @@
 import React from "react";
-import { LogOut } from "lucide-react";
+import { LogOut, Sparkles } from "lucide-react";
 
 interface GameResultCardProps {
   result: "win" | "loss" | "draw" | null;
@@ -8,6 +8,7 @@ interface GameResultCardProps {
   saveStatus: "idle" | "saving" | "saved" | "error";
   onPlayAgain: () => void;
   onRematch?: () => void;
+  onAnalyze?: () => void;
   onExit?: () => void;
   ratingChange?: { before: number; after: number } | null;
   isAssisted?: boolean;
@@ -23,6 +24,7 @@ export function GameResultCard({
   saveStatus,
   onPlayAgain,
   onRematch,
+  onAnalyze,
   onExit,
   ratingChange = null,
   isAssisted = false,
@@ -105,6 +107,16 @@ export function GameResultCard({
             {!onRematch && <span>↺</span>}
             <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
           </button>
+          {onAnalyze && (
+            <button
+              type="button"
+              onClick={onAnalyze}
+              className="camp-btn camp-btn-teal text-xs py-2 px-4 font-black flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Analyze game</span>
+            </button>
+          )}
           {onExit && (
             <button
               type="button"
@@ -186,6 +198,16 @@ export function GameResultCard({
           {!onRematch && <span>↺</span>}
           <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
         </button>
+        {onAnalyze && (
+          <button
+            type="button"
+            onClick={onAnalyze}
+            className="camp-btn camp-btn-teal text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Analyze game</span>
+          </button>
+        )}
         {onExit && (
           <button
             type="button"

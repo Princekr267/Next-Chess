@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
@@ -43,6 +44,11 @@ const MODE_BADGE_META: Record<GameMode, { icon: string; label: string; badgeClas
 };
 
 const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
+
+const DynamicAnalysisView = dynamic(
+  () => import("./chess/AnalysisView").then((m) => m.AnalysisView),
+  { ssr: false },
+);
 
 interface CustomChessGameProps {
   gameMode?: GameMode;
@@ -121,6 +127,7 @@ export function CustomChessGame({
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const [showMobileHistory, setShowMobileHistory] = useState(false);
+  const [showAnalysisOverlay, setShowAnalysisOverlay] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [redoStack, setRedoStack] = useState<{ from: string; to: string; promotion?: string }[]>([]);
 
@@ -405,6 +412,7 @@ export function CustomChessGame({
     setConfirmExit(false);
     setDrawOffer(null);
     setPendingPromotion(null);
+    setShowAnalysisOverlay(false);
     setRedoStack([]);
     setLoggedInPlayerColor("white"); // reset color choice for next game
     if (session?.user?.name) setPlayerOne(session.user.name);
@@ -640,6 +648,12 @@ export function CustomChessGame({
   const isCheck = game.inCheck() && !result;
 
   const opponentColor: "white" | "black" = loggedInPlayerColor === "white" ? "black" : "white";
+  const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
+
+  async function openAnalysisOverlay() {
+    await exitFocusMode();
+    setShowAnalysisOverlay(true);
+  }
 
   // ---- Shared board renderer ----
   const customSquareStyles = useMemo(() => {
@@ -909,6 +923,7 @@ export function CustomChessGame({
                 isAssisted={isAssisted}
                 onPlayAgain={onReturnToSetup ?? resetGame}
                 onRematch={onRematch}
+                onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
                 onExit={handleExitGame}
                 ratingChange={ratingChange}
                 isOverlay
@@ -1268,6 +1283,7 @@ export function CustomChessGame({
           isAssisted={isAssisted}
           onPlayAgain={onReturnToSetup ?? resetGame}
           onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
           ratingChange={ratingChange}
         />
@@ -1288,10 +1304,22 @@ export function CustomChessGame({
           isAssisted={isAssisted}
           onPlayAgain={onReturnToSetup ?? resetGame}
           onRematch={onRematch}
+          onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
           onExit={handleExitGame}
           ratingChange={ratingChange}
         />
       </div>
+
+      {showAnalysisOverlay && (
+        <DynamicAnalysisView
+          pgn={inMemoryPgn}
+          playerColor={loggedInPlayerColor}
+          playerName={playerOne}
+          opponentName={playerTwo}
+          isOverlay
+          onClose={() => setShowAnalysisOverlay(false)}
+        />
+      )}
     </div>
   );
 }
