@@ -27,6 +27,10 @@ import {
 
 import { buildSquareStyles } from "./board-styles";
 import { PlayerCard } from "./PlayerCard";
+import { SideCapturedPieces } from "./CapturedPieces";
+import { OpeningChip } from "./OpeningChip";
+import { useOpening } from "./useOpening";
+import { computeCaptureSummary } from "@/lib/captured";
 import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
@@ -145,6 +149,16 @@ export function OnlineChessGame({
   const [moves, setMoves] = useState<string[]>(() => game.history());
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
 
+  const captureSummary = useMemo(() => {
+    void fen;
+    return computeCaptureSummary(fen, game.history({ verbose: true }));
+  }, [fen, game]);
+  const hasCapturedRow =
+    captureSummary.whiteCaptured.length > 0 ||
+    captureSummary.blackCaptured.length > 0 ||
+    captureSummary.materialDiff !== 0;
+  const opening = useOpening(fen, moves);
+
   // Responsive & focus states
   const {
     wrapperRef: gameWrapperRef,
@@ -154,7 +168,7 @@ export function OnlineChessGame({
     boardSizePx,
     exitFocusMode,
     toggleFocusMode,
-  } = useFocusMode();
+  } = useFocusMode({ hasCapturedRow });
   const focusBoardStyle = useMemo<React.CSSProperties>(
     () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
     [boardSizePx],
@@ -2123,6 +2137,7 @@ export function OnlineChessGame({
               name={opponentName}
               isTurn={isOpponentTurn}
               isCompact
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
               inputId="opponent-focus"
               accessorySlot={
                 isTimed ? (
@@ -2149,6 +2164,7 @@ export function OnlineChessGame({
               isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
               isCompact
               isYou
+              capturedSlot={<SideCapturedPieces summary={captureSummary} side={myColor} compact={isMobile} />}
               inputId="you-focus"
               accessorySlot={
                 isTimed ? (
@@ -2181,6 +2197,7 @@ export function OnlineChessGame({
             <MoveHistory
               moves={moves}
               isMobileDrawer
+              openingSlot={<OpeningChip opening={opening} dark />}
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
           }
@@ -2237,6 +2254,7 @@ export function OnlineChessGame({
           color={opponentColor}
           name={opponentName}
           isTurn={isOpponentTurn}
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={opponentColor} compact={isMobile} />}
           inputId="opponent"
           accessorySlot={
             isTimed ? (
@@ -2260,6 +2278,7 @@ export function OnlineChessGame({
           name={session?.user?.name || "You"}
           isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
           isYou
+          capturedSlot={<SideCapturedPieces summary={captureSummary} side={myColor} compact={isMobile} />}
           inputId="you"
           accessorySlot={
             isTimed ? (
@@ -2302,6 +2321,8 @@ export function OnlineChessGame({
               <span>Moves ({moves.length})</span>
             </button>
           </div>
+
+          {opening && <OpeningChip opening={opening} />}
 
           {/* Rules & Assist Counters (mobile) */}
           {renderRulesAndCounters(false)}
@@ -2486,6 +2507,7 @@ export function OnlineChessGame({
           </div>
 
           {renderRulesAndCounters(true)}
+          <OpeningChip opening={opening} dark />
           {renderDrawOfferBanner()}
           {renderAlerts()}
         </div>
