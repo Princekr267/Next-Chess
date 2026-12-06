@@ -7,7 +7,7 @@ import { ReadOnlyAssistsItems, ReadOnlyHelpItems, RULES_FOCUS_RING } from "./Gam
 
 interface ReadOnlyRulesSheetProps {
   isOpen: boolean;
-  mode: "bot" | "local";
+  mode: "bot" | "local" | "online";
   settings: GameSettings;
   subtitle?: string;
   hintsSummary: string;
@@ -51,7 +51,7 @@ export function ReadOnlyRulesSheet({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
       onClick={onClose}
     >
       <div

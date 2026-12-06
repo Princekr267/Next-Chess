@@ -11,7 +11,6 @@ import {
   Lock,
   LogOut,
   Maximize2,
-  Minimize2,
   RotateCcw,
   Undo2,
 } from "lucide-react";
@@ -27,10 +26,12 @@ import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { MemoizedChessboard } from "./MemoizedChessboard";
 import {
-  MOBILE_FULLSCREEN_WRAPPER_CLASS,
-  MOBILE_FULLSCREEN_WRAPPER_STYLE,
-  MobileFullscreenArena,
-} from "./MobileFullscreenArena";
+  FOCUS_WRAPPER_CLASS,
+  FOCUS_WRAPPER_STYLE,
+  FocusLayout,
+  type FocusActionItem,
+} from "./FocusLayout";
+import { useFocusMode } from "./useFocusMode";
 import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
@@ -82,11 +83,6 @@ interface BotChessGameProps {
   minThinkDelayMs?: number;
 }
 
-const MOBILE_FS_BOARD_STYLE: React.CSSProperties = {
-  width: "min(96vw, calc(100svh - 224px), 520px)",
-  maxWidth: "100%",
-};
-const DESKTOP_FS_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(82vh, 620px)" };
 const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
 
 export function BotChessGame({
@@ -134,9 +130,19 @@ export function BotChessGame({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   // UI & layout states
-  const gameWrapperRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const {
+    wrapperRef: gameWrapperRef,
+    isFocusMode,
+    isMobile,
+    isLandscape,
+    boardSizePx,
+    exitFocusMode,
+    toggleFocusMode,
+  } = useFocusMode();
+  const focusBoardStyle = useMemo<React.CSSProperties>(
+    () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
+    [boardSizePx],
+  );
   const [showMobileHistory, setShowMobileHistory] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
@@ -157,40 +163,6 @@ export function BotChessGame({
   const isAssisted = hintsUsed > 0 || undosUsed > 0;
   const outcome = getBotGameOutcome(game, playerColor, resigned);
   const isCheck = game.inCheck() && !outcome;
-
-  // Responsive check
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth < 768);
-    }
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Fullscreen sync
-  useEffect(() => {
-    function onFullscreenChange() {
-      const isNowFullscreen = !!(
-        document.fullscreenElement ||
-        (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement
-      );
-      setIsFullscreen(isNowFullscreen);
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setIsFullscreen((prev) => (prev ? false : prev));
-      }
-    }
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
 
   // Initialize Stockfish Web Worker once (React Strict Mode safe)
   useEffect(() => {
@@ -514,9 +486,7 @@ export function BotChessGame({
 
   function handleExitGame() {
     if (!userHasMoved || outcome) {
-      if (typeof document !== "undefined" && document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
+      void exitFocusMode();
       router.push("/modes");
       return;
     }
@@ -525,39 +495,8 @@ export function BotChessGame({
       setTimeout(() => setConfirmExit(false), 4000);
       return;
     }
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    void exitFocusMode();
     router.push("/modes");
-  }
-
-  async function toggleFullscreen() {
-    try {
-      if (!isFullscreen) {
-        const el = gameWrapperRef.current || document.documentElement;
-        if (el.requestFullscreen) {
-          await el.requestFullscreen();
-        } else if ((el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen) {
-          await (el as unknown as { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
-        } else {
-          setIsFullscreen(true);
-        }
-      } else {
-        if (
-          document.fullscreenElement ||
-          (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement
-        ) {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if ((document as unknown as { webkitExitFullscreen?: () => Promise<void> }).webkitExitFullscreen) {
-            await (document as unknown as { webkitExitFullscreen: () => Promise<void> }).webkitExitFullscreen();
-          }
-        }
-        setIsFullscreen(false);
-      }
-    } catch {
-      setIsFullscreen((prev) => !prev);
-    }
   }
 
   // ---- Player move handlers ----
@@ -775,26 +714,84 @@ export function BotChessGame({
     </div>
   );
 
-  if (isFullscreen && isMobile) {
+  if (isFocusMode) {
+    const focusToolbarActions: FocusActionItem[] = [
+      {
+        key: "undo",
+        label: undoLabel,
+        icon: <Undo2 className="w-4 h-4" />,
+        onClick: handleUndo,
+        disabled: undoDisabled,
+        shortcut: "U",
+        tooltip: "Undo last turn (U)",
+      },
+      {
+        key: "hint",
+        label: hintLabel,
+        icon: <Lightbulb className="w-4 h-4 text-amber-300" />,
+        onClick: handleHint,
+        disabled: hintDisabled,
+        shortcut: "H",
+        tooltip: "Ask Bot for a hint (H)",
+      },
+      {
+        key: "moves",
+        label: `Moves (${moves.length})`,
+        icon: <History className="w-4 h-4" />,
+        onClick: () => setShowMobileHistory((prev) => !prev),
+        shortcut: "M",
+        tooltip: "Move history (M)",
+      },
+    ];
+
+    const focusMenuActions: FocusActionItem[] = [
+      {
+        key: "rules",
+        label: "Match Rules",
+        icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "new",
+        label: confirmReset ? "Reset Board?" : "New Game",
+        icon: <RotateCcw className="w-3.5 h-3.5" />,
+        onClick: handleNewGame,
+        tone: confirmReset ? "danger" : "yellow",
+        keepMenuOpen: userHasMoved && !outcome && !confirmReset,
+      },
+      {
+        key: "resign",
+        label: confirmResign ? "Confirm Resign?" : "Resign",
+        icon: <Flag className="w-3.5 h-3.5" />,
+        onClick: handleResign,
+        disabled: !userHasMoved || !!outcome,
+        tone: confirmResign ? "danger" : "default",
+        keepMenuOpen: !confirmResign,
+      },
+      {
+        key: "exit",
+        label: confirmExit ? "Confirm Exit?" : "Exit Game",
+        icon: <LogOut className="w-3.5 h-3.5" />,
+        onClick: handleExitGame,
+        tone: confirmExit ? "danger" : "default",
+        keepMenuOpen: userHasMoved && !outcome && !confirmExit,
+      },
+    ];
+
     return (
       <div
         ref={gameWrapperRef}
-        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
-        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
+        className={FOCUS_WRAPPER_CLASS}
+        style={FOCUS_WRAPPER_STYLE}
       >
-        <MobileFullscreenArena
-          turnLabel={
-            outcome
-              ? "Game Over"
-              : isBotThinking
-                ? "Bot thinking…"
-                : isPlayerTurn
-                  ? "Your turn"
-                  : "Bot turn"
-          }
-          turnTone={turnColor}
+        <FocusLayout
+          onExit={() => void exitFocusMode()}
+          isMobile={isMobile}
+          isLandscape={isLandscape}
+          boardSizePx={boardSizePx}
+          isGameOver={Boolean(outcome)}
           isCheck={isCheck}
-          onExitFullscreen={toggleFullscreen}
+          hasEssentialOverlay={Boolean(pendingPromotion || showRulesSheet || outcome || engineError)}
           topPlayer={
             <PlayerCard
               color={botColor}
@@ -805,7 +802,7 @@ export function BotChessGame({
               inputId="bot-opponent-fs"
             />
           }
-          board={renderBoard(MOBILE_FS_BOARD_STYLE)}
+          board={renderBoard(focusBoardStyle)}
           bottomPlayer={
             <PlayerCard
               color={playerColor}
@@ -816,99 +813,52 @@ export function BotChessGame({
               inputId="bot-you-fs"
             />
           }
-          primaryActions={[
-            {
-              key: "undo",
-              label: undoLabel,
-              icon: <Undo2 className="w-3.5 h-3.5" />,
-              onClick: handleUndo,
-              disabled: undoDisabled,
-              title: "Undo back to your previous turn",
-            },
-            {
-              key: "hint",
-              label: hintLabel,
-              icon: <Lightbulb className="w-3.5 h-3.5 text-amber-300" />,
-              onClick: handleHint,
-              disabled: hintDisabled,
-              title: "Ask Bot for a hint",
-            },
-          ]}
-          menuActions={[
-            {
-              key: "moves",
-              label: `Moves (${moves.length})`,
-              icon: <History className="w-3.5 h-3.5" />,
-              onClick: () => setShowMobileHistory(true),
-              title: "View move history",
-            },
-            {
-              key: "new",
-              label: confirmReset ? "Reset Board?" : "New Game",
-              icon: <RotateCcw className="w-3.5 h-3.5" />,
-              onClick: handleNewGame,
-              tone: confirmReset ? "danger" : "yellow",
-              keepMenuOpen: userHasMoved && !outcome && !confirmReset,
-            },
-            {
-              key: "resign",
-              label: confirmResign ? "Confirm Resign?" : "Resign",
-              icon: <Flag className="w-3.5 h-3.5" />,
-              onClick: handleResign,
-              disabled: !userHasMoved || !!outcome,
-              tone: confirmResign ? "danger" : "default",
-              keepMenuOpen: !confirmResign,
-            },
-            {
-              key: "exit",
-              label: confirmExit ? "Confirm Exit?" : "Exit Game",
-              icon: <LogOut className="w-3.5 h-3.5" />,
-              onClick: handleExitGame,
-              tone: confirmExit ? "danger" : "default",
-              keepMenuOpen: userHasMoved && !outcome && !confirmExit,
-            },
-            {
-              key: "exit-fs",
-              label: "Exit Fullscreen",
-              icon: <Minimize2 className="w-3.5 h-3.5" />,
-              onClick: toggleFullscreen,
-              tone: "yellow",
-            },
-          ]}
-        >
-          {engineError && (
-            <div className="fixed top-14 inset-x-3 z-50">
-              <ErrorBanner
-                title="Bot Engine Error"
-                message={engineError}
-                onDismiss={() => setEngineError(null)}
-              />
-            </div>
-          )}
-
-          {showMobileHistory && (
+          toolbarActions={focusToolbarActions}
+          menuActions={focusMenuActions}
+          drawerOpen={showMobileHistory}
+          onToggleDrawer={() => setShowMobileHistory((prev) => !prev)}
+          onShortcutHint={() => {
+            if (!hintDisabled) void handleHint();
+          }}
+          onShortcutUndo={() => {
+            if (!undoDisabled) handleUndo();
+          }}
+          drawer={
             <MoveHistory
               moves={moves}
               isMobileDrawer
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
-          )}
+          }
+          overlays={
+            <>
+              {engineError && (
+                <div className="fixed top-14 inset-x-3 z-[125] max-w-md mx-auto">
+                  <ErrorBanner
+                    title="Bot Engine Error"
+                    message={engineError}
+                    onDismiss={() => setEngineError(null)}
+                  />
+                </div>
+              )}
 
-          <GameResultCard
-            result={outcome?.result ?? null}
-            reason={outcome?.reason ?? null}
-            session={session}
-            saveStatus={saveStatus}
-            isAssisted={isAssisted}
-            onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
-            onRematch={onRematch}
-            onExit={handleExitGame}
-            isOverlay
-          />
+              <GameResultCard
+                result={outcome?.result ?? null}
+                reason={outcome?.reason ?? null}
+                session={session}
+                saveStatus={saveStatus}
+                isAssisted={isAssisted}
+                onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
+                onRematch={onRematch}
+                onExit={handleExitGame}
+                isOverlay
+              />
 
-          {renderPromotionModal()}
-          {renderRulesSheet()}
-        </MobileFullscreenArena>
+              {renderPromotionModal()}
+              {renderRulesSheet()}
+            </>
+          }
+        />
       </div>
     );
   }
@@ -916,9 +866,7 @@ export function BotChessGame({
   return (
     <div
       ref={gameWrapperRef}
-      className={`w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 transition-all ${
-        isFullscreen ? "fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 overflow-y-auto" : ""
-      }`}
+      className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 transition-all"
     >
       {/* LEFT COLUMN: Chess Board Arena */}
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
@@ -940,7 +888,7 @@ export function BotChessGame({
         />
 
         {/* Board Tray */}
-        {renderBoard(isFullscreen && !isMobile ? DESKTOP_FS_BOARD_STYLE : DEFAULT_BOARD_STYLE)}
+        {renderBoard(DEFAULT_BOARD_STYLE)}
 
         {/* Player (You) Card */}
         <PlayerCard
@@ -1027,11 +975,12 @@ export function BotChessGame({
 
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={toggleFocusMode}
+              title="Focus mode (F)"
               className="camp-btn camp-btn-white text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
             >
-              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span>{isFullscreen ? "Exit Full" : "Fullscreen"}</span>
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Focus</span>
             </button>
 
             <button
@@ -1187,11 +1136,12 @@ export function BotChessGame({
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={toggleFocusMode}
+              title="Focus mode (F)"
               className="camp-btn camp-btn-white text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 text-stone-900"
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              <span>{isFullscreen ? "Exit Full" : "Fullscreen"}</span>
+              <Maximize2 className="w-4 h-4" />
+              <span>Focus</span>
             </button>
 
             <button
