@@ -14,8 +14,8 @@ import {
   Flag,
   Handshake,
   Maximize2,
-  Minimize2,
   History,
+  Lock,
   WifiOff,
   Loader2,
   Mail,
@@ -31,14 +31,18 @@ import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
 import { MoveHistory } from "./MoveHistory";
+import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { MemoizedChessboard, type PieceDropArgs, type SquareClickArgs } from "./MemoizedChessboard";
 import { useHintEngine } from "./useHintEngine";
 import { useGameSettings } from "./useGameSettings";
+import type { GameSettings } from "@/lib/game-settings";
 import {
-  MOBILE_FULLSCREEN_WRAPPER_CLASS,
-  MOBILE_FULLSCREEN_WRAPPER_STYLE,
-  MobileFullscreenArena,
-} from "./MobileFullscreenArena";
+  FOCUS_WRAPPER_CLASS,
+  FOCUS_WRAPPER_STYLE,
+  FocusLayout,
+  type FocusActionItem,
+} from "./FocusLayout";
+import { useFocusMode } from "./useFocusMode";
 import { getPusherClient } from "@/lib/pusher-client";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
@@ -62,14 +66,6 @@ export function fenPly(fen: string): number {
 }
 
 const DEFAULT_BOARD_WRAPPER_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
-const DESKTOP_FS_BOARD_WRAPPER_STYLE: React.CSSProperties = {
-  width: "min(84vh, calc(100vw - 420px), 820px)",
-  maxWidth: "100%",
-};
-const MOBILE_FS_BOARD_WRAPPER_STYLE: React.CSSProperties = {
-  width: "min(96vw, calc(100svh - 224px), 520px)",
-  maxWidth: "100%",
-};
 
 export interface OnlineRoomState {
   code: string;
@@ -149,12 +145,23 @@ export function OnlineChessGame({
   const [moves, setMoves] = useState<string[]>(() => game.history());
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
 
-  // Responsive & fullscreen states
-  const gameWrapperRef = useRef<HTMLDivElement>(null);
+  // Responsive & focus states
+  const {
+    wrapperRef: gameWrapperRef,
+    isFocusMode,
+    isMobile,
+    isLandscape,
+    boardSizePx,
+    exitFocusMode,
+    toggleFocusMode,
+  } = useFocusMode();
+  const focusBoardStyle = useMemo<React.CSSProperties>(
+    () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
+    [boardSizePx],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [showMobileHistory, setShowMobileHistory] = useState(false);
+  const [showRulesSheet, setShowRulesSheet] = useState(false);
 
   // Connection & presence state
   const [isConnected, setIsConnected] = useState(false);
@@ -279,63 +286,6 @@ export function OnlineChessGame({
     }
   }, [room.status, isTimed, syncClocks, whiteMs, blackMs, game]);
 
-  // Responsive window resize listener
-  useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth < 768);
-    }
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Fullscreen listeners
-  useEffect(() => {
-    function onFullscreenChange() {
-      const fsDoc = document as Document & {
-        webkitFullscreenElement?: Element | null;
-        mozFullScreenElement?: Element | null;
-        msFullscreenElement?: Element | null;
-      };
-      const isNowFullscreen = !!(
-        document.fullscreenElement ||
-        fsDoc.webkitFullscreenElement ||
-        fsDoc.mozFullScreenElement ||
-        fsDoc.msFullscreenElement
-      );
-      setIsFullscreen(isNowFullscreen);
-    }
-
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
-    document.addEventListener("mozfullscreenchange", onFullscreenChange);
-    document.addEventListener("MSFullscreenChange", onFullscreenChange);
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isFullscreen) {
-        setIsFullscreen(false);
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
-      document.removeEventListener("mozfullscreenchange", onFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", onFullscreenChange);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isFullscreen]);
-
-  // Clean up fullscreen on unmount
-  useEffect(() => {
-    return () => {
-      if (typeof document !== "undefined" && document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
-    };
-  }, []);
-
   // Load initial FEN or PGN into chess.js
   useEffect(() => {
     let cancelled = false;
@@ -382,6 +332,24 @@ export function OnlineChessGame({
   );
   const isUnrated = isRoomUnrated(rules);
   const rulesChipText = useMemo(() => formatOnlineRulesChip(rules), [rules]);
+  const onlineRulesAsSettings = useMemo<GameSettings>(
+    () => ({
+      hints: {
+        mode: rules.hintsLimit > 0 ? "limited" : "off",
+        limit: Math.max(1, rules.hintsLimit),
+      },
+      undo: {
+        mode: rules.takebackLimit > 0 ? "limited" : "off",
+        limit: Math.max(1, rules.takebackLimit),
+      },
+      hintReveal: rules.hintReveal,
+      showLegalMoves: localPrefs.showLegalMoves,
+      highlightLastMove: localPrefs.highlightLastMove,
+      showEngineEval: false,
+      autoQueen: localPrefs.autoQueen,
+    }),
+    [rules.hintsLimit, rules.takebackLimit, rules.hintReveal, localPrefs],
+  );
 
   const myHintsUsed = myColor === "white" ? (room.whiteHintsUsed ?? 0) : (room.blackHintsUsed ?? 0);
   const oppHintsUsed =
@@ -1428,33 +1396,8 @@ export function OnlineChessGame({
       return;
     }
     setConfirmExit(false);
+    void exitFocusMode();
     onExit();
-  }
-
-  async function toggleFullscreen() {
-    try {
-      if (!isFullscreen) {
-        const el = gameWrapperRef.current || document.documentElement;
-        if (el.requestFullscreen) {
-          await el.requestFullscreen();
-        } else if ((el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen) {
-          await (el as unknown as { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
-        } else {
-          setIsFullscreen(true);
-        }
-      } else {
-        if (
-          document.fullscreenElement ||
-          (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement
-        ) {
-          if (document.exitFullscreen) await document.exitFullscreen();
-        }
-        setIsFullscreen(false);
-      }
-    } catch (err) {
-      console.warn("Fullscreen toggle fallback:", err);
-      setIsFullscreen((prev) => !prev);
-    }
   }
 
   function handleCopy(text: string, isLink: boolean) {
@@ -2013,41 +1956,192 @@ export function OnlineChessGame({
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // 2. MOBILE FULLSCREEN VIEW
+  // 2. SHARED FOCUS MODE (Mobile Portrait / Landscape + Desktop Vignette)
   // ══════════════════════════════════════════════════════════════════════════
-  if (isFullscreen && isMobile) {
+  if (isFocusMode) {
+    const focusToolbarActions: FocusActionItem[] = [
+      ...(rules.hintsLimit > 0
+        ? [
+            {
+              key: "hint",
+              label: hintButtonLabel,
+              icon: <Lightbulb className="w-4 h-4" />,
+              onClick: handleRequestHint,
+              disabled: !canUseHint,
+              tone: "yellow" as const,
+              shortcut: "H",
+              tooltip: "Calculate private hint (H)",
+            },
+          ]
+        : []),
+      ...(rules.takebackLimit > 0
+        ? [
+            {
+              key: "takeback",
+              label: takebackButtonLabel,
+              icon: <RotateCcw className="w-4 h-4" />,
+              onClick: handleRequestTakeback,
+              disabled: !canRequestTakeback,
+              tone: "default" as const,
+              shortcut: "U",
+              tooltip: "Request takeback (U)",
+            },
+          ]
+        : []),
+      ...(rules.hintsLimit === 0 && rules.takebackLimit === 0
+        ? [
+            {
+              key: "draw",
+              label: drawOfferSent ? "Draw Offered" : "Draw",
+              icon: <Handshake className="w-4 h-4" />,
+              onClick: handleSendDrawOffer,
+              disabled:
+                drawOfferSent ||
+                Boolean(gameOverResult) ||
+                isAbandoned ||
+                room.status !== "in_progress",
+              tone: "default" as const,
+              tooltip: "Offer mutual draw",
+            },
+          ]
+        : []),
+      {
+        key: "moves",
+        label: `Moves (${moves.length})`,
+        icon: <History className="w-4 h-4" />,
+        onClick: () => setShowMobileHistory((prev) => !prev),
+        tone: showMobileHistory ? "yellow" : "default",
+        shortcut: "M",
+        tooltip: "Move history (M)",
+      },
+    ];
+
+    const focusMenuActions: FocusActionItem[] = [
+      ...(rules.hintsLimit > 0 || rules.takebackLimit > 0
+        ? [
+            {
+              key: "draw",
+              label: drawOfferSent ? "Draw Offered" : "Offer Draw",
+              icon: <Handshake className="w-4 h-4" />,
+              onClick: handleSendDrawOffer,
+              disabled:
+                drawOfferSent ||
+                Boolean(gameOverResult) ||
+                isAbandoned ||
+                room.status !== "in_progress",
+              tooltip: "Offer mutual draw",
+            },
+          ]
+        : []),
+      {
+        key: "resign",
+        label: confirmResign ? "Confirm Resign?" : "Resign",
+        icon: <Flag className="w-4 h-4" />,
+        onClick: handleResign,
+        disabled: Boolean(gameOverResult) || isAbandoned || room.status !== "in_progress",
+        tone: confirmResign ? "danger" : "default",
+        keepMenuOpen: !confirmResign,
+        tooltip: "Resign match",
+      },
+      {
+        key: "copy",
+        label: copiedCode ? "Code Copied!" : `Code: ${roomCode}`,
+        icon: copiedCode ? (
+          <Check className="w-4 h-4 text-emerald-400" />
+        ) : (
+          <Copy className="w-4 h-4" />
+        ),
+        onClick: () => handleCopy(roomCode, false),
+        tooltip: "Copy room code",
+      },
+      {
+        key: "rules",
+        label: "Rules",
+        icon: <Lock className="w-4 h-4" />,
+        onClick: () => setShowRulesSheet(true),
+        tooltip: "View match rules",
+      },
+      {
+        key: "exit",
+        label: confirmExit ? "Confirm Exit?" : "Exit Match",
+        icon: <LogOut className="w-4 h-4" />,
+        onClick: handleExitGame,
+        tone: confirmExit ? "danger" : "default",
+        keepMenuOpen: !confirmExit && !gameOverResult && room.status === "in_progress",
+        tooltip: "Leave room",
+      },
+    ];
+
+    const hintsSummary =
+      rules.hintsLimit > 0 ? `${myHintsLeft} of ${rules.hintsLimit} left` : "Off";
+    const takebacksSummary =
+      rules.takebackLimit > 0 ? `${myTakebacksLeft} of ${rules.takebackLimit} left` : "Off";
+
     return (
       <div
         ref={gameWrapperRef}
-        className={MOBILE_FULLSCREEN_WRAPPER_CLASS}
-        style={MOBILE_FULLSCREEN_WRAPPER_STYLE}
+        className={FOCUS_WRAPPER_CLASS}
+        style={FOCUS_WRAPPER_STYLE}
       >
-        <MobileFullscreenArena
-          turnLabel={currentTurnLabel}
-          turnTone={currentTurnLabel === "White" ? "white" : "black"}
+        <FocusLayout
+          onExit={() => void exitFocusMode()}
+          isMobile={isMobile}
+          isLandscape={isLandscape}
+          boardSizePx={boardSizePx}
+          isGameOver={Boolean(gameOverResult || isAbandoned)}
           isCheck={isCheck}
-          onExitFullscreen={toggleFullscreen}
+          hasEssentialOverlay={Boolean(
+            pendingTakeback?.fromColor === opponentColor ||
+              drawOfferReceived ||
+              pendingPromotion ||
+              gameOverResult ||
+              isAbandoned ||
+              showRulesSheet ||
+              !opponentOnline ||
+              pendingFinishRetry,
+          )}
+          statusChip={
+            <span
+              className={`camp-badge !text-[11px] !py-0.5 !px-2 inline-flex items-center gap-1 ${
+                isUnrated ? "camp-badge-orange" : "camp-badge-teal"
+              }`}
+            >
+              {isUnrated ? (
+                <>
+                  <AlertTriangle className="w-3 h-3 shrink-0" /> Unrated
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3 h-3 shrink-0" /> Rated
+                </>
+              )}
+            </span>
+          }
           topPlayer={
             <PlayerCard
               color={opponentColor}
               name={opponentName}
               isTurn={isOpponentTurn}
               isCompact
-              inputId="opponent-mobile-fs"
+              inputId="opponent-focus"
               accessorySlot={
                 isTimed ? (
                   <ChessClock
                     timeMs={opponentColor === "white" ? whiteMs : blackMs}
-                    isActive={activeClock === opponentColor && room.status === "in_progress" && !gameOverResult}
+                    isActive={
+                      activeClock === opponentColor &&
+                      room.status === "in_progress" &&
+                      !gameOverResult
+                    }
                     onTimeout={handleTimeout}
                     color={opponentColor}
-                    compact
+                    compact={isMobile}
                   />
                 ) : undefined
               }
             />
           }
-          board={renderBoard(MOBILE_FS_BOARD_WRAPPER_STYLE)}
+          board={renderBoard(focusBoardStyle)}
           bottomPlayer={
             <PlayerCard
               color={myColor}
@@ -2055,324 +2149,75 @@ export function OnlineChessGame({
               isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
               isCompact
               isYou
-              inputId="you-mobile-fs"
+              inputId="you-focus"
               accessorySlot={
                 isTimed ? (
                   <ChessClock
                     timeMs={myColor === "white" ? whiteMs : blackMs}
-                    isActive={activeClock === myColor && room.status === "in_progress" && !gameOverResult}
+                    isActive={
+                      activeClock === myColor &&
+                      room.status === "in_progress" &&
+                      !gameOverResult
+                    }
                     onTimeout={handleTimeout}
                     color={myColor}
-                    compact
+                    compact={isMobile}
                   />
                 ) : undefined
               }
             />
           }
-          primaryActions={[
-            {
-              key: "hint",
-              label: hintButtonLabel,
-              icon: <Lightbulb className="w-3.5 h-3.5" />,
-              onClick: handleRequestHint,
-              disabled: !canUseHint,
-              title: "Calculate private hint",
-            },
-            {
-              key: "takeback",
-              label: takebackButtonLabel,
-              icon: <RotateCcw className="w-3.5 h-3.5" />,
-              onClick: handleRequestTakeback,
-              disabled: !canRequestTakeback,
-              title: "Request takeback of last move",
-            },
-          ]}
-          menuActions={[
-            {
-              key: "moves",
-              label: `Moves (${moves.length})`,
-              icon: <History className="w-3.5 h-3.5" />,
-              onClick: () => setShowMobileHistory((prev) => !prev),
-              title: "View move history",
-            },
-            {
-              key: "draw",
-              label: drawOfferSent ? "Draw Offered" : "Offer Draw",
-              icon: <Handshake className="w-3.5 h-3.5" />,
-              onClick: handleSendDrawOffer,
-              disabled: drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress",
-              title: "Offer mutual draw",
-            },
-            {
-              key: "resign",
-              label: confirmResign ? "Confirm Resign?" : "Resign",
-              icon: <Flag className="w-3.5 h-3.5" />,
-              onClick: handleResign,
-              disabled: !!gameOverResult || isAbandoned || room.status !== "in_progress",
-              tone: confirmResign ? "danger" : "default",
-              keepMenuOpen: !confirmResign,
-              title: "Resign match",
-            },
-            {
-              key: "copy",
-              label: copiedCode ? "Code Copied!" : `Code: ${roomCode}`,
-              icon: copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />,
-              onClick: () => handleCopy(roomCode, false),
-              title: "Copy room code",
-            },
-            {
-              key: "exit",
-              label: confirmExit ? "Confirm Exit?" : "Exit Match",
-              icon: <LogOut className="w-3.5 h-3.5" />,
-              onClick: handleExitGame,
-              tone: confirmExit ? "danger" : "default",
-              keepMenuOpen: !confirmExit && !gameOverResult && room.status === "in_progress",
-              title: "Leave room",
-            },
-            {
-              key: "exit-fs",
-              label: "Exit Fullscreen",
-              icon: <Minimize2 className="w-3.5 h-3.5" />,
-              onClick: toggleFullscreen,
-              tone: "yellow",
-            },
-          ]}
-        >
-          {renderDrawOfferBanner()}
-          {renderAlerts()}
-          {renderPromotionModal()}
-
-          {showMobileHistory && (
+          toolbarActions={focusToolbarActions}
+          menuActions={focusMenuActions}
+          drawerOpen={showMobileHistory}
+          onToggleDrawer={() => setShowMobileHistory((prev) => !prev)}
+          onShortcutHint={() => {
+            if (canUseHint) void handleRequestHint();
+          }}
+          onShortcutUndo={() => {
+            if (canRequestTakeback) void handleRequestTakeback();
+          }}
+          drawer={
             <MoveHistory
               moves={moves}
               isMobileDrawer
               onCloseDrawer={() => setShowMobileHistory(false)}
             />
-          )}
-
-          {gameOverResult && (
-            <GameResultCard
-              result={gameOverResult}
-              reason={gameOverReason}
-              session={session}
-              saveStatus={saveStatus}
-              onPlayAgain={onExit}
-              onExit={onExit}
-              ratingChange={ratingChange}
-              isUnrated={isUnrated}
-              isAssisted={totalAssistsUsed > 0}
-              isOverlay
-            />
-          )}
-          {renderAbandonedCard(true)}
-        </MobileFullscreenArena>
-      </div>
-    );
-  }
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // 3. DESKTOP FULLSCREEN ARENA
-  // ══════════════════════════════════════════════════════════════════════════
-  if (isFullscreen && !isMobile) {
-    return (
-      <div
-        ref={gameWrapperRef}
-        className="fixed inset-0 z-[100] bg-[#191007] p-4 sm:p-6 lg:p-8 flex flex-row items-center justify-center gap-8 lg:gap-10 overflow-y-auto w-full min-h-screen"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at center, rgba(67, 52, 30, 0.4) 0%, rgba(20, 12, 5, 0.98) 100%)",
-        }}
-      >
-        {/* Left: Massive Board */}
-        <div className="flex flex-col items-center gap-3">
-          <PlayerCard
-            color={opponentColor}
-            name={opponentName}
-            isTurn={isOpponentTurn}
-            inputId="opponent-fs"
-            className="max-w-[min(90vh,calc(100vw-420px),820px)]"
-            accessorySlot={
-              isTimed ? (
-                <ChessClock
-                  timeMs={opponentColor === "white" ? whiteMs : blackMs}
-                  isActive={activeClock === opponentColor && room.status === "in_progress" && !gameOverResult}
-                  onTimeout={handleTimeout}
-                  color={opponentColor}
-                />
-              ) : undefined
-            }
-          />
-
-          {renderBoard(DESKTOP_FS_BOARD_WRAPPER_STYLE)}
-
-          <PlayerCard
-            color={myColor}
-            name={session?.user?.name || "You"}
-            isTurn={isMyTurn && room.status === "in_progress" && !gameOverResult}
-            isYou
-            inputId="you-fs"
-            className="max-w-[min(90vh,calc(100vw-420px),820px)]"
-            accessorySlot={
-              isTimed ? (
-                <ChessClock
-                  timeMs={myColor === "white" ? whiteMs : blackMs}
-                  isActive={activeClock === myColor && room.status === "in_progress" && !gameOverResult}
-                  onTimeout={handleTimeout}
-                  color={myColor}
-                />
-              ) : undefined
-            }
-          />
-        </div>
-
-        {/* Right: Side Dashboard */}
-        <div className="w-84 lg:w-96 flex flex-col gap-4 shrink-0 max-h-[92vh] justify-between">
-          <div
-            className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
-            style={{
-              boxShadow: "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-200/60">
-                  Fullscreen Arena
-                </span>
-                <span className="camp-badge camp-badge-violet text-[10px] px-2 py-0.5">
-                  ⚔️ Friend Duel
-                </span>
+          }
+          overlays={
+            <>
+              <div className="fixed top-14 inset-x-3 z-[125] max-w-md mx-auto space-y-2 pointer-events-none [&>*]:pointer-events-auto">
+                {renderDrawOfferBanner()}
+                {renderAlerts()}
               </div>
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                title="Exit Fullscreen (Esc)"
-                className="camp-btn camp-btn-white text-xs py-1 px-3 font-black flex items-center gap-1.5 text-stone-950 hover:scale-105 active:scale-95 transition-all"
-              >
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>Exit Fullscreen</span>
-              </button>
-            </div>
-
-            {/* Turn Banner */}
-            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#181008] border border-amber-950">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${
-                    currentTurnLabel === "White"
-                      ? "bg-amber-300 text-amber-950"
-                      : "bg-[#100a05] text-amber-100 border border-amber-900/50"
-                  }`}
-                >
-                  {currentTurnLabel === "White" ? "♙" : "♟"}
-                </div>
-                <div>
-                  <div className="text-sm font-black text-amber-100">
-                    {currentTurnLabel}&apos;s Turn
-                  </div>
-                  <div className="text-[11px] font-medium text-amber-300/70">
-                    {isMyTurn ? "Your turn to move" : `${opponentName}'s turn`}
-                  </div>
-                </div>
-              </div>
-
-              {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
-                </span>
+              {renderPromotionModal()}
+              {gameOverResult && (
+                <GameResultCard
+                  result={gameOverResult}
+                  reason={gameOverReason}
+                  session={session}
+                  saveStatus={saveStatus}
+                  onPlayAgain={onExit}
+                  onExit={onExit}
+                  ratingChange={ratingChange}
+                  isUnrated={isUnrated}
+                  isAssisted={totalAssistsUsed > 0}
+                  isOverlay
+                />
               )}
-            </div>
-
-            {renderRulesAndCounters(true)}
-            {renderDrawOfferBanner()}
-            {renderAlerts()}
-          </div>
-
-          {/* Move History */}
-          <MoveHistory moves={moves} className="flex-1 min-h-[220px]" />
-
-          {/* Action Buttons Panel */}
-          <div
-            className="rounded-2xl p-3.5 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-2.5"
-            style={{
-              boxShadow: "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
-            }}
-          >
-            {(rules.hintsLimit > 0 || rules.takebackLimit > 0) && (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={!canUseHint}
-                  onClick={handleRequestHint}
-                  className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-                >
-                  <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                  <span>{hintButtonLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canRequestTakeback}
-                  onClick={handleRequestTakeback}
-                  className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>{takebackButtonLabel}</span>
-                </button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={drawOfferSent || !!gameOverResult || isAbandoned || room.status !== "in_progress"}
-                onClick={handleSendDrawOffer}
-                className="camp-btn camp-btn-slate min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
-              >
-                <Handshake className="w-3.5 h-3.5" />
-                <span>{drawOfferSent ? "Draw Offered" : "Offer Draw"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={!!gameOverResult || isAbandoned || room.status !== "in_progress"}
-                onClick={handleResign}
-                className={`camp-btn min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
-                  confirmResign ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-slate"
-                }`}
-              >
-                <Flag className="w-3.5 h-3.5" />
-                <span>{confirmResign ? "Confirm Resign?" : "Resign"}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleExitGame}
-              className={`camp-btn min-h-[44px] w-full text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 transition-all ${
-                confirmExit ? "camp-btn-red bg-rose-600 text-white animate-pulse" : "camp-btn-yellow"
-              }`}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{confirmExit ? "Confirm Exit Room?" : "Exit Match"}</span>
-            </button>
-          </div>
-
-          {gameOverResult && (
-            <GameResultCard
-              result={gameOverResult}
-              reason={gameOverReason}
-              session={session}
-              saveStatus={saveStatus}
-              onPlayAgain={onExit}
-              onExit={onExit}
-              ratingChange={ratingChange}
-              isUnrated={isUnrated}
-              isAssisted={totalAssistsUsed > 0}
-            />
-          )}
-          {renderAbandonedCard(false)}
-        </div>
-
-        {renderPromotionModal()}
+              {renderAbandonedCard(true)}
+              <ReadOnlyRulesSheet
+                isOpen={showRulesSheet}
+                mode="online"
+                settings={onlineRulesAsSettings}
+                subtitle={`Room ${roomCode} · ${rulesChipText}`}
+                hintsSummary={hintsSummary}
+                undoSummary={takebacksSummary}
+                onClose={() => setShowRulesSheet(false)}
+              />
+            </>
+          }
+        />
       </div>
     );
   }
@@ -2534,12 +2379,12 @@ export function OnlineChessGame({
 
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={toggleFocusMode}
               className="camp-btn camp-btn-white min-h-[44px] text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
-              title="Fullscreen Mode"
+              title="Focus mode (F)"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span>Fullscreen</span>
+              <span>Focus</span>
             </button>
 
             <button
@@ -2710,12 +2555,12 @@ export function OnlineChessGame({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={toggleFocusMode}
               className="camp-btn camp-btn-white min-h-[44px] text-xs py-2.5 px-3 font-black flex items-center justify-center gap-1.5 text-stone-900"
-              title="Fullscreen Mode"
+              title="Focus mode (F)"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span>Fullscreen</span>
+              <span>Focus</span>
             </button>
 
             <button

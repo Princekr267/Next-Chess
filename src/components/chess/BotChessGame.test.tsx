@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
   }),
+  usePathname: () => "/play",
 }));
 
 vi.mock("react-chessboard", () => ({
