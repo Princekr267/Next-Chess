@@ -69,6 +69,7 @@ import { ErrorBanner } from "@/components/ui/error-banner";
 import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
+import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
 import axios from "axios";
 
 const loadBotChessGame = () =>
@@ -162,7 +163,7 @@ function PlayContent() {
   );
 
   // Friend mode states
-  const [currentRoom, setCurrentRoom] = useState<any | null>(null);
+  const [currentRoom, setCurrentRoom] = useState<OnlineRoomState | null>(null);
   const [currentRole, setCurrentRole] = useState<"host" | "guest" | "spectator">("host");
   const [currentColor, setCurrentColor] = useState<"white" | "black">("white");
   const [invitePreview, setInvitePreview] = useState<RoomRulesPreviewData | null>(null);
@@ -173,7 +174,7 @@ function PlayContent() {
   useEffect(() => {
     // Show notice only once session status is known, user is guest, and not dismissed before
     if (!isPending && !session && !isGuestNoticeDismissed()) {
-      setShowGuestNotice(true);
+      queueMicrotask(() => setShowGuestNotice(true));
     }
   }, [isPending, session]);
 
@@ -264,7 +265,7 @@ function PlayContent() {
   }
 
   // Handle room ready from FriendLobby
-  function handleRoomReady(room: any, role: "host" | "guest", color: "white" | "black") {
+  function handleRoomReady(room: OnlineRoomState, role: "host" | "guest", color: "white" | "black") {
     setCurrentRoom(room);
     setCurrentRole(role);
     setCurrentColor(color);

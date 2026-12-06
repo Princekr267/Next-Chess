@@ -144,75 +144,82 @@ export function CustomChessGame({
 
   // Restore game state from localStorage on mount (unless starting fresh from setup screen)
   useEffect(() => {
-    try {
-      if (freshStart) {
-        localStorage.removeItem("next_chess_local_game");
-        localStorage.removeItem("chess_base_local_game");
-        isRestoredRef.current = true;
-        return;
-      }
-      const saved =
-        localStorage.getItem("next_chess_local_game") ||
-        localStorage.getItem("chess_base_local_game");
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (data.pgn) {
-          try {
-            game.loadPgn(data.pgn);
-          } catch {
-            if (data.fen) game.load(data.fen);
-          }
-        } else if (data.fen) {
-          game.load(data.fen);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        if (freshStart) {
+          localStorage.removeItem("next_chess_local_game");
+          localStorage.removeItem("chess_base_local_game");
+          isRestoredRef.current = true;
+          return;
         }
-        setFen(game.fen());
-        setTurn(game.turn() === "w" ? "White" : "Black");
-        if (data.playerOne && data.playerOne !== "Player 1") {
-          setPlayerOne(data.playerOne);
+        const saved =
+          localStorage.getItem("next_chess_local_game") ||
+          localStorage.getItem("chess_base_local_game");
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data.pgn) {
+            try {
+              game.loadPgn(data.pgn);
+            } catch {
+              if (data.fen) game.load(data.fen);
+            }
+          } else if (data.fen) {
+            game.load(data.fen);
+          }
+          setFen(game.fen());
+          setTurn(game.turn() === "w" ? "White" : "Black");
+          if (data.playerOne && data.playerOne !== "Player 1") {
+            setPlayerOne(data.playerOne);
+          } else if (session?.user?.name) {
+            setPlayerOne(session.user.name);
+          }
+          if (data.playerTwo) setPlayerTwo(data.playerTwo);
+          if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
+          if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
+          if (
+            data.manualResult === "win" ||
+            data.manualResult === "loss" ||
+            data.manualResult === "draw"
+          ) {
+            setManualResult(data.manualResult);
+          }
+          if (typeof data.manualReason === "string") {
+            setManualReason(data.manualReason);
+          }
+          if (
+            data.hintsUsed &&
+            typeof data.hintsUsed.white === "number" &&
+            typeof data.hintsUsed.black === "number"
+          ) {
+            setHintsUsed({
+              white: Math.max(0, Math.floor(data.hintsUsed.white)),
+              black: Math.max(0, Math.floor(data.hintsUsed.black)),
+            });
+          }
+          if (
+            data.undosUsed &&
+            typeof data.undosUsed.white === "number" &&
+            typeof data.undosUsed.black === "number"
+          ) {
+            setUndosUsed({
+              white: Math.max(0, Math.floor(data.undosUsed.white)),
+              black: Math.max(0, Math.floor(data.undosUsed.black)),
+            });
+          }
         } else if (session?.user?.name) {
           setPlayerOne(session.user.name);
         }
-        if (data.playerTwo) setPlayerTwo(data.playerTwo);
-        if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
-        if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
-        if (
-          data.manualResult === "win" ||
-          data.manualResult === "loss" ||
-          data.manualResult === "draw"
-        ) {
-          setManualResult(data.manualResult);
-        }
-        if (typeof data.manualReason === "string") {
-          setManualReason(data.manualReason);
-        }
-        if (
-          data.hintsUsed &&
-          typeof data.hintsUsed.white === "number" &&
-          typeof data.hintsUsed.black === "number"
-        ) {
-          setHintsUsed({
-            white: Math.max(0, Math.floor(data.hintsUsed.white)),
-            black: Math.max(0, Math.floor(data.hintsUsed.black)),
-          });
-        }
-        if (
-          data.undosUsed &&
-          typeof data.undosUsed.white === "number" &&
-          typeof data.undosUsed.black === "number"
-        ) {
-          setUndosUsed({
-            white: Math.max(0, Math.floor(data.undosUsed.white)),
-            black: Math.max(0, Math.floor(data.undosUsed.black)),
-          });
-        }
-      } else if (session?.user?.name) {
-        setPlayerOne(session.user.name);
+      } catch (err) {
+        console.error("Failed to restore game from localStorage:", err);
+      } finally {
+        isRestoredRef.current = true;
       }
-    } catch (err) {
-      console.error("Failed to restore game from localStorage:", err);
-    } finally {
-      isRestoredRef.current = true;
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [freshStart, game, session?.user?.name]);
 
   // Persist game state to localStorage
@@ -242,21 +249,26 @@ export function CustomChessGame({
   // Sync Player 1 name when user logs in
   useEffect(() => {
     if (session?.user?.name) {
-      setPlayerOne((prev) => (prev === "Player 1" || !prev ? session.user.name : prev));
+      const name = session.user.name;
+      queueMicrotask(() => {
+        setPlayerOne((prev) => (prev === "Player 1" || !prev ? name : prev));
+      });
     }
   }, [session?.user?.name]);
 
   // Fullscreen listeners
   useEffect(() => {
     function onFullscreenChange() {
+      const fsDoc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        mozFullScreenElement?: Element | null;
+        msFullscreenElement?: Element | null;
+      };
       const isNowFullscreen = !!(
         document.fullscreenElement ||
-        // @ts-ignore
-        document.webkitFullscreenElement ||
-        // @ts-ignore
-        document.mozFullScreenElement ||
-        // @ts-ignore
-        document.msFullscreenElement
+        fsDoc.webkitFullscreenElement ||
+        fsDoc.mozFullScreenElement ||
+        fsDoc.msFullscreenElement
       );
       setIsFullscreen(isNowFullscreen);
       setTimeout(() => window.dispatchEvent(new Event("resize")), 100);
@@ -276,24 +288,34 @@ export function CustomChessGame({
   }, []);
 
   async function toggleFullscreen() {
+    type FsElement = HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void>;
+      msRequestFullscreen?: () => Promise<void>;
+    };
+    type FsDoc = Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void>;
+      msExitFullscreen?: () => Promise<void>;
+    };
+    const fsDoc = document as FsDoc;
     try {
       if (!isFullscreen) {
-        const el = gameWrapperRef.current;
+        const el = gameWrapperRef.current as FsElement | null;
         if (!el) return;
         if (el.requestFullscreen) {
           await el.requestFullscreen();
-        } else if ((el as any).webkitRequestFullscreen) {
-          await (el as any).webkitRequestFullscreen();
-        } else if ((el as any).msRequestFullscreen) {
-          await (el as any).msRequestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        } else if (el.msRequestFullscreen) {
+          await el.msRequestFullscreen();
         } else {
           setIsFullscreen(true);
         }
       } else {
-        if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
+        if (document.fullscreenElement || fsDoc.webkitFullscreenElement) {
           if (document.exitFullscreen) await document.exitFullscreen();
-          else if ((document as any).webkitExitFullscreen) await (document as any).webkitExitFullscreen();
-          else if ((document as any).msExitFullscreen) await (document as any).msExitFullscreen();
+          else if (fsDoc.webkitExitFullscreen) await fsDoc.webkitExitFullscreen();
+          else if (fsDoc.msExitFullscreen) await fsDoc.msExitFullscreen();
         } else {
           setIsFullscreen(false);
         }
