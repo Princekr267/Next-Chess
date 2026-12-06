@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { DEFAULT_ONLINE_RULES, type OnlineMatchRules } from "@/lib/online-room-rules";
+import type { OnlineRoomState } from "./OnlineChessGame";
 import type { RoomRulesPreviewData } from "./MatchRulesPreview";
 
 const MatchRulesSelector = dynamic(() => import("./MatchRulesSelector"), {
@@ -46,7 +47,7 @@ interface FriendLobbyProps {
       rating?: number;
     };
   } | null;
-  onRoomReady: (room: Record<string, unknown>, role: "host" | "guest", color: "white" | "black") => void;
+  onRoomReady: (room: OnlineRoomState, role: "host" | "guest", color: "white" | "black") => void;
 }
 
 const TIME_CONTROLS = [

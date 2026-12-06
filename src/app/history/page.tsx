@@ -201,7 +201,7 @@ export default function HistoryPage() {
           <div className="text-4xl mb-3">⚠️</div>
           <h2 className="text-xl font-black text-gray-900 mb-2">Failed to Load</h2>
           <p className="text-gray-600 text-sm font-medium">
-            Couldn't fetch your match history. Try refreshing the page.
+            Couldn&apos;t fetch your match history. Try refreshing the page.
           </p>
         </div>
       )}
