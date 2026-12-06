@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ReplayMatchData } from "@/components/chess/MatchReplayBoard";
@@ -73,7 +73,7 @@ export default function MatchReplayPage() {
       setLoading(true);
       setErrorState(null);
       try {
-        const { data } = await axios.get<{ match: LoadedReplayMatch }>(
+        const { data } = await http.get<{ match: LoadedReplayMatch }>(
           `/api/matches/${encodeURIComponent(matchId)}`,
         );
         if (!cancelled) {

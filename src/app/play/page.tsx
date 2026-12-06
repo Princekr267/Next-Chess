@@ -67,7 +67,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
-import axios from "axios";
+import { http } from "@/lib/http";
 
 const loadBotChessGame = () =>
   import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
@@ -216,14 +216,21 @@ function PlayContent() {
       setRoomError(null);
       setInvitePreview(null);
       try {
-        const { data } = await axios.get(`/api/rooms/${urlRoomCode}/preview`);
+        const { data } = await http.get<{
+          viewerRole?: string;
+          preview?: RoomRulesPreviewData;
+        }>(`/api/rooms/${urlRoomCode}/preview`);
         if (!isMounted) return;
 
         if (
           session?.user?.id &&
           (data.viewerRole === "host" || data.viewerRole === "guest")
         ) {
-          const roomRes = await axios.get(`/api/rooms/${urlRoomCode}`);
+          const roomRes = await http.get<{
+            room: OnlineRoomState;
+            myRole: "host" | "guest" | "spectator";
+            myColor: "white" | "black";
+          }>(`/api/rooms/${urlRoomCode}`);
           if (!isMounted) return;
           setCurrentRoom(roomRes.data.room);
           setCurrentRole(roomRes.data.myRole);
@@ -231,7 +238,7 @@ function PlayContent() {
           return;
         }
 
-        setInvitePreview(data.preview);
+        setInvitePreview(data.preview ?? null);
       } catch (err: unknown) {
         if (!isMounted) return;
         const axiosErr = err as { response?: { status?: number; data?: { error?: string } } };
@@ -258,7 +265,11 @@ function PlayContent() {
     setIsJoiningInvite(true);
     setRoomError(null);
     try {
-      const joinRes = await axios.post(`/api/rooms/${invitePreview.code}/join`);
+      const joinRes = await http.post<{
+        room: OnlineRoomState;
+        myRole: "host" | "guest" | "spectator";
+        myColor: "white" | "black";
+      }>(`/api/rooms/${invitePreview.code}/join`);
       toastRef.current.success(`Joined room ${invitePreview.code}!`);
       setInvitePreview(null);
       setCurrentRoom(joinRes.data.room);

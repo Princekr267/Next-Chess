@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { http } from "@/lib/http";
 import { Play } from "lucide-react";
 
 interface Match {
@@ -90,7 +90,7 @@ export default function HistoryPage() {
   useEffect(() => {
     async function getHistory() {
       try {
-        const { data } = await axios.get("/api/matches");
+        const { data } = await http.get<{ matches?: Match[] }>("/api/matches");
         setMatches(data.matches ?? []);
       } catch (err: unknown) {
         const status =
