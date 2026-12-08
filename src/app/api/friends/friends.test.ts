@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mockGetSession = vi.fn();
+const mockTrigger = vi.fn();
 
 const mockState = {
   selectQueue: [] as unknown[],
@@ -17,6 +18,12 @@ vi.mock("@/lib/auth", () => ({
       getSession: (...args: unknown[]) => mockGetSession(...args),
     },
   },
+}));
+
+vi.mock("@/lib/pusher-server", () => ({
+  getPusherServer: () => ({
+    trigger: (...args: unknown[]) => mockTrigger(...args),
+  }),
 }));
 
 function makeSelectChain() {
@@ -78,6 +85,7 @@ import { GET as listGet } from "./route";
 import { POST as requestPost } from "./request/route";
 import { POST as respondPost } from "./[userId]/respond/route";
 import { DELETE as removeDelete } from "./[userId]/route";
+import { POST as challengePost } from "./[userId]/challenge/route";
 import { MAX_FRIENDS, MAX_PENDING_OUTGOING } from "@/lib/friends";
 import { resetFriendWriteRateStoreForTests } from "@/lib/friends-server";
 
@@ -92,6 +100,7 @@ function req(url: string, method = "GET", body?: unknown) {
 describe("Friends API Routes (P1)", () => {
   beforeEach(() => {
     mockGetSession.mockReset();
+    mockTrigger.mockReset();
     mockState.selectQueue = [];
     mockState.updateQueue = [];
     mockState.deleteQueue = [];
@@ -343,5 +352,118 @@ describe("Friends API Routes (P1)", () => {
     });
     expect(delRes.status).toBe(200);
     await expect(delRes.json()).resolves.toEqual({ ok: true, removedStatus: "accepted" });
+    expect(mockTrigger).toHaveBeenCalledWith(
+      "private-user-u2",
+      "friend-removed",
+      { byUserId: "u1" },
+    );
+  });
+
+  it("POST /api/friends/[userId]/challenge validates auth, friendship, host/waiting room, pair rate-limit, and triggers Pusher", async () => {
+    mockGetSession.mockResolvedValueOnce(null);
+    expect(
+      (
+        await challengePost(
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          { params: Promise.resolve({ userId: "u2" }) },
+        )
+      ).status,
+    ).toBe(401);
+
+    mockGetSession.mockResolvedValue({ user: { id: "u1", name: "Alice" } });
+
+    // Invalid roomCode -> 400
+    expect(
+      (
+        await challengePost(
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "bad" }),
+          { params: Promise.resolve({ userId: "u2" }) },
+        )
+      ).status,
+    ).toBe(400);
+
+    // Not friends -> 404
+    mockState.selectQueue.push([{ id: 1, status: "pending" }]);
+    expect(
+      (
+        await challengePost(
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          { params: Promise.resolve({ userId: "u2" }) },
+        )
+      ).status,
+    ).toBe(404);
+
+    // Missing or non-host room -> 404
+    mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
+    mockState.selectQueue.push([{ code: "ABC123", hostUserId: "u3", status: "waiting" }]);
+    expect(
+      (
+        await challengePost(
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          { params: Promise.resolve({ userId: "u2" }) },
+        )
+      ).status,
+    ).toBe(404);
+
+    // Room not waiting -> 409
+    mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
+    mockState.selectQueue.push([{ code: "ABC123", hostUserId: "u1", status: "in_progress" }]);
+    expect(
+      (
+        await challengePost(
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          { params: Promise.resolve({ userId: "u2" }) },
+        )
+      ).status,
+    ).toBe(409);
+
+    // Happy path -> 200 & Pusher trigger
+    mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
+    mockState.selectQueue.push([
+      {
+        code: "ABC123",
+        hostUserId: "u1",
+        status: "waiting",
+        timeControl: 300,
+        increment: 2,
+        hintsLimit: 0,
+        takebackLimit: 0,
+      },
+    ]);
+    const okRes = await challengePost(
+      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "abc123" }),
+      { params: Promise.resolve({ userId: "u2" }) },
+    );
+    expect(okRes.status).toBe(200);
+    expect(mockTrigger).toHaveBeenCalledWith(
+      "private-user-u2",
+      "challenge",
+      expect.objectContaining({
+        fromUserId: "u1",
+        fromName: "Alice",
+        roomCode: "ABC123",
+        timeLabel: "5 min + 2s",
+        isUnrated: false,
+      }),
+    );
+
+    // Immediate second challenge to same friend -> 429 cooldown
+    mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
+    mockState.selectQueue.push([
+      {
+        code: "ABC123",
+        hostUserId: "u1",
+        status: "waiting",
+        timeControl: 300,
+        increment: 2,
+        hintsLimit: 0,
+        takebackLimit: 0,
+      },
+    ]);
+    const cdRes = await challengePost(
+      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+      { params: Promise.resolve({ userId: "u2" }) },
+    );
+    expect(cdRes.status).toBe(429);
   });
 });
