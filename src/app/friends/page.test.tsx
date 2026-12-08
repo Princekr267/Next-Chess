@@ -129,7 +129,11 @@ describe("/friends page (P1)", () => {
 
     render(<FriendsPage />);
 
-    expect(await screen.findByTestId("my-friend-code")).toHaveTextContent("MYCODE23");
+    expect(await screen.findByTestId("my-friend-code")).toHaveTextContent("••••••••");
+    await user.click(screen.getByRole("button", { name: /show friend code/i }));
+    expect(screen.getByTestId("my-friend-code")).toHaveTextContent("MYCODE23");
+    await user.click(screen.getByRole("button", { name: /hide friend code/i }));
+    expect(screen.getByTestId("my-friend-code")).toHaveTextContent("••••••••");
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(screen.getByText("Cara")).toBeInTheDocument();
 

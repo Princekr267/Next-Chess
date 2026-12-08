@@ -77,7 +77,7 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
       });
 
       toast.success(`Challenge sent to ${friend.name}!`, {
-        description: `Room ${roomCode} is waiting.`,
+        description: "Waiting room is ready.",
       });
       onClose();
       router.push(`/play?mode=friend&room=${encodeURIComponent(roomCode)}`);
