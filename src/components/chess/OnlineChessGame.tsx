@@ -24,8 +24,12 @@ import {
   ShieldCheck,
   AlertTriangle,
   Users,
+  Eye,
+  EyeOff,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
+import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
 
 import { buildSquareStyles } from "./board-styles";
@@ -236,6 +240,7 @@ export function OnlineChessGame({
   const expireSentRef = useRef<number | null>(null);
 
   // Invite link copy & email invite states
+  const [showRoomCode, setShowRoomCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -246,6 +251,7 @@ export function OnlineChessGame({
   } | null>(null);
   const [waitingFriends, setWaitingFriends] = useState<FriendUserSummary[]>([]);
   const [loadingWaitingFriends, setLoadingWaitingFriends] = useState(false);
+  const [waitingFriendSearch, setWaitingFriendSearch] = useState("");
   const [challengingFriendId, setChallengingFriendId] = useState<string | null>(null);
   const [challengedFriendIds, setChallengedFriendIds] = useState<Record<string, boolean>>({});
 
@@ -1532,7 +1538,7 @@ export function OnlineChessGame({
       });
       setChallengedFriendIds((prev) => ({ ...prev, [friend.id]: true }));
       toast.success(`Challenge sent to ${friend.name}!`, {
-        description: `Room ${roomCode} invite delivered.`,
+        description: "Invite delivered.",
       });
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: string } } };
@@ -1900,100 +1906,268 @@ export function OnlineChessGame({
       typeof window !== "undefined"
         ? `${window.location.origin}/play?mode=friend&room=${roomCode}`
         : "";
+    const friendFilter = waitingFriendSearch.trim().toLowerCase();
+    const filteredWaitingFriends = friendFilter
+      ? waitingFriends.filter((f) => f.name.toLowerCase().includes(friendFilter))
+      : waitingFriends;
 
     return (
-      <div className="flex flex-col items-center justify-center min-h-[58vh] px-0 sm:px-4 py-2 sm:py-8">
-        <div className="camp-card-canvas max-w-lg w-full p-5 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-3.5 sm:mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
-            <Swords className="w-7 h-7 sm:w-8 sm:h-8" />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500" />
-            </span>
-          </div>
+      <div
+        className={
+          myRole === "host"
+            ? "w-full max-w-5xl mx-auto px-0 sm:px-4 py-2 sm:py-6 min-w-0"
+            : "flex flex-col items-center justify-center min-h-[58vh] px-0 sm:px-4 py-2 sm:py-8"
+        }
+      >
+        <div
+          className={
+            myRole === "host"
+              ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] gap-4 sm:gap-5 items-start min-w-0"
+              : "w-full max-w-lg mx-auto min-w-0"
+          }
+        >
+          <div className="camp-card-canvas w-full p-5 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200 min-w-0">
+            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-400 flex items-center justify-center mx-auto mb-3.5 sm:mb-4 text-black shadow-[3px_3px_8px_rgba(28,18,6,0.35)]">
+              <Swords className="w-7 h-7 sm:w-8 sm:h-8" />
+              <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500" />
+              </span>
+            </div>
 
-          <span className="camp-badge camp-badge-violet mb-2">PRIVATE ROOM CREATED</span>
+            <span className="camp-badge camp-badge-violet mb-2">PRIVATE ROOM CREATED</span>
 
-          <h2 className="text-xl sm:text-2xl font-black text-gray-950 mb-1">Waiting for Friend</h2>
-          <p className="text-xs sm:text-sm text-gray-700 font-medium mb-5 sm:mb-6 leading-relaxed">
-            Share this room code or direct link with your friend. The duel will begin automatically the moment they join!
-          </p>
+            <h2 className="text-xl sm:text-2xl font-black text-gray-950 mb-1">Waiting for Friend</h2>
+            <p className="text-xs sm:text-sm text-gray-700 font-medium mb-5 sm:mb-6 leading-relaxed">
+              Share this room code or direct link with your friend. The duel will begin automatically the moment they join!
+            </p>
 
-          {/* Big Room Code Display */}
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[292px] sm:max-w-[336px] mx-auto mb-4">
-            {roomCode.split("").map((char, i) => (
-              <div
-                key={i}
-                className="h-11 sm:h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-lg sm:text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_#000]"
+            {/* Big Room Code Display (default hidden; toggle Show/Hide Code) */}
+            <div
+              className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[292px] sm:max-w-[336px] mx-auto mb-3"
+              aria-label={showRoomCode ? `Room code ${roomCode}` : "Room code hidden"}
+            >
+              {roomCode.split("").map((char, i) => (
+                <div
+                  key={i}
+                  className="h-11 sm:h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-lg sm:text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_#000]"
+                >
+                  {showRoomCode ? char : "•"}
+                </div>
+              ))}
+            </div>
+
+            <div className="mb-4">
+              <button
+                type="button"
+                aria-pressed={showRoomCode}
+                aria-label={showRoomCode ? "Hide room code" : "Show room code"}
+                onClick={() => setShowRoomCode((prev) => !prev)}
+                className="camp-btn camp-btn-white min-h-[44px] !py-1.5 !px-3.5 !text-xs font-black inline-flex items-center justify-center gap-1.5"
               >
-                {char}
-              </div>
-            ))}
-          </div>
+                {showRoomCode ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5 shrink-0" /> Hide Code
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5 shrink-0" /> Show Code
+                  </>
+                )}
+              </button>
+            </div>
 
-          {/* Action buttons */}
-          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+            {/* Action buttons */}
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+              <button
+                type="button"
+                onClick={() => handleCopy(roomCode, false)}
+                className="camp-btn camp-btn-yellow min-h-[44px] !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                {copiedCode ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
+                <span>{copiedCode ? "Code Copied!" : "Copy Code"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleCopy(inviteUrl, true)}
+                className="camp-btn camp-btn-white min-h-[44px] !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                {copiedLink ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Share2 className="w-4 h-4 shrink-0" />}
+                <span>{copiedLink ? "Link Copied!" : "Copy Invite Link"}</span>
+              </button>
+            </div>
+
+            {myRole === "host" && (
+              <form onSubmit={handleSendEmailInvite} noValidate className="mb-5 sm:mb-6 text-left">
+                <label
+                  htmlFor="friend-invite-email"
+                  className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
+                >
+                  Or Invite by Email
+                </label>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-2">
+                  <input
+                    id="friend-invite-email"
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => {
+                      setInviteEmail(e.target.value);
+                      if (inviteFeedback?.type === "error") setInviteFeedback(null);
+                    }}
+                    placeholder="friend@example.com"
+                    aria-invalid={inviteFeedback?.type === "error"}
+                    className={`w-full sm:flex-1 min-w-0 rounded-xl border bg-white/85 px-3.5 py-2.5 sm:py-2 text-sm sm:text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
+                      inviteFeedback?.type === "error"
+                        ? "border-rose-400 ring-2 ring-rose-300"
+                        : "border-amber-950/25 focus:ring-purple-400"
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingInvite}
+                    className="camp-btn camp-btn-violet min-h-[44px] w-full sm:w-auto !py-2.5 sm:!py-2 !px-4 !text-xs font-black flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-50"
+                  >
+                    {sendingInvite ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{sendingInvite ? "Sending..." : "Send Invite"}</span>
+                  </button>
+                </div>
+                {inviteFeedback?.type === "error" ? (
+                  <FieldError message={inviteFeedback.text} />
+                ) : (
+                  inviteFeedback && (
+                    <p className="text-[11px] font-bold mt-1.5 text-emerald-700">
+                      {inviteFeedback.text}
+                    </p>
+                  )
+                )}
+              </form>
+            )}
+
+            {/* Room Specs info pill */}
+            <div className="bg-amber-950/10 rounded-xl px-3 py-2.5 text-xs font-bold text-amber-950/80 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mb-5 sm:mb-6">
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                {room.timeControl > 0 ? `${room.timeControl / 60}m + ${room.increment}s` : "Casual"}
+              </span>
+              <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+              <span className="whitespace-nowrap">
+                Color:{" "}
+                <strong className="capitalize">
+                  {room.hostColor === "random" ? "Random" : myColor}
+                </strong>
+              </span>
+              <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+              <span className="whitespace-nowrap">{rulesChipText}</span>
+              <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
+              <span className="text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                Waiting...
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => handleCopy(roomCode, false)}
-              className="camp-btn camp-btn-yellow !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
+              onClick={onExit}
+              className="camp-btn camp-btn-white min-h-[44px] w-full !py-2.5 !px-4 !text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5"
             >
-              {copiedCode ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
-              <span>{copiedCode ? "Code Copied!" : "Copy Code"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleCopy(inviteUrl, true)}
-              className="camp-btn camp-btn-white !py-2.5 !px-3 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap"
-            >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-800 shrink-0" /> : <Share2 className="w-4 h-4 shrink-0" />}
-              <span>{copiedLink ? "Link Copied!" : "Copy Invite Link"}</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" /> Cancel and Leave Room
             </button>
           </div>
 
           {myRole === "host" && (
-            <div className="mb-5 sm:mb-6 text-left rounded-2xl bg-amber-950/10 p-3.5 border border-amber-950/15 space-y-2.5">
+            <aside
+              aria-label="Invite a friend directly"
+              className="camp-card-canvas w-full p-5 sm:p-6 text-left space-y-3 lg:sticky lg:top-20 min-w-0"
+            >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-950/80 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5" /> Invite a Friend Directly
-                </span>
+                <h3 className="text-xs font-black uppercase tracking-wider text-amber-950/85 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-[#c97d10]" /> Invite a Friend Directly
+                </h3>
                 <Link
                   href="/friends"
-                  className="text-[11px] font-black text-amber-900 underline underline-offset-2 hover:text-black"
+                  className="text-xs font-black text-amber-900 underline underline-offset-2 hover:text-black shrink-0"
                 >
                   Manage Friends
                 </Link>
               </div>
+
+              {!loadingWaitingFriends && waitingFriends.length > 4 && (
+                <div className="relative">
+                  <Search
+                    className="w-4 h-4 text-[#8a6d4b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={waitingFriendSearch}
+                    onChange={(e) => setWaitingFriendSearch(e.target.value)}
+                    placeholder="Filter friends..."
+                    aria-label="Filter friends"
+                    className="clay-inset min-h-[44px] w-full pl-9 pr-3 py-2 text-xs font-bold text-[#2e2010] placeholder:text-[#8a6d4b] focus:outline-2 focus:outline-[#c97d10]"
+                  />
+                </div>
+              )}
+
               {loadingWaitingFriends ? (
-                <div className="h-10 rounded-xl bg-amber-950/10 animate-pulse motion-reduce:animate-none" />
+                <div className="h-14 rounded-2xl bg-amber-950/10 animate-pulse motion-reduce:animate-none" />
               ) : waitingFriends.length === 0 ? (
-                <p className="text-xs font-medium text-amber-950/75">
-                  No friends added yet.{" "}
-                  <Link href="/friends" className="font-black underline underline-offset-2">
-                    Add friends
-                  </Link>{" "}
-                  to challenge in one tap.
+                <div className="rounded-2xl bg-amber-950/10 p-4 text-center space-y-2.5">
+                  <p className="text-xs font-medium text-amber-950/80">
+                    No friends added yet. Add friends to challenge in one tap.
+                  </p>
+                  <Link
+                    href="/friends"
+                    className="camp-btn camp-btn-ember min-h-[44px] w-full !py-2 text-xs font-black inline-flex items-center justify-center gap-1.5"
+                  >
+                    Add Friends
+                  </Link>
+                </div>
+              ) : filteredWaitingFriends.length === 0 ? (
+                <p className="rounded-2xl bg-amber-950/10 p-4 text-center text-xs font-bold text-amber-950/75">
+                  No friends matching &ldquo;{waitingFriendSearch.trim()}&rdquo;.
                 </p>
               ) : (
-                <ul className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-                  {waitingFriends.map((f) => {
+                <ul className="space-y-2 max-h-[min(55dvh,420px)] overflow-y-auto pr-0.5">
+                  {filteredWaitingFriends.map((f) => {
+                    const avatar = parseAvatar(f.image, f.name);
                     const sent = Boolean(challengedFriendIds[f.id]);
                     const busy = challengingFriendId === f.id;
                     return (
                       <li
                         key={f.id}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white/75 px-3 py-2"
+                        className="flex items-center justify-between gap-2.5 rounded-2xl bg-white/80 px-3 py-2.5 border border-amber-950/10 min-w-0"
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-black text-gray-950 truncate">{f.name}</p>
-                          <p className="text-[11px] font-bold text-amber-900">Elo {f.rating}</p>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black shrink-0 select-none"
+                            style={{
+                              backgroundColor: avatar.bg,
+                              color: avatar.textColor,
+                            }}
+                            aria-hidden="true"
+                          >
+                            {avatar.piece}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-black text-gray-950 truncate">
+                              {f.name}
+                            </p>
+                            <p className="text-[11px] font-bold text-amber-900">
+                              Elo {f.rating}
+                            </p>
+                          </div>
                         </div>
                         <button
                           type="button"
                           disabled={busy || Boolean(challengingFriendId)}
                           onClick={() => void handleChallengeWaitingFriend(f)}
-                          className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black shrink-0 ${
+                          aria-label={sent ? `Sent challenge to ${f.name}` : `Challenge ${f.name}`}
+                          className={`camp-btn min-h-[44px] !py-1.5 !px-3.5 !text-xs font-black shrink-0 ${
                             sent ? "camp-btn-teal" : "camp-btn-ember"
                           }`}
                         >
@@ -2014,88 +2188,8 @@ export function OnlineChessGame({
                   })}
                 </ul>
               )}
-            </div>
+            </aside>
           )}
-
-          {myRole === "host" && (
-            <form onSubmit={handleSendEmailInvite} noValidate className="mb-5 sm:mb-6 text-left">
-              <label
-                htmlFor="friend-invite-email"
-                className="block text-[11px] font-black uppercase tracking-wider text-amber-950/75 mb-1.5"
-              >
-                Or Invite by Email
-              </label>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-2">
-                <input
-                  id="friend-invite-email"
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => {
-                    setInviteEmail(e.target.value);
-                    if (inviteFeedback?.type === "error") setInviteFeedback(null);
-                  }}
-                  placeholder="friend@example.com"
-                  aria-invalid={inviteFeedback?.type === "error"}
-                  className={`w-full sm:flex-1 min-w-0 rounded-xl border bg-white/85 px-3.5 py-2.5 sm:py-2 text-sm sm:text-xs font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 ${
-                    inviteFeedback?.type === "error"
-                      ? "border-rose-400 ring-2 ring-rose-300"
-                      : "border-amber-950/25 focus:ring-purple-400"
-                  }`}
-                />
-                <button
-                  type="submit"
-                  disabled={sendingInvite}
-                  className="camp-btn camp-btn-violet w-full sm:w-auto !py-2.5 sm:!py-2 !px-4 !text-xs font-black flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-50"
-                >
-                  {sendingInvite ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  ) : (
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>{sendingInvite ? "Sending..." : "Send Invite"}</span>
-                </button>
-              </div>
-              {inviteFeedback?.type === "error" ? (
-                <FieldError message={inviteFeedback.text} />
-              ) : (
-                inviteFeedback && (
-                  <p className="text-[11px] font-bold mt-1.5 text-emerald-700">
-                    {inviteFeedback.text}
-                  </p>
-                )
-              )}
-            </form>
-          )}
-
-          {/* Room Specs info pill */}
-          <div className="bg-amber-950/10 rounded-xl px-3 py-2.5 text-xs font-bold text-amber-950/80 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mb-5 sm:mb-6">
-            <span className="flex items-center gap-1 whitespace-nowrap">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              {room.timeControl > 0 ? `${room.timeControl / 60}m + ${room.increment}s` : "Casual"}
-            </span>
-            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
-            <span className="whitespace-nowrap">
-              Color:{" "}
-              <strong className="capitalize">
-                {room.hostColor === "random" ? "Random" : myColor}
-              </strong>
-            </span>
-            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
-            <span className="whitespace-nowrap">{rulesChipText}</span>
-            <span className="hidden sm:inline text-amber-950/35" aria-hidden="true">•</span>
-            <span className="text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              Waiting...
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onExit}
-            className="camp-btn camp-btn-white w-full !py-2.5 !px-4 !text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" /> Cancel and Leave Room
-          </button>
         </div>
       </div>
     );

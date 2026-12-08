@@ -7,6 +7,8 @@ import { useSearchParams } from "next/navigation";
 import {
   Check,
   Copy,
+  Eye,
+  EyeOff,
   Link2,
   Loader2,
   RefreshCw,
@@ -82,6 +84,7 @@ function FriendsContent() {
   const { data: session, isPending: sessionLoading } = authClient.useSession();
 
   const [friendCode, setFriendCode] = useState<string | null>(null);
+  const [showFriendCode, setShowFriendCode] = useState(false);
   const [codeLoading, setCodeLoading] = useState(true);
   const [codeError, setCodeError] = useState<string | null>(null);
 
@@ -344,13 +347,40 @@ function FriendsContent() {
           ) : codeLoading ? (
             <div className="clay-inset h-12 w-full animate-pulse motion-reduce:animate-none rounded-2xl" />
           ) : (
-            <div className="clay-inset px-4 py-3 text-center">
-              <span
-                data-testid="my-friend-code"
-                className="font-mono text-2xl sm:text-3xl font-black tracking-[0.22em] text-[#2e2010] select-all"
+            <div className="space-y-2.5">
+              <div
+                className="clay-inset px-4 py-3 text-center"
+                aria-label={showFriendCode ? "Your friend code" : "Your friend code hidden"}
               >
-                {friendCode}
-              </span>
+                <span
+                  data-testid="my-friend-code"
+                  className={`font-mono text-2xl sm:text-3xl font-black tracking-[0.22em] text-[#2e2010] ${
+                    showFriendCode ? "select-all" : "select-none"
+                  }`}
+                >
+                  {showFriendCode ? friendCode : "••••••••"}
+                </span>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={!friendCode}
+                  aria-pressed={showFriendCode}
+                  aria-label={showFriendCode ? "Hide friend code" : "Show friend code"}
+                  onClick={() => setShowFriendCode((prev) => !prev)}
+                  className="camp-btn camp-btn-white min-h-[44px] !py-1.5 !px-3.5 !text-xs font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  {showFriendCode ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" /> Hide Code
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" /> Show Code
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           )}
 

@@ -78,7 +78,7 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[110] flex flex-col gap-2.5 pointer-events-none"
+      className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[130] flex flex-col gap-2.5 pointer-events-none"
     >
       {challenges.map((c) => (
         <div
