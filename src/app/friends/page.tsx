@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -10,6 +11,7 @@ import {
   Loader2,
   RefreshCw,
   ShieldAlert,
+  Swords,
   Trash2,
   UserPlus,
   Users,
@@ -23,9 +25,18 @@ import {
   type FriendUserSummary,
 } from "@/lib/friends";
 import { http } from "@/lib/http";
+import { FRIENDS_SYNC_EVENT } from "@/components/friends/useUserChannel";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
 import { useToast } from "@/components/ui/toast";
+
+const DynamicChallengeFriendModal = dynamic(
+  () =>
+    import("@/components/friends/ChallengeFriendModal").then(
+      (m) => m.ChallengeFriendModal,
+    ),
+  { ssr: false },
+);
 
 const POLL_INTERVAL_MS = 10_000;
 
@@ -85,6 +96,7 @@ function FriendsContent() {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<"code" | "link" | null>(null);
+  const [challengingFriend, setChallengingFriend] = useState<FriendUserSummary | null>(null);
 
   const prefilledParamRef = useRef(addParam);
   useEffect(() => {
@@ -141,13 +153,20 @@ function FriendsContent() {
     });
   }, [sessionLoading, session?.user?.id, loadMyCode, loadLists]);
 
-  // P1 polling fallback (10s)
+  // Polling fallback + instant realtime sync from UserChallengeListener
   useEffect(() => {
     if (sessionLoading || !session?.user?.id) return;
+    const onRealtimeSync = () => {
+      void loadLists(true);
+    };
+    window.addEventListener(FRIENDS_SYNC_EVENT, onRealtimeSync);
     const timer = setInterval(() => {
       void loadLists(true);
     }, POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      window.removeEventListener(FRIENDS_SYNC_EVENT, onRealtimeSync);
+      clearInterval(timer);
+    };
   }, [sessionLoading, session?.user?.id, loadLists]);
 
   async function handleCopy(kind: "code" | "link") {
@@ -512,17 +531,28 @@ function FriendsContent() {
                     <p className="text-xs font-bold text-amber-300">Elo {friend.rating}</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={busyUserId === friend.id}
-                  onClick={() =>
-                    void handleRemove(friend.id, `Removed ${friend.name} from friends.`)
-                  }
-                  aria-label={`Remove ${friend.name}`}
-                  className="camp-btn camp-btn-red min-h-[44px] !py-2 !px-3.5 !text-xs font-black"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Remove
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyUserId === friend.id}
+                    onClick={() => setChallengingFriend(friend)}
+                    aria-label={`Challenge ${friend.name}`}
+                    className="camp-btn camp-btn-ember min-h-[44px] !py-2 !px-3.5 !text-xs font-black"
+                  >
+                    <Swords className="w-3.5 h-3.5" /> Challenge
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyUserId === friend.id}
+                    onClick={() =>
+                      void handleRemove(friend.id, `Removed ${friend.name} from friends.`)
+                    }
+                    aria-label={`Remove ${friend.name}`}
+                    className="camp-btn camp-btn-red min-h-[44px] !py-2 !px-3.5 !text-xs font-black"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -570,6 +600,13 @@ function FriendsContent() {
           </ul>
         )}
       </section>
+
+      {challengingFriend && (
+        <DynamicChallengeFriendModal
+          friend={challengingFriend}
+          onClose={() => setChallengingFriend(null)}
+        />
+      )}
     </main>
   );
 }
