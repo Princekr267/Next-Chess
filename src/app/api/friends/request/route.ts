@@ -13,6 +13,7 @@ import {
 import {
   checkFriendWriteRateLimit,
   countUserFriendStats,
+  triggerUserEventSafe,
 } from "@/lib/friends-server";
 
 export const runtime = "nodejs";
@@ -165,6 +166,18 @@ export async function POST(req: NextRequest) {
 
   if ("error" in outcome) {
     return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+  }
+
+  if (outcome.requestStatus === "accepted") {
+    await triggerUserEventSafe(target.id, "friend-accepted", {
+      byUserId: session.user.id,
+      byName: session.user.name,
+    });
+  } else if (outcome.status === 201) {
+    await triggerUserEventSafe(target.id, "friend-request", {
+      fromUserId: session.user.id,
+      fromName: session.user.name,
+    });
   }
 
   return NextResponse.json(

@@ -4,7 +4,10 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships } from "@/db/schema";
 import { canonicalFriendPair } from "@/lib/friends";
-import { checkFriendWriteRateLimit } from "@/lib/friends-server";
+import {
+  checkFriendWriteRateLimit,
+  triggerUserEventSafe,
+} from "@/lib/friends-server";
 
 export const runtime = "nodejs";
 
@@ -55,6 +58,10 @@ export async function DELETE(
       { status: 404 },
     );
   }
+
+  await triggerUserEventSafe(targetUserId, "friend-removed", {
+    byUserId: session.user.id,
+  });
 
   return NextResponse.json({ ok: true, removedStatus: deleted.status });
 }

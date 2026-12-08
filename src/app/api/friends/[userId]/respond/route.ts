@@ -7,6 +7,7 @@ import { canonicalFriendPair, checkFriendsCap } from "@/lib/friends";
 import {
   checkFriendWriteRateLimit,
   countUserFriendStats,
+  triggerUserEventSafe,
 } from "@/lib/friends-server";
 
 export const runtime = "nodejs";
@@ -130,6 +131,17 @@ export async function POST(
 
   if ("error" in outcome) {
     return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+  }
+
+  if (outcome.action === "accepted") {
+    await triggerUserEventSafe(targetUserId, "friend-accepted", {
+      byUserId: session.user.id,
+      byName: session.user.name,
+    });
+  } else {
+    await triggerUserEventSafe(targetUserId, "friend-removed", {
+      byUserId: session.user.id,
+    });
   }
 
   return NextResponse.json({ ok: true, status: outcome.action });
