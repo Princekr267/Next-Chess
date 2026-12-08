@@ -185,6 +185,78 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
     });
     expect(onRoomReady).toHaveBeenCalledTimes(1);
   });
+
+  it("opens the Friends List modal in the lobby and creates a room + sends an invite", async () => {
+    const user = userEvent.setup();
+    const mockedGet = vi.mocked(http.get);
+    const mockedPost = vi.mocked(http.post);
+
+    mockedGet.mockResolvedValueOnce({
+      data: {
+        friends: [
+          {
+            id: "user_bob",
+            name: "Bob",
+            image: null,
+            rating: 1320,
+            since: "2026-01-01T00:00:00Z",
+          },
+        ],
+        incoming: [],
+        outgoing: [],
+      },
+    });
+
+    mockedPost
+      .mockResolvedValueOnce({
+        data: {
+          room: {
+            code: "INV420",
+            status: "waiting",
+            hostColor: "white",
+            timeControl: 300,
+            increment: 0,
+            hintsLimit: 0,
+            takebackLimit: 0,
+            hintReveal: "move",
+            isUnrated: false,
+          },
+        },
+      })
+      .mockResolvedValueOnce({ data: { ok: true } });
+
+    const onRoomReady = vi.fn();
+    render(<FriendLobby session={AUTH_SESSION} onRoomReady={onRoomReady} />);
+
+    await user.click(screen.getByRole("button", { name: /invite from friends list/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: /invite a friend/i });
+    expect(mockedGet).toHaveBeenCalledWith("/api/friends");
+    expect(await within(dialog).findByText("Bob")).toBeInTheDocument();
+    expect(within(dialog).getByText("Elo 1320")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Invite Bob" }));
+
+    await waitFor(() => {
+      expect(mockedPost).toHaveBeenCalledTimes(2);
+    });
+
+    expect(mockedPost).toHaveBeenNthCalledWith(1, "/api/rooms", {
+      timeControl: 300,
+      increment: 0,
+      hostColor: "white",
+      rules: {
+        hintsLimit: 0,
+        takebackLimit: 0,
+        hintReveal: "move",
+      },
+    });
+    expect(mockedPost).toHaveBeenNthCalledWith(2, "/api/friends/user_bob/challenge", {
+      roomCode: "INV420",
+    });
+    expect(onRoomReady).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { name: /invite a friend/i })).not.toBeInTheDocument();
+  });
 });
 
 describe("MatchRulesPreview (shared read-only guest preview regression)", () => {
