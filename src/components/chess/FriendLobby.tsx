@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { http } from "@/lib/http";
 import {
@@ -10,10 +10,15 @@ import {
   ArrowRight,
   Loader2,
   ShieldAlert,
+  RefreshCw,
+  UserPlus,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { parseAvatar } from "@/lib/avatar";
+import type { FriendUserSummary } from "@/lib/friends";
 import { DEFAULT_ONLINE_RULES, type OnlineMatchRules } from "@/lib/online-room-rules";
 import {
   OnlineMatchConfigFields,
@@ -62,6 +67,98 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Friends list invite modal state
+  const [friendsModalOpen, setFriendsModalOpen] = useState(false);
+  const [friendsList, setFriendsList] = useState<FriendUserSummary[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsError, setFriendsError] = useState<string | null>(null);
+  const [invitingFriendId, setInvitingFriendId] = useState<string | null>(null);
+
+  const loadFriendsList = useCallback(async () => {
+    if (!session) return;
+    setFriendsLoading(true);
+    setFriendsError(null);
+    try {
+      const { data } = await http.get<{ friends?: FriendUserSummary[] }>("/api/friends");
+      setFriendsList(data.friends ?? []);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: string } } };
+      setFriendsError(apiErr.response?.data?.error ?? "Could not load your friends list.");
+    } finally {
+      setFriendsLoading(false);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (!friendsModalOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !invitingFriendId) {
+        setFriendsModalOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [friendsModalOpen, invitingFriendId]);
+
+  function handleOpenFriendsModal() {
+    setFriendsModalOpen(true);
+    void loadFriendsList();
+  }
+
+  async function handleInviteFriendFromLobby(friend: FriendUserSummary) {
+    if (!session || invitingFriendId) return;
+    setFriendsError(null);
+
+    const tcCheck = resolveOnlineTimeControlPayload(
+      selectedTimeControl,
+      customMinutes,
+      customIncrement,
+    );
+    if (!tcCheck.ok) {
+      setFriendsError(tcCheck.error);
+      return;
+    }
+
+    setInvitingFriendId(friend.id);
+    try {
+      const { data } = await http.post<{ room: Parameters<FriendLobbyProps["onRoomReady"]>[0] }>(
+        "/api/rooms",
+        {
+          timeControl: tcCheck.totalSec,
+          increment: tcCheck.incSec,
+          hostColor,
+          rules,
+        },
+      );
+
+      try {
+        await http.post(`/api/friends/${encodeURIComponent(friend.id)}/challenge`, {
+          roomCode: data.room.code,
+        });
+        toast.success(`Invite sent to ${friend.name}!`, {
+          description: `Room ${data.room.code} is waiting.`,
+        });
+      } catch (challengeErr: unknown) {
+        const apiErr = challengeErr as { response?: { data?: { error?: string } } };
+        const challengeMsg =
+          apiErr.response?.data?.error ?? "Could not send live notification.";
+        toast.warning(`Room ${data.room.code} created, invite failed`, {
+          description: challengeMsg,
+        });
+      }
+
+      setFriendsModalOpen(false);
+      onRoomReady(data.room, "host", hostColor === "random" ? "white" : hostColor);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: string } } };
+      const msg = apiErr.response?.data?.error ?? "Failed to create room. Please try again.";
+      setFriendsError(msg);
+      toast.error("Could not invite friend", { description: msg });
+    } finally {
+      setInvitingFriendId(null);
+    }
+  }
 
   // Handle Create Room
   async function handleCreateRoom() {
@@ -317,12 +414,14 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                 )}
               </button>
 
-              <Link
-                href="/friends"
+              <button
+                type="button"
+                onClick={handleOpenFriendsModal}
+                disabled={isCreating}
                 className="camp-btn camp-btn-white min-h-[44px] w-full !py-2.5 text-xs font-black flex items-center justify-center gap-2"
               >
-                <Users className="w-4 h-4 text-[#c97d10]" /> Challenge from Friends List <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+                <Users className="w-4 h-4 text-[#c97d10]" /> Invite from Friends List
+              </button>
             </div>
           ) : (
             <div
@@ -393,6 +492,141 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
             </div>
           )}
       </div>
+
+      {friendsModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lobby-friends-title"
+          className="fixed inset-0 z-[120] bg-black/65 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+          onClick={() => {
+            if (!invitingFriendId) setFriendsModalOpen(false);
+          }}
+        >
+          <div
+            className="camp-card-canvas w-full max-w-md max-h-[85dvh] overflow-y-auto p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="camp-badge camp-badge-violet mb-1.5">FRIENDS LIST</span>
+                <h2 id="lobby-friends-title" className="text-xl font-black text-gray-950">
+                  Invite a Friend
+                </h2>
+                <p className="text-xs font-medium text-gray-700">
+                  Pick a friend to create a room with your current settings and send an invite.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={friendsLoading || Boolean(invitingFriendId)}
+                  onClick={() => void loadFriendsList()}
+                  aria-label="Refresh friends list"
+                  className="camp-btn camp-btn-white min-h-[44px] min-w-[44px] !p-2 flex items-center justify-center"
+                >
+                  <RefreshCw className={`w-4 h-4 ${friendsLoading ? "animate-spin" : ""}`} />
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(invitingFriendId)}
+                  onClick={() => setFriendsModalOpen(false)}
+                  aria-label="Close friends list"
+                  className="camp-btn camp-btn-white min-h-[44px] min-w-[44px] !p-2 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {friendsError && (
+              <ErrorBanner
+                message={friendsError}
+                onDismiss={() => setFriendsError(null)}
+              />
+            )}
+
+            {friendsLoading ? (
+              <div className="clay-inset rounded-2xl p-6 flex items-center justify-center gap-2 text-xs font-bold text-[#5c4630]">
+                <Loader2 className="w-4 h-4 animate-spin" /> Loading friends list...
+              </div>
+            ) : friendsList.length === 0 ? (
+              <div className="clay-raised p-5 text-center space-y-3">
+                <p className="text-xs sm:text-sm font-bold text-[#5c4630]">
+                  You haven&apos;t added any friends yet.
+                </p>
+                <Link
+                  href="/friends"
+                  className="camp-btn camp-btn-ember min-h-[44px] w-full !py-2.5 text-xs font-black inline-flex items-center justify-center gap-2"
+                >
+                  <UserPlus className="w-4 h-4" /> Add Friends
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <ul className="space-y-2">
+                  {friendsList.map((friend) => {
+                    const avatar = parseAvatar(friend.image, friend.name);
+                    const isInvitingThis = invitingFriendId === friend.id;
+                    return (
+                      <li
+                        key={friend.id}
+                        className="clay-raised-sm px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="w-10 h-10 rounded-xl flex items-center justify-center text-base font-black shrink-0 select-none"
+                            style={{
+                              backgroundColor: avatar.bg,
+                              color: avatar.textColor,
+                            }}
+                            aria-hidden="true"
+                          >
+                            {avatar.piece}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-black text-[#2e2010] truncate">
+                              {friend.name}
+                            </p>
+                            <p className="text-xs font-bold text-[#5c4630]">
+                              Elo {friend.rating}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={Boolean(invitingFriendId)}
+                          onClick={() => void handleInviteFriendFromLobby(friend)}
+                          aria-label={`Invite ${friend.name}`}
+                          className="camp-btn camp-btn-ember min-h-[44px] !py-2 !px-3.5 text-xs font-black flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                        >
+                          {isInvitingThis ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending...
+                            </>
+                          ) : (
+                            <>
+                              <Swords className="w-3.5 h-3.5" /> Send Invite
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="pt-1 text-center">
+                  <Link
+                    href="/friends"
+                    className="text-xs font-black text-[#8f5400] hover:underline"
+                  >
+                    Manage friends &amp; requests on /friends
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
