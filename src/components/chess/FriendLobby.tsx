@@ -316,6 +316,13 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   </>
                 )}
               </button>
+
+              <Link
+                href="/friends"
+                className="camp-btn camp-btn-white min-h-[44px] w-full !py-2.5 text-xs font-black flex items-center justify-center gap-2"
+              >
+                <Users className="w-4 h-4 text-[#c97d10]" /> Challenge from Friends List <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           ) : (
             <div
