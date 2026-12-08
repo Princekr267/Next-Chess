@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
+import { UserChallengeListener } from "@/components/friends/UserChallengeListener";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen flex flex-col antialiased selection:bg-amber-400 selection:text-black">
         <ToastProvider>
           <Nav />
+          <UserChallengeListener />
           <main className="flex-1 pt-20">{children}</main>
           <Footer />
         </ToastProvider>

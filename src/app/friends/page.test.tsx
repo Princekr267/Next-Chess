@@ -6,10 +6,12 @@ import { http } from "@/lib/http";
 import FriendsPage from "./page";
 
 const mockUseSession = vi.fn();
+const mockPush = vi.fn();
 let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
+  useRouter: () => ({ push: mockPush }),
 }));
 
 vi.mock("next/link", () => ({
@@ -143,5 +145,10 @@ describe("/friends page (P1)", () => {
     await waitFor(() => {
       expect(postMock).toHaveBeenCalledWith("/api/friends/u3/respond", { accept: true });
     });
+
+    // Opening Challenge modal for Bob
+    await user.click(await screen.findByRole("button", { name: /challenge bob/i }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/Challenge Bob/i)).toBeInTheDocument();
   });
 });
