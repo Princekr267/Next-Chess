@@ -2,8 +2,6 @@
 
 > Playful, tactical web chess with calibrated Stockfish bots, local pass-and-play, real-time online friend duels, post-game analysis, and an AI coach.
 
-![screenshot](./screenshot.png)
-
 ---
 
 ## Features
@@ -12,9 +10,9 @@
 |---|---|
 | Local pass-and-play (two players, one screen) | ✅ Ready |
 | vs Base Bot (client-side Stockfish 19 Lite WASM) | ✅ Ready |
-| Online Friend Duel (room codes, Pusher real-time, server clocks) | ✅ Ready |
+| Online Friend Duel (room codes, direct friend invites on `/play?mode=friend`, Pusher real-time, server clocks) | ✅ Ready |
 | Pre-game Setup Screen (Learner / Standard / Master & custom presets) | ✅ Ready |
-| Friends & Challenges (8-char friend code, 50-friend list, one-tap challenges) | ✅ Ready |
+| Friends & Challenges (8-char friend code, 50-friend list, one-tap challenges from `/friends` & `/play?mode=friend`) | ✅ Ready |
 | Online Match Rules (hint/takeback limits, server-verified finish & abandon, Unrated tracking) | ✅ Ready |
 | Shared Focus mode layout (mobile portrait/landscape + desktop rail) | ✅ Ready |
 | Captured pieces + live ECO opening names (`src/data/openings.json`, lazy-loaded) | ✅ Ready |
