@@ -18,7 +18,7 @@ export interface HttpRequestOptions {
 }
 
 async function requestJson<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   url: string,
   body?: unknown,
   options?: HttpRequestOptions,
@@ -89,5 +89,11 @@ export const http = {
     options?: HttpRequestOptions,
   ): Promise<{ data: T }> {
     return requestJson<T>("POST", url, body, options);
+  },
+  delete<T = Record<string, unknown>>(
+    url: string,
+    options?: HttpRequestOptions,
+  ): Promise<{ data: T }> {
+    return requestJson<T>("DELETE", url, undefined, options);
   },
 };
