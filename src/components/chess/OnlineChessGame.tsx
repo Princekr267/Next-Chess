@@ -23,7 +23,10 @@ import {
   RotateCcw,
   ShieldCheck,
   AlertTriangle,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
+import type { FriendUserSummary } from "@/lib/friends";
 
 import { buildSquareStyles } from "./board-styles";
 import { PlayerCard } from "./PlayerCard";
@@ -241,6 +244,10 @@ export function OnlineChessGame({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [waitingFriends, setWaitingFriends] = useState<FriendUserSummary[]>([]);
+  const [loadingWaitingFriends, setLoadingWaitingFriends] = useState(false);
+  const [challengingFriendId, setChallengingFriendId] = useState<string | null>(null);
+  const [challengedFriendIds, setChallengedFriendIds] = useState<Record<string, boolean>>({});
 
   // Action confirmations
   const [confirmResign, setConfirmResign] = useState(false);
@@ -1494,6 +1501,49 @@ export function OnlineChessGame({
     }
   }
 
+  useEffect(() => {
+    if (room.status !== "waiting" || myRole !== "host") return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setLoadingWaitingFriends(true);
+    });
+    http
+      .get<{ friends?: FriendUserSummary[] }>("/api/friends")
+      .then(({ data }) => {
+        if (!cancelled) setWaitingFriends(data.friends ?? []);
+      })
+      .catch(() => {
+        // Silent best-effort list; email & copy link remain available
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingWaitingFriends(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [room.status, myRole]);
+
+  async function handleChallengeWaitingFriend(friend: FriendUserSummary) {
+    if (challengingFriendId) return;
+    setChallengingFriendId(friend.id);
+    try {
+      await http.post(`/api/friends/${encodeURIComponent(friend.id)}/challenge`, {
+        roomCode,
+      });
+      setChallengedFriendIds((prev) => ({ ...prev, [friend.id]: true }));
+      toast.success(`Challenge sent to ${friend.name}!`, {
+        description: `Room ${roomCode} invite delivered.`,
+      });
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: string } } };
+      toast.error("Could not challenge friend", {
+        description: apiErr.response?.data?.error ?? "Please retry or share the room code.",
+      });
+    } finally {
+      setChallengingFriendId(null);
+    }
+  }
+
   const lastMoveSquares = useMemo(() => {
     const history = game.history({ verbose: true });
     const last = history[history.length - 1];
@@ -1901,6 +1951,71 @@ export function OnlineChessGame({
               <span>{copiedLink ? "Link Copied!" : "Copy Invite Link"}</span>
             </button>
           </div>
+
+          {myRole === "host" && (
+            <div className="mb-5 sm:mb-6 text-left rounded-2xl bg-amber-950/10 p-3.5 border border-amber-950/15 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-amber-950/80 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5" /> Invite a Friend Directly
+                </span>
+                <Link
+                  href="/friends"
+                  className="text-[11px] font-black text-amber-900 underline underline-offset-2 hover:text-black"
+                >
+                  Manage Friends
+                </Link>
+              </div>
+              {loadingWaitingFriends ? (
+                <div className="h-10 rounded-xl bg-amber-950/10 animate-pulse motion-reduce:animate-none" />
+              ) : waitingFriends.length === 0 ? (
+                <p className="text-xs font-medium text-amber-950/75">
+                  No friends added yet.{" "}
+                  <Link href="/friends" className="font-black underline underline-offset-2">
+                    Add friends
+                  </Link>{" "}
+                  to challenge in one tap.
+                </p>
+              ) : (
+                <ul className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                  {waitingFriends.map((f) => {
+                    const sent = Boolean(challengedFriendIds[f.id]);
+                    const busy = challengingFriendId === f.id;
+                    return (
+                      <li
+                        key={f.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-white/75 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-black text-gray-950 truncate">{f.name}</p>
+                          <p className="text-[11px] font-bold text-amber-900">Elo {f.rating}</p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy || Boolean(challengingFriendId)}
+                          onClick={() => void handleChallengeWaitingFriend(f)}
+                          className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black shrink-0 ${
+                            sent ? "camp-btn-teal" : "camp-btn-ember"
+                          }`}
+                        >
+                          {busy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : sent ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" /> Sent
+                            </>
+                          ) : (
+                            <>
+                              <Swords className="w-3.5 h-3.5" /> Challenge
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
 
           {myRole === "host" && (
             <form onSubmit={handleSendEmailInvite} noValidate className="mb-5 sm:mb-6 text-left">
