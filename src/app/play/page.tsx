@@ -183,6 +183,10 @@ function PlayContent() {
 
   // Friend mode states
   const [currentRoom, setCurrentRoom] = useState<OnlineRoomState | null>(null);
+  const currentRoomCodeRef = useRef<string | null>(null);
+  useEffect(() => {
+    currentRoomCodeRef.current = currentRoom?.code ?? null;
+  }, [currentRoom?.code]);
   const [currentRole, setCurrentRole] = useState<"host" | "guest" | "spectator">("host");
   const [currentColor, setCurrentColor] = useState<"white" | "black">("white");
   const [invitePreview, setInvitePreview] = useState<RoomRulesPreviewData | null>(null);
@@ -201,10 +205,20 @@ function PlayContent() {
   // - Existing host/guest skip preview and load directly into the room.
   // - Visitors (signed in or signed out) load the read-only preview first and never auto-join.
   useEffect(() => {
-    if (mode !== "friend" || !urlRoomCode || isPending) return;
+    if (mode !== "friend" || isPending || !urlRoomCode) return;
+
+    // Already displaying this exact room
+    if (currentRoomCodeRef.current === urlRoomCode) {
+      return;
+    }
 
     let isMounted = true;
     async function loadInvitePreviewOrRoom() {
+      // Clear any previous room (e.g. an open waiting room) so it never sits on top of this invite
+      if (currentRoomCodeRef.current && currentRoomCodeRef.current !== urlRoomCode) {
+        currentRoomCodeRef.current = null;
+        setCurrentRoom(null);
+      }
       if (!/^[A-Z0-9]{6}$/.test(urlRoomCode!)) {
         const msg = `Invalid invite link: "${urlRoomCode}" is not a valid 6-character room code.`;
         setRoomError(msg);
@@ -232,6 +246,7 @@ function PlayContent() {
             myColor: "white" | "black";
           }>(`/api/rooms/${urlRoomCode}`);
           if (!isMounted) return;
+          currentRoomCodeRef.current = roomRes.data.room.code;
           setCurrentRoom(roomRes.data.room);
           setCurrentRole(roomRes.data.myRole);
           setCurrentColor(roomRes.data.myColor);
@@ -260,6 +275,18 @@ function PlayContent() {
     };
   }, [mode, urlRoomCode, isPending, session?.user?.id]);
 
+  // Keep room code hidden from the browser address bar once loaded/captured
+  useEffect(() => {
+    if (mode !== "friend" || !urlRoomCode || isLoadingRoom || isPending) return;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("room")) {
+        url.searchParams.delete("room");
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+  }, [mode, urlRoomCode, isLoadingRoom, isPending]);
+
   async function handleConfirmInviteJoin() {
     if (!invitePreview || !session?.user?.id) return;
     setIsJoiningInvite(true);
@@ -271,6 +298,7 @@ function PlayContent() {
         myColor: "white" | "black";
       }>(`/api/rooms/${invitePreview.code}/join`);
       toastRef.current.success(`Joined room ${invitePreview.code}!`);
+      currentRoomCodeRef.current = joinRes.data.room.code;
       setInvitePreview(null);
       setCurrentRoom(joinRes.data.room);
       setCurrentRole(joinRes.data.myRole);
@@ -294,8 +322,18 @@ function PlayContent() {
     persistGuestNoticeDismissal();
   }
 
-  // Handle room ready from FriendLobby
+  // Handle room ready from FriendLobby (never expose room code in browser URL)
   function handleRoomReady(room: OnlineRoomState, role: "host" | "guest", color: "white" | "black") {
+    currentRoomCodeRef.current = room.code;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("room")) {
+        url.searchParams.delete("room");
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+    setInvitePreview(null);
+    setRoomError(null);
     setCurrentRoom(room);
     setCurrentRole(role);
     setCurrentColor(color);
@@ -303,13 +341,20 @@ function PlayContent() {
 
   // Handle exit from friend match
   function handleExitFriendGame() {
+    currentRoomCodeRef.current = null;
     setCurrentRoom(null);
+    setInvitePreview(null);
+    setRoomError(null);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.delete("room");
       window.history.replaceState({}, "", url.toString());
     }
   }
+
+  // Never allow a previous room (e.g. an open waiting room) to sit on top of a new ?room= target
+  const activeRoom =
+    urlRoomCode && currentRoom && currentRoom.code !== urlRoomCode ? null : currentRoom;
 
   // ── Friend Mode Handling ──────────────────────────────────────────────────
   if (mode === "friend") {
@@ -330,7 +375,7 @@ function PlayContent() {
             </span>
           </div>
 
-          {!currentRoom && (
+          {!activeRoom && (
             <Link
               href="/modes"
               className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black"
@@ -380,10 +425,11 @@ function PlayContent() {
 
         {/* Either show the active Online Game, Pre-Join Rules Preview, or the Lobby */}
         {!isLoadingRoom && (
-          currentRoom ? (
+          activeRoom ? (
             <DynamicOnlineChessGame
-              roomCode={currentRoom.code}
-              initialRoom={currentRoom}
+              key={activeRoom.code}
+              roomCode={activeRoom.code}
+              initialRoom={activeRoom}
               myRole={currentRole}
               myColor={currentColor}
               session={session}
