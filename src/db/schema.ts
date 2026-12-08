@@ -1,4 +1,5 @@
-import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -7,6 +8,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   rating: integer("rating").default(1200).notNull(),
+  friendCode: text("friend_code").unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -160,4 +162,29 @@ export const aiUsage = pgTable(
       .notNull(),
   },
   (table) => [uniqueIndex("ai_usage_user_date_idx").on(table.userId, table.usageDate)],
+);
+
+export const friendships = pgTable(
+  "friendships",
+  {
+    id: serial("id").primaryKey(),
+    userLowId: text("user_low_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    userHighId: text("user_high_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestedBy: text("requested_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"), // "pending" | "accepted"
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    respondedAt: timestamp("responded_at"),
+  },
+  (table) => [
+    uniqueIndex("friendships_pair_unique_idx").on(table.userLowId, table.userHighId),
+    index("friendships_user_low_idx").on(table.userLowId),
+    index("friendships_user_high_idx").on(table.userHighId),
+    check("friendships_canonical_pair_check", sql`${table.userLowId} < ${table.userHighId}`),
+  ],
 );

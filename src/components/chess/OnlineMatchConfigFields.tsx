@@ -1,0 +1,202 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { Clock } from "lucide-react";
+import type { OnlineMatchRules } from "@/lib/online-room-rules";
+
+export const ONLINE_TIME_CONTROLS = [
+  { label: "Casual", totalSec: 0, incSec: 0, desc: "No clock" },
+  { label: "1 min", totalSec: 60, incSec: 0, desc: "Bullet" },
+  { label: "3 min", totalSec: 180, incSec: 2, desc: "3 | 2 Blitz" },
+  { label: "5 min", totalSec: 300, incSec: 0, desc: "5 | 0 Blitz" },
+  { label: "10 min", totalSec: 600, incSec: 5, desc: "10 | 5 Rapid" },
+  { label: "Custom", totalSec: 900, incSec: 0, desc: "Choose time" },
+] as const;
+
+const MatchRulesSelector = dynamic(() => import("./MatchRulesSelector"), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-amber-950/15 bg-white/50 p-4 text-xs font-bold text-amber-900/70">
+      Loading match rules...
+    </div>
+  ),
+});
+
+export function resolveOnlineTimeControlPayload(
+  selectedTimeControl: number,
+  customMinutes: number,
+  customIncrement: number,
+):
+  | { ok: true; totalSec: number; incSec: number }
+  | { ok: false; error: string } {
+  const isCustom = selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1;
+  const preset = ONLINE_TIME_CONTROLS[selectedTimeControl];
+  const totalSec = isCustom ? customMinutes * 60 : preset?.totalSec ?? -1;
+  const incSec = isCustom ? customIncrement : preset?.incSec ?? -1;
+  const isCasual = selectedTimeControl === 0;
+
+  if (
+    (!isCasual && (!Number.isInteger(totalSec) || totalSec < 60 || totalSec > 7200)) ||
+    !Number.isInteger(incSec) ||
+    incSec < 0 ||
+    incSec > 60
+  ) {
+    return {
+      ok: false,
+      error: "Choose a starting time from 1 to 120 minutes and an increment from 0 to 60 seconds.",
+    };
+  }
+
+  return { ok: true, totalSec, incSec };
+}
+
+interface OnlineMatchConfigFieldsProps {
+  selectedTimeControl: number;
+  onSelectTimeControl: (index: number) => void;
+  customMinutes: number;
+  onCustomMinutesChange: (minutes: number) => void;
+  customIncrement: number;
+  onCustomIncrementChange: (seconds: number) => void;
+  hostColor: "white" | "black" | "random";
+  onHostColorChange: (color: "white" | "black" | "random") => void;
+  rules: OnlineMatchRules;
+  onRulesChange: (rules: OnlineMatchRules) => void;
+}
+
+/**
+ * Shared online room time-control, color-preference, and rules selector reused by
+ * both `FriendLobby` (Create Room) and `ChallengeFriendModal`.
+ */
+export function OnlineMatchConfigFields({
+  selectedTimeControl,
+  onSelectTimeControl,
+  customMinutes,
+  onCustomMinutesChange,
+  customIncrement,
+  onCustomIncrementChange,
+  hostColor,
+  onHostColorChange,
+  rules,
+  onRulesChange,
+}: OnlineMatchConfigFieldsProps) {
+  return (
+    <div className="space-y-4 min-w-0">
+      {/* Time Controls */}
+      <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
+        <label className="text-xs font-black uppercase tracking-wider text-[#5c3800] flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-[#c97d10] shrink-0" /> Time Control
+        </label>
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
+          {ONLINE_TIME_CONTROLS.map((tc, idx) => {
+            const isSelected = selectedTimeControl === idx;
+            return (
+              <button
+                key={tc.label}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelectTimeControl(idx)}
+                className={`clay-chip min-h-[44px] min-w-0 p-2.5 text-left ${
+                  isSelected ? "clay-chip-selected" : ""
+                } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
+              >
+                <div className="font-black text-sm text-[#2e2010]">{tc.label}</div>
+                <div className="text-xs font-bold text-[#5c4630]">{tc.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1 && (
+          <div className="clay-raised-sm grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3 p-3.5 min-w-0">
+            <label className="text-xs font-black text-[#2e2010] min-w-0">
+              Starting minutes
+              <input
+                type="number"
+                min={1}
+                max={120}
+                step={1}
+                value={customMinutes}
+                onChange={(e) => onCustomMinutesChange(Number(e.target.value))}
+                className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+              />
+            </label>
+            <label className="text-xs font-black text-[#2e2010] min-w-0">
+              Increment (seconds)
+              <input
+                type="number"
+                min={0}
+                max={60}
+                step={1}
+                value={customIncrement}
+                onChange={(e) => onCustomIncrementChange(Number(e.target.value))}
+                className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* Side / Color Selection */}
+      <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
+        <label className="block text-xs font-black uppercase tracking-wider text-[#5c3800]">
+          Your Color Preference
+        </label>
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
+          <button
+            type="button"
+            aria-pressed={hostColor === "white"}
+            onClick={() => onHostColorChange("white")}
+            className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+              hostColor === "white" ? "clay-chip-selected" : ""
+            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
+          >
+            <span
+              className="w-4 h-4 rounded-full"
+              style={{
+                background: "linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%)",
+                boxShadow: "var(--clay-shadow-badge)",
+              }}
+            />
+            <span className="text-xs font-black text-[#2e2010]">White</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={hostColor === "random"}
+            onClick={() => onHostColorChange("random")}
+            className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+              hostColor === "random" ? "clay-chip-selected" : ""
+            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
+          >
+            <span className="text-sm leading-none">🎲</span>
+            <span className="text-xs font-black text-[#2e2010]">Random</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={hostColor === "black"}
+            onClick={() => onHostColorChange("black")}
+            className={`clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center gap-1.5 ${
+              hostColor === "black" ? "clay-chip-dark-selected" : ""
+            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
+          >
+            <span
+              className="w-4 h-4 rounded-full bg-[#4a3828]"
+              style={{ boxShadow: "var(--clay-shadow-badge)" }}
+            />
+            <span
+              className={`text-xs font-black ${
+                hostColor === "black" ? "text-[#fdf3e3]" : "text-[#2e2010]"
+              }`}
+            >
+              Black
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Match Rules Configurator */}
+      <MatchRulesSelector rules={rules} onChange={onRulesChange} />
+    </div>
+  );
+}
