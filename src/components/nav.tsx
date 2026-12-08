@@ -14,16 +14,16 @@ const navLinks = [
     description: "Local, Bot, or Friend Duel",
   },
   {
-    href: "/history",
-    label: "History",
-    icon: "📜",
-    description: "Review past games & analysis",
-  },
-  {
     href: "/friends",
     label: "Friends",
     icon: "🤝",
     description: "Manage friends & duel challenges",
+  },
+  {
+    href: "/history",
+    label: "History",
+    icon: "📜",
+    description: "Review past games & analysis",
   },
 ];
 
