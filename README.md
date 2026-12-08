@@ -14,6 +14,7 @@
 | vs Base Bot (client-side Stockfish 19 Lite WASM) | ✅ Ready |
 | Online Friend Duel (room codes, Pusher real-time, server clocks) | ✅ Ready |
 | Pre-game Setup Screen (Learner / Standard / Master & custom presets) | ✅ Ready |
+| Friends & Challenges (8-char friend code, 50-friend list, one-tap challenges) | ✅ Ready |
 | Online Match Rules (hint/takeback limits, server-verified finish & abandon, Unrated tracking) | ✅ Ready |
 | Shared Focus mode layout (mobile portrait/landscape + desktop rail) | ✅ Ready |
 | Captured pieces + live ECO opening names (`src/data/openings.json`, lazy-loaded) | ✅ Ready |
@@ -148,9 +149,11 @@ npm run check      # ESLint + TypeScript check + Vitest unit/component suite
 ## Architecture Overview
 
 - **Browser Stockfish Workers (`public/engine/` & `src/lib/engine/StockfishEngine.ts`):** Runs single-threaded Stockfish 19 Lite WASM in a Web Worker for Bot/Hint play and uses a separate cancellable instance for post-game position analysis (`src/lib/analysis/`).
-- **App Router & API Routes (`src/app/api/`):** Node runtime routes for auth (`/api/auth/[...all]`), local/bot/history matches (`/api/matches`, `/api/matches/[id]`, `/api/matches/[id]/analysis`), online Friend Duel rooms (`/api/rooms/**`), Pusher presence auth (`/api/pusher/auth`), AI Coach (`/api/coach/status`, `/api/coach`), profile, forgot-password, and container health (`/api/health`).
-- **Real-time Sync (`src/lib/pusher-server.ts`, `src/lib/pusher-client.ts`):** Private room codes (`presence-room-<CODE>`) broadcast moves, takebacks, draw offers, and completion events backed by PostgreSQL optimistic concurrency (`version`).
-- **Database Tables (`src/db/schema.ts`):** `user`, `session`, `account`, `verification`, `game_rooms`, `matches` (with `pgn`, `analysis`, `coach_reports`, `opening_*`, `result_reason`, `move_count`), and `ai_usage`.
+- **App Router & API Routes (`src/app/api/`):** Node runtime routes for auth (`/api/auth/[...all]`), local/bot/history matches (`/api/matches`, `/api/matches/[id]`, `/api/matches/[id]/analysis`), Friends & Challenges (`/api/friends`, `/api/friends/me`, `/api/friends/request`, `/api/friends/[userId]/{respond,challenge}`), online Friend Duel rooms (`/api/rooms/**`), Pusher presence & private-user auth (`/api/pusher/auth`), AI Coach (`/api/coach/status`, `/api/coach`), profile, forgot-password, and container health (`/api/health`).
+- **Real-time Sync (`src/lib/pusher-server.ts`, `src/lib/pusher-client.ts`, `src/components/friends/useUserChannel.ts`):** Private room channels (`presence-room-<CODE>`) broadcast moves/takebacks/draws backed by PostgreSQL optimistic concurrency (`version`), while `private-user-<userId>` delivers live friend requests and duel challenges (with 10s polling fallback).
+- **Database Tables (`src/db/schema.ts`):** `user` (with `friend_code`), `session`, `account`, `verification`, `friendships` (`user_low_id < user_high_id`), `game_rooms`, `matches` (with `pgn`, `analysis`, `coach_reports`, `opening_*`, `result_reason`, `move_count`), and `ai_usage`.
+
+See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends & Challenges architecture note.
 
 ---
 
@@ -161,7 +164,7 @@ npm run check      # ESLint + TypeScript check + Vitest unit/component suite
 | `DATABASE_URL` | Runtime | Server | Yes | Neon / PostgreSQL connection string |
 | `BETTER_AUTH_SECRET` | Runtime | Server | Yes | Session signing key |
 | `BETTER_AUTH_URL` | Runtime | Server | Recommended | Canonical server URL for auth email links |
-| `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels | Server-side Pusher triggers & channel auth |
+| `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels & live challenges | Server-side Pusher triggers (`presence-room-*`, `private-user-*`) & channel auth |
 | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | Runtime | Server | For emails | Verification, password reset & invite emails |
 | `BREVO_SENDER_NAME` | Runtime | Server | No | Sender display name (defaults to `Next-Chess`) |
 | `AI_COACH_ENABLED` | Runtime | Server | No | Set `"true"` to enable live Groq AI Coach |
@@ -169,7 +172,7 @@ npm run check      # ESLint + TypeScript check + Vitest unit/component suite
 | `AI_COACH_DAILY_CAP` | Runtime | Server | No | Int `1..100` requests/user/UTC day (default `10`) |
 | `NEXT_PUBLIC_BETTER_AUTH_URL` | Build-time & Runtime | Client | Recommended | Better Auth client base URL |
 | `NEXT_PUBLIC_APP_URL` | Build-time & Runtime | Public | Recommended | Shareable invite URL fallback |
-| `NEXT_PUBLIC_PUSHER_KEY` / `CLUSTER` | Build-time & Runtime | Client | For online duels | Client Pusher WebSocket connection |
+| `NEXT_PUBLIC_PUSHER_KEY` / `CLUSTER` | Build-time & Runtime | Client | For online duels & live challenges | Client Pusher WebSocket connection (polling fallback if unset) |
 
 ---
 
@@ -211,6 +214,6 @@ docker compose up --build
 
 ## Known Limitations
 
-- **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password` and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
+- **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password`, `/api/friends/**` mutations/challenges, and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
 - **Guest online duels:** Creating or joining online Friend Duel rooms currently requires signing in; guests can play Bot and Local modes.
 - **Single-threaded WASM engine:** Stockfish runs in a single-threaded Web Worker in the browser (`stockfish-19-lite-single`) so Cross-Origin Isolation headers (`COOP`/`COEP`) are not required.
