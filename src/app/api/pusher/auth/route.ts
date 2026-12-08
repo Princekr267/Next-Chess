@@ -25,6 +25,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing socket_id or channel_name" }, { status: 400 });
   }
 
+  // Authorize signed-in user's own private notification channel
+  const userPrefix = "private-user-";
+  if (channel.startsWith(userPrefix)) {
+    const targetUserId = channel.slice(userPrefix.length).trim();
+    if (!targetUserId) {
+      return NextResponse.json({ error: "Invalid user channel" }, { status: 400 });
+    }
+    if (targetUserId !== session.user.id) {
+      return NextResponse.json({ error: "Not authorized for this channel" }, { status: 403 });
+    }
+    try {
+      const pusher = getPusherServer();
+      const authResponse = pusher.authorizeChannel(socketId, channel);
+      return NextResponse.json(authResponse);
+    } catch (err) {
+      console.error("[pusher/auth] Private channel authorization failed:", err);
+      return NextResponse.json({ error: "Pusher authorization failed" }, { status: 500 });
+    }
+  }
+
   // Only authorize room presence channels the user belongs to (or open waiting rooms).
   const roomPrefix = "presence-room-";
   if (!channel.startsWith(roomPrefix)) {

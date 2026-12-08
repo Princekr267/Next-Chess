@@ -14,6 +14,12 @@ const navLinks = [
     description: "Local, Bot, or Friend Duel",
   },
   {
+    href: "/friends",
+    label: "Friends",
+    icon: "🤝",
+    description: "Manage friends & duel challenges",
+  },
+  {
     href: "/history",
     label: "History",
     icon: "📜",
@@ -64,9 +70,9 @@ export function Nav() {
     return () => document.removeEventListener("keydown", handler);
   }, [isOpen]);
 
-  // History link only for signed-in users
+  // History and Friends links only for signed-in users
   const visibleNavLinks = navLinks.filter(
-    (link) => link.href !== "/history" || !!session
+    (link) => (link.href !== "/history" && link.href !== "/friends") || !!session
   );
 
   const isActive = (href: string) =>
