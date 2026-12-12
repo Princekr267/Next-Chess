@@ -215,3 +215,14 @@ docker compose up --build
 - **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password`, `/api/friends/**` mutations/challenges, and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
 - **Guest online duels:** Creating or joining online Friend Duel rooms currently requires signing in; guests can play Bot and Local modes.
 - **Single-threaded WASM engine:** Stockfish runs in a single-threaded Web Worker in the browser (`stockfish-19-lite-single`) so Cross-Origin Isolation headers (`COOP`/`COEP`) are not required.
+
+---
+
+## Seasonal mode
+
+Next-Chess includes an automatic holiday theme active from **December 1 through January 7** in the viewer's local time (`src/lib/festive.ts`):
+
+- **Visuals:** Top CSS string lights and a single-canvas snowfall (`FestiveLayer`), a hero greeting / New Year countdown pill (`FestiveHeroPill`), a 2-second win confetti burst (`FestiveWinConfetti`), and a seasonal variant of the dynamic Open Graph share card (`/opengraph-image`).
+- **Safety & Accessibility:** Snowfall and confetti are disabled under `prefers-reduced-motion: reduce`, snowfall is disabled on `/play`, and all seasonal layers are `pointer-events: none` below modals, toasts, and `Nav`.
+- **Opt-out:** During the season, a **Festive: On/Off** toggle appears in the footer (persisted in `localStorage` under `next_chess_festive_enabled_v1`) to disable all seasonal elements immediately.
+- **Auto-off:** All seasonal UI and the footer toggle switch off automatically starting **January 8**.

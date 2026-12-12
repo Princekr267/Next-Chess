@@ -648,3 +648,45 @@ a:focus-visible {
 .clay-toggle-track[data-checked="true"] .clay-toggle-knob {
   transform: translateX(22px);
 }
+
+/* ==========================================================================
+   SEASONAL MODE — FESTIVE STRING LIGHTS (Dec 1 .. Jan 7)
+   Uses existing clay palette tokens (red, teal, gold) and hue-tinted shadows.
+   ========================================================================== */
+
+@keyframes festiveTwinkle {
+  0%, 100% {
+    opacity: 0.95;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.45;
+    transform: translateY(1px);
+  }
+}
+
+.festive-bulb {
+  width: 9px;
+  height: 12px;
+  border-radius: 9999px 9999px 7px 7px;
+  box-shadow: 0 3px 8px rgba(28, 18, 6, 0.45);
+  animation: festiveTwinkle 2.8s ease-in-out infinite;
+}
+
+.festive-bulb-red {
+  background: linear-gradient(145deg, #f5c5c5 0%, #e09090 100%);
+}
+
+.festive-bulb-teal {
+  background: linear-gradient(145deg, var(--base-mint) 0%, var(--base-teal) 100%);
+}
+
+.festive-bulb-gold {
+  background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-yellow) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-bulb {
+    animation: none;
+  }
+}
