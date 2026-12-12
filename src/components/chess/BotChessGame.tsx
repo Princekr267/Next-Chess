@@ -38,6 +38,7 @@ import {
   type FocusActionItem,
 } from "./FocusLayout";
 import { useFocusMode } from "./useFocusMode";
+import { FestiveWinConfetti } from "@/components/festive/FestiveWinConfetti";
 import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
@@ -912,6 +913,7 @@ export function BotChessGame({
       ref={gameWrapperRef}
       className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 transition-all"
     >
+      <FestiveWinConfetti active={outcome?.result === "win"} />
       {/* LEFT COLUMN: Chess Board Arena */}
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
         {engineError && (

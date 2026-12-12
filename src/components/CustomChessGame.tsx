@@ -25,6 +25,7 @@ import {
   type FocusActionItem,
 } from "./chess/FocusLayout";
 import { useFocusMode } from "./chess/useFocusMode";
+import { FestiveWinConfetti } from "./festive/FestiveWinConfetti";
 import { ReadOnlyRulesSheet } from "./chess/ReadOnlyRulesSheet";
 import { useHintEngine } from "./chess/useHintEngine";
 import {
@@ -946,6 +947,7 @@ export function CustomChessGame({
       ref={gameWrapperRef}
       className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8 transition-all"
     >
+      <FestiveWinConfetti active={result === "win"} />
       {/* LEFT COLUMN: Chess Board Arena */}
       <div className="flex flex-col items-center gap-2.5 w-full max-w-[min(98vw,560px)] shrink-0">
         {/* Opponent Card */}

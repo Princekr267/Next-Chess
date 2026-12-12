@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import { writeFestivePreference } from "@/lib/festive";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 
 export function Footer() {
   const { data: session, isPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
+  const { isMounted, isSeason, isEnabled } = useFestiveState();
 
   return (
     <footer className="mt-auto px-6 py-8 border-t border-slate-800/80 bg-[#0f172a]">
@@ -14,7 +17,17 @@ export function Footer() {
           <span className="text-amber-400">♟</span>
           <span className="text-slate-300">© {new Date().getFullYear()} Next-Chess. All rights reserved.</span>
         </p>
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+          {isMounted && isSeason && (
+            <button
+              type="button"
+              aria-pressed={isEnabled}
+              onClick={() => writeFestivePreference(!isEnabled)}
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-amber-200 border border-slate-700 transition-colors cursor-pointer"
+            >
+              Festive: {isEnabled ? "On" : "Off"}
+            </button>
+          )}
           <Link href="/modes" className="hover:text-amber-300 transition-colors">
             Game Modes
           </Link>
