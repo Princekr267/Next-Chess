@@ -144,6 +144,10 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
 
     const req = new NextRequest("http://localhost/api/matches", {
       method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+      },
       body: JSON.stringify({
         opponentType: "bot",
         botDifficulty: "medium",
@@ -175,6 +179,10 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
 
     const req = new NextRequest("http://localhost/api/matches", {
       method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+      },
       body: JSON.stringify({
         opponentType: "local",
         playerColor: "black",
@@ -196,5 +204,60 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
       openingName: null,
       resultReason: null,
     });
+  });
+
+  it("POST /api/matches rejects cross-origin, botDifficulty on local games, and player2Name > 24", async () => {
+    mockGetSession.mockResolvedValue({ user: { id: "user-1" } });
+
+    const crossOrigin = await saveMatch(
+      new NextRequest("http://localhost/api/matches", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://evil.example.com",
+        },
+        body: JSON.stringify({
+          opponentType: "local",
+          playerColor: "white",
+          result: "win",
+        }),
+      }),
+    );
+    expect(crossOrigin.status).toBe(403);
+
+    const localWithBotDiff = await saveMatch(
+      new NextRequest("http://localhost/api/matches", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost",
+        },
+        body: JSON.stringify({
+          opponentType: "local",
+          botDifficulty: "hard",
+          playerColor: "white",
+          result: "win",
+        }),
+      }),
+    );
+    expect(localWithBotDiff.status).toBe(400);
+
+    const longName = await saveMatch(
+      new NextRequest("http://localhost/api/matches", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost",
+        },
+        body: JSON.stringify({
+          opponentType: "bot",
+          botDifficulty: "easy",
+          playerColor: "white",
+          player2Name: "A".repeat(25),
+          result: "win",
+        }),
+      }),
+    );
+    expect(longName.status).toBe(400);
   });
 });

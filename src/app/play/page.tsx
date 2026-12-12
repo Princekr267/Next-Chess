@@ -67,6 +67,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatInviteJoinError } from "@/lib/room-invite-error";
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
+import { useRoomEntry } from "@/components/chess/useRoomEntry";
 import { http } from "@/lib/http";
 
 const loadBotChessGame = () =>
@@ -183,16 +184,18 @@ function PlayContent() {
 
   // Friend mode states
   const [currentRoom, setCurrentRoom] = useState<OnlineRoomState | null>(null);
-  const currentRoomCodeRef = useRef<string | null>(null);
-  useEffect(() => {
-    currentRoomCodeRef.current = currentRoom?.code ?? null;
-  }, [currentRoom?.code]);
   const [currentRole, setCurrentRole] = useState<"host" | "guest" | "spectator">("host");
   const [currentColor, setCurrentColor] = useState<"white" | "black">("white");
-  const [invitePreview, setInvitePreview] = useState<RoomRulesPreviewData | null>(null);
   const [isJoiningInvite, setIsJoiningInvite] = useState(false);
-  const [isLoadingRoom, setIsLoadingRoom] = useState(false);
-  const [roomError, setRoomError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+
+  const roomEntry = useRoomEntry({
+    enabled: mode === "friend",
+    roomCode: urlRoomCode,
+    isSessionPending: isPending,
+    userId: session?.user?.id,
+    activeRoomCode: currentRoom?.code ?? null,
+  });
 
   useEffect(() => {
     // Show notice only once session status is known, user is guest, and not dismissed before
@@ -201,83 +204,21 @@ function PlayContent() {
     }
   }, [isPending, session]);
 
-  // If ?room=CODE is present in URL:
-  // - Existing host/guest skip preview and load directly into the room.
-  // - Visitors (signed in or signed out) load the read-only preview first and never auto-join.
+  // Sync resolved room into active room state and clear ?room= only AFTER room state is established
   useEffect(() => {
-    if (mode !== "friend" || isPending || !urlRoomCode) return;
+    if (roomEntry.status !== "ready" || roomEntry.data.kind !== "room") return;
+    const { room, myRole, myColor } = roomEntry.data;
+    queueMicrotask(() => {
+      setJoinError(null);
+      setCurrentRoom(room);
+      setCurrentRole(myRole);
+      setCurrentColor(myColor);
+    });
+  }, [roomEntry.status, roomEntry.data]);
 
-    // Already displaying this exact room
-    if (currentRoomCodeRef.current === urlRoomCode) {
-      return;
-    }
-
-    let isMounted = true;
-    async function loadInvitePreviewOrRoom() {
-      // Clear any previous room (e.g. an open waiting room) so it never sits on top of this invite
-      if (currentRoomCodeRef.current && currentRoomCodeRef.current !== urlRoomCode) {
-        currentRoomCodeRef.current = null;
-        setCurrentRoom(null);
-      }
-      if (!/^[A-Z0-9]{6}$/.test(urlRoomCode!)) {
-        const msg = `Invalid invite link: "${urlRoomCode}" is not a valid 6-character room code.`;
-        setRoomError(msg);
-        toastRef.current.error("Invite link failed", { description: msg });
-        return;
-      }
-
-      setIsLoadingRoom(true);
-      setRoomError(null);
-      setInvitePreview(null);
-      try {
-        const { data } = await http.get<{
-          viewerRole?: string;
-          preview?: RoomRulesPreviewData;
-        }>(`/api/rooms/${urlRoomCode}/preview`);
-        if (!isMounted) return;
-
-        if (
-          session?.user?.id &&
-          (data.viewerRole === "host" || data.viewerRole === "guest")
-        ) {
-          const roomRes = await http.get<{
-            room: OnlineRoomState;
-            myRole: "host" | "guest" | "spectator";
-            myColor: "white" | "black";
-          }>(`/api/rooms/${urlRoomCode}`);
-          if (!isMounted) return;
-          currentRoomCodeRef.current = roomRes.data.room.code;
-          setCurrentRoom(roomRes.data.room);
-          setCurrentRole(roomRes.data.myRole);
-          setCurrentColor(roomRes.data.myColor);
-          return;
-        }
-
-        setInvitePreview(data.preview ?? null);
-      } catch (err: unknown) {
-        if (!isMounted) return;
-        const axiosErr = err as { response?: { status?: number; data?: { error?: string } } };
-        const reason = formatInviteJoinError(
-          axiosErr?.response?.status,
-          axiosErr?.response?.data?.error,
-          urlRoomCode!,
-        );
-        setRoomError(reason);
-        toastRef.current.error("Failed to open invite", { description: reason });
-      } finally {
-        if (isMounted) setIsLoadingRoom(false);
-      }
-    }
-
-    loadInvitePreviewOrRoom();
-    return () => {
-      isMounted = false;
-    };
-  }, [mode, urlRoomCode, isPending, session?.user?.id]);
-
-  // Keep room code hidden from the browser address bar once loaded/captured
+  // Keep room code hidden from the browser address bar once the room is active
   useEffect(() => {
-    if (mode !== "friend" || !urlRoomCode || isLoadingRoom || isPending) return;
+    if (mode !== "friend" || !urlRoomCode || !currentRoom || isPending || !session?.user?.id) return;
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (url.searchParams.has("room")) {
@@ -285,21 +226,24 @@ function PlayContent() {
         window.history.replaceState({}, "", url.toString());
       }
     }
-  }, [mode, urlRoomCode, isLoadingRoom, isPending]);
+  }, [mode, urlRoomCode, currentRoom, isPending, session?.user?.id]);
+
+  const invitePreview: RoomRulesPreviewData | null =
+    roomEntry.status === "ready" && roomEntry.data.kind === "preview"
+      ? roomEntry.data.preview
+      : null;
 
   async function handleConfirmInviteJoin() {
     if (!invitePreview || !session?.user?.id) return;
     setIsJoiningInvite(true);
-    setRoomError(null);
+    setJoinError(null);
     try {
       const joinRes = await http.post<{
         room: OnlineRoomState;
         myRole: "host" | "guest" | "spectator";
         myColor: "white" | "black";
-      }>(`/api/rooms/${invitePreview.code}/join`);
+      }>(`/api/rooms/${invitePreview.code}/join`, undefined, { timeoutMs: 10_000 });
       toastRef.current.success(`Joined room ${invitePreview.code}!`);
-      currentRoomCodeRef.current = joinRes.data.room.code;
-      setInvitePreview(null);
       setCurrentRoom(joinRes.data.room);
       setCurrentRole(joinRes.data.myRole);
       setCurrentColor(joinRes.data.myColor);
@@ -310,7 +254,7 @@ function PlayContent() {
         axiosErr?.response?.data?.error,
         invitePreview.code,
       );
-      setRoomError(reason);
+      setJoinError(reason);
       toastRef.current.error("Failed to join room", { description: reason });
     } finally {
       setIsJoiningInvite(false);
@@ -324,7 +268,6 @@ function PlayContent() {
 
   // Handle room ready from FriendLobby (never expose room code in browser URL)
   function handleRoomReady(room: OnlineRoomState, role: "host" | "guest", color: "white" | "black") {
-    currentRoomCodeRef.current = room.code;
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (url.searchParams.has("room")) {
@@ -332,8 +275,7 @@ function PlayContent() {
         window.history.replaceState({}, "", url.toString());
       }
     }
-    setInvitePreview(null);
-    setRoomError(null);
+    setJoinError(null);
     setCurrentRoom(room);
     setCurrentRole(role);
     setCurrentColor(color);
@@ -341,10 +283,9 @@ function PlayContent() {
 
   // Handle exit from friend match
   function handleExitFriendGame() {
-    currentRoomCodeRef.current = null;
+    roomEntry.reset();
     setCurrentRoom(null);
-    setInvitePreview(null);
-    setRoomError(null);
+    setJoinError(null);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.delete("room");
@@ -386,45 +327,63 @@ function PlayContent() {
         </div>
 
         {/* Loading direct link */}
-        {isLoadingRoom && (
+        {roomEntry.status === "loading" && (
           <div className="flex flex-col items-center justify-center p-12 text-center text-amber-300">
-            <div className="w-8 h-8 border-4 border-amber-300 border-t-transparent rounded-full animate-spin mb-3" />
+            <div className="w-8 h-8 border-4 border-amber-300 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mb-3" />
             <p className="text-xs font-black uppercase tracking-wider">Connecting to Friend Room...</p>
           </div>
         )}
 
-        {/* Invite link visited while signed out (fallback if preview failed to load) */}
-        {!isPending && !session && urlRoomCode && !invitePreview && !isLoadingRoom && (
-          <div className="mb-6 max-w-lg mx-auto">
-            <ErrorBanner
-              variant="warning"
-              title="Sign In Required to Join Invite"
-              message={`You opened an invite for room ${urlRoomCode}. Please sign in to join the duel.`}
-            />
+        {/* Invite link visited while signed out */}
+        {!isPending && !session && urlRoomCode && (
+          <div className="camp-card-canvas max-w-md mx-auto p-6 sm:p-8 text-center space-y-4">
+            <span className="camp-badge camp-badge-violet">SIGN IN REQUIRED</span>
+            <h2 className="text-xl sm:text-2xl font-black text-gray-950">
+              Sign In to Join Duel
+            </h2>
+            <p className="text-xs sm:text-sm font-medium text-gray-700 leading-relaxed">
+              You opened a friend duel invite. Sign in or create an account to review the room rules and join the match.
+            </p>
+            <div className="flex flex-col gap-2.5 pt-1">
+              <Link
+                href={`/sign-in?next=${encodeURIComponent(`/play?mode=friend&room=${urlRoomCode}`)}`}
+                className="camp-btn camp-btn-ember min-h-[44px] w-full !py-3 text-sm font-black flex items-center justify-center"
+              >
+                Sign In to Join
+              </Link>
+              <Link
+                href={`/sign-up?next=${encodeURIComponent(`/play?mode=friend&room=${urlRoomCode}`)}`}
+                className="camp-btn camp-btn-white min-h-[44px] w-full !py-2.5 text-xs font-black flex items-center justify-center"
+              >
+                Create Account
+              </Link>
+            </div>
           </div>
         )}
 
         {/* Room Join Error Banner */}
-        {roomError && !invitePreview && (
-          <div className="mb-6 max-w-lg mx-auto">
+        {roomEntry.status === "error" && !invitePreview && (
+          <div className="mb-6 max-w-lg mx-auto space-y-3">
             <ErrorBanner
               title="Invite Link Failed"
-              message={roomError}
-              onRetry={() => {
-                setRoomError(null);
-                if (typeof window !== "undefined") {
-                  const url = new URL(window.location.href);
-                  url.searchParams.delete("room");
-                  window.history.replaceState({}, "", url.toString());
-                }
-              }}
-              retryLabel="Back to Lobby"
+              message={roomEntry.error}
+              onRetry={roomEntry.retry}
+              retryLabel="Retry"
             />
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={handleExitFriendGame}
+                className="camp-btn camp-btn-white min-h-[44px] !py-2 !px-4 text-xs font-black"
+              >
+                Back to Lobby
+              </button>
+            </div>
           </div>
         )}
 
         {/* Either show the active Online Game, Pre-Join Rules Preview, or the Lobby */}
-        {!isLoadingRoom && (
+        {roomEntry.status !== "loading" && !(!isPending && !session && urlRoomCode) && (
           activeRoom ? (
             <DynamicOnlineChessGame
               key={activeRoom.code}
@@ -440,12 +399,9 @@ function PlayContent() {
               preview={invitePreview}
               authenticated={Boolean(session?.user?.id)}
               isJoining={isJoiningInvite}
-              error={roomError}
+              error={joinError}
               onJoinWithRules={handleConfirmInviteJoin}
-              onBack={() => {
-                setInvitePreview(null);
-                handleExitFriendGame();
-              }}
+              onBack={handleExitFriendGame}
             />
           ) : (
             <DynamicFriendLobby

@@ -3,7 +3,9 @@ import { eq, inArray, or } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships, user } from "@/db/schema";
+import { jsonError, withApiHandler } from "@/lib/api-guard";
 import type { FriendUserSummary } from "@/lib/friends";
+import { getOnlineUserIds } from "@/lib/friends-server";
 
 export const runtime = "nodejs";
 
@@ -11,10 +13,10 @@ export const runtime = "nodejs";
  * GET /api/friends — returns `{ friends, incoming, outgoing }` for the signed-in user.
  * Never returns email addresses.
  */
-export async function GET(req: NextRequest) {
+export const GET = withApiHandler(async (req: NextRequest) => {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    return jsonError(401, "Not signed in");
   }
 
   const myId = session.user.id;
@@ -54,6 +56,8 @@ export async function GET(req: NextRequest) {
   const incoming: FriendUserSummary[] = [];
   const outgoing: FriendUserSummary[] = [];
 
+  const onlineUserIds = await getOnlineUserIds();
+
   for (const row of rows) {
     const otherId = row.userLowId === myId ? row.userHighId : row.userLowId;
     const profile = userById.get(otherId);
@@ -65,6 +69,9 @@ export async function GET(req: NextRequest) {
       image: profile.image,
       rating: profile.rating,
       since: (row.respondedAt ?? row.createdAt).toISOString(),
+      ...(row.status === "accepted"
+        ? { online: onlineUserIds ? onlineUserIds.has(profile.id) : false }
+        : {}),
     };
 
     if (row.status === "accepted") {
@@ -84,4 +91,4 @@ export async function GET(req: NextRequest) {
   outgoing.sort(byRecent);
 
   return NextResponse.json({ friends, incoming, outgoing });
-}
+});

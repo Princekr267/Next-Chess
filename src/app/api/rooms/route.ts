@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { gameRooms } from "@/db/schema";
-import { generateRoomCode } from "@/lib/room-code";
 import { parseOnlineMatchRules } from "@/lib/online-room-rules";
-import { eq } from "drizzle-orm";
+import { cleanupStaleWaitingRooms, createRoom } from "@/lib/room-server";
 
 /**
  * POST /api/rooms — create a new game room.
@@ -31,45 +29,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid time control" }, { status: 400 });
   }
 
-  if (!["white", "black", "random"].includes(hostColor)) {
+  if (hostColor !== "white" && hostColor !== "black" && hostColor !== "random") {
     return NextResponse.json({ error: "Invalid hostColor" }, { status: 400 });
   }
 
-  // Generate a unique room code (retry on collision)
-  let code = "";
-  for (let attempt = 0; attempt < 5; attempt++) {
-    code = generateRoomCode();
-    const existing = await db
-      .select({ id: gameRooms.id })
-      .from(gameRooms)
-      .where(eq(gameRooms.code, code))
-      .limit(1);
-    if (existing.length === 0) break;
-    if (attempt === 4) {
-      return NextResponse.json({ error: "Failed to generate unique room code" }, { status: 500 });
-    }
-  }
+  // Lazy cleanup of stale waiting rooms > 24h (non-fatal)
+  await cleanupStaleWaitingRooms(db).catch((err) => {
+    console.error("[rooms] Stale waiting room cleanup failed (non-fatal):", err);
+  });
 
-  const whiteTimeMs = timeControl > 0 ? timeControl * 1000 : null;
-  const blackTimeMs = timeControl > 0 ? timeControl * 1000 : null;
-  
-
-  const [room] = await db
-    .insert(gameRooms)
-    .values({
-      code,
+  try {
+    const room = await createRoom(db, {
       hostUserId: session.user.id,
       hostName: session.user.name,
-      hostColor,
       timeControl,
       increment,
-      whiteTimeMs,
-      blackTimeMs,
-      hintsLimit: rules.hintsLimit,
-      takebackLimit: rules.takebackLimit,
-      hintReveal: rules.hintReveal,
-    })
-    .returning();
-
-  return NextResponse.json({ room }, { status: 201 });
+      hostColor,
+      rules,
+    });
+    return NextResponse.json({ room }, { status: 201 });
+  } catch (err) {
+    console.error("[rooms] Failed to create room:", err);
+    return NextResponse.json({ error: "Failed to generate unique room code" }, { status: 500 });
+  }
 }
