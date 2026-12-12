@@ -1,11 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches, user } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import {
+  AVATAR_COLOR_PALETTES,
+  CHESS_PIECE_OPTIONS,
+  serializeAvatar,
+} from "@/lib/avatar";
 import { MATCH_LIST_COLUMNS } from "@/lib/match-records-server";
+import { safeText } from "@/lib/schemas/common";
 
 export const runtime = "nodejs";
+
+const avatarObjectSchema = z.strictObject({
+  piece: z.string(),
+  label: z.string(),
+  bg: z.string(),
+  textColor: z.string(),
+});
+
+const avatarJsonStringSchema = z
+  .string()
+  .max(1000, "Avatar data is too large.")
+  .transform((raw, ctx) => {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(raw);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Avatar must be valid JSON." });
+      return z.NEVER;
+    }
+
+    const objResult = avatarObjectSchema.safeParse(parsedJson);
+    if (!objResult.success) {
+      ctx.addIssue({ code: "custom", message: "Invalid avatar shape." });
+      return z.NEVER;
+    }
+
+    const { piece, label, bg, textColor } = objResult.data;
+    const validPiece = CHESS_PIECE_OPTIONS.some((p) => p.piece === piece && p.label === label);
+    const validPalette = AVATAR_COLOR_PALETTES.some(
+      (c) => c.bg === bg && c.textColor === textColor,
+    );
+
+    if (!validPiece || !validPalette) {
+      ctx.addIssue({ code: "custom", message: "Invalid avatar piece or color palette." });
+      return z.NEVER;
+    }
+
+    return serializeAvatar({ piece, label, bg, textColor });
+  });
+
+const updateProfileSchema = z
+  .strictObject({
+    name: safeText({ min: 2, max: 50 }).optional(),
+    image: avatarJsonStringSchema.optional(),
+  })
+  .refine((data) => data.name !== undefined || data.image !== undefined, {
+    message: "No fields provided to update.",
+  });
 
 // GET /api/user/profile
 // Fetches the authenticated user's profile, tactical Elo rating, match stats, and chronological rating history for the chart.
@@ -102,68 +158,44 @@ export async function GET(req: NextRequest) {
 
 // PATCH /api/user/profile
 // Updates the user's display name and/or avatar image
-export async function PATCH(req: NextRequest) {
+export const PATCH = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const session = await auth.api.getSession({ headers: req.headers });
 
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError(401, "Unauthorized");
   }
 
-  try {
-    const body = await req.json();
-    const updateData: { name?: string; image?: string; updatedAt: Date } = {
-      updatedAt: new Date(),
-    };
+  const parsed = await readJson(req, updateProfileSchema);
+  if (!parsed.ok) return parsed.response;
 
-    if (typeof body.name === "string") {
-      const trimmedName = body.name.trim();
-      if (trimmedName.length < 2 || trimmedName.length > 50) {
-        return NextResponse.json(
-          { error: "Name must be between 2 and 50 characters." },
-          { status: 400 }
-        );
-      }
-      updateData.name = trimmedName;
-    }
+  const updateData: { name?: string; image?: string; updatedAt: Date } = {
+    updatedAt: new Date(),
+  };
 
-    if (typeof body.image === "string") {
-      // Validate string length to prevent oversized payloads
-      if (body.image.length > 1000) {
-        return NextResponse.json(
-          { error: "Avatar data is too large." },
-          { status: 400 }
-        );
-      }
-      updateData.image = body.image;
-    }
-
-    if (!updateData.name && updateData.image === undefined) {
-      return NextResponse.json(
-        { error: "No fields provided to update." },
-        { status: 400 }
-      );
-    }
-
-    const [updated] = await db
-      .update(user)
-      .set(updateData)
-      .where(eq(user.id, session.user.id))
-      .returning();
-
-    return NextResponse.json({
-      user: {
-        id: updated.id,
-        name: updated.name,
-        email: updated.email,
-        emailVerified: updated.emailVerified,
-        image: updated.image,
-        rating: updated.rating,
-      },
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 }
-    );
+  if (parsed.data.name !== undefined) {
+    updateData.name = parsed.data.name;
   }
-}
+  if (parsed.data.image !== undefined) {
+    updateData.image = parsed.data.image;
+  }
+
+  const [updated] = await db
+    .update(user)
+    .set(updateData)
+    .where(eq(user.id, session.user.id))
+    .returning();
+
+  return NextResponse.json({
+    user: {
+      id: updated.id,
+      name: updated.name,
+      email: updated.email,
+      emailVerified: updated.emailVerified,
+      image: updated.image,
+      rating: updated.rating,
+    },
+  });
+});

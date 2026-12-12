@@ -1,34 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
-import { normalizeReasonCode, validateAndNormalizePgn } from "@/lib/match-records";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import {
+  MAX_CLIENT_PGN_LENGTH,
+  normalizeReasonCode,
+  validateAndNormalizePgn,
+} from "@/lib/match-records";
 import { deriveOpeningOnServer, MATCH_LIST_COLUMNS } from "@/lib/match-records-server";
+import { botDifficultySchema, playerColorSchema, safeText } from "@/lib/schemas/common";
 
 export const runtime = "nodejs";
 
+const createMatchSchema = z
+  .strictObject({
+    opponentType: z.enum(["local", "bot"]),
+    botDifficulty: botDifficultySchema.nullish(),
+    playerColor: playerColorSchema,
+    player2Name: safeText({ min: 0, max: 24 })
+      .transform((v) => (v === "" ? null : v))
+      .nullish(),
+    result: z.enum(["win", "loss", "draw"]),
+    pgn: z.string().max(MAX_CLIENT_PGN_LENGTH).nullish(),
+    reasonCode: z.string().max(64).nullish(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.opponentType === "bot" && !data.botDifficulty) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["botDifficulty"],
+        message: "botDifficulty is required for bot games",
+      });
+    }
+    if (data.opponentType === "local" && data.botDifficulty != null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["botDifficulty"],
+        message: "botDifficulty is only allowed for bot games",
+      });
+    }
+  });
+
 // POST /api/matches -> save a finished unrated local or bot match for the logged-in user.
 // Real Elo updates are reserved for validated online Friend Duels.
-export async function POST(req: NextRequest) {
+export const POST = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const session = await auth.api.getSession({ headers: req.headers });
 
   if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    return jsonError(401, "Not signed in");
   }
 
-  const body = await req.json();
-  const { opponentType, botDifficulty, playerColor, player2Name, result, pgn, reasonCode } = body;
+  const parsed = await readJson(req, createMatchSchema, { maxBytes: 32 * 1024 });
+  if (!parsed.ok) return parsed.response;
 
-  if (!["local", "bot"].includes(opponentType)) {
-    return NextResponse.json({ error: "Invalid opponentType" }, { status: 400 });
-  }
-  if (!["white", "black"].includes(playerColor)) {
-    return NextResponse.json({ error: "Invalid playerColor" }, { status: 400 });
-  }
-  if (!["win", "loss", "draw"].includes(result)) {
-    return NextResponse.json({ error: "Invalid result" }, { status: 400 });
-  }
+  const { opponentType, botDifficulty, playerColor, player2Name, result, pgn, reasonCode } =
+    parsed.data;
 
   // Server-only validation & derivation of PGN, move count, opening, and finish reason
   let normalizedPgn: string | null = null;
@@ -78,7 +110,7 @@ export async function POST(req: NextRequest) {
     .returning();
 
   return NextResponse.json({ match: inserted, pgnSaved }, { status: 201 });
-}
+});
 
 // GET /api/matches -> list the logged-in user's match history, most recent first (excludes PGN/analysis blobs)
 export async function GET(req: NextRequest) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
@@ -14,6 +14,7 @@ function SignInContent() {
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/");
   const toast = useToast();
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -21,6 +22,22 @@ function SignInContent() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string | null; password?: string | null }>({});
   const resetNotice = searchParams.get("reset") === "1";
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!sessionLoading && session?.user) {
+      router.replace(nextPath || "/");
+    }
+  }, [sessionLoading, session?.user, router, nextPath]);
+
+  if (sessionLoading || session?.user) {
+    return (
+      <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
+        <div className="text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+          {session?.user ? "Already signed in. Redirecting..." : "Checking session..."}
+        </div>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
