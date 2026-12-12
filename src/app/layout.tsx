@@ -3,11 +3,37 @@ import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
 import { UserChallengeListener } from "@/components/friends/UserChallengeListener";
+import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import "./globals.css";
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "Next-Chess | Play Chess Online & Local",
   description: "Playful, tactical next-chess. Challenge bots, pass & play locally, or duel friends.",
+  openGraph: {
+    type: "website",
+    siteName: "Next-Chess",
+    title: "Next-Chess | Play Chess Online & Local",
+    description: "Playful, tactical next-chess. Challenge bots, pass & play locally, or duel friends.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Next-Chess | Play Chess Online & Local",
+    description: "Playful, tactical next-chess. Challenge bots, pass & play locally, or duel friends.",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen flex flex-col antialiased selection:bg-amber-400 selection:text-black">
         <ToastProvider>
+          <FestiveLayer />
           <Nav />
           <UserChallengeListener />
           <main className="flex-1 pt-20">{children}</main>

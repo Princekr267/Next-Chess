@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
+import { FestiveHeroPill } from "@/components/festive/FestiveHeroPill";
 import {
   RotateCcw,
   ArrowRight,
@@ -29,17 +30,20 @@ export function TacticianHero() {
       {/* ── 1. HERO HEADER: CLEAN, PUNCHY COPY (REMOVED REDUNDANT BUTTONS) ── */}
       <div className="text-center max-w-3xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 relative z-10">
         
-        {/* Status Pill */}
-        <div
-          className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
-          <span>♟ NEXT-CHESS • ARTISANAL CLAY ARENA</span>
-          {session?.user && (
-            <span className="hidden sm:inline-block border-l border-amber-900/40 pl-1.5 text-amber-200/90 font-bold lowercase">
-              @{session.user.name || "player"}
-            </span>
-          )}
+        {/* Status Pill + Seasonal Pill (inline flex-wrap avoids CLS) */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <div
+            className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
+            <span>♟ NEXT-CHESS • ARTISANAL CLAY ARENA</span>
+            {session?.user && (
+              <span className="hidden sm:inline-block border-l border-amber-900/40 pl-1.5 text-amber-200/90 font-bold lowercase">
+                @{session.user.name || "player"}
+              </span>
+            )}
+          </div>
+          <FestiveHeroPill />
         </div>
 
         {/* Main Headline */}
