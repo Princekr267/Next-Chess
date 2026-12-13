@@ -432,6 +432,17 @@ a:focus-visible {
 }
 
 /* Lightweight GPU-composited microinteractions (no extra JS bundle weight) */
+@keyframes clayHeroEnter {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes clayToastEnter {
   from {
     opacity: 0;
@@ -454,6 +465,18 @@ a:focus-visible {
   }
 }
 
+.clay-press {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.clay-hero-enter {
+  animation: clayHeroEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .clay-toast-enter {
   animation: clayToastEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -466,11 +489,13 @@ a:focus-visible {
   html {
     scroll-behavior: auto;
   }
+  .clay-hero-enter,
   .clay-toast-enter,
   .clay-fade-in {
     animation: none;
   }
   .camp-btn,
+  .clay-press,
   .camp-card-canvas,
   .camp-card-dark,
   .board-angle,
@@ -482,6 +507,53 @@ a:focus-visible {
   .clay-toggle-knob {
     transition: none;
   }
+  .camp-btn:active,
+  .clay-press:active,
+  .clay-active-squash:active,
+  .clay-section-header:active,
+  .clay-chip:active,
+  .clay-chip-quiet:active,
+  .clay-segment:active,
+  .clay-stepper:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion="true"] {
+  scroll-behavior: auto;
+}
+
+:root[data-reduce-motion="true"] .clay-hero-enter,
+:root[data-reduce-motion="true"] .clay-toast-enter,
+:root[data-reduce-motion="true"] .clay-fade-in {
+  animation: none;
+}
+
+:root[data-reduce-motion="true"] .animate-pulse {
+  animation: none;
+}
+
+:root[data-reduce-motion="true"] .camp-btn,
+:root[data-reduce-motion="true"] .camp-card-canvas,
+:root[data-reduce-motion="true"] .camp-card-dark,
+:root[data-reduce-motion="true"] .board-angle,
+:root[data-reduce-motion="true"] .clay-chip,
+:root[data-reduce-motion="true"] .clay-chip-quiet,
+:root[data-reduce-motion="true"] .clay-section-header,
+:root[data-reduce-motion="true"] .clay-segment,
+:root[data-reduce-motion="true"] .clay-stepper,
+:root[data-reduce-motion="true"] .clay-toggle-knob {
+  transition: none;
+}
+
+:root[data-reduce-motion="true"] .camp-btn:active,
+:root[data-reduce-motion="true"] .clay-active-squash:active,
+:root[data-reduce-motion="true"] .clay-section-header:active,
+:root[data-reduce-motion="true"] .clay-chip:active,
+:root[data-reduce-motion="true"] .clay-chip-quiet:active,
+:root[data-reduce-motion="true"] .clay-segment:active,
+:root[data-reduce-motion="true"] .clay-stepper:active:not(:disabled) {
+  transform: none;
 }
 
 /* ==========================================================================
