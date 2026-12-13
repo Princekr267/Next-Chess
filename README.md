@@ -230,3 +230,11 @@ Users can submit bug reports or feature ideas from the footer (**Report a proble
   - Signed 60 s HMAC cooldown cookie (`nc_report_cd`).
   - Best-effort per-instance `RateLimiter` (`src/lib/limits.ts`): **5/hour** per signed-in user & IP hash, **3/hour** per guest IP hash, plus a 10-minute duplicate `title + description` filter.
   - Pair with a **Vercel Firewall** rate-limit rule on `POST /api/bug-reports` for edge enforcement across serverless instances.
+
+---
+
+## Local Focus Mode & Face-to-Face Controls
+
+- **Per-side strips (`>= 44 px`):** In Local pass-and-play Focus mode, **Black (`Player 2`)** sits above the board with its own `Undo | Hint | Moves` bar on the outer edge and **White (`Player 1`)** sits below with `Undo | Hint | Moves | More`. Full labels show at `>= 340 px`, switching cleanly to icon + count badge + full `aria-label` below `340 px` with zero ellipsis.
+- **U2 Undo & turn-locked availability:** Shared `getActionAvailability()` enables Hint & Undo strictly on the active player's turn (Undo rolls back 2 plies — opponent reply + your last move — returning to your prior turn while respecting per-side limits). `Moves` stays enabled for both sides via an `OverlayPortal` bottom sheet. Tapping a disabled button via `aria-disabled` announces the reason without mutating the board.
+- **Face-to-face mode:** Toggle **Face-to-face** (default Off, persisted in `next_chess_settings_v1`) from the **More** menu to rotate only the top Black strip 180° for tabletop pass-and-play while leaving the board orientation fixed.
