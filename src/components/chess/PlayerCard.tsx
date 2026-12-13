@@ -98,31 +98,37 @@ export function PlayerCard({
         </div>
       </div>
 
-      {/* Right Controls: Clock / Accessory + Turn indicator */}
+      {/* Right Controls: Clock / Accessory + Turn indicator (reserved width prevents shift) */}
       <div className="flex items-center gap-2 shrink-0">
         {accessorySlot}
 
-        {isTurn ? (
-          <span
-            className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2.5 sm:px-3 py-1 rounded-full shrink-0 animate-pulse flex items-center gap-1.5 ${
-              isWhite
-                ? "bg-amber-300 text-amber-950 font-black shadow-sm"
-                : "bg-stone-700 text-amber-200 border border-amber-500/30"
-            }`}
-            style={{
-              boxShadow:
-                "2px 3px 8px rgba(0,0,0,0.35), inset -1px -1px 3px rgba(0,0,0,0.2), inset 1px 1px 3px rgba(255,255,255,0.4)",
-            }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping inline-block" />
-            <span className="hidden sm:inline">{isWhite ? "Your Turn" : "To Move"}</span>
-            <span className="sm:hidden">Turn</span>
-          </span>
-        ) : (
-          <span className="text-[10px] font-bold text-stone-500 px-2 py-0.5 uppercase tracking-wider shrink-0 hidden sm:inline-block">
-            Waiting
-          </span>
-        )}
+        <div className="min-w-[66px] sm:min-w-[92px] flex justify-end shrink-0">
+          {isTurn ? (
+            <span
+              data-turn-pill="active"
+              className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2.5 sm:px-3 py-1 rounded-full shrink-0 animate-pulse motion-reduce:animate-none flex items-center gap-1.5 ${
+                isWhite
+                  ? "bg-amber-300 text-amber-950 font-black shadow-sm"
+                  : "bg-stone-700 text-amber-200 border border-amber-500/30"
+              }`}
+              style={{
+                boxShadow:
+                  "2px 3px 8px rgba(0,0,0,0.35), inset -1px -1px 3px rgba(0,0,0,0.2), inset 1px 1px 3px rgba(255,255,255,0.4)",
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping motion-reduce:animate-none inline-block" />
+              <span className="hidden sm:inline">{isWhite ? "Your Turn" : "To Move"}</span>
+              <span className="sm:hidden">Turn</span>
+            </span>
+          ) : (
+            <span
+              data-turn-pill="waiting"
+              className="text-[10px] font-bold text-stone-500 px-2 py-0.5 uppercase tracking-wider shrink-0"
+            >
+              Waiting
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

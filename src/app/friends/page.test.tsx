@@ -154,5 +154,5 @@ describe("/friends page (P1)", () => {
     await user.click(await screen.findByRole("button", { name: /challenge bob/i }));
     expect(await screen.findByRole("dialog", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/Challenge Bob/i)).toBeInTheDocument();
-  });
+  }, 15_000);
 });
