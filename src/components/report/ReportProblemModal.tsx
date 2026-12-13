@@ -15,6 +15,7 @@ import {
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 export const REPORT_SUBMIT_TIMEOUT_MS = 30_000;
 
@@ -398,24 +399,19 @@ export function ReportProblemModal({
               <legend className="text-xs font-black uppercase tracking-wider text-[#5c3800]">
                 Category
               </legend>
-              <div className="grid grid-cols-3 gap-2">
-                {BUG_REPORT_CATEGORIES.map((cat) => {
-                  const selected = category === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setCategory(cat)}
-                      className={`clay-chip min-h-[44px] text-xs font-black ${
-                        selected ? "clay-chip-selected" : ""
-                      }`}
-                    >
-                      {CATEGORY_LABELS[cat]}
-                    </button>
-                  );
-                })}
-              </div>
+              <SlidingSelector
+                variant="chips"
+                ariaLabel="Report category"
+                value={category}
+                onChange={setCategory}
+                className="grid grid-cols-3 gap-2"
+                options={BUG_REPORT_CATEGORIES.map((cat) => ({
+                  value: cat,
+                  label: CATEGORY_LABELS[cat],
+                  className: "clay-chip min-h-[44px] text-xs font-black flex items-center justify-center",
+                  activeClassName: "clay-chip-selected",
+                }))}
+              />
             </fieldset>
 
             {/* Title */}

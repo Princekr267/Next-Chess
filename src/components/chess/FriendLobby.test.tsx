@@ -85,7 +85,7 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
 
     const rulesRegion = await screen.findByRole("region", { name: "Match rules" });
     expect(within(rulesRegion).getByText("Rated")).toBeInTheDocument();
-    expect(within(rulesRegion).queryByRole("button", { name: "Unlimited" })).not.toBeInTheDocument();
+    expect(within(rulesRegion).queryByRole("radio", { name: "Unlimited" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /create private room/i }));
 
@@ -131,12 +131,12 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
     const rulesRegion = await screen.findByRole("region", { name: "Match rules" });
 
     // Switch side to Black and time control to 3+2
-    await user.click(screen.getByRole("button", { name: /3 min 3 \| 2 Blitz/i }));
-    await user.click(screen.getByRole("button", { name: "Black" }));
+    await user.click(screen.getByRole("radio", { name: /3 min 3 \| 2 Blitz/i }));
+    await user.click(screen.getByRole("radio", { name: "Black" }));
 
     // Enable Limited hints and step from 1 -> max (3), verify cap, then step down to 2
-    const hintsGroup = within(rulesRegion).getByRole("group", { name: "Hints mode" });
-    await user.click(within(hintsGroup).getByRole("button", { name: "Limited" }));
+    const hintsGroup = within(rulesRegion).getByRole("radiogroup", { name: "Hints mode" });
+    await user.click(within(hintsGroup).getByRole("radio", { name: "Limited" }));
 
     expect(within(rulesRegion).getAllByText("Unrated")).toHaveLength(2);
     expect(within(rulesRegion).queryByText("Rated")).not.toBeInTheDocument();
@@ -152,12 +152,12 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
     expect(within(rulesRegion).getByLabelText("Hints limit: 2")).toBeInTheDocument();
 
     // Switch hint reveal to Piece Only
-    const revealGroup = within(rulesRegion).getByRole("group", { name: "Hint reveal detail" });
-    await user.click(within(revealGroup).getByRole("button", { name: "Piece Only" }));
+    const revealGroup = within(rulesRegion).getByRole("radiogroup", { name: "Hint reveal detail" });
+    await user.click(within(revealGroup).getByRole("radio", { name: "Piece Only" }));
 
     // Enable Limited takeback and confirm max cap equals ONLINE_MAX_UNDOS (keep 1)
-    const undoGroup = within(rulesRegion).getByRole("group", { name: "Undo / Takeback mode" });
-    await user.click(within(undoGroup).getByRole("button", { name: "Limited" }));
+    const undoGroup = within(rulesRegion).getByRole("radiogroup", { name: "Undo / Takeback mode" });
+    await user.click(within(undoGroup).getByRole("radio", { name: "Limited" }));
     const incUndo = within(rulesRegion).getByRole("button", {
       name: "Increase Undo / Takeback limit",
     });
