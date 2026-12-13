@@ -31,7 +31,8 @@ export function TacticianHero() {
         
         {/* Status Pill */}
         <div
-          className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
+          style={{ animationDelay: "0ms" }}
+          className="clay-hero-enter motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
           <span>♟ NEXT-CHESS • ARTISANAL CLAY ARENA</span>
@@ -44,8 +45,8 @@ export function TacticianHero() {
 
         {/* Main Headline */}
         <h1
-          style={{ animationDelay: "40ms" }}
-          className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
+          style={{ animationDelay: "80ms" }}
+          className="clay-hero-enter motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
         >
           Tactical Depth. Zero Clutter.{" "}
           <span className="text-[#f5e4b0] underline decoration-[#b84e10]/40 decoration-wavy underline-offset-4">
@@ -55,8 +56,8 @@ export function TacticianHero() {
 
         {/* Subtitle */}
         <p
-          style={{ animationDelay: "80ms" }}
-          className="clay-fade-in motion-reduce:animate-none text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
+          style={{ animationDelay: "160ms" }}
+          className="clay-hero-enter motion-reduce:animate-none text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
         >
           Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D.
           Play instantly as a guest or duel friends with private room codes.
@@ -69,8 +70,7 @@ export function TacticianHero() {
         
         {/* ── A) LEFT BENEFIT CARD: BOT SPARRING HIGHLIGHT ──────────────────── */}
         <div
-          style={{ animationDelay: "100ms" }}
-          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
+          className="w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -94,7 +94,7 @@ export function TacticianHero() {
           <PlayModeLink
             href="/play?mode=bot"
             mode="bot"
-            className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
+            className="clay-press w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Spar vs Bot</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -182,7 +182,7 @@ export function TacticianHero() {
           <div className="mt-2.5 w-full max-w-[300px] sm:max-w-[340px] md:max-w-[360px] bg-[#50402a] rounded-full px-4 py-1.5 flex items-center justify-between border border-[#6b5234]/50 shadow-[6px_10px_20px_rgba(25,15,6,0.45),inset_1.5px_1.5px_3px_rgba(253,248,240,0.25)]">
             <button
               onClick={() => setBoardFlipped(!boardFlipped)}
-              className="px-3.5 py-1 rounded-full bg-[#43341e] text-[#d8c5aa] hover:text-[#fdf3e3] text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
+              className="clay-press px-3.5 py-1 rounded-full bg-[#43341e] text-[#d8c5aa] hover:text-[#fdf3e3] text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Flip Board View"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -192,7 +192,7 @@ export function TacticianHero() {
             <PlayModeLink
               href="/play?mode=local"
               mode="local"
-              className="px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 active:scale-95 transition-all"
+              className="clay-press px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 transition-[filter,transform]"
               title="Launch Live Board"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -204,8 +204,7 @@ export function TacticianHero() {
 
         {/* ── C) RIGHT BENEFIT CARD: PASS & PLAY & FRIEND DUEL HIGHLIGHT ───── */}
         <div
-          style={{ animationDelay: "100ms" }}
-          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
+          className="w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -227,7 +226,7 @@ export function TacticianHero() {
           <PlayModeLink
             href="/play?mode=friend"
             mode="friend"
-            className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
+            className="clay-press w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Duel a Friend</span>
             <ArrowRight className="w-3.5 h-3.5" />

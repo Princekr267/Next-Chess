@@ -32,7 +32,7 @@ export function HowItWorks() {
           <span className="camp-badge camp-badge-yellow mb-3">
             ♟ WELCOME TO NEXT-CHESS
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 clay-fade-in motion-reduce:animate-none">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">
             How <span className="text-amber-400">Next-Chess</span> Works
           </h2>
           <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium">
@@ -41,11 +41,10 @@ export function HowItWorks() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {steps.map((step, i) => (
+          {steps.map((step) => (
             <div
               key={step.number}
-              style={{ animationDelay: `${i * 90}ms` }}
-              className="camp-card-canvas p-6 flex flex-col justify-between clay-fade-in motion-reduce:animate-none"
+              className="camp-card-canvas p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
