@@ -16,6 +16,7 @@ export interface UseDialogA11yOptions {
   dialogRef: RefObject<HTMLElement | null>;
   initialFocusRef?: RefObject<HTMLElement | null>;
   canClose?: boolean;
+  restoreFocus?: boolean;
 }
 
 /**
@@ -31,12 +32,15 @@ export function useDialogA11y({
   dialogRef,
   initialFocusRef,
   canClose = true,
+  restoreFocus = true,
 }: UseDialogA11yOptions): void {
   useEffect(() => {
     if (!isOpen) return;
 
     const previousFocused =
-      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+      restoreFocus && typeof document !== "undefined"
+        ? (document.activeElement as HTMLElement | null)
+        : null;
 
     const focusTimer = setTimeout(() => {
       if (initialFocusRef?.current) {
@@ -80,9 +84,9 @@ export function useDialogA11y({
     return () => {
       clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
-      if (previousFocused && typeof previousFocused.focus === "function") {
+      if (restoreFocus && previousFocused && typeof previousFocused.focus === "function") {
         previousFocused.focus();
       }
     };
-  }, [isOpen, onClose, dialogRef, initialFocusRef, canClose]);
+  }, [isOpen, onClose, dialogRef, initialFocusRef, canClose, restoreFocus]);
 }

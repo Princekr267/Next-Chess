@@ -47,4 +47,23 @@ if (typeof window !== "undefined") {
       value: IntersectionObserverStub,
     });
   }
+
+  if (typeof window.ResizeObserver !== "function") {
+    class ResizeObserverStub implements ResizeObserver {
+      disconnect() {}
+      observe() {}
+      unobserve() {}
+    }
+
+    Object.defineProperty(window, "ResizeObserver", {
+      writable: true,
+      configurable: true,
+      value: ResizeObserverStub,
+    });
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      writable: true,
+      configurable: true,
+      value: ResizeObserverStub,
+    });
+  }
 }

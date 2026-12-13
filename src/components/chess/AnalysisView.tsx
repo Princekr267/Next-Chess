@@ -21,6 +21,8 @@ import { EvalGraph } from "./EvalGraph";
 import { formatEvalLabel } from "./bot-helpers";
 import { useGameAnalysis } from "./useGameAnalysis";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { computeCaptureSummary } from "@/lib/captured";
 import { buildReplayPositions, type ReplayPosition } from "@/lib/match-replay";
 import {
@@ -146,20 +148,6 @@ export function AnalysisView({
       }
     },
   });
-
-  // Escape closes overlay mode cleanly when not typing
-  useEffect(() => {
-    if (!isOverlay || !onClose) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        cancelAnalysis();
-        onClose?.();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [cancelAnalysis, isOverlay, onClose]);
 
   // Global Left/Right/Home/End shortcuts for stepping
   useEffect(() => {
@@ -447,27 +435,34 @@ export function AnalysisView({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {(Object.keys(ANALYSIS_SPEED_PRESETS) as AnalysisSpeedId[]).map((id) => {
+      <SlidingSelector
+        variant="chips"
+        ariaLabel="Analysis speed"
+        value={speed}
+        onChange={setSpeed}
+        className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-[#181008]"
+        options={(Object.keys(ANALYSIS_SPEED_PRESETS) as AnalysisSpeedId[]).map((id) => {
           const item = ANALYSIS_SPEED_PRESETS[id];
-          const active = speed === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              disabled={status === "running"}
-              onClick={() => setSpeed(id)}
-              aria-pressed={active}
-              className={`camp-btn min-h-[44px] !py-2 !px-2 !text-xs font-black flex flex-col items-center justify-center gap-0.5 disabled:opacity-50 ${
-                active ? "camp-btn-yellow" : "camp-btn-slate"
-              }`}
-            >
-              <span>{item.label}</span>
-              <span className="text-[10px] font-bold opacity-80">{item.movetimeMs}ms</span>
-            </button>
-          );
+          return {
+            value: id,
+            disabled: status === "running",
+            className:
+              "min-h-[44px] py-2 px-2 rounded-xl text-xs font-black flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50",
+            activeClassName: "text-[#5c3800]",
+            inactiveClassName: "text-amber-100/85 hover:text-white hover:bg-white/5",
+            activeStyle: {
+              background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+              boxShadow: "var(--clay-shadow-badge)",
+            },
+            label: (
+              <>
+                <span>{item.label}</span>
+                <span className="text-[10px] font-bold opacity-80">{item.movetimeMs}ms</span>
+              </>
+            ),
+          };
         })}
-      </div>
+      />
 
       {status === "running" ? (
         <div className="flex flex-col gap-2">
@@ -788,14 +783,16 @@ export function AnalysisView({
       )}
 
       {/* Mobile Tabs (< lg): Board | Graph | Moves | Coach (once analysis done) */}
-      <div
-        role="tablist"
-        aria-label="Analysis views"
-        className={`grid gap-2 lg:hidden ${
+      <SlidingSelector
+        variant="segmented"
+        roleOverride="tablist"
+        ariaLabel="Analysis views"
+        value={mobileTab}
+        onChange={setMobileTab}
+        className={`grid gap-1.5 p-1 rounded-2xl bg-[#181008] lg:hidden ${
           status === "completed" && analysis ? "grid-cols-4" : "grid-cols-3"
         }`}
-      >
-        {(
+        options={(
           [
             { id: "board", label: "Board" },
             { id: "graph", label: "Graph" },
@@ -804,24 +801,19 @@ export function AnalysisView({
               ? [{ id: "coach" as const, label: "Coach" }]
               : []),
           ] as const
-        ).map((tab) => {
-          const active = mobileTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setMobileTab(tab.id)}
-              className={`camp-btn min-h-[44px] !py-2 !px-2 !text-xs font-black ${
-                active ? "camp-btn-yellow" : "camp-btn-slate"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+        ).map((tab) => ({
+          value: tab.id,
+          label: tab.label,
+          className:
+            "min-h-[44px] py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
+          activeClassName: "text-[#5c3800]",
+          inactiveClassName: "text-amber-100/85 hover:text-white hover:bg-white/5",
+          activeStyle: {
+            background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+            boxShadow: "var(--clay-shadow-badge)",
+          },
+        }))}
+      />
 
       {/* Desktop 2-Column + Mobile Tabbed Body */}
       <div className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
@@ -836,34 +828,40 @@ export function AnalysisView({
         <div className="w-full max-w-[min(92vw,520px)] lg:max-w-md flex flex-col gap-4 shrink-0">
           {/* Desktop Panel Toggle: Engine Analysis vs AI Coach (only when analysis finished) */}
           {status === "completed" && analysis && (
-            <div
-              role="tablist"
-              aria-label="Desktop analysis panel"
-              className="hidden lg:grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#181008]"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={desktopPanel === "analysis"}
-                onClick={() => setDesktopPanel("analysis")}
-                className={`camp-btn min-h-[44px] !py-1.5 !text-xs font-black ${
-                  desktopPanel === "analysis" ? "camp-btn-yellow" : "camp-btn-slate opacity-80"
-                }`}
-              >
-                Engine Analysis
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={desktopPanel === "coach"}
-                onClick={() => setDesktopPanel("coach")}
-                className={`camp-btn min-h-[44px] !py-1.5 !text-xs font-black ${
-                  desktopPanel === "coach" ? "camp-btn-yellow" : "camp-btn-slate opacity-80"
-                }`}
-              >
-                Coach
-              </button>
-            </div>
+            <SlidingSelector
+              variant="segmented"
+              roleOverride="tablist"
+              ariaLabel="Desktop analysis panel"
+              value={desktopPanel}
+              onChange={setDesktopPanel}
+              className="hidden lg:grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#181008]"
+              options={[
+                {
+                  value: "analysis" as const,
+                  label: "Engine Analysis",
+                  className:
+                    "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
+                  activeClassName: "text-[#5c3800]",
+                  inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
+                  activeStyle: {
+                    background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                    boxShadow: "var(--clay-shadow-badge)",
+                  },
+                },
+                {
+                  value: "coach" as const,
+                  label: "Coach",
+                  className:
+                    "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
+                  activeClassName: "text-[#5c3800]",
+                  inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
+                  activeStyle: {
+                    background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                    boxShadow: "var(--clay-shadow-badge)",
+                  },
+                },
+              ]}
+            />
           )}
 
           {/* Coach Panel (lazy-loaded ONLY when Coach tab is active) */}
@@ -923,15 +921,17 @@ export function AnalysisView({
 
   if (isOverlay) {
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Post-game analysis"
-        className="fixed inset-0 z-[130] overflow-y-auto px-3 sm:px-6 py-5 sm:py-8"
-        style={{ backgroundColor: "var(--clay-bg)" }}
+      <OverlayDialog
+        isOpen
+        onClose={() => {
+          cancelAnalysis();
+          onClose?.();
+        }}
+        ariaLabel="Post-game analysis"
+        layoutClassName="open:block overflow-y-auto px-3 sm:px-6 py-5 sm:py-8 bg-[#43341e]"
       >
         {innerContent}
-      </div>
+      </OverlayDialog>
     );
   }
 

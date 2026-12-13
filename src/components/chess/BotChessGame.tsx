@@ -43,6 +43,8 @@ import { useFocusMode } from "./useFocusMode";
 import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import {
   canUse,
   DEFAULT_GAME_SETTINGS,
@@ -885,13 +887,15 @@ export function BotChessGame({
           overlays={
             <>
               {engineError && (
-                <div className="fixed top-14 inset-x-3 z-[125] max-w-md mx-auto">
-                  <ErrorBanner
-                    title="Bot Engine Error"
-                    message={engineError}
-                    onDismiss={() => setEngineError(null)}
-                  />
-                </div>
+                <OverlayPortal>
+                  <div className={`fixed top-14 inset-x-3 ${OVERLAY_Z_CLASSES.toast} max-w-md mx-auto`}>
+                    <ErrorBanner
+                      title="Bot Engine Error"
+                      message={engineError}
+                      onDismiss={() => setEngineError(null)}
+                    />
+                  </div>
+                </OverlayPortal>
               )}
 
               <GameResultCard
@@ -909,6 +913,16 @@ export function BotChessGame({
 
               {renderPromotionModal()}
               {renderRulesSheet()}
+              {showAnalysisOverlay && (
+                <DynamicAnalysisView
+                  pgn={inMemoryPgn}
+                  playerColor={playerColor}
+                  playerName={playerName}
+                  opponentName={botName}
+                  isOverlay
+                  onClose={() => setShowAnalysisOverlay(false)}
+                />
+              )}
             </>
           }
         />

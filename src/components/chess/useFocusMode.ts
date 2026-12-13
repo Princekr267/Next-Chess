@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { computeFocusBoardSize } from "@/lib/focus-layout";
+import { acquireBodyScrollLock, hasOpenModalOverlay } from "@/lib/overlay";
 
 type FsElement = HTMLElement & {
   webkitRequestFullscreen?: () => Promise<void>;
@@ -99,7 +100,7 @@ export function useFocusMode(options?: {
   const pathname = usePathname();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
-  const prevBodyOverflowRef = useRef<string | null>(null);
+  const scrollLockReleaseRef = useRef<(() => void) | null>(null);
 
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [viewport, setViewport] = useState<ViewportMetrics>(() => measureViewport());
@@ -212,6 +213,9 @@ export function useFocusMode(options?: {
     function onKeyDown(e: KeyboardEvent) {
       if (disabled) return;
       if (e.key === "Escape" && isFocusMode) {
+        if (e.defaultPrevented || hasOpenModalOverlay()) {
+          return;
+        }
         e.preventDefault();
         void exitFocusMode();
         return;
@@ -234,15 +238,13 @@ export function useFocusMode(options?: {
 
   // Manage body scroll lock cleanly & never leave scroll locked
   useEffect(() => {
-    if (typeof document === "undefined") return;
     if (isFocusMode) {
-      if (prevBodyOverflowRef.current === null) {
-        prevBodyOverflowRef.current = document.body.style.overflow;
+      if (!scrollLockReleaseRef.current) {
+        scrollLockReleaseRef.current = acquireBodyScrollLock();
       }
-      document.body.style.overflow = "hidden";
-    } else if (prevBodyOverflowRef.current !== null) {
-      document.body.style.overflow = prevBodyOverflowRef.current;
-      prevBodyOverflowRef.current = null;
+    } else if (scrollLockReleaseRef.current) {
+      scrollLockReleaseRef.current();
+      scrollLockReleaseRef.current = null;
     }
   }, [isFocusMode]);
 
@@ -260,9 +262,9 @@ export function useFocusMode(options?: {
   // Safety cleanup on unmount: restore scroll lock, release Wake Lock, exit native fullscreen
   useEffect(() => {
     return () => {
-      if (typeof document !== "undefined" && prevBodyOverflowRef.current !== null) {
-        document.body.style.overflow = prevBodyOverflowRef.current;
-        prevBodyOverflowRef.current = null;
+      if (scrollLockReleaseRef.current) {
+        scrollLockReleaseRef.current();
+        scrollLockReleaseRef.current = null;
       }
       releaseWakeLock();
       void exitNativeFullscreenIfActive();
