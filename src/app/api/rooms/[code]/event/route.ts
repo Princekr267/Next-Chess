@@ -1,44 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { getPusherServer } from "@/lib/pusher-server";
 import { resolveParticipantColor } from "@/lib/room-server";
+
+const eventSchema = z.strictObject({
+  type: z.enum(["draw-offer", "draw-response"]),
+  payload: z.strictObject({ accepted: z.boolean().optional() }).optional(),
+});
 
 /**
  * POST /api/rooms/[code]/event — persist & broadcast draw offers/responses.
  *
  * Body: { type: "draw-offer"|"draw-response", payload?: { accepted?: boolean } }
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const upperCode = code.trim().toUpperCase();
-  const body = await req.json();
-  const type = body?.type;
-  const payload = body?.payload as { accepted?: unknown } | undefined;
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
 
-  if (type !== "draw-offer" && type !== "draw-response") {
-    return NextResponse.json({ error: "Invalid event type" }, { status: 400 });
-  }
+    const upperCode = code.trim().toUpperCase();
+    const parsed = await readJson(req, eventSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const { type, payload } = parsed.data;
 
   const [room] = await db
     .select()
     .from(gameRooms)
     .where(eq(gameRooms.code, upperCode));
 
-  if (!room || room.status !== "in_progress") {
-    return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
-  }
+    if (!room) {
+      return jsonError(404, "Room not found");
+    }
+
+    if (room.status !== "in_progress") {
+      return jsonError(409, "Game is not in progress");
+    }
 
   const participant = resolveParticipantColor(room, session.user.id);
   if (!participant) {
@@ -123,4 +132,4 @@ export async function POST(
   }
 
   return NextResponse.json({ ok: true, accepted: false });
-}
+});

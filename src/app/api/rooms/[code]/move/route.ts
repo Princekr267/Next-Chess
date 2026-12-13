@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
-import { loadRoomChess } from "@/lib/room-clock";
+import { loadRoomChess, TIMEOUT_GRACE_MS } from "@/lib/room-clock";
 import {
   isPendingTakebackActive,
   TAKEBACK_COOLDOWN_MS,
@@ -13,82 +16,100 @@ import {
   expireStaleTakebackIfNeeded,
   resolveParticipantColor,
 } from "@/lib/room-server";
+import { promotionPieceSchema, roomCodeSchema, squareSchema } from "@/lib/schemas/common";
+
+const moveSchema = z.strictObject({
+  from: squareSchema,
+  to: squareSchema,
+  promotion: promotionPieceSchema.optional(),
+});
 
 /**
  * POST /api/rooms/[code]/move — record a move and relay it to the opponent.
  *
  * Body: { from, to, promotion? }
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const upperCode = code.trim().toUpperCase();
-  const body = await req.json();
-  const { from, to, promotion } = body;
-
-  if (typeof from !== "string" || typeof to !== "string") {
-    return NextResponse.json({ error: "Missing move data" }, { status: 400 });
-  }
-
-  const [initialRoom] = await db
-    .select()
-    .from(gameRooms)
-    .where(eq(gameRooms.code, upperCode));
-
-  if (!initialRoom) {
-    return NextResponse.json({ error: "Room not found" }, { status: 404 });
-  }
-
-  if (initialRoom.status !== "in_progress") {
-    return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
-  }
-
-  const participant = resolveParticipantColor(initialRoom, session.user.id);
-  if (!participant) {
-    return NextResponse.json({ error: "Not a participant" }, { status: 403 });
-  }
-
-  const nowMs = Date.now();
-  const room = await expireStaleTakebackIfNeeded(initialRoom, upperCode, nowMs, false);
-  const moverColor = participant.color;
-
-  const chess = loadRoomChess(room.currentFen, room.pgn);
-  try {
-    const turnColor = chess.turn() === "w" ? "white" : "black";
-    if (turnColor !== moverColor) {
-      return NextResponse.json({ error: "It is not your turn" }, { status: 409 });
+    if (!session) {
+      return jsonError(401, "Not authenticated");
     }
-    chess.move({ from, to, promotion });
-  } catch {
-    return NextResponse.json(
-      { error: "Move is not legal for the current position" },
-      { status: 409 },
-    );
-  }
 
-  const now = new Date(nowMs);
-  let whiteTimeMs = room.whiteTimeMs;
-  let blackTimeMs = room.blackTimeMs;
-  if (room.timeControl > 0) {
-    const elapsed = room.lastMoveAt
-      ? Math.max(0, nowMs - room.lastMoveAt.getTime())
-      : 0;
-    if (moverColor === "white") {
-      whiteTimeMs =
-        Math.max(0, (whiteTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
-    } else {
-      blackTimeMs =
-        Math.max(0, (blackTimeMs ?? room.timeControl * 1000) - elapsed) + room.increment * 1000;
+    const codeCheck = roomCodeSchema.safeParse(code);
+    if (!codeCheck.success) {
+      return jsonError(400, "Invalid room code");
     }
-  }
+    const upperCode = codeCheck.data;
+
+    const rl = rateLimiter.check(`${session.user.id}:${upperCode}`, ROUTE_LIMITS.roomsMove);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
+
+    const parsed = await readJson(req, moveSchema);
+    if (!parsed.ok) return parsed.response;
+    const { from, to, promotion } = parsed.data;
+
+    const [initialRoom] = await db
+      .select()
+      .from(gameRooms)
+      .where(eq(gameRooms.code, upperCode));
+
+    if (!initialRoom) {
+      return jsonError(404, "Room not found");
+    }
+
+    if (initialRoom.status !== "in_progress") {
+      return jsonError(409, "Game is not in progress");
+    }
+
+    const participant = resolveParticipantColor(initialRoom, session.user.id);
+    if (!participant) {
+      return jsonError(403, "Not a participant");
+    }
+
+    const nowMs = Date.now();
+    const room = await expireStaleTakebackIfNeeded(initialRoom, upperCode, nowMs, false);
+    const moverColor = participant.color;
+
+    // Reject moves when mover's adjusted clock is <= 0 (past network grace)
+    let whiteTimeMs = room.whiteTimeMs;
+    let blackTimeMs = room.blackTimeMs;
+    if (room.timeControl > 0) {
+      const elapsed = room.lastMoveAt
+        ? Math.max(0, nowMs - room.lastMoveAt.getTime())
+        : 0;
+      const baseMs =
+        (moverColor === "white" ? whiteTimeMs : blackTimeMs) ?? room.timeControl * 1000;
+      const remainingBeforeIncrement = baseMs - elapsed;
+      if (room.lastMoveAt && remainingBeforeIncrement + TIMEOUT_GRACE_MS <= 0) {
+        return jsonError(409, "Clock expired");
+      }
+      if (moverColor === "white") {
+        whiteTimeMs = Math.max(0, remainingBeforeIncrement) + room.increment * 1000;
+      } else {
+        blackTimeMs = Math.max(0, remainingBeforeIncrement) + room.increment * 1000;
+      }
+    }
+
+    const chess = loadRoomChess(room.currentFen, room.pgn);
+    try {
+      const turnColor = chess.turn() === "w" ? "white" : "black";
+      if (turnColor !== moverColor) {
+        return jsonError(409, "It is not your turn");
+      }
+      chess.move({ from, to, promotion });
+    } catch {
+      return jsonError(409, "Move is not legal for the current position");
+    }
+
+    const now = new Date(nowMs);
 
   const hadActiveTakeback = isPendingTakebackActive(room, nowMs);
   const nextCooldownUntil = hadActiveTakeback
@@ -156,4 +177,4 @@ export async function POST(
     blackTimeMs,
     version: updated.version,
   });
-}
+});

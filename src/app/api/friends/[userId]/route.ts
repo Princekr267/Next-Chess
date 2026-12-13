@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships } from "@/db/schema";
+import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { canonicalFriendPair } from "@/lib/friends";
 import {
   checkFriendWriteRateLimit,
@@ -15,14 +16,15 @@ export const runtime = "nodejs";
  * DELETE /api/friends/[userId] — remove an accepted friend, cancel an outgoing request,
  * or decline an incoming request. Returns 404 if no relationship exists.
  */
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ userId: string }> },
-) {
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
+export const DELETE = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ userId: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
+
+    const session = await auth.api.getSession({ headers: req.headers });
+    if (!session) {
+      return jsonError(401, "Not signed in");
+    }
 
   const rl = checkFriendWriteRateLimit(session.user.id);
   if (!rl.allowed) {
@@ -64,4 +66,4 @@ export async function DELETE(
   });
 
   return NextResponse.json({ ok: true, removedStatus: deleted.status });
-}
+});

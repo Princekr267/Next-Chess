@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import {
   buildFriendInviteEmailHtml,
-  isValidEmail,
   sendEmail,
 } from "@/lib/email";
+import { emailSchema } from "@/lib/schemas/common";
+
+const inviteSchema = z.strictObject({
+  email: emailSchema,
+});
 
 const MAX_INVITES_PER_ROOM = 5;
 const INVITE_COOLDOWN_MS = 5_000;
@@ -52,37 +58,22 @@ export function checkInviteRateLimit(
  *
  * Body: { email: string }
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-  }
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
 
-  const rawEmail =
-    typeof body === "object" && body !== null && "email" in body
-      ? (body as { email?: unknown }).email
-      : undefined;
+    const parsed = await readJson(req, inviteSchema);
+    if (!parsed.ok) return parsed.response;
 
-  if (typeof rawEmail !== "string" || !isValidEmail(rawEmail)) {
-    return NextResponse.json(
-      { error: "Please enter a valid email address." },
-      { status: 400 },
-    );
-  }
-
-  const recipientEmail = rawEmail.trim();
+    const recipientEmail = parsed.data.email;
   if (recipientEmail.toLowerCase() === session.user.email.toLowerCase()) {
     return NextResponse.json(
       { error: "You cannot invite your own email address." },
@@ -167,4 +158,4 @@ export async function POST(
       { status: 500 },
     );
   }
-}
+});

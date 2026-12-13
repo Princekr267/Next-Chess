@@ -7,8 +7,16 @@
  * - BREVO_SENDER_NAME (optional, defaults to "Next-Chess")
  */
 
+import { generateRoomCode } from "@/lib/room-code";
+import type { BugReportCategory, BugReportContext } from "@/lib/schemas/bug-report";
+
 const BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface EmailAttachment {
+  name: string;
+  content: string; // Base64-encoded file content
+}
 
 export interface SendEmailInput {
   to: string;
@@ -16,6 +24,7 @@ export interface SendEmailInput {
   html: string;
   text?: string;
   replyTo?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface SendEmailDependencies {
@@ -47,7 +56,7 @@ export function escapeHtml(value: string): string {
  * are surfaced honestly instead of showing false success messages.
  */
 export async function sendEmail(
-  { to, subject, html, text, replyTo }: SendEmailInput,
+  { to, subject, html, text, replyTo, attachments }: SendEmailInput,
   deps: SendEmailDependencies = {},
 ): Promise<{ messageId: string }> {
   const apiKey = deps.apiKey ?? process.env.BREVO_API_KEY;
@@ -65,6 +74,8 @@ export async function sendEmail(
     throw new Error("Invalid recipient email address.");
   }
 
+  const cleanSubject = subject.replace(/[\r\n]+/g, " ").trim();
+
   const plainText =
     text ??
     html
@@ -79,16 +90,24 @@ export async function sendEmail(
     htmlContent: string;
     textContent: string;
     replyTo?: { email: string };
+    attachment?: EmailAttachment[];
   } = {
     sender: { name: senderName, email: senderEmail },
     to: [{ email: to.trim() }],
-    subject,
+    subject: cleanSubject,
     htmlContent: html,
     textContent: plainText,
   };
 
   if (replyTo && isValidEmail(replyTo)) {
     payload.replyTo = { email: replyTo.trim() };
+  }
+
+  if (attachments && attachments.length > 0) {
+    payload.attachment = attachments.map((att) => ({
+      name: att.name,
+      content: att.content,
+    }));
   }
 
   const response = await fetchFn(BREVO_SEND_URL, {
@@ -272,4 +291,78 @@ export function buildFriendInviteEmailHtml({
       Or enter room code <strong>${safeCode}</strong> on the Friend Duel page.
     </p>`,
   );
+}
+
+/** Generate a reference ID like `NC-A7K2P9` using the unambiguous crypto alphabet. */
+export function generateReportRef(): string {
+  return `NC-${generateRoomCode(6)}`;
+}
+
+export interface BugReportEmailParams {
+  ref: string;
+  category: BugReportCategory;
+  title: string;
+  description: string;
+  contactEmail?: string;
+  accountId: string | null;
+  context?: BugReportContext;
+  userAgent: string;
+  appVersion: string;
+  screenshotCount: number;
+}
+
+export function buildBugReportEmail(params: BugReportEmailParams): {
+  subject: string;
+  html: string;
+  text: string;
+} {
+  const cleanTitle = params.title.replace(/[\r\n]+/g, " ").trim();
+  const subject = `[Next-Chess][${params.category}] ${cleanTitle} (${params.ref})`;
+  const safeUa = params.userAgent.replace(/[\r\n]+/g, " ").trim().slice(0, 300) || "unknown";
+  const ctx = params.context ?? {};
+
+  const contextRows: Array<[string, string]> = [
+    ["Reference", params.ref],
+    ["Category", params.category],
+    ["Contact Email", params.contactEmail ?? "Not provided"],
+    ["Account ID", params.accountId ?? "Guest"],
+    ["Path", ctx.path ?? "—"],
+    ["Mode", ctx.mode ?? "—"],
+    ["Room Code", ctx.roomCode ?? "—"],
+    ["Match ID", ctx.matchId ?? "—"],
+    ["Viewport", ctx.viewport ?? "—"],
+    ["App Version", params.appVersion],
+    ["Screenshots", params.screenshotCount > 0 ? `${params.screenshotCount} attached` : "None"],
+    ["User Agent", safeUa],
+  ];
+
+  const metadataHtml = contextRows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:4px 10px 4px 0;font-size:12px;font-weight:700;color:#6e573a;vertical-align:top;">${escapeHtml(k)}</td><td style="padding:4px 0;font-size:12px;color:#2e2010;word-break:break-word;">${escapeHtml(v)}</td></tr>`,
+    )
+    .join("");
+
+  const html = wrapEmailLayout(
+    `Report · ${params.category}`,
+    params.category === "bug" ? "#f5c5c5" : params.category === "idea" ? "#b0e5d0" : "#f5e4b0",
+    params.category === "bug" ? "#5c1010" : params.category === "idea" ? "#053d2a" : "#5c3800",
+    "#c9b38f",
+    cleanTitle,
+    `
+    <div style="background-color:#f2e7d2;border-radius:16px;padding:14px 16px;margin:0 0 18px;font-size:14px;line-height:1.6;color:#2e2010;white-space:pre-wrap;word-break:break-word;">${escapeHtml(params.description)}</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
+      ${metadataHtml}
+    </table>`,
+  );
+
+  const text = [
+    subject,
+    "",
+    params.description,
+    "",
+    ...contextRows.map(([k, v]) => `${k}: ${v}`),
+  ].join("\n");
+
+  return { subject, html, text };
 }

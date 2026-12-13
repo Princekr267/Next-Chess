@@ -3,7 +3,7 @@ import { generateRoomCode } from "@/lib/room-code";
 export const FRIEND_CODE_LENGTH = 8;
 export const MAX_FRIENDS = 50;
 export const MAX_PENDING_OUTGOING = 20;
-export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+export const CHALLENGE_TTL_MS = 2 * 60 * 1000;
 export const CHALLENGE_PAIR_COOLDOWN_MS = 5_000;
 
 /** Bounded per-user write rate limit across friend API routes (best-effort in-memory). */
@@ -20,6 +20,7 @@ export interface FriendUserSummary {
   image: string | null;
   rating: number;
   since: string;
+  online?: boolean;
 }
 
 export interface CanonicalFriendPair {
