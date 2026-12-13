@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { DEFAULT_ONLINE_RULES, type OnlineMatchRules } from "@/lib/online-room-rules";
 import {
   OnlineMatchConfigFields,
@@ -251,25 +252,28 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
           </span>
         </div>
 
-        {/* Tab Selector (recessed track + raised active pill) */}
-        <div className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 rounded-2xl mb-5 min-w-0">
-          <button
-            type="button"
-            aria-pressed={activeTab === "create"}
-            onClick={() => setActiveTab("create")}
-            className="clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
-          >
-            Create New Room
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "join"}
-            onClick={() => setActiveTab("join")}
-            className="clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
-          >
-            Join with Code
-          </button>
-        </div>
+        {/* Tab Selector (recessed track + raised sliding pill) */}
+        <SlidingSelector
+          variant="segmented"
+          ariaLabel="Friend duel room mode"
+          value={activeTab}
+          onChange={setActiveTab}
+          className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 rounded-2xl mb-5 min-w-0"
+          options={[
+            {
+              value: "create" as const,
+              label: "Create New Room",
+              className:
+                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+            },
+            {
+              value: "join" as const,
+              label: "Join with Code",
+              className:
+                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+            },
+          ]}
+        />
 
         {/* Tab Content */}
         {activeTab === "create" ? (
