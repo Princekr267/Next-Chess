@@ -814,3 +814,17 @@ a:focus-visible {
 .clay-toggle-track[data-checked="true"] .clay-toggle-knob {
   transform: translateX(22px);
 }
+
+/* Focus split-strip responsive action labels: icon + full label >=340px, icon + count <340px */
+@media (max-width: 339px) {
+  .focus-strip-action-label {
+    display: none;
+  }
+}
+
+.camp-btn[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}

@@ -37,6 +37,8 @@ interface FocusLayoutProps {
   topPlayer: React.ReactNode;
   board: React.ReactNode;
   bottomPlayer: React.ReactNode;
+  /** Optional mobile portrait split-strip renderer that embeds FocusLayout's More button directly in the bottom strip. */
+  renderMobileBottomStrip?: (moreTrigger: React.ReactNode) => React.ReactNode;
   /** Up to 3 main actions rendered in the slim dock / floating rail. */
   toolbarActions: FocusActionItem[];
   /** Secondary actions opened inside the More menu popover. */
@@ -75,6 +77,7 @@ export function FocusLayout({
   topPlayer,
   board,
   bottomPlayer,
+  renderMobileBottomStrip,
   toolbarActions,
   menuActions,
   drawerOpen,
@@ -336,12 +339,29 @@ export function FocusLayout({
 
   // ── 2. MOBILE PORTRAIT: Symmetrical 100dvh Stack ──────────────────────────
   if (isMobile) {
+    const mobileMoreTrigger = (
+      <button
+        ref={moreButtonRef}
+        type="button"
+        onClick={() => setMenuOpen((prev) => !prev)}
+        aria-expanded={menuOpen}
+        aria-label="More options"
+        className={`camp-btn min-h-[44px] min-w-[44px] !py-1.5 !px-2 !text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap ${
+          menuOpen ? "camp-btn-yellow" : "camp-btn-slate"
+        }`}
+        title="More options"
+      >
+        <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+        {!renderMobileBottomStrip && <span>More</span>}
+      </button>
+    );
+
     return (
       <div
         data-focus-layout="mobile-portrait"
         className="w-full h-full flex flex-col items-center justify-between gap-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
       >
-        {/* Top strip: minimal Check/Online status + Exit + Opponent Strip */}
+        {/* Top strip: minimal Check/Online status + Exit + Top Player Strip */}
         <div className="w-full flex flex-col items-center gap-1.5 shrink-0">
           <div
             style={stripWidthStyle}
@@ -376,48 +396,45 @@ export function FocusLayout({
           {board}
         </div>
 
-        {/* Bottom Player Strip + Slim Toolbar (2-3 actions + More) */}
+        {/* Bottom Player Strip (+ Slim Toolbar unless embedded in bottom strip) */}
         <div style={stripWidthStyle} className="flex flex-col gap-1.5 shrink-0 relative">
-          {bottomPlayer}
+          {renderMobileBottomStrip ? (
+            <>
+              {renderMoreMenu("absolute bottom-14 right-0")}
+              {renderMobileBottomStrip(mobileMoreTrigger)}
+            </>
+          ) : (
+            <>
+              {bottomPlayer}
 
-          {renderMoreMenu("absolute bottom-14 right-0")}
+              {renderMoreMenu("absolute bottom-14 right-0")}
 
-          <div
-            className="grid gap-2 w-full"
-            style={{
-              gridTemplateColumns: `repeat(${slimActions.length + 1}, minmax(0, 1fr))`,
-            }}
-          >
-            {slimActions.map((action) => (
-              <button
-                key={action.key}
-                type="button"
-                disabled={action.disabled}
-                title={action.tooltip ?? action.label}
-                onClick={action.onClick}
-                className={`camp-btn min-h-[44px] min-w-0 !py-2 !px-2 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-40 ${toneClass(
-                  action.tone,
-                )}`}
+              <div
+                className="grid gap-2 w-full"
+                style={{
+                  gridTemplateColumns: `repeat(${slimActions.length + 1}, minmax(0, 1fr))`,
+                }}
               >
-                <span className="shrink-0" aria-hidden="true">{action.icon}</span>
-                <span className="truncate">{action.label}</span>
-              </button>
-            ))}
+                {slimActions.map((action) => (
+                  <button
+                    key={action.key}
+                    type="button"
+                    disabled={action.disabled}
+                    title={action.tooltip ?? action.label}
+                    onClick={action.onClick}
+                    className={`camp-btn min-h-[44px] min-w-0 !py-2 !px-2 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-40 ${toneClass(
+                      action.tone,
+                    )}`}
+                  >
+                    <span className="shrink-0" aria-hidden="true">{action.icon}</span>
+                    <span className="truncate">{action.label}</span>
+                  </button>
+                ))}
 
-            <button
-              ref={moreButtonRef}
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              className={`camp-btn min-h-[44px] min-w-0 !py-2 !px-2 !text-xs font-black flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                menuOpen ? "camp-btn-yellow" : "camp-btn-slate"
-              }`}
-              title="More options"
-            >
-              <MoreHorizontal className="w-4 h-4 shrink-0" />
-              <span>More</span>
-            </button>
-          </div>
+                {mobileMoreTrigger}
+              </div>
+            </>
+          )}
         </div>
 
         {drawerOpen && drawer}

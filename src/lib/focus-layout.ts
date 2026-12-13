@@ -5,6 +5,8 @@ export interface FocusBoardSizeInput {
   isLandscape: boolean;
   /** True when the player strips include an inline/compact captured pieces row. */
   hasCapturedRow?: boolean;
+  /** True when both player strips carry their own 44px action row (e.g. Local pass-and-play). */
+  twoRowStrips?: boolean;
 }
 
 const MIN_BOARD_PX = 200;
@@ -21,12 +23,13 @@ export function computeFocusBoardSize({
   isMobile,
   isLandscape,
   hasCapturedRow = false,
+  twoRowStrips = false,
 }: FocusBoardSizeInput): number {
   const safeW = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 360;
   const safeH = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 640;
 
   // Compact second row on strips only adds modest height in mobile when rendered.
-  const capturedExtraH = hasCapturedRow ? (isMobile ? 36 : 30) : 0;
+  const capturedExtraH = hasCapturedRow ? (isMobile ? 28 : 26) : 0;
 
   if (isMobile && isLandscape) {
     // Left column (top strip + board + bottom strip) + right vertical controls rail (~120px)
@@ -36,14 +39,16 @@ export function computeFocusBoardSize({
   }
 
   if (isMobile) {
-    // Vertical stack: status bar + 2 strips + slim bottom dock
+    // Vertical stack: slim top bar + 2 strips (+ second action row when twoRowStrips is true)
     const availW = safeW - 16;
-    const availH = safeH - (188 + capturedExtraH);
+    const chromeH = twoRowStrips ? 250 : 188;
+    const availH = safeH - (chromeH + capturedExtraH);
     return Math.max(MIN_BOARD_PX, Math.floor(Math.min(availW, availH, 540)));
   }
 
   // Desktop: centered board + 2 strips + reserve side clearance for floating icon rail
   const availW = safeW - 168;
-  const availH = safeH - (176 + capturedExtraH);
+  const desktopChromeH = twoRowStrips ? 256 : 176;
+  const availH = safeH - (desktopChromeH + capturedExtraH);
   return Math.max(MIN_BOARD_PX, Math.floor(Math.min(availW, availH, MAX_DESKTOP_BOARD_PX)));
 }
