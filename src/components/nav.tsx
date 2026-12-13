@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useState, useEffect, useRef } from "react";
 import { parseAvatar } from "@/lib/avatar";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
+import { NAV_OPTIMISTIC_REVERT_MS } from "@/lib/sliding-indicator";
 
 const navLinks = [
   {
@@ -34,12 +37,27 @@ export function Nav() {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [optimisticNav, setOptimisticNav] = useState<{ href: string; fromPath: string } | null>(null);
+  const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close expanded panel on route change
+  // Close expanded panel & clear optimistic timer on route change
   useEffect(() => {
+    if (revertTimerRef.current) {
+      clearTimeout(revertTimerRef.current);
+      revertTimerRef.current = null;
+    }
     queueMicrotask(() => setIsOpen(false));
   }, [pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (revertTimerRef.current) {
+        clearTimeout(revertTimerRef.current);
+        revertTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Scroll-compact: shrinks pill background/opacity when scrolled
   useEffect(() => {
@@ -79,6 +97,24 @@ export function Nav() {
     pathname === href ||
     pathname.startsWith(href + "/") ||
     pathname.startsWith(href + "?");
+
+  const routeActiveHref = visibleNavLinks.find((link) => isActive(link.href))?.href ?? null;
+  const activeNavValue =
+    optimisticNav && optimisticNav.fromPath === pathname
+      ? optimisticNav.href
+      : routeActiveHref;
+
+  const handleNavPointerDown = (href: string) => {
+    if (href === activeNavValue) return;
+    if (revertTimerRef.current) {
+      clearTimeout(revertTimerRef.current);
+    }
+    setOptimisticNav({ href, fromPath: pathname });
+    revertTimerRef.current = setTimeout(() => {
+      revertTimerRef.current = null;
+      setOptimisticNav(null);
+    }, NAV_OPTIMISTIC_REVERT_MS);
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -141,32 +177,32 @@ export function Nav() {
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 
       {/* Nav Links */}
-      <div className="flex items-center gap-1.5">
-        {visibleNavLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all duration-150 ${
-              isActive(link.href)
-                ? "text-amber-950 font-black"
-                : "text-slate-300 hover:text-white hover:bg-white/10"
-            }`}
-            style={
-              isActive(link.href)
-                ? {
-                    background:
-                      "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                    boxShadow:
-                      "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
-                  }
-                : {}
-            }
-          >
-            <span className="text-sm leading-none">{link.icon}</span>
-            {link.label}
-          </Link>
-        ))}
-      </div>
+      <SlidingSelector
+        variant="nav"
+        ariaLabel="Primary navigation"
+        value={activeNavValue}
+        className="flex items-center gap-1.5"
+        options={visibleNavLinks.map((link) => ({
+          value: link.href,
+          href: link.href,
+          onPointerDown: () => handleNavPointerDown(link.href),
+          className:
+            "flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-colors duration-150",
+          activeClassName: "text-amber-950 font-black",
+          inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
+          activeStyle: {
+            background: "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
+            boxShadow:
+              "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+          },
+          label: (
+            <>
+              <span className="text-sm leading-none">{link.icon}</span>
+              {link.label}
+            </>
+          ),
+        }))}
+      />
 
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 
@@ -487,11 +523,11 @@ export function Nav() {
       {isOpen && (
         <div
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 md:hidden pointer-events-auto animate-in fade-in duration-150"
+          className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] ${OVERLAY_Z_CLASSES.nav} md:hidden pointer-events-auto animate-in fade-in duration-150 motion-reduce:animate-none`}
         />
       )}
 
-      <header className="fixed top-0 left-0 right-0 z-50 px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none">
+      <header className={`fixed top-0 left-0 right-0 ${OVERLAY_Z_CLASSES.nav} px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none`}>
         <div className="pointer-events-auto w-full flex justify-center">
           {renderDesktopNav()}
           {renderMobileNav()}

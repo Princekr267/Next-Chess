@@ -14,7 +14,8 @@ import {
 } from "@/lib/schemas/bug-report";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
-import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 export const REPORT_SUBMIT_TIMEOUT_MS = 30_000;
 
@@ -44,7 +45,6 @@ export function ReportProblemModal({
   const { data: session } = authClient.useSession();
   const isSignedIn = Boolean(session?.user?.id);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -76,13 +76,6 @@ export function ReportProblemModal({
     setSubmitState((prev) => (prev.status === "submitting" ? { status: "idle" } : prev));
     onClose();
   }, [onClose]);
-
-  useDialogA11y({
-    isOpen,
-    onClose: handleClose,
-    dialogRef,
-    initialFocusRef: closeBtnRef,
-  });
 
   // Revoke any object URLs and abort pending requests on unmount
   useEffect(() => {
@@ -315,15 +308,14 @@ export function ReportProblemModal({
   )}&body=${encodeURIComponent(formatPlainFallbackText())}`;
 
   return (
-    <div
-      className="fixed inset-0 z-[135] bg-[#1c1208]/75 flex items-end sm:items-center justify-center p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
-      onClick={handleClose}
+    <OverlayDialog
+      isOpen={isOpen}
+      onClose={handleClose}
+      ariaLabelledBy="report-modal-title"
+      initialFocusRef={closeBtnRef}
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="report-modal-title"
         onPaste={handlePaste}
         onClick={(e) => e.stopPropagation()}
         className="camp-card-canvas w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
@@ -407,24 +399,19 @@ export function ReportProblemModal({
               <legend className="text-xs font-black uppercase tracking-wider text-[#5c3800]">
                 Category
               </legend>
-              <div className="grid grid-cols-3 gap-2">
-                {BUG_REPORT_CATEGORIES.map((cat) => {
-                  const selected = category === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setCategory(cat)}
-                      className={`clay-chip min-h-[44px] text-xs font-black ${
-                        selected ? "clay-chip-selected" : ""
-                      }`}
-                    >
-                      {CATEGORY_LABELS[cat]}
-                    </button>
-                  );
-                })}
-              </div>
+              <SlidingSelector
+                variant="chips"
+                ariaLabel="Report category"
+                value={category}
+                onChange={setCategory}
+                className="grid grid-cols-3 gap-2"
+                options={BUG_REPORT_CATEGORIES.map((cat) => ({
+                  value: cat,
+                  label: CATEGORY_LABELS[cat],
+                  className: "clay-chip min-h-[44px] text-xs font-black flex items-center justify-center",
+                  activeClassName: "clay-chip-selected",
+                }))}
+              />
             </fieldset>
 
             {/* Title */}
@@ -635,6 +622,6 @@ export function ReportProblemModal({
           </form>
         )}
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

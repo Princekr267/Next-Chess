@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 import { Lock, X } from "lucide-react";
 import type { GameSettings } from "@/lib/game-settings";
 import { ReadOnlyAssistsItems, ReadOnlyHelpItems, RULES_FOCUS_RING } from "./GameRulesSections";
-import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
 interface ReadOnlyRulesSheetProps {
   isOpen: boolean;
@@ -25,28 +25,19 @@ export function ReadOnlyRulesSheet({
   undoSummary,
   onClose,
 }: ReadOnlyRulesSheetProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-
-  useDialogA11y({
-    isOpen,
-    onClose,
-    dialogRef,
-    initialFocusRef: closeBtnRef,
-  });
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
-      onClick={onClose}
+    <OverlayDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="readonly-rules-title"
+      initialFocusRef={closeBtnRef}
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="readonly-rules-title"
         onClick={(e) => e.stopPropagation()}
         className="w-full min-w-0 sm:max-w-md rounded-t-3xl sm:rounded-3xl camp-card-canvas p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
@@ -88,6 +79,6 @@ export function ReadOnlyRulesSheet({
           <ReadOnlyAssistsItems variant={mode} visualAssists={settings} />
         </dl>
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

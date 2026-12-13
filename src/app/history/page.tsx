@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
 import { Play } from "lucide-react";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 interface Match {
   id: number;
@@ -280,65 +281,69 @@ export default function HistoryPage() {
                 }}
               >
                 {/* Result Filter Tabs */}
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
                     Result:
                   </span>
-                  {(
-                    [
-                      { id: "all", label: `All (${matches.length})` },
-                      { id: "win", label: `🏆 Wins (${wins})` },
-                      { id: "loss", label: `💀 Losses (${losses})` },
-                      { id: "draw", label: `🤝 Draws (${draws})` },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = resultFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleResultFilterChange(tab.id)}
-                        className={`text-xs font-black px-3 py-1.5 rounded-xl transition-all ${
-                          isActive
-                            ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000] scale-102"
-                            : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  <SlidingSelector
+                    variant="chips"
+                    ariaLabel="Filter matches by result"
+                    value={resultFilter}
+                    onChange={handleResultFilterChange}
+                    className="flex items-center gap-1.5 flex-wrap p-1 rounded-2xl bg-[#181008]/80"
+                    options={(
+                      [
+                        { id: "all", label: `All (${matches.length})` },
+                        { id: "win", label: `🏆 Wins (${wins})` },
+                        { id: "loss", label: `💀 Losses (${losses})` },
+                        { id: "draw", label: `🤝 Draws (${draws})` },
+                      ] as const
+                    ).map((tab) => ({
+                      value: tab.id,
+                      label: tab.label,
+                      className:
+                        "text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors flex items-center justify-center",
+                      activeClassName: "text-amber-950",
+                      inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
+                      activeStyle: {
+                        background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                        boxShadow: "var(--clay-shadow-badge)",
+                      },
+                    }))}
+                  />
                 </div>
 
                 {/* Opponent Filter Tabs */}
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
                     Mode:
                   </span>
-                  {(
-                    [
-                      { id: "all", label: "All Modes" },
-                      { id: "local", label: "🏠 Local" },
-                      { id: "bot", label: "🤖 Bot" },
-                      { id: "friend", label: "⚔️ Friend" },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = opponentFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleOpponentFilterChange(tab.id)}
-                        className={`text-xs font-black px-3 py-1.5 rounded-xl transition-all ${
-                          isActive
-                            ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000] scale-102"
-                            : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  <SlidingSelector
+                    variant="chips"
+                    ariaLabel="Filter matches by mode"
+                    value={opponentFilter}
+                    onChange={handleOpponentFilterChange}
+                    className="flex items-center gap-1.5 flex-wrap p-1 rounded-2xl bg-[#181008]/80"
+                    options={(
+                      [
+                        { id: "all", label: "All Modes" },
+                        { id: "local", label: "🏠 Local" },
+                        { id: "bot", label: "🤖 Bot" },
+                        { id: "friend", label: "⚔️ Friend" },
+                      ] as const
+                    ).map((tab) => ({
+                      value: tab.id,
+                      label: tab.label,
+                      className:
+                        "text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors flex items-center justify-center",
+                      activeClassName: "text-amber-950",
+                      inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
+                      activeStyle: {
+                        background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                        boxShadow: "var(--clay-shadow-badge)",
+                      },
+                    }))}
+                  />
                 </div>
               </div>
 

@@ -17,6 +17,7 @@ import {
   type HintRevealMode,
 } from "@/lib/game-settings";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 export type RulesVariant = "bot" | "local" | "online";
 
@@ -113,32 +114,27 @@ export function QuotaConfigurator({
         </span>
       </div>
 
-      <div
-        role="group"
-        aria-label={`${label} mode`}
+      <SlidingSelector
+        variant="segmented"
+        ariaLabel={`${label} mode`}
+        value={quota.mode}
+        onChange={(mode) =>
+          onChange({
+            mode,
+            limit: effectiveLimit,
+          })
+        }
         className={`clay-inset grid ${
           allowUnlimited
             ? "grid-cols-[repeat(3,minmax(0,1fr))]"
             : "grid-cols-[repeat(2,minmax(0,1fr))]"
         } gap-1.5 p-1.5 min-w-0`}
-      >
-        {modeOptions.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={quota.mode === opt.value}
-            onClick={() =>
-              onChange({
-                mode: opt.value,
-                limit: effectiveLimit,
-              })
-            }
-            className={`clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate ${RULES_FOCUS_RING}`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+        options={modeOptions.map((opt) => ({
+          value: opt.value,
+          label: opt.label,
+          className: `clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
+        }))}
+      />
 
       {quota.mode === "limited" && (
         <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
@@ -286,23 +282,18 @@ export function HelpRulesSection({
               Piece highlights only which piece to move; Move highlights origin and destination.
             </p>
           </div>
-          <div
-            role="group"
-            aria-label="Hint reveal detail"
+          <SlidingSelector
+            variant="segmented"
+            ariaLabel="Hint reveal detail"
+            value={hintReveal}
+            onChange={onHintRevealChange}
             className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 min-w-0"
-          >
-            {(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => (
-              <button
-                key={val}
-                type="button"
-                aria-pressed={hintReveal === val}
-                onClick={() => onHintRevealChange(val)}
-                className={`clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate ${RULES_FOCUS_RING}`}
-              >
-                {val === "piece" ? "Piece Only" : "Full Move"}
-              </button>
-            ))}
-          </div>
+            options={(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => ({
+              value: val,
+              label: val === "piece" ? "Piece Only" : "Full Move",
+              className: `clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
+            }))}
+          />
         </div>
       )}
     </div>
