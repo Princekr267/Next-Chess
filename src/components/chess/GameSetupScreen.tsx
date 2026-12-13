@@ -35,6 +35,7 @@ import {
   RULES_FOCUS_RING,
 } from "./GameRulesSections";
 import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 export type SetupVariant = "bot" | "local" | "online";
 
@@ -265,7 +266,7 @@ export function GameSetupScreen({
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-setup-title"
-        className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent overflow-x-hidden clay-fade-in motion-reduce:animate-none"
+        className={`fixed inset-0 ${OVERLAY_Z_CLASSES.overlay} h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent overflow-x-hidden clay-fade-in motion-reduce:animate-none`}
       >
         <div className="flex flex-col h-full w-full min-w-0 sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl overflow-hidden">
           {/* Sticky Header */}

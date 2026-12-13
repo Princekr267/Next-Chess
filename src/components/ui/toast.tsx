@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { OverlayToastRegion } from "@/components/ui/OverlayPortal";
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
 
@@ -173,9 +174,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Top-right on desktop, top-center on mobile (below fixed navbar) */}
-      <div
-        aria-live="polite"
-        className="fixed top-20 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[100] flex flex-col gap-2.5 pointer-events-none"
+      <OverlayToastRegion
+        hasItems={toasts.length > 0}
+        ariaLive="polite"
+        className="fixed top-20 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 flex flex-col gap-2.5 pointer-events-none"
       >
         {toasts.map((item) => {
           const meta = VARIANT_META[item.variant];
@@ -212,7 +214,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             </div>
           );
         })}
-      </div>
+      </OverlayToastRegion>
     </ToastContext.Provider>
   );
 }

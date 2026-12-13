@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider, useToast } from "./toast";
 
@@ -64,19 +64,24 @@ describe("ToastProvider", () => {
   });
 
   it("auto-dismisses toasts after their timeout", async () => {
-    const user = userEvent.setup();
-    render(
-      <ToastProvider>
-        <ToastTester />
-      </ToastProvider>,
-    );
+    vi.useFakeTimers();
+    try {
+      render(
+        <ToastProvider>
+          <ToastTester />
+        </ToastProvider>,
+      );
 
-    await user.click(screen.getByText("trigger-quick"));
-    expect(screen.getByText("Quick!")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("trigger-quick"));
+      expect(screen.getByText("Quick!")).toBeInTheDocument();
 
-    await waitFor(() => {
+      await act(async () => {
+        vi.advanceTimersByTime(50);
+      });
       expect(screen.queryByText("Quick!")).not.toBeInTheDocument();
-    });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("caps visible toasts at 4", async () => {

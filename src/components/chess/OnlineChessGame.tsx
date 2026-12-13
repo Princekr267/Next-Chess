@@ -61,6 +61,8 @@ import { getPusherClient } from "@/lib/pusher-client";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { validateEmailField } from "@/lib/form-validation";
 import {
   ABANDON_AFTER_MS,
@@ -1883,7 +1885,7 @@ export function OnlineChessGame({
       <div
         className={`${
           isOverlay
-            ? "absolute inset-x-4 top-1/2 -translate-y-1/2 z-50"
+            ? `absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay}`
             : "w-full"
         } camp-card-canvas px-4 py-4 text-center space-y-2`}
       >
@@ -2441,10 +2443,12 @@ export function OnlineChessGame({
           }
           overlays={
             <>
-              <div className="fixed top-14 inset-x-3 z-[125] max-w-md mx-auto space-y-2 pointer-events-none [&>*]:pointer-events-auto">
-                {renderDrawOfferBanner()}
-                {renderAlerts()}
-              </div>
+              <OverlayPortal>
+                <div className={`fixed top-14 inset-x-3 ${OVERLAY_Z_CLASSES.toast} max-w-md mx-auto space-y-2 pointer-events-none [&>*]:pointer-events-auto`}>
+                  {renderDrawOfferBanner()}
+                  {renderAlerts()}
+                </div>
+              </OverlayPortal>
               {renderPromotionModal()}
               {gameOverResult && (
                 <GameResultCard
@@ -2471,6 +2475,16 @@ export function OnlineChessGame({
                 undoSummary={takebacksSummary}
                 onClose={() => setShowRulesSheet(false)}
               />
+              {showAnalysisOverlay && (
+                <DynamicAnalysisView
+                  pgn={inMemoryPgn}
+                  playerColor={myColor}
+                  playerName={session?.user?.name || "You"}
+                  opponentName={opponentName}
+                  isOverlay
+                  onClose={() => setShowAnalysisOverlay(false)}
+                />
+              )}
             </>
           }
         />

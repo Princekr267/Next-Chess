@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Swords, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { OverlayToastRegion } from "@/components/ui/OverlayPortal";
 import {
   dispatchFriendsSyncEvent,
   useUserChannel,
@@ -76,9 +77,10 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
   if (challenges.length === 0) return null;
 
   return (
-    <div
-      aria-live="polite"
-      className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[130] flex flex-col gap-2.5 pointer-events-none"
+    <OverlayToastRegion
+      hasItems={challenges.length > 0}
+      ariaLive="polite"
+      className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 flex flex-col gap-2.5 pointer-events-none"
     >
       {challenges.map((c) => (
         <div
@@ -131,6 +133,6 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
           </div>
         </div>
       ))}
-    </div>
+    </OverlayToastRegion>
   );
 }

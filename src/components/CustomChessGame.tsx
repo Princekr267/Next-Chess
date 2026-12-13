@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { Bug, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
+import { OverlayDialog } from "./ui/OverlayPortal";
 
 import { buildSquareStyles } from "./chess/board-styles";
 import { PlayerCard } from "./chess/PlayerCard";
@@ -741,35 +742,44 @@ export function CustomChessGame({
     if (!drawOffer) return null;
     const offeringPlayer = drawOffer === "White" ? playerOne : playerTwo;
     return (
-      <div
-        className="fixed inset-x-4 top-20 sm:top-24 max-w-sm mx-auto z-50 camp-card-canvas p-4 text-center animate-in zoom-in-95 duration-150"
-        style={{
-          boxShadow:
-            "0 12px 36px rgba(0,0,0,0.6), inset -3px -3px 8px rgba(0,0,0,0.1), inset 3px 3px 8px rgba(255,255,255,0.7)",
-        }}
+      <OverlayDialog
+        isOpen
+        role="alertdialog"
+        onClose={handleDeclineDraw}
+        ariaLabel="Draw Offered"
+        layoutClassName="open:flex items-center justify-center bg-[#1c1208]/65 p-4"
       >
-        <div className="text-2xl mb-1">🤝</div>
-        <h4 className="text-base font-black text-gray-900 mb-1">Draw Offered</h4>
-        <p className="text-xs text-gray-600 mb-3 font-medium">
-          <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?
-        </p>
-        <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={handleAcceptDraw}
-            className="camp-btn camp-btn-yellow text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
-          >
-            Accept Draw
-          </button>
-          <button
-            type="button"
-            onClick={handleDeclineDraw}
-            className="camp-btn camp-btn-slate text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
-          >
-            Decline
-          </button>
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-sm camp-card-canvas p-4 text-center animate-in zoom-in-95 duration-150 motion-reduce:animate-none"
+          style={{
+            boxShadow:
+              "0 12px 36px rgba(0,0,0,0.6), inset -3px -3px 8px rgba(0,0,0,0.1), inset 3px 3px 8px rgba(255,255,255,0.7)",
+          }}
+        >
+          <div className="text-2xl mb-1">🤝</div>
+          <h4 className="text-base font-black text-gray-900 mb-1">Draw Offered</h4>
+          <p className="text-xs text-gray-600 mb-3 font-medium">
+            <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleAcceptDraw}
+              className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
+            >
+              Accept Draw
+            </button>
+            <button
+              type="button"
+              onClick={handleDeclineDraw}
+              className="camp-btn camp-btn-slate min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
+            >
+              Decline
+            </button>
+          </div>
         </div>
-      </div>
+      </OverlayDialog>
     );
   };
 
@@ -939,6 +949,16 @@ export function CustomChessGame({
                 isOverlay
               />
               {renderRulesSheet()}
+              {showAnalysisOverlay && (
+                <DynamicAnalysisView
+                  pgn={inMemoryPgn}
+                  playerColor={loggedInPlayerColor}
+                  playerName={playerOne}
+                  opponentName={playerTwo}
+                  isOverlay
+                  onClose={() => setShowAnalysisOverlay(false)}
+                />
+              )}
             </>
           }
         />
