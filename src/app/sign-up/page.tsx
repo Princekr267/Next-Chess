@@ -33,6 +33,7 @@ function SignUpContent() {
   const rawNext = searchParams.get("next");
   const nextPath = rawNext ? sanitizeNextPath(rawNext, "") : "";
   const toast = useToast();
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,6 +51,12 @@ function SignUpContent() {
     "idle" | "checking" | "available" | "taken" | "invalid"
   >("idle");
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sessionLoading && session?.user) {
+      router.replace(nextPath || "/");
+    }
+  }, [sessionLoading, session?.user, router, nextPath]);
 
   useEffect(() => {
     const trimmed = email.trim();
@@ -98,6 +105,16 @@ function SignUpContent() {
 
   const strength = evaluatePasswordStrength(password);
   const strengthStyle = STRENGTH_COLORS[strength.label];
+
+  if (sessionLoading || session?.user) {
+    return (
+      <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
+        <div className="text-center text-amber-300 text-xs font-black uppercase tracking-wider">
+          {session?.user ? "Already signed in. Redirecting..." : "Checking session..."}
+        </div>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

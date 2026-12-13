@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, lt } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { getPusherServer } from "@/lib/pusher-server";
 import { resolveActiveTurnFromRoom } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
+
+const assistSchema = z.strictObject({
+  type: z.literal("hint"),
+});
 
 /**
  * POST /api/rooms/[code]/assist — authorize and atomically consume a hint use.
@@ -15,21 +21,20 @@ import { resolveParticipantColor } from "@/lib/room-server";
  * Verifies: signed-in, participant, room in_progress, it is requester's turn,
  * hints enabled on the room, and remaining count > 0. Never trusts client counters.
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const body = await req.json().catch(() => ({}));
-  if (body?.type !== "hint") {
-    return NextResponse.json({ error: "Invalid assist type" }, { status: 400 });
-  }
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
+
+    const parsed = await readJson(req, assistSchema);
+    if (!parsed.ok) return parsed.response;
 
   const upperCode = code.trim().toUpperCase();
   const [room] = await db
@@ -119,4 +124,4 @@ export async function POST(
     whiteHintsUsed: updated.whiteHintsUsed,
     blackHintsUsed: updated.blackHintsUsed,
   });
-}
+});

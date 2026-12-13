@@ -15,7 +15,7 @@ export interface RoomClockState {
   drawOfferAcceptedBy?: string | null;
 }
 
-const TIMEOUT_GRACE_MS = 2500;
+export const TIMEOUT_GRACE_MS = 2500;
 
 /** Load a room's chess position from PGN (when available) or FEN. */
 export function loadRoomChess(currentFen: string, pgn?: string | null): Chess {

@@ -1,75 +1,78 @@
 import { NextRequest, NextResponse } from "next/server";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
-import { generateRoomCode } from "@/lib/room-code";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { parseOnlineMatchRules } from "@/lib/online-room-rules";
-import { eq } from "drizzle-orm";
+import { cleanupStaleWaitingRooms, createRoom } from "@/lib/room-server";
+
+const MAX_WAITING_ROOMS_PER_HOST = 3;
+
+const createRoomSchema = z
+  .strictObject({
+    timeControl: z.number().int().min(0).max(7200).default(0),
+    increment: z.number().int().min(0).max(60).default(0),
+    hostColor: z.enum(["white", "black", "random"]).default("white"),
+    rules: z.unknown().optional(),
+  })
+  .refine((d) => !(d.timeControl === 0 && d.increment !== 0), {
+    message: "Invalid time control",
+    path: ["increment"],
+  });
 
 /**
  * POST /api/rooms — create a new game room.
  *
  * Body: { timeControl?: number, increment?: number, hostColor?: "white"|"black"|"random", rules?: object }
  */
-export async function POST(req: NextRequest) {
+export const POST = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.json({ error: "Sign in to play online" }, { status: 401 });
+    return jsonError(401, "Sign in to play online");
   }
 
-  const body = await req.json();
-  const timeControl: number = body.timeControl ?? 0; // seconds, 0 = casual
-  const increment: number = body.increment ?? 0;
-  const hostColor: string = body.hostColor ?? "white";
-  const rules = parseOnlineMatchRules(body.rules);
-
-  if (
-    !Number.isInteger(timeControl) || timeControl < 0 || timeControl > 7200 ||
-    !Number.isInteger(increment) || increment < 0 || increment > 60 ||
-    (timeControl === 0 && increment !== 0)
-  ) {
-    return NextResponse.json({ error: "Invalid time control" }, { status: 400 });
+  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsCreate);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec);
   }
 
-  if (!["white", "black", "random"].includes(hostColor)) {
-    return NextResponse.json({ error: "Invalid hostColor" }, { status: 400 });
+  const parsed = await readJson(req, createRoomSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const { timeControl, increment, hostColor } = parsed.data;
+  const rules = parseOnlineMatchRules(parsed.data.rules);
+
+  // Lazy cleanup of stale waiting rooms > 24h (non-fatal)
+  await cleanupStaleWaitingRooms(db).catch((err) => {
+    console.error("[rooms] Stale waiting room cleanup failed (non-fatal):", err);
+  });
+
+  // Cap open waiting rooms per host
+  const [waitingCountRow] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(gameRooms)
+    .where(and(eq(gameRooms.hostUserId, session.user.id), eq(gameRooms.status, "waiting")));
+
+  if ((waitingCountRow?.count ?? 0) >= MAX_WAITING_ROOMS_PER_HOST) {
+    return jsonError(
+      409,
+      `You already have ${MAX_WAITING_ROOMS_PER_HOST} open waiting rooms. Close or use an existing room first.`,
+    );
   }
 
-  // Generate a unique room code (retry on collision)
-  let code = "";
-  for (let attempt = 0; attempt < 5; attempt++) {
-    code = generateRoomCode();
-    const existing = await db
-      .select({ id: gameRooms.id })
-      .from(gameRooms)
-      .where(eq(gameRooms.code, code))
-      .limit(1);
-    if (existing.length === 0) break;
-    if (attempt === 4) {
-      return NextResponse.json({ error: "Failed to generate unique room code" }, { status: 500 });
-    }
-  }
-
-  const whiteTimeMs = timeControl > 0 ? timeControl * 1000 : null;
-  const blackTimeMs = timeControl > 0 ? timeControl * 1000 : null;
-  
-
-  const [room] = await db
-    .insert(gameRooms)
-    .values({
-      code,
-      hostUserId: session.user.id,
-      hostName: session.user.name,
-      hostColor,
-      timeControl,
-      increment,
-      whiteTimeMs,
-      blackTimeMs,
-      hintsLimit: rules.hintsLimit,
-      takebackLimit: rules.takebackLimit,
-      hintReveal: rules.hintReveal,
-    })
-    .returning();
-
+  const room = await createRoom(db, {
+    hostUserId: session.user.id,
+    hostName: session.user.name,
+    timeControl,
+    increment,
+    hostColor,
+    rules,
+  });
   return NextResponse.json({ room }, { status: 201 });
-}
+});

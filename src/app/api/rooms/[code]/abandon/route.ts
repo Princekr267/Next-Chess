@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { getPusherServer } from "@/lib/pusher-server";
 import { checkAbandonEligibility } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
@@ -14,16 +15,17 @@ import { resolveParticipantColor } from "@/lib/room-server";
  * Ends the room cleanly as `status = "abandoned"` with `result = null`,
  * no Elo rating updates, and no `matches` rows inserted.
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
+
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
 
   const upperCode = code.trim().toUpperCase();
 
@@ -97,4 +99,4 @@ export async function POST(
   }
 
   return NextResponse.json({ ok: true, status: "abandoned" });
-}
+});

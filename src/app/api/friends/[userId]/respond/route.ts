@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { canonicalFriendPair, checkFriendsCap } from "@/lib/friends";
 import {
   checkFriendWriteRateLimit,
@@ -12,49 +14,41 @@ import {
 
 export const runtime = "nodejs";
 
+const friendRespondSchema = z.strictObject({
+  accept: z.boolean(),
+});
+
 /**
  * POST /api/friends/[userId]/respond — accept or decline an incoming friend request.
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ userId: string }> },
-) {
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ userId: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  const rl = checkFriendWriteRateLimit(session.user.id);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many friend actions. Please slow down." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
-    );
-  }
+    const session = await auth.api.getSession({ headers: req.headers });
+    if (!session) {
+      return jsonError(401, "Not signed in");
+    }
 
-  const { userId } = await params;
-  const targetUserId = userId.trim();
-  if (!targetUserId || targetUserId === session.user.id) {
-    return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
-  }
+    const rl = checkFriendWriteRateLimit(session.user.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many friend actions. Please slow down." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      );
+    }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-  }
+    const { userId } = await params;
+    const targetUserId = userId.trim();
+    if (!targetUserId || targetUserId === session.user.id) {
+      return jsonError(400, "Invalid userId");
+    }
 
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("accept" in body) ||
-    typeof (body as { accept?: unknown }).accept !== "boolean"
-  ) {
-    return NextResponse.json({ error: "Missing boolean accept field" }, { status: 400 });
-  }
+    const parsed = await readJson(req, friendRespondSchema);
+    if (!parsed.ok) return parsed.response;
 
-  const accept = (body as { accept: boolean }).accept;
+    const accept = parsed.data.accept;
   const pair = canonicalFriendPair(session.user.id, targetUserId);
 
   const outcome = await db.transaction(async (tx) => {
@@ -145,4 +139,4 @@ export async function POST(
   }
 
   return NextResponse.json({ ok: true, status: outcome.action });
-}
+});

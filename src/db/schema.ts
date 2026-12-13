@@ -188,3 +188,29 @@ export const friendships = pgTable(
     check("friendships_canonical_pair_check", sql`${table.userLowId} < ${table.userHighId}`),
   ],
 );
+
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: serial("id").primaryKey(),
+    fromUserId: text("from_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toUserId: text("to_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    roomCode: text("room_code").notNull(),
+    roomCreatedByChallenge: boolean("room_created_by_challenge").notNull().default(true),
+    status: text("status").notNull().default("pending"), // "pending" | "accepted" | "declined" | "cancelled" | "expired"
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    respondedAt: timestamp("responded_at"),
+  },
+  (table) => [
+    uniqueIndex("challenges_pending_pair_unique_idx")
+      .on(table.fromUserId, table.toUserId)
+      .where(sql`${table.status} = 'pending'`),
+    index("challenges_to_user_idx").on(table.toUserId),
+    index("challenges_from_user_idx").on(table.fromUserId),
+  ],
+);

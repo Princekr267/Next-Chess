@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms, matches, user } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { getPusherServer } from "@/lib/pusher-server";
 import { calculateNewRating, resultToScore } from "@/lib/elo";
 import { validateFinishOutcome } from "@/lib/room-clock";
@@ -12,6 +14,11 @@ import { deriveRoomFinishMatchData } from "@/lib/match-records";
 import { loadServerOpeningsSafe } from "@/lib/match-records-server";
 
 export const runtime = "nodejs";
+
+const finishSchema = z.strictObject({
+  result: z.enum(["white", "black", "draw"]),
+  reason: z.string().max(64).optional(),
+});
 
 /**
  * POST /api/rooms/[code]/finish — finalize a completed game.
@@ -24,24 +31,23 @@ export const runtime = "nodejs";
  * - Reads `hintsLimit`/`takebackLimit` directly from DB; skips Elo updates when
  *   hints or takeback are enabled (while still writing `matches` rows with null ratings).
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const upperCode = code.trim().toUpperCase();
-  const body = await req.json();
-  const { result, reason } = body;
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
 
-  if (!["white", "black", "draw"].includes(result)) {
-    return NextResponse.json({ error: "Invalid result" }, { status: 400 });
-  }
+    const upperCode = code.trim().toUpperCase();
+    const parsed = await readJson(req, finishSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const { result, reason } = parsed.data;
 
   const [room] = await db
     .select()
@@ -241,4 +247,4 @@ export async function POST(
     blackRatingBefore,
     blackRatingAfter,
   });
-}
+});

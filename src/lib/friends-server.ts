@@ -8,6 +8,81 @@ import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
 const friendWriteRateStore = new Map<string, { count: number; resetAt: number }>();
 const challengePairRateStore = new Map<string, { count: number; resetAt: number }>();
 
+const ONLINE_CACHE_TTL_MS = 15_000;
+const USER_CHANNEL_PREFIX = "private-user-";
+let onlineCache: { userIds: Set<string>; expiresAt: number } | null = null;
+
+export function isPusherServerConfigured(): boolean {
+  return Boolean(
+    process.env.PUSHER_APP_ID &&
+      process.env.PUSHER_KEY &&
+      process.env.PUSHER_SECRET &&
+      process.env.PUSHER_CLUSTER,
+  );
+}
+
+/**
+ * Checks whether a specific user is currently subscribed to `private-user-<userId>`
+ * via Pusher v5 REST API (`pusher.get({ path: "/channels/private-user-<id>" })`).
+ * Returns `"unknown"` when Pusher env vars are missing so challenges are not blocked.
+ */
+export async function checkUserOnline(
+  userId: string,
+): Promise<"online" | "offline" | "unknown"> {
+  if (!isPusherServerConfigured()) return "unknown";
+  try {
+    const pusher = getPusherServer();
+    const res = await pusher.get({ path: `/channels/${USER_CHANNEL_PREFIX}${userId}` });
+    if (!res.ok) return "unknown";
+    const data = (await res.json()) as { occupied?: boolean };
+    if (typeof data.occupied === "boolean") {
+      return data.occupied ? "online" : "offline";
+    }
+    return "unknown";
+  } catch (err) {
+    console.error("[friends/pusher] Online check failed (treating as unknown):", err);
+    return "unknown";
+  }
+}
+
+/**
+ * Fetches all currently occupied `private-user-*` channels in one prefix-filtered
+ * Pusher REST call (`GET /channels?filter_by_prefix=private-user-`), cached for 15 s
+ * per serverless instance. Returns `null` if Pusher is unconfigured or the call fails.
+ */
+export async function getOnlineUserIds(nowMs = Date.now()): Promise<Set<string> | null> {
+  if (!isPusherServerConfigured()) return null;
+  if (onlineCache && onlineCache.expiresAt > nowMs) {
+    return onlineCache.userIds;
+  }
+  try {
+    const pusher = getPusherServer();
+    const res = await pusher.get({
+      path: "/channels",
+      params: { filter_by_prefix: USER_CHANNEL_PREFIX },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { channels?: Record<string, unknown> };
+    const ids = new Set<string>();
+    if (data.channels && typeof data.channels === "object") {
+      for (const ch of Object.keys(data.channels)) {
+        if (ch.startsWith(USER_CHANNEL_PREFIX)) {
+          ids.add(ch.slice(USER_CHANNEL_PREFIX.length));
+        }
+      }
+    }
+    onlineCache = { userIds: ids, expiresAt: nowMs + ONLINE_CACHE_TTL_MS };
+    return ids;
+  } catch (err) {
+    console.error("[friends/pusher] Prefix online lookup failed:", err);
+    return null;
+  }
+}
+
+export function resetOnlineCacheForTests(): void {
+  onlineCache = null;
+}
+
 /**
  * Best-effort per-instance rate limit for friend mutation endpoints.
  */

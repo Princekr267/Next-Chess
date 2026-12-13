@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { getPusherServer } from "@/lib/pusher-server";
 import {
   buildTakebackAcceptValues,
@@ -16,6 +18,12 @@ import {
   resolveParticipantColor,
 } from "@/lib/room-server";
 
+const takebackSchema = z.union([
+  z.strictObject({ action: z.literal("request") }),
+  z.strictObject({ action: z.literal("respond"), accept: z.boolean() }),
+  z.strictObject({ action: z.literal("expire") }),
+]);
+
 /**
  * POST /api/rooms/[code]/takeback — handle takeback request lifecycle.
  *
@@ -24,24 +32,24 @@ import {
  * - `{ action: "respond", accept: boolean }`
  * - `{ action: "expire" }`
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const upperCode = code.trim().toUpperCase();
-  const body = await req.json().catch(() => ({}));
-  const action = body?.action;
+    if (!session) {
+      return jsonError(401, "Not authenticated");
+    }
 
-  if (action !== "request" && action !== "respond" && action !== "expire") {
-    return NextResponse.json({ error: "Invalid takeback action" }, { status: 400 });
-  }
+    const upperCode = code.trim().toUpperCase();
+    const parsed = await readJson(req, takebackSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const body = parsed.data;
+    const action = body.action;
 
   const [initialRoom] = await db
     .select()
@@ -250,4 +258,4 @@ export async function POST(
     blackTakebacksUsed: acceptedRoom.blackTakebacksUsed,
     cooldownUntil: acceptedRoom.takebackCooldownUntil?.toISOString() ?? null,
   });
-}
+});
