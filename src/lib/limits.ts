@@ -33,6 +33,9 @@ export const ROUTE_LIMITS = {
   profileUpdate: { id: "profile:update", limit: 20, windowMs: 60_000 },
   friendsWrite: { id: "friends:write", limit: 30, windowMs: 60_000 },
   challengesCreate: { id: "challenges:create", limit: 20, windowMs: 60_000 },
+  bugReportAuthUser: { id: "bug-report:user", limit: 5, windowMs: 60 * 60 * 1000 },
+  bugReportAuthIp: { id: "bug-report:auth-ip", limit: 5, windowMs: 60 * 60 * 1000 },
+  bugReportGuestIp: { id: "bug-report:guest-ip", limit: 3, windowMs: 60 * 60 * 1000 },
 } as const satisfies Record<string, RateLimitRule>;
 
 interface Bucket {

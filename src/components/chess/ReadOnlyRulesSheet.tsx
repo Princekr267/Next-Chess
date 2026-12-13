@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { Lock, X } from "lucide-react";
 import type { GameSettings } from "@/lib/game-settings";
 import { ReadOnlyAssistsItems, ReadOnlyHelpItems, RULES_FOCUS_RING } from "./GameRulesSections";
+import { useDialogA11y } from "@/components/ui/useDialogA11y";
 
 interface ReadOnlyRulesSheetProps {
   isOpen: boolean;
@@ -24,28 +25,15 @@ export function ReadOnlyRulesSheet({
   undoSummary,
   onClose,
 }: ReadOnlyRulesSheetProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const prevFocused = document.activeElement as HTMLElement | null;
-    const timer = setTimeout(() => closeBtnRef.current?.focus(), 0);
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("keydown", onKeyDown);
-      if (prevFocused && typeof prevFocused.focus === "function") {
-        prevFocused.focus();
-      }
-    };
-  }, [isOpen, onClose]);
+  useDialogA11y({
+    isOpen,
+    onClose,
+    dialogRef,
+    initialFocusRef: closeBtnRef,
+  });
 
   if (!isOpen) return null;
 
@@ -55,6 +43,7 @@ export function ReadOnlyRulesSheet({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="readonly-rules-title"
