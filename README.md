@@ -165,6 +165,7 @@ See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends &
 | `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels & live challenges | Server-side Pusher triggers (`presence-room-*`, `private-user-*`) & channel auth |
 | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | Runtime | Server | For emails | Verification, password reset & invite emails |
 | `BREVO_SENDER_NAME` | Runtime | Server | No | Sender display name (defaults to `Next-Chess`) |
+| `DEVELOPER_EMAIL` | Runtime | Server | For bug reports | Recipient email for `/api/bug-reports` (never exposed to client or required at build time) |
 | `AI_COACH_ENABLED` | Runtime | Server | No | Set `"true"` to enable live Groq AI Coach |
 | `GROQ_API_KEY` / `GROQ_MODEL` | Runtime | Server | When Coach enabled | Groq OpenAI-compatible credentials & model ID |
 | `AI_COACH_DAILY_CAP` | Runtime | Server | No | Int `1..100` requests/user/UTC day (default `10`) |
@@ -215,3 +216,17 @@ docker compose up --build
 - **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password`, `/api/friends/**` mutations/challenges, and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
 - **Guest online duels:** Creating or joining online Friend Duel rooms currently requires signing in; guests can play Bot and Local modes.
 - **Single-threaded WASM engine:** Stockfish runs in a single-threaded Web Worker in the browser (`stockfish-19-lite-single`) so Cross-Origin Isolation headers (`COOP`/`COEP`) are not required.
+
+---
+
+## Bug & Idea Reports
+
+Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).
+
+- **Delivery & Privacy:** No database table is used—reports are emailed directly to `DEVELOPER_EMAIL` via Brevo (`POST /api/bug-reports`) with a generated reference ID (`NC-XXXXXX`). If delivery fails (`502`/`503`), the client preserves all typed text and offers **Retry**, **Copy my report**, and a `mailto:` text fallback.
+- **Screenshots (Signed-in Only):** Guests can send text reports; signed-in users can attach or paste (`Ctrl+V`) up to **2** screenshots. Before upload, images are resized on an HTML `<canvas>` (`<= 1600 px` longest side, JPEG `0.8`) to strip EXIF/GPS metadata. The server enforces `<= 3.5 MB` total request size, `<= 1.2 MB` per file, `<= 2.4 MB` total attachments, and verifies JPEG/PNG/WebP magic bytes (rejecting SVG, GIF, and spoofed/truncated files).
+- **Abuse Controls & Limits:**
+  - Same-origin CSRF check + strict Zod schema (`safeText` Unicode normalization) + hidden honeypot field.
+  - Signed 60 s HMAC cooldown cookie (`nc_report_cd`).
+  - Best-effort per-instance `RateLimiter` (`src/lib/limits.ts`): **5/hour** per signed-in user & IP hash, **3/hour** per guest IP hash, plus a 10-minute duplicate `title + description` filter.
+  - Pair with a **Vercel Firewall** rate-limit rule on `POST /api/bug-reports` for edge enforcement across serverless instances.

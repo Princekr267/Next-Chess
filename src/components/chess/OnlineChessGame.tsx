@@ -27,7 +27,9 @@ import {
   Eye,
   EyeOff,
   Search,
+  Bug,
 } from "lucide-react";
+import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import Link from "next/link";
 import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
@@ -226,6 +228,7 @@ export function OnlineChessGame({
     }
     return null;
   });
+  const { openReport } = useReportProblem();
   const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(() => {
     if ((initialRoom.takebackCooldownRemainingMs ?? 0) > 0) {
       return Date.now() + (initialRoom.takebackCooldownRemainingMs ?? 0);
@@ -2300,6 +2303,13 @@ export function OnlineChessGame({
         icon: <Lock className="w-4 h-4" />,
         onClick: () => setShowRulesSheet(true),
         tooltip: "View match rules",
+      },
+      {
+        key: "report",
+        label: "Report a problem",
+        icon: <Bug className="w-4 h-4" />,
+        onClick: () => openReport({ mode: "friend", roomCode }),
+        tooltip: "Report a problem with this match",
       },
       {
         key: "exit",
