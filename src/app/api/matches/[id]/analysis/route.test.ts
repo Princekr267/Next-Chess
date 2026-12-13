@@ -113,6 +113,7 @@ describe("PATCH /api/matches/[id]/analysis", () => {
 
     const req = new NextRequest("http://localhost/api/matches/10/analysis", {
       method: "PATCH",
+      headers: { origin: "http://localhost" },
       body: JSON.stringify(makeValidAnalysisPayload()),
     });
     const res = await PATCH(req, { params: Promise.resolve({ id: "10" }) });
@@ -127,6 +128,7 @@ describe("PATCH /api/matches/[id]/analysis", () => {
     const resWrongCount = await PATCH(
       new NextRequest("http://localhost/api/matches/10/analysis", {
         method: "PATCH",
+        headers: { origin: "http://localhost" },
         body: JSON.stringify(wrongLenPayload),
       }),
       { params: Promise.resolve({ id: "10" }) },
@@ -139,6 +141,7 @@ describe("PATCH /api/matches/[id]/analysis", () => {
     const resBadRange = await PATCH(
       new NextRequest("http://localhost/api/matches/10/analysis", {
         method: "PATCH",
+        headers: { origin: "http://localhost" },
         body: JSON.stringify(badRange),
       }),
       { params: Promise.resolve({ id: "10" }) },
@@ -157,6 +160,7 @@ describe("PATCH /api/matches/[id]/analysis", () => {
     const res = await PATCH(
       new NextRequest("http://localhost/api/matches/10/analysis", {
         method: "PATCH",
+        headers: { origin: "http://localhost" },
         body: bloated,
       }),
       { params: Promise.resolve({ id: "10" }) },
@@ -172,6 +176,7 @@ describe("PATCH /api/matches/[id]/analysis", () => {
     const res = await PATCH(
       new NextRequest("http://localhost/api/matches/10/analysis", {
         method: "PATCH",
+        headers: { origin: "http://localhost" },
         body: JSON.stringify(payload),
       }),
       { params: Promise.resolve({ id: "10" }) },

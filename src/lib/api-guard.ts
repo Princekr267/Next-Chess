@@ -1,6 +1,11 @@
 /**
  * Shared API route guard helpers for Next-Chess.
  *
+ * Reality check: these guards stop malformed input, other websites acting as our
+ * users (CSRF), and unauthorized/invalid actions. They cannot stop a signed-in
+ * user from sending their own valid-looking request with curl, so every route
+ * must still re-check authorization and authoritative game state.
+ *
  * Pattern for future API routes:
  * 1. Wrap the route handler with `withApiHandler(async (req) => { ... })` so unexpected
  *    errors are logged server-side with a short request id and return a generic 500.
