@@ -95,7 +95,6 @@ describe("MotionProvider, Footer toggle, Template, and Hero stagger (M1 + M2)", 
     const initialWrapper = screen.getByText("Route: /home").parentElement;
     expect(initialWrapper?.getAttribute("style")).toBeNull();
 
-    // Wait for MotionProvider mount microtask so subsequent Template mount uses m.div
     await waitFor(() => {
       rerender(<RouteHarness routeKey="/modes" />);
       expect(screen.getByText("Route: /modes")).toBeInTheDocument();
