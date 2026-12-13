@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
+  buildBugReportEmail,
   buildFriendInviteEmailHtml,
   buildPasswordResetEmailHtml,
   buildVerificationEmailHtml,
@@ -142,5 +143,50 @@ describe("sendEmail", () => {
         },
       ),
     ).rejects.toThrow(/messageId/);
+  });
+
+  it("includes Brevo attachments and strips CR/LF from subject to block header injection", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ messageId: "att-1" }), { status: 201 }),
+    );
+
+    await sendEmail(
+      {
+        to: "dev@example.com",
+        subject: "Bug\r\nBcc: attacker@evil.com",
+        html: "<p>Body</p>",
+        attachments: [{ name: "screenshot-1.jpg", content: "ZmFrZQ==" }],
+      },
+      {
+        fetchImpl: mockFetch,
+        apiKey: "k",
+        senderEmail: "sender@example.com",
+      },
+    );
+
+    const body = JSON.parse((mockFetch.mock.calls[0]?.[1] as RequestInit).body as string);
+    expect(body.subject).toBe("Bug Bcc: attacker@evil.com");
+    expect(body.attachment).toEqual([{ name: "screenshot-1.jpg", content: "ZmFrZQ==" }]);
+  });
+
+  it("buildBugReportEmail escapes HTML, trims User-Agent to 300, and outputs text alternative", () => {
+    const built = buildBugReportEmail({
+      ref: "NC-A2B3C4",
+      category: "bug",
+      title: "Title\r\nInject",
+      description: "<script>xss()</script>",
+      contactEmail: "u@example.com",
+      accountId: "user-1",
+      context: { path: "/play", mode: "bot", viewport: "390x844" },
+      userAgent: "U".repeat(400),
+      appVersion: "abc1234",
+      screenshotCount: 1,
+    });
+
+    expect(built.subject).toBe("[Next-Chess][bug] Title Inject (NC-A2B3C4)");
+    expect(built.html).not.toContain("<script>");
+    expect(built.html).toContain("&lt;script&gt;");
+    expect(built.html).not.toContain("U".repeat(301));
+    expect(built.text).toContain("NC-A2B3C4");
   });
 });
