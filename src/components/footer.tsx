@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 
 export function Footer() {
   const { data: session, isPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
   const { openReport } = useReportProblem();
+  const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
 
   return (
     <footer className="mt-auto px-6 py-8 border-t border-slate-800/80 bg-[#0f172a]">
@@ -29,6 +31,14 @@ export function Footer() {
             className="min-h-[44px] px-2 hover:text-amber-300 transition-colors cursor-pointer"
           >
             Report a problem
+          </button>
+          <button
+            type="button"
+            aria-pressed={reduceMotion}
+            onClick={toggleReduceMotion}
+            className="min-h-[44px] px-2 hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            Reduce motion: {reduceMotion ? "On" : "Off"}
           </button>
           {isSignedIn ? (
             <>
