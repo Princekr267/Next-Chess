@@ -68,7 +68,7 @@ describe("GameSetupScreen", () => {
     render(<SetupHarness onStart={onStart} />);
 
     // Click Master preset -> updates draft & summary line immediately
-    await user.click(screen.getByRole("button", { name: "Master" }));
+    await user.click(screen.getByRole("radio", { name: "Master" }));
     expect(screen.getByRole("status")).toHaveTextContent(/Hints off · Undo off/i);
 
     // 1) "Play (this game only)" MUST NOT overwrite saved default (which stays Standard = 3 hints)
@@ -96,8 +96,8 @@ describe("GameSetupScreen", () => {
     const user = userEvent.setup();
     render(<SetupHarness onStart={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: "Master" }));
-    await user.click(screen.getByRole("button", { name: "Hard" }));
+    await user.click(screen.getByRole("radio", { name: "Master" }));
+    await user.click(screen.getByRole("radio", { name: "Hard" }));
     expect(screen.getByRole("status")).toHaveTextContent(/Hard bot · White · Hints off/i);
 
     await user.click(screen.getByRole("button", { name: /reset to defaults/i }));
@@ -130,11 +130,11 @@ describe("GameSetupScreen", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("button", { name: "Unlimited" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Unlimited" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Assists$/i })).not.toBeInTheDocument();
     expect(screen.getByText("Unrated")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Master" }));
+    await user.click(screen.getByRole("radio", { name: "Master" }));
     expect(screen.getByText("Rated")).toBeInTheDocument();
   });
 
@@ -142,14 +142,14 @@ describe("GameSetupScreen", () => {
     const user = userEvent.setup();
     render(<SetupHarness onStart={vi.fn()} />);
 
-    const standardChip = screen.getByRole("button", { name: "Standard" });
+    const standardChip = screen.getByRole("radio", { name: "Standard" });
     await waitFor(() => {
-      expect(standardChip).toHaveAttribute("aria-pressed", "true");
+      expect(standardChip).toHaveAttribute("aria-checked", "true");
       expect(standardChip).toHaveClass("clay-chip-selected");
     });
 
     await user.click(screen.getByRole("button", { name: "Increase Hints limit" }));
-    expect(standardChip).toHaveAttribute("aria-pressed", "false");
+    expect(standardChip).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText("Custom")).toBeInTheDocument();
   });
 });
