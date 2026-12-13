@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { History, X } from "lucide-react";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 interface MoveHistoryProps {
   moves: string[];
@@ -39,7 +40,7 @@ export const MoveHistory = React.memo(function MoveHistory({
       <div
         role="region"
         aria-label="Move history drawer"
-        className="fixed inset-x-3 bottom-16 sm:static sm:inset-auto z-[118] rounded-2xl bg-[#20150a]/95 p-4 max-h-[55vh] flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none"
+        className={`fixed inset-x-3 bottom-16 sm:static sm:inset-auto ${OVERLAY_Z_CLASSES.overlay} sm:z-auto rounded-2xl bg-[#20150a]/95 p-4 max-h-[55vh] flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none`}
         style={{
           boxShadow:
             "0 12px 35px rgba(20,10,3,0.75), inset -4px -4px 10px rgba(28,18,6,0.5), inset 4px 4px 10px rgba(255,210,130,0.1)",

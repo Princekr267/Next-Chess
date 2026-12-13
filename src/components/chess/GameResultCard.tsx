@@ -1,5 +1,6 @@
 import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 interface GameResultCardProps {
   result: "win" | "loss" | "draw" | null;
@@ -44,7 +45,7 @@ export function GameResultCard({
   if (isOverlay) {
     return (
       <div
-        className={`absolute inset-x-4 top-1/2 -translate-y-1/2 z-50 camp-card-canvas p-4 text-sm font-black text-center animate-in zoom-in-95 duration-200 ${className}`}
+        className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
       >
         <div className="text-lg font-black mb-0.5">{resultText}</div>
         {(isAssisted || isUnrated) && (

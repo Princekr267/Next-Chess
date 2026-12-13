@@ -14,7 +14,7 @@ import {
 } from "@/lib/schemas/bug-report";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
-import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
 export const REPORT_SUBMIT_TIMEOUT_MS = 30_000;
 
@@ -44,7 +44,6 @@ export function ReportProblemModal({
   const { data: session } = authClient.useSession();
   const isSignedIn = Boolean(session?.user?.id);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -76,13 +75,6 @@ export function ReportProblemModal({
     setSubmitState((prev) => (prev.status === "submitting" ? { status: "idle" } : prev));
     onClose();
   }, [onClose]);
-
-  useDialogA11y({
-    isOpen,
-    onClose: handleClose,
-    dialogRef,
-    initialFocusRef: closeBtnRef,
-  });
 
   // Revoke any object URLs and abort pending requests on unmount
   useEffect(() => {
@@ -315,15 +307,14 @@ export function ReportProblemModal({
   )}&body=${encodeURIComponent(formatPlainFallbackText())}`;
 
   return (
-    <div
-      className="fixed inset-0 z-[135] bg-[#1c1208]/75 flex items-end sm:items-center justify-center p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
-      onClick={handleClose}
+    <OverlayDialog
+      isOpen={isOpen}
+      onClose={handleClose}
+      ariaLabelledBy="report-modal-title"
+      initialFocusRef={closeBtnRef}
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="report-modal-title"
         onPaste={handlePaste}
         onClick={(e) => e.stopPropagation()}
         className="camp-card-canvas w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
@@ -635,6 +626,6 @@ export function ReportProblemModal({
           </form>
         )}
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

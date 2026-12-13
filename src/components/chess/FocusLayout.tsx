@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Minimize2, MoreHorizontal, X } from "lucide-react";
 import { isTypingTarget } from "./useFocusMode";
+import { OVERLAY_Z_CLASSES, registerOpenModalOverlay } from "@/lib/overlay";
 
 export interface FocusActionItem {
   key: string;
@@ -17,7 +18,7 @@ export interface FocusActionItem {
 }
 
 export const FOCUS_WRAPPER_CLASS =
-  "fixed inset-0 z-[100] w-full h-[100dvh] bg-[#1c1208] overflow-hidden overscroll-none touch-manipulation select-none";
+  `fixed inset-0 ${OVERLAY_Z_CLASSES.focus} w-full h-[100dvh] bg-[#1c1208] overflow-hidden overscroll-none touch-manipulation select-none`;
 
 export const FOCUS_WRAPPER_STYLE: React.CSSProperties = {
   backgroundImage:
@@ -86,6 +87,7 @@ export function FocusLayout({
   const [menuOpen, setMenuOpen] = useState(false);
   const [railVisible, setRailVisible] = useState(true);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
 
   const visibleRail =
     railVisible || menuOpen || drawerOpen || isGameOver || hasEssentialOverlay;
@@ -155,6 +157,24 @@ export function FocusLayout({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onShortcutHint, onShortcutUndo, onToggleDrawer]);
 
+  // Keep Escape closing More menu before Focus mode can exit, and restore More button focus
+  useEffect(() => {
+    if (!menuOpen) return;
+    const unregister = registerOpenModalOverlay();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMenuOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      unregister();
+    };
+  }, [menuOpen]);
+
   const slimActions = toolbarActions.slice(0, 3);
   const stripWidthStyle: React.CSSProperties = {
     width: `${boardSizePx}px`,
@@ -165,14 +185,17 @@ export function FocusLayout({
     menuOpen && (
       <>
         <div
-          className="fixed inset-0 z-[105] bg-[#1c1208]/55"
-          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-20 bg-[#1c1208]/55"
+          onClick={() => {
+            setMenuOpen(false);
+            moreButtonRef.current?.focus();
+          }}
           aria-hidden="true"
         />
         <div
           role="menu"
           aria-label="More game actions"
-          className={`${positionClass} z-[115] w-60 rounded-2xl p-2.5 bg-[#2a1d10] border border-[#6b5234]/50 flex flex-col gap-1.5 clay-fade-in motion-reduce:animate-none`}
+          className={`${positionClass} z-30 w-60 rounded-2xl p-2.5 bg-[#2a1d10] border border-[#6b5234]/50 flex flex-col gap-1.5 clay-fade-in motion-reduce:animate-none`}
           style={{
             boxShadow:
               "0 14px 32px rgba(14,8,2,0.75), inset 1px 1px 3px rgba(255,215,140,0.12)",
@@ -184,7 +207,10 @@ export function FocusLayout({
             </span>
             <button
               type="button"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => {
+                setMenuOpen(false);
+                moreButtonRef.current?.focus();
+              }}
               className="min-w-[36px] min-h-[36px] flex items-center justify-center text-amber-200/75 hover:text-white rounded-lg"
               aria-label="Close menu"
             >
@@ -200,10 +226,11 @@ export function FocusLayout({
               disabled={action.disabled}
               title={action.tooltip ?? action.label}
               onClick={() => {
-                action.onClick();
                 if (!action.keepMenuOpen) {
+                  moreButtonRef.current?.focus();
                   setMenuOpen(false);
                 }
+                action.onClick();
               }}
               className={`camp-btn min-h-[44px] w-full !py-2 !px-3 !text-xs font-black flex items-center justify-between gap-2 whitespace-nowrap disabled:opacity-40 ${toneClass(
                 action.tone,
@@ -278,6 +305,7 @@ export function FocusLayout({
             ))}
 
             <button
+              ref={moreButtonRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
@@ -295,10 +323,10 @@ export function FocusLayout({
         </aside>
 
         {drawerOpen && drawer && (
-          <div className="fixed inset-y-3 right-3 z-[118] w-72 max-w-[85vw]">{drawer}</div>
+          <div className={`fixed inset-y-3 right-3 ${OVERLAY_Z_CLASSES.overlay} w-72 max-w-[85vw]`}>{drawer}</div>
         )}
         {overlays && (
-          <div className="fixed inset-0 z-[120] pointer-events-none [&>*]:pointer-events-auto">
+          <div className={`fixed inset-0 ${OVERLAY_Z_CLASSES.overlay} pointer-events-none [&>*]:pointer-events-auto`}>
             {overlays}
           </div>
         )}
@@ -377,6 +405,7 @@ export function FocusLayout({
             ))}
 
             <button
+              ref={moreButtonRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
@@ -427,7 +456,7 @@ export function FocusLayout({
       <aside
         aria-label="Focus controls rail"
         data-rail-visible={visibleRail ? "true" : "false"}
-        className={`fixed right-4 top-1/2 -translate-y-1/2 z-[110] rounded-2xl p-2 bg-[#261a0e]/95 border border-[#6b5234]/45 flex flex-col items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none focus-within:opacity-100 ${
+        className={`fixed right-4 top-1/2 -translate-y-1/2 z-10 rounded-2xl p-2 bg-[#261a0e]/95 border border-[#6b5234]/45 flex flex-col items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none focus-within:opacity-100 ${
           visibleRail ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         style={{
@@ -463,6 +492,7 @@ export function FocusLayout({
         ))}
 
         <button
+          ref={moreButtonRef}
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-expanded={menuOpen}
@@ -503,7 +533,7 @@ export function FocusLayout({
       </aside>
 
       {drawerOpen && drawer && (
-        <div className="fixed right-20 top-1/2 -translate-y-1/2 z-[115] w-80 max-h-[82dvh] flex flex-col">
+        <div className={`fixed right-20 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} w-80 max-h-[82dvh] flex flex-col`}>
           {drawer}
         </div>
       )}

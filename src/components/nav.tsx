@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useState, useEffect, useRef } from "react";
 import { parseAvatar } from "@/lib/avatar";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 const navLinks = [
   {
@@ -487,11 +488,11 @@ export function Nav() {
       {isOpen && (
         <div
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 md:hidden pointer-events-auto animate-in fade-in duration-150"
+          className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] ${OVERLAY_Z_CLASSES.nav} md:hidden pointer-events-auto animate-in fade-in duration-150 motion-reduce:animate-none`}
         />
       )}
 
-      <header className="fixed top-0 left-0 right-0 z-50 px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none">
+      <header className={`fixed top-0 left-0 right-0 ${OVERLAY_Z_CLASSES.nav} px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none`}>
         <div className="pointer-events-auto w-full flex justify-center">
           {renderDesktopNav()}
           {renderMobileNav()}
