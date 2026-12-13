@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { useRouter } from "next/navigation";
 import {
+  Bug,
   Flag,
   History,
   Lightbulb,
@@ -15,6 +16,7 @@ import {
   RotateCcw,
   Undo2,
 } from "lucide-react";
+import { useReportProblem } from "@/components/report/ReportProblemProvider";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "@/lib/engine/difficulty";
@@ -177,6 +179,7 @@ export function BotChessGame({
   } | null>(null);
 
   const playerName = session?.user?.name || "You";
+  const { openReport } = useReportProblem();
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
 
@@ -788,6 +791,12 @@ export function BotChessGame({
         label: "Match Rules",
         icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
         onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "report",
+        label: "Report a problem",
+        icon: <Bug className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: () => openReport({ mode: "bot" }),
       },
       {
         key: "new",

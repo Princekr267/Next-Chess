@@ -34,6 +34,7 @@ import {
   OnlineRatedBadge,
   RULES_FOCUS_RING,
 } from "./GameRulesSections";
+import { useDialogA11y } from "@/components/ui/useDialogA11y";
 
 export type SetupVariant = "bot" | "local" | "online";
 
@@ -65,14 +66,6 @@ interface GameSetupScreenProps {
 }
 
 const FOCUS_RING = RULES_FOCUS_RING;
-
-function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  const nodes = container.querySelectorAll<HTMLElement>(
-    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-  );
-  return Array.from(nodes).filter((el) => el.offsetParent !== null || el.tagName === "BUTTON");
-}
 
 function AccordionSection({
   title,
@@ -186,52 +179,12 @@ export function GameSetupScreen({
     onPrefetchGame?.();
   }, [onPrefetchGame]);
 
-  // Focus management: focus close button on mount, trap Tab inside dialog, Esc closes, return focus on unmount
-  useEffect(() => {
-    const previousFocused =
-      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
-
-    const focusTimer = setTimeout(() => {
-      closeButtonRef.current?.focus();
-    }, 0);
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (e.key === "Tab") {
-        const focusables = getFocusableElements(dialogRef.current);
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-
-        if (e.shiftKey) {
-          if (active === first || !dialogRef.current?.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (active === last || !dialogRef.current?.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      clearTimeout(focusTimer);
-      document.removeEventListener("keydown", handleKeyDown);
-      if (previousFocused && typeof previousFocused.focus === "function") {
-        previousFocused.focus();
-      }
-    };
-  }, [onClose]);
+  useDialogA11y({
+    isOpen: true,
+    onClose,
+    dialogRef,
+    initialFocusRef: closeButtonRef,
+  });
 
   const updateDraft = (updater: (prev: GameSettings) => GameSettings) => {
     setHasEditedDraft(true);

@@ -92,7 +92,10 @@ import { resetFriendWriteRateStoreForTests } from "@/lib/friends-server";
 function req(url: string, method = "GET", body?: unknown) {
   return new NextRequest(url, {
     method,
-    headers: body !== undefined ? { "content-type": "application/json" } : undefined,
+    headers: {
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(method !== "GET" ? { origin: "http://localhost" } : {}),
+    },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 }
@@ -364,7 +367,7 @@ describe("Friends API Routes (P1)", () => {
     expect(
       (
         await challengePost(
-          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC234" }),
           { params: Promise.resolve({ userId: "u2" }) },
         )
       ).status,
@@ -387,7 +390,7 @@ describe("Friends API Routes (P1)", () => {
     expect(
       (
         await challengePost(
-          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC234" }),
           { params: Promise.resolve({ userId: "u2" }) },
         )
       ).status,
@@ -395,11 +398,11 @@ describe("Friends API Routes (P1)", () => {
 
     // Missing or non-host room -> 404
     mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
-    mockState.selectQueue.push([{ code: "ABC123", hostUserId: "u3", status: "waiting" }]);
+    mockState.selectQueue.push([{ code: "ABC234", hostUserId: "u3", status: "waiting" }]);
     expect(
       (
         await challengePost(
-          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC234" }),
           { params: Promise.resolve({ userId: "u2" }) },
         )
       ).status,
@@ -407,11 +410,11 @@ describe("Friends API Routes (P1)", () => {
 
     // Room not waiting -> 409
     mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
-    mockState.selectQueue.push([{ code: "ABC123", hostUserId: "u1", status: "in_progress" }]);
+    mockState.selectQueue.push([{ code: "ABC234", hostUserId: "u1", status: "in_progress" }]);
     expect(
       (
         await challengePost(
-          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+          req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC234" }),
           { params: Promise.resolve({ userId: "u2" }) },
         )
       ).status,
@@ -421,7 +424,7 @@ describe("Friends API Routes (P1)", () => {
     mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
     mockState.selectQueue.push([
       {
-        code: "ABC123",
+        code: "ABC234",
         hostUserId: "u1",
         status: "waiting",
         timeControl: 300,
@@ -431,7 +434,7 @@ describe("Friends API Routes (P1)", () => {
       },
     ]);
     const okRes = await challengePost(
-      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "abc123" }),
+      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "abc234" }),
       { params: Promise.resolve({ userId: "u2" }) },
     );
     expect(okRes.status).toBe(200);
@@ -441,7 +444,7 @@ describe("Friends API Routes (P1)", () => {
       expect.objectContaining({
         fromUserId: "u1",
         fromName: "Alice",
-        roomCode: "ABC123",
+        roomCode: "ABC234",
         timeLabel: "5 min + 2s",
         isUnrated: false,
       }),
@@ -451,7 +454,7 @@ describe("Friends API Routes (P1)", () => {
     mockState.selectQueue.push([{ id: 1, status: "accepted" }]);
     mockState.selectQueue.push([
       {
-        code: "ABC123",
+        code: "ABC234",
         hostUserId: "u1",
         status: "waiting",
         timeControl: 300,
@@ -461,7 +464,7 @@ describe("Friends API Routes (P1)", () => {
       },
     ]);
     const cdRes = await challengePost(
-      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC123" }),
+      req("http://localhost/api/friends/u2/challenge", "POST", { roomCode: "ABC234" }),
       { params: Promise.resolve({ userId: "u2" }) },
     );
     expect(cdRes.status).toBe(429);
