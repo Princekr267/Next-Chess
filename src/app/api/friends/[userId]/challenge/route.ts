@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships, gameRooms } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import {
   CHALLENGE_TTL_MS,
   canonicalFriendPair,
@@ -14,55 +16,46 @@ import {
   checkFriendWriteRateLimit,
   triggerUserEventSafe,
 } from "@/lib/friends-server";
+import { roomCodeSchema } from "@/lib/schemas/common";
 
 export const runtime = "nodejs";
+
+const legacyChallengeSchema = z.strictObject({
+  roomCode: roomCodeSchema,
+});
 
 /**
  * POST /api/friends/[userId]/challenge — notify an accepted friend about a waiting room.
  * Body: { roomCode: string }
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ userId: string }> },
-) {
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ userId: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  const writeRl = checkFriendWriteRateLimit(session.user.id);
-  if (!writeRl.allowed) {
-    return NextResponse.json(
-      { error: "Too many friend actions. Please slow down." },
-      { status: 429, headers: { "Retry-After": String(writeRl.retryAfterSec) } },
-    );
-  }
+    const session = await auth.api.getSession({ headers: req.headers });
+    if (!session) {
+      return jsonError(401, "Not signed in");
+    }
 
-  const { userId } = await params;
-  const targetUserId = userId.trim();
-  if (!targetUserId || targetUserId === session.user.id) {
-    return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
-  }
+    const writeRl = checkFriendWriteRateLimit(session.user.id);
+    if (!writeRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many friend actions. Please slow down." },
+        { status: 429, headers: { "Retry-After": String(writeRl.retryAfterSec) } },
+      );
+    }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-  }
+    const { userId } = await params;
+    const targetUserId = userId.trim();
+    if (!targetUserId || targetUserId === session.user.id) {
+      return jsonError(400, "Invalid userId");
+    }
 
-  const rawCode =
-    typeof body === "object" && body !== null && "roomCode" in body
-      ? (body as { roomCode?: unknown }).roomCode
-      : undefined;
+    const parsed = await readJson(req, legacyChallengeSchema);
+    if (!parsed.ok) return parsed.response;
 
-  if (typeof rawCode !== "string") {
-    return NextResponse.json({ error: "Invalid room code" }, { status: 400 });
-  }
-  const roomCode = rawCode.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(roomCode)) {
-    return NextResponse.json({ error: "Invalid room code" }, { status: 400 });
-  }
+    const roomCode = parsed.data.roomCode;
 
   const pair = canonicalFriendPair(session.user.id, targetUserId);
   const [friendship] = await db
@@ -134,4 +127,4 @@ export async function POST(
     roomCode: room.code,
     expiresAt,
   });
-}
+});

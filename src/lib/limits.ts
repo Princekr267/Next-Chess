@@ -1,0 +1,84 @@
+import { NextResponse } from "next/server";
+import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
+
+export interface RateLimitRule {
+  id: string;
+  limit: number;
+  windowMs: number;
+}
+
+export type RateLimitResult =
+  | { allowed: true }
+  | { allowed: false; retryAfterSec: number };
+
+/**
+ * Pluggable rate-limiter interface so a shared store (e.g. Redis / Upstash)
+ * can replace the in-memory implementation later without changing route code.
+ */
+export interface RateLimiter {
+  check(key: string, rule: RateLimitRule, nowMs?: number): RateLimitResult;
+}
+
+/**
+ * Central table of per-route rate limits.
+ * Note: DB-counted limits live in their respective domain queries where rows
+ * already exist (3 waiting rooms per host, friend caps, 1 pending challenge per pair).
+ */
+export const ROUTE_LIMITS = {
+  roomsCreate: { id: "rooms:create", limit: 10, windowMs: 60_000 },
+  roomsJoin: { id: "rooms:join", limit: 20, windowMs: 60_000 },
+  roomsPreview: { id: "rooms:preview", limit: 60, windowMs: 60_000 },
+  roomsMove: { id: "rooms:move", limit: 120, windowMs: 60_000 },
+  matchesCreate: { id: "matches:create", limit: 20, windowMs: 60_000 },
+  profileUpdate: { id: "profile:update", limit: 20, windowMs: 60_000 },
+  friendsWrite: { id: "friends:write", limit: 30, windowMs: 60_000 },
+  challengesCreate: { id: "challenges:create", limit: 20, windowMs: 60_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+interface Bucket {
+  count: number;
+  resetAt: number;
+}
+
+const storesByRule = new Map<string, Map<string, Bucket>>();
+
+function getStore(ruleId: string): Map<string, Bucket> {
+  let store = storesByRule.get(ruleId);
+  if (!store) {
+    store = new Map<string, Bucket>();
+    storesByRule.set(ruleId, store);
+  }
+  return store;
+}
+
+/**
+ * BEST-EFFORT PER INSTANCE on serverless (Vercel):
+ * Counters live in a per-process Node `Map`, so they reset on cold starts and
+ * are not shared across concurrent serverless instances.
+ */
+export const inMemoryRateLimiter: RateLimiter = {
+  check(key, rule, nowMs = Date.now()) {
+    return checkFixedWindowRateLimit(`${rule.id}:${key}`, {
+      limit: rule.limit,
+      windowMs: rule.windowMs,
+      nowMs,
+      store: getStore(rule.id),
+    });
+  },
+};
+
+export const rateLimiter: RateLimiter = inMemoryRateLimiter;
+
+export function rateLimitResponse(
+  retryAfterSec: number,
+  message = "Too many requests. Please slow down.",
+): NextResponse {
+  return NextResponse.json(
+    { error: message },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+  );
+}
+
+export function resetLimitsForTests(): void {
+  storesByRule.clear();
+}
