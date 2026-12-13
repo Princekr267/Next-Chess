@@ -95,8 +95,9 @@ function measureViewport(): ViewportMetrics {
 export function useFocusMode(options?: {
   hasCapturedRow?: boolean;
   disabled?: boolean;
+  twoRowStrips?: boolean;
 }) {
-  const { hasCapturedRow = false, disabled = false } = options ?? {};
+  const { hasCapturedRow = false, disabled = false, twoRowStrips = false } = options ?? {};
   const pathname = usePathname();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
@@ -278,6 +279,7 @@ export function useFocusMode(options?: {
     isMobile: viewport.isMobile,
     isLandscape: viewport.isLandscape,
     hasCapturedRow: disabled ? hasCapturedRow : true,
+    twoRowStrips,
   });
 
   return {
