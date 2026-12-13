@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { matches, user } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import {
   AVATAR_COLOR_PALETTES,
   CHESS_PIECE_OPTIONS,
@@ -166,6 +167,11 @@ export const PATCH = withApiHandler(async (req: NextRequest) => {
 
   if (!session) {
     return jsonError(401, "Unauthorized");
+  }
+
+  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.profileUpdate);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec);
   }
 
   const parsed = await readJson(req, updateProfileSchema);

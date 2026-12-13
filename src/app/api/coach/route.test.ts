@@ -158,6 +158,7 @@ describe("POST /api/coach", () => {
     const res401 = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -168,6 +169,7 @@ describe("POST /api/coach", () => {
     const res503 = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -178,6 +180,7 @@ describe("POST /api/coach", () => {
     const res404 = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -215,6 +218,7 @@ describe("POST /api/coach", () => {
     const res = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -232,6 +236,7 @@ describe("POST /api/coach", () => {
     const res = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -254,6 +259,7 @@ describe("POST /api/coach", () => {
     const res = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );
@@ -284,6 +290,7 @@ describe("POST /api/coach", () => {
     const res = await POST(
       new NextRequest("http://localhost/api/coach", {
         method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost" },
         body: JSON.stringify({ matchId: 9, level: "beginner" }),
       }),
     );

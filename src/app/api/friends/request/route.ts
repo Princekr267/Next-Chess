@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships, user } from "@/db/schema";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import {
   canonicalFriendPair,
   checkFriendsCap,
@@ -18,14 +20,21 @@ import {
 
 export const runtime = "nodejs";
 
+const friendRequestSchema = z.strictObject({
+  code: z.string().trim().min(1),
+});
+
 /**
  * POST /api/friends/request — send a friend request by 8-char friend code.
  * Auto-accepts if the target already sent an incoming pending request.
  */
-export async function POST(req: NextRequest) {
+export const POST = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    return jsonError(401, "Not signed in");
   }
 
   const rl = checkFriendWriteRateLimit(session.user.id);
@@ -36,24 +45,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-  }
+  const parsed = await readJson(req, friendRequestSchema);
+  if (!parsed.ok) return parsed.response;
 
-  const rawCode =
-    typeof body === "object" && body !== null && "code" in body
-      ? (body as { code?: unknown }).code
-      : undefined;
-
-  const code = normalizeFriendCode(rawCode);
+  const code = normalizeFriendCode(parsed.data.code);
   if (!code) {
-    return NextResponse.json(
-      { error: "Enter a valid 8-character friend code." },
-      { status: 400 },
-    );
+    return jsonError(400, "Enter a valid 8-character friend code.");
   }
 
   const [target] = await db
@@ -194,4 +191,4 @@ export async function POST(req: NextRequest) {
     },
     { status: outcome.status },
   );
-}
+});

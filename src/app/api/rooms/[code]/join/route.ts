@@ -3,32 +3,54 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
+import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
+import { STALE_WAITING_ROOM_TTL_MS } from "@/lib/room-server";
 
 /**
  * POST /api/rooms/[code]/join — join an existing room as Player 2.
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const session = await auth.api.getSession({ headers: req.headers });
+export const POST = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
 
-  if (!session) {
-    return NextResponse.json({ error: "Sign in to play online" }, { status: 401 });
-  }
+    const { code } = await params;
+    const session = await auth.api.getSession({ headers: req.headers });
 
-  const upperCode = code.trim().toUpperCase();
+    if (!session) {
+      return jsonError(401, "Sign in to play online");
+    }
 
-  const [room] = await db
-    .select()
-    .from(gameRooms)
-    .where(eq(gameRooms.code, upperCode));
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsJoin);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
 
-  if (!room) {
-    return NextResponse.json({ error: "Room not found" }, { status: 404 });
-  }
+    const upperCode = code.trim().toUpperCase();
+
+    const [room] = await db
+      .select()
+      .from(gameRooms)
+      .where(eq(gameRooms.code, upperCode));
+
+    if (!room) {
+      return jsonError(404, "Room not found");
+    }
+
+    // Lazy-expire waiting rooms older than 24h
+    if (
+      room.status === "waiting" &&
+      room.createdAt instanceof Date &&
+      Date.now() - room.createdAt.getTime() > STALE_WAITING_ROOM_TTL_MS
+    ) {
+      await db
+        .update(gameRooms)
+        .set({ status: "abandoned", resultReason: "expired" })
+        .where(and(eq(gameRooms.code, upperCode), eq(gameRooms.status, "waiting")));
+      return jsonError(409, "Room has expired and is no longer open");
+    }
 
   // If this user is already the host, let them re-enter their own room
   if (room.hostUserId === session.user.id) {
@@ -99,4 +121,4 @@ export async function POST(
     myRole: "guest" as const,
     myColor: guestColor,
   });
-}
+});
