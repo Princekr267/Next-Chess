@@ -106,6 +106,20 @@
   --background: var(--clay-bg);
   --foreground: var(--base-text-light);
   --radius: var(--clay-radius-md);
+
+  /* --- 6. Overlay Z-Index Scale (single source of truth) --- */
+  --z-nav: 50;
+  --z-focus: 100;
+  --z-overlay: 200;
+  --z-toast: 300;
+}
+
+dialog::backdrop {
+  background: transparent;
+}
+
+[popover] {
+  color: inherit;
 }
 
 @layer base {

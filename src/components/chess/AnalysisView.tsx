@@ -21,6 +21,7 @@ import { EvalGraph } from "./EvalGraph";
 import { formatEvalLabel } from "./bot-helpers";
 import { useGameAnalysis } from "./useGameAnalysis";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 import { computeCaptureSummary } from "@/lib/captured";
 import { buildReplayPositions, type ReplayPosition } from "@/lib/match-replay";
 import {
@@ -146,20 +147,6 @@ export function AnalysisView({
       }
     },
   });
-
-  // Escape closes overlay mode cleanly when not typing
-  useEffect(() => {
-    if (!isOverlay || !onClose) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        cancelAnalysis();
-        onClose?.();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [cancelAnalysis, isOverlay, onClose]);
 
   // Global Left/Right/Home/End shortcuts for stepping
   useEffect(() => {
@@ -923,15 +910,17 @@ export function AnalysisView({
 
   if (isOverlay) {
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Post-game analysis"
-        className="fixed inset-0 z-[130] overflow-y-auto px-3 sm:px-6 py-5 sm:py-8"
-        style={{ backgroundColor: "var(--clay-bg)" }}
+      <OverlayDialog
+        isOpen
+        onClose={() => {
+          cancelAnalysis();
+          onClose?.();
+        }}
+        ariaLabel="Post-game analysis"
+        layoutClassName="open:block overflow-y-auto px-3 sm:px-6 py-5 sm:py-8 bg-[#43341e]"
       >
         {innerContent}
-      </div>
+      </OverlayDialog>
     );
   }
 
