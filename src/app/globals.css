@@ -732,28 +732,41 @@ a:focus-visible {
   }
 }
 
-/* Corner rime frost grain overlay — uses ::after so ::before stays exclusive to .snow-cap */
-:root[data-winter-theme="true"] .ice-surface::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: var(--ice-frost-texture);
-  background-size: 96px 96px;
-  border: 1px solid rgba(220, 232, 240, 0.16);
-  opacity: 0.75;
-  -webkit-mask-image:
-    radial-gradient(circle at 0% 0%, #000 0%, transparent 45%),
-    radial-gradient(circle at 100% 100%, #000 0%, transparent 45%);
-  mask-image:
-    radial-gradient(circle at 0% 0%, #000 0%, transparent 45%),
-    radial-gradient(circle at 100% 100%, #000 0%, transparent 45%);
-}
-
 :root[data-winter-theme="true"] .ice-surface > * {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+}
+
+@layer components {
+  /* Corner frost speckle (static WebP texture fading ~35% inward from corners).
+     Uses ::after so ::before remains exclusive to .snow-cap.
+     Never covers text, buttons, or the 64 squares (placed behind z-2 content). */
+  :root[data-winter-theme="true"] .frost-corners {
+    position: relative;
+  }
+
+  :root[data-winter-theme="true"] .frost-corners::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    background-color: rgba(220, 232, 240, 0.28);
+    background-image: var(--ice-frost-texture);
+    background-size: 96px 96px;
+    border: 1px solid rgba(220, 232, 240, 0.24);
+    -webkit-mask-image:
+      radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 0% 100%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%);
+    mask-image:
+      radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 0% 100%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%),
+      radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.55) 14%, transparent 36%);
+  }
 }
 
 /* Dialog headers keep AA/AAA light ink contrast over dark glacier glass */
@@ -816,11 +829,12 @@ a:focus-visible {
   animation: none;
 }
 
-:root[data-winter-theme="true"] .snow-cap {
-  position: relative;
-}
+@layer components {
+  :root[data-winter-theme="true"] .snow-cap {
+    position: relative;
+  }
 
-:root[data-winter-theme="true"] .snow-cap::before {
+  :root[data-winter-theme="true"] .snow-cap::before {
   content: "";
   position: absolute;
   top: var(--snow-cap-top, -7px);
@@ -828,7 +842,7 @@ a:focus-visible {
   right: var(--snow-cap-inset, 16px);
   height: 12px;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
   /* Snow white top fading into cool glacier shade below so cap reads on dark AND cream */
   background: linear-gradient(180deg, #ffffff 0%, #eef5fb 58%, #b3cce0 100%);
   -webkit-mask-image:
@@ -857,4 +871,22 @@ a:focus-visible {
 :root[data-winter-theme="true"] .snow-cap-board {
   --snow-cap-inset: 18px;
   --snow-cap-top: -8px;
+}
+
+:root[data-winter-theme="true"] .snow-cap-panel {
+  --snow-cap-inset: 16px;
+  --snow-cap-top: -7px;
+}
+
+:root[data-winter-theme="true"] .snow-cap-dialog {
+  --snow-cap-inset: 22px;
+  --snow-cap-top: -7px;
+}
+
+@media (max-width: 639px) {
+  :root[data-winter-theme="true"] .snow-cap-dialog-fullscreen {
+    --snow-cap-inset: 12px;
+    --snow-cap-top: -1px;
+  }
+}
 }

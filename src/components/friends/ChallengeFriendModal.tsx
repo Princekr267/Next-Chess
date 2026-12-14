@@ -102,9 +102,10 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
       }}
     >
       <div
-        className="camp-card-canvas w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4"
+        className="relative w-full max-w-lg rounded-3xl camp-card-canvas snow-cap snow-cap-dialog frost-corners"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="relative z-[2] max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
         <div className="clay-raised-sm ice-surface ice-dialog-header p-3.5 -m-1 flex items-start justify-between gap-3">
           <div>
             <span className="camp-badge camp-badge-violet mb-1.5">FRIEND DUEL</span>
@@ -166,6 +167,7 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
           >
             Cancel
           </button>
+        </div>
         </div>
       </div>
     </div>
