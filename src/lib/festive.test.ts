@@ -3,9 +3,7 @@ import {
   isFestiveSeason,
   isWinterSeason,
   readFestivePreference,
-  readIceBoardPreference,
   writeFestivePreference,
-  writeIceBoardPreference,
 } from "./festive";
 
 describe("winter season helpers (local time)", () => {
@@ -18,21 +16,14 @@ describe("winter season helpers (local time)", () => {
     expect(isFestiveSeason(new Date(2026, 11, 15, 12, 0, 0))).toBe(true);
   });
 
-  it("reads and writes winter theme and ice board preferences independently", () => {
+  it("reads and writes the unified winter theme preference cleanly", () => {
     window.localStorage.clear();
     expect(readFestivePreference()).toBe(true);
-    expect(readIceBoardPreference()).toBe(true);
 
     writeFestivePreference(false);
-    expect(readFestivePreference()).toBe(false);
-    expect(readIceBoardPreference()).toBe(true);
-
-    writeIceBoardPreference(false);
-    expect(readIceBoardPreference()).toBe(false);
     expect(readFestivePreference()).toBe(false);
 
     writeFestivePreference(true);
     expect(readFestivePreference()).toBe(true);
-    expect(readIceBoardPreference()).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import { useFestiveState } from "./useFestiveState";
  */
 export function FestiveLayer() {
   const pathname = usePathname();
-  const { isMounted, isActive, isIceBoardActive } = useFestiveState();
+  const { isMounted, isActive } = useFestiveState();
   const [isHidden, setIsHidden] = useState(false);
 
   const specks = useMemo(() => generateWinterSpecks("next-chess-specks"), []);
@@ -30,17 +30,10 @@ export function FestiveLayer() {
       delete root.dataset.winterTheme;
     }
 
-    if (isIceBoardActive) {
-      root.dataset.iceBoard = "true";
-    } else {
-      delete root.dataset.iceBoard;
-    }
-
     return () => {
       delete root.dataset.winterTheme;
-      delete root.dataset.iceBoard;
     };
-  }, [isMounted, isActive, isIceBoardActive]);
+  }, [isMounted, isActive]);
 
   useEffect(() => {
     if (!isMounted || !isActive) return;
