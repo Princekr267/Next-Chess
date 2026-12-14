@@ -14,7 +14,7 @@ export function HowItWorksCta() {
       : "Play as a Guest";
 
   return (
-    <div className="text-center mt-12 clay-fade-in motion-reduce:animate-none">
+    <div className="text-center mt-12">
       <button
         type="button"
         className="camp-btn camp-btn-yellow text-base px-8 py-3.5 font-black"

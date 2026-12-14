@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { getClientIp, jsonError, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { isRoomUnrated } from "@/lib/online-room-rules";
+import { STALE_WAITING_ROOM_TTL_MS } from "@/lib/room-server";
 
 /**
  * GET /api/rooms/[code]/preview — public-safe pre-join rules preview.
@@ -12,39 +15,59 @@ import { isRoomUnrated } from "@/lib/online-room-rules";
  * host color preference, time control, and match rules (never FEN, PGN,
  * user IDs, or email addresses).
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> },
-) {
-  const { code } = await params;
-  const upperCode = code.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(upperCode)) {
-    return NextResponse.json({ error: "Invalid room code" }, { status: 400 });
-  }
+export const GET = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
+    const rl = rateLimiter.check(getClientIp(req.headers), ROUTE_LIMITS.roomsPreview);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
 
-  const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
+    const { code } = await params;
+    const upperCode = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(upperCode)) {
+      return jsonError(400, "Invalid room code");
+    }
 
-  const [room] = await db
-    .select({
-      code: gameRooms.code,
-      status: gameRooms.status,
-      hostName: gameRooms.hostName,
-      hostUserId: gameRooms.hostUserId,
-      guestUserId: gameRooms.guestUserId,
-      hostColor: gameRooms.hostColor,
-      timeControl: gameRooms.timeControl,
-      increment: gameRooms.increment,
-      hintsLimit: gameRooms.hintsLimit,
-      takebackLimit: gameRooms.takebackLimit,
-      hintReveal: gameRooms.hintReveal,
-    })
-    .from(gameRooms)
-    .where(eq(gameRooms.code, upperCode))
-    .limit(1);
+    const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
 
-  if (!room) {
-    return NextResponse.json({ error: "Room not found" }, { status: 404 });
-  }
+    const [room] = await db
+      .select({
+        code: gameRooms.code,
+        status: gameRooms.status,
+        hostName: gameRooms.hostName,
+        hostUserId: gameRooms.hostUserId,
+        guestUserId: gameRooms.guestUserId,
+        hostColor: gameRooms.hostColor,
+        timeControl: gameRooms.timeControl,
+        increment: gameRooms.increment,
+        hintsLimit: gameRooms.hintsLimit,
+        takebackLimit: gameRooms.takebackLimit,
+        hintReveal: gameRooms.hintReveal,
+        createdAt: gameRooms.createdAt,
+      })
+      .from(gameRooms)
+      .where(eq(gameRooms.code, upperCode))
+      .limit(1);
+
+    if (!room) {
+      return jsonError(404, "Room not found");
+    }
+
+    // Lazy-expire waiting rooms older than 24h
+    if (
+      room.status === "waiting" &&
+      room.createdAt instanceof Date &&
+      Date.now() - room.createdAt.getTime() > STALE_WAITING_ROOM_TTL_MS
+    ) {
+      await db
+        .update(gameRooms)
+        .set({ status: "abandoned", resultReason: "expired" })
+        .where(and(eq(gameRooms.code, upperCode), eq(gameRooms.status, "waiting")));
+      return NextResponse.json(
+        { error: "Room has expired and is no longer open", status: "abandoned" },
+        { status: 409 },
+      );
+    }
 
   const isHost = Boolean(session?.user?.id && room.hostUserId === session.user.id);
   const isGuest = Boolean(session?.user?.id && room.guestUserId === session.user.id);
@@ -80,4 +103,4 @@ export async function GET(
     viewerRole,
     authenticated: Boolean(session?.user?.id),
   });
-}
+});

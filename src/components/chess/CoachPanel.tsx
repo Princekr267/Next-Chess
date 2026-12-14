@@ -12,6 +12,7 @@ import {
   type StoredCoachReport,
 } from "@/lib/coach/types";
 import type { GameAnalysisResult } from "@/lib/analysis/types";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 const LEVEL_STORAGE_KEY = "next_chess_coach_level_v1";
 
@@ -274,32 +275,26 @@ export function CoachPanel({
       </div>
 
       {/* Clay Segmented Control */}
-      <div
-        role="group"
-        aria-label="Coaching explanation level"
+      <SlidingSelector
+        variant="segmented"
+        ariaLabel="Coaching explanation level"
+        value={level}
+        onChange={setLevel}
         className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#181008]"
-        style={{
-          boxShadow: "inset 2px 2px 6px rgba(15, 8, 2, 0.7)",
-        }}
-      >
-        {COACH_LEVELS.map((lvl) => {
-          const active = level === lvl;
-          return (
-            <button
-              key={lvl}
-              type="button"
-              disabled={isGenerating}
-              onClick={() => setLevel(lvl)}
-              aria-pressed={active}
-              className={`camp-btn min-h-[44px] !py-1.5 !px-2 !text-xs font-black disabled:opacity-60 ${
-                active ? "camp-btn-yellow" : "camp-btn-slate opacity-80"
-              }`}
-            >
-              {LEVEL_LABELS[lvl]}
-            </button>
-          );
-        })}
-      </div>
+        options={COACH_LEVELS.map((lvl) => ({
+          value: lvl,
+          label: LEVEL_LABELS[lvl],
+          disabled: isGenerating,
+          className:
+            "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors disabled:opacity-60",
+          activeClassName: "text-[#5c3800]",
+          inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
+          activeStyle: {
+            background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+            boxShadow: "var(--clay-shadow-badge)",
+          },
+        }))}
+      />
 
       {/* Loading Skeleton for initial status or generation */}
       {(statusLoading || isGenerating) && (

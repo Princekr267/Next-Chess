@@ -59,8 +59,8 @@ export function TacticianHero() {
 
         {/* Subtitle */}
         <p
-          style={{ animationDelay: "80ms" }}
-          className="clay-fade-in motion-reduce:animate-none text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
+          style={{ animationDelay: "160ms" }}
+          className="clay-hero-enter motion-reduce:animate-none text-xs sm:text-sm text-[#d8c5aa] max-w-xl font-medium leading-snug px-2"
         >
           Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D.
           Play instantly as a guest or duel friends with private room codes.
@@ -98,7 +98,7 @@ export function TacticianHero() {
           <PlayModeLink
             href="/play?mode=bot"
             mode="bot"
-            className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
+            className="clay-press w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Spar vs Bot</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export function TacticianHero() {
           <div className="mt-2.5 w-full max-w-[300px] sm:max-w-[340px] md:max-w-[360px] bg-[#50402a] rounded-full px-4 py-1.5 flex items-center justify-between border border-[#6b5234]/50 shadow-[6px_10px_20px_rgba(25,15,6,0.45),inset_1.5px_1.5px_3px_rgba(253,248,240,0.25)]">
             <button
               onClick={() => setBoardFlipped(!boardFlipped)}
-              className="px-3.5 py-1 rounded-full bg-[#43341e] text-[#d8c5aa] hover:text-[#fdf3e3] text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
+              className="clay-press px-3.5 py-1 rounded-full bg-[#43341e] text-[#d8c5aa] hover:text-[#fdf3e3] text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Flip Board View"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ export function TacticianHero() {
             <PlayModeLink
               href="/play?mode=local"
               mode="local"
-              className="px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 active:scale-95 transition-all"
+              className="clay-press px-4 py-1 rounded-full bg-[#f5e4b0] text-[#5c3800] text-xs font-black flex items-center gap-1.5 shadow hover:brightness-105 transition-[filter,transform]"
               title="Launch Live Board"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -231,7 +231,7 @@ export function TacticianHero() {
           <PlayModeLink
             href="/play?mode=friend"
             mode="friend"
-            className="w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
+            className="clay-press w-full py-2 px-3.5 rounded-xl bg-[#43341e] hover:bg-[#5c4a30] text-[#f5e4b0] text-xs font-black flex items-center justify-between border border-[#6b5234]/40 transition-colors shadow-sm"
           >
             <span>Duel a Friend</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -125,7 +125,10 @@ const SAMPLE_ROOM = {
 function jsonReq(url: string, body: unknown, method = "POST") {
   return new NextRequest(url, {
     method,
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(method !== "GET" ? { origin: "http://localhost" } : {}),
+    },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
 }

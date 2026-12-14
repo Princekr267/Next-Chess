@@ -173,4 +173,16 @@ describe("game-settings", () => {
     expect(onlineExcessive.hints).toEqual({ mode: "limited", limit: ONLINE_MAX_HINTS });
     expect(onlineExcessive.undo).toEqual({ mode: "off", limit: 1 });
   });
+
+  it("defaults faceToFace to falsy and persists explicit faceToFace boolean", () => {
+    expect(Boolean(DEFAULT_GAME_SETTINGS.faceToFace)).toBe(false);
+    saveSettingsStore({
+      version: SETTINGS_STORAGE_VERSION,
+      lastUsed: { ...DEFAULT_GAME_SETTINGS, faceToFace: true },
+      presets: [],
+    });
+    const reloaded = loadSettingsStore();
+    expect(reloaded.lastUsed.faceToFace).toBe(true);
+    expect(resolveActivePresetId(reloaded.lastUsed, [])).toBe("standard");
+  });
 });

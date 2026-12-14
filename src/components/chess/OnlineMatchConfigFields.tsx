@@ -4,6 +4,7 @@ import React, { useId } from "react";
 import dynamic from "next/dynamic";
 import { Clock, Shuffle } from "lucide-react";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 export const ONLINE_TIME_CONTROLS = [
   { label: "Casual", totalSec: 0, incSec: 0, desc: "No clock" },
@@ -94,25 +95,25 @@ export function OnlineMatchConfigFields({
         <label className="text-xs font-black uppercase tracking-wider text-[#5c3800] flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-[#c97d10] shrink-0" /> Time Control
         </label>
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
-          {ONLINE_TIME_CONTROLS.map((tc, idx) => {
-            const isSelected = selectedTimeControl === idx;
-            return (
-              <button
-                key={tc.label}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => onSelectTimeControl(idx)}
-                className={`clay-chip min-h-[44px] min-w-0 p-2.5 text-left ${
-                  isSelected ? "clay-chip-selected" : ""
-                } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
-              >
+        <SlidingSelector
+          variant="chips"
+          ariaLabel="Time Control"
+          value={String(selectedTimeControl)}
+          onChange={(val) => onSelectTimeControl(Number(val))}
+          className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0"
+          options={ONLINE_TIME_CONTROLS.map((tc, idx) => ({
+            value: String(idx),
+            className:
+              "clay-chip min-h-[44px] min-w-0 p-2.5 text-left flex flex-col justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+            activeClassName: "clay-chip-selected",
+            label: (
+              <>
                 <div className="font-black text-sm text-[#2e2010]">{tc.label}</div>
                 <div className="text-xs font-bold text-[#5c4630]">{tc.desc}</div>
-              </button>
-            );
-          })}
-        </div>
+              </>
+            ),
+          }))}
+        />
 
         {selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1 && (
           <div className="clay-raised-sm space-y-3 p-3.5 min-w-0">
@@ -200,70 +201,70 @@ export function OnlineMatchConfigFields({
         <label className="block text-xs font-black uppercase tracking-wider text-[#5c3800]">
           Your Color Preference
         </label>
-        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0">
-          <button
-            type="button"
-            aria-pressed={hostColor === "white"}
-            onClick={() => onHostColorChange("white")}
-            className={`clay-chip min-h-[56px] min-w-0 py-2 px-2 flex flex-col items-center justify-center gap-1.5 ${
-              hostColor === "white" ? "clay-chip-selected" : ""
-            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
-          >
-            <span
-              aria-hidden="true"
-              className="w-7 h-7 rounded-md grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shadow-inner"
-            >
-              <span className="bg-[#f5ead4]" />
-              <span className="bg-[#4a3828]" />
-              <span className="bg-[#4a3828]" />
-              <span className="bg-[#f5ead4]" />
-            </span>
-            <span className="text-xs font-black text-[#2e2010]">White</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={hostColor === "random"}
-            onClick={() => onHostColorChange("random")}
-            className={`clay-chip min-h-[56px] min-w-0 py-2 px-2 flex flex-col items-center justify-center gap-1.5 ${
-              hostColor === "random" ? "clay-chip-selected" : ""
-            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
-          >
-            <span
-              aria-hidden="true"
-              className="w-7 h-7 rounded-md flex items-center justify-center bg-gradient-to-br from-[#f5ead4] via-[#d9c19c] to-[#4a3828] border border-[#5c4630]/35"
-            >
-              <Shuffle className="w-3.5 h-3.5 text-[#fdf8f0] drop-shadow" aria-hidden="true" />
-            </span>
-            <span className="text-xs font-black text-[#2e2010]">Random</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={hostColor === "black"}
-            onClick={() => onHostColorChange("black")}
-            className={`clay-chip min-h-[56px] min-w-0 py-2 px-2 flex flex-col items-center justify-center gap-1.5 ${
-              hostColor === "black" ? "clay-chip-dark-selected" : ""
-            } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
-          >
-            <span
-              aria-hidden="true"
-              className="w-7 h-7 rounded-md grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shadow-inner"
-            >
-              <span className="bg-[#4a3828]" />
-              <span className="bg-[#f5ead4]" />
-              <span className="bg-[#f5ead4]" />
-              <span className="bg-[#4a3828]" />
-            </span>
-            <span
-              className={`text-xs font-black ${
-                hostColor === "black" ? "text-[#fdf3e3]" : "text-[#2e2010]"
-              }`}
-            >
-              Black
-            </span>
-          </button>
-        </div>
+        <SlidingSelector
+          variant="chips"
+          ariaLabel="Your Color Preference"
+          value={hostColor}
+          onChange={onHostColorChange}
+          className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 min-w-0"
+          options={[
+            {
+              value: "white" as const,
+              ariaLabel: "White",
+              className:
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+              activeClassName: "clay-chip-selected",
+              label: (
+                <>
+                  <span
+                    className="w-4 h-4 rounded-full"
+                    style={{
+                      background: "linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%)",
+                      boxShadow: "var(--clay-shadow-badge)",
+                    }}
+                  />
+                  <span className="text-xs font-black text-[#2e2010]">White</span>
+                </>
+              ),
+            },
+            {
+              value: "random" as const,
+              ariaLabel: "Random",
+              className:
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+              activeClassName: "clay-chip-selected",
+              label: (
+                <>
+                  <span className="text-sm leading-none">🎲</span>
+                  <span className="text-xs font-black text-[#2e2010]">Random</span>
+                </>
+              ),
+            },
+            {
+              value: "black" as const,
+              ariaLabel: "Black",
+              indicatorTone: "dark" as const,
+              className:
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+              activeClassName: "clay-chip-dark-selected",
+              label: (
+                <>
+                  <span
+                    className="w-4 h-4 rounded-full bg-[#4a3828]"
+                    style={{ boxShadow: "var(--clay-shadow-badge)" }}
+                  />
+                  <span
+                    className={`text-xs font-black ${
+                      hostColor === "black" ? "text-[#fdf3e3]" : "text-[#2e2010]"
+                    }`}
+                  >
+                    Black
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {/* Match Rules Configurator */}

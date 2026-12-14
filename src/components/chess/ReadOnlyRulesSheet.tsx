@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { Lock, X } from "lucide-react";
 import type { GameSettings } from "@/lib/game-settings";
 import { ReadOnlyAssistsItems, ReadOnlyHelpItems, RULES_FOCUS_RING } from "./GameRulesSections";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
 interface ReadOnlyRulesSheetProps {
   isOpen: boolean;
@@ -26,38 +27,17 @@ export function ReadOnlyRulesSheet({
 }: ReadOnlyRulesSheetProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const prevFocused = document.activeElement as HTMLElement | null;
-    const timer = setTimeout(() => closeBtnRef.current?.focus(), 0);
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("keydown", onKeyDown);
-      if (prevFocused && typeof prevFocused.focus === "function") {
-        prevFocused.focus();
-      }
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
-      onClick={onClose}
+    <OverlayDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="readonly-rules-title"
+      initialFocusRef={closeBtnRef}
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="readonly-rules-title"
         onClick={(e) => e.stopPropagation()}
         className="relative w-full min-w-0 sm:max-w-md rounded-t-3xl sm:rounded-3xl camp-card-canvas snow-cap snow-cap-dialog frost-corners"
       >
@@ -101,6 +81,6 @@ export function ReadOnlyRulesSheet({
         </dl>
         </div>
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

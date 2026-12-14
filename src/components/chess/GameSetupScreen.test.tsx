@@ -141,7 +141,7 @@ describe("GameSetupScreen", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("button", { name: "Unlimited" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Unlimited" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Assists$/i })).not.toBeInTheDocument();
     expect(screen.getByText("Unrated")).toBeInTheDocument();
 

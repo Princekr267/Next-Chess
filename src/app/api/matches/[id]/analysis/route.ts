@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches } from "@/db/schema";
+import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { buildReplayPositions } from "@/lib/match-replay";
 import { validateAnalysisPayload } from "@/lib/analysis/schema";
 
@@ -13,14 +14,15 @@ export const runtime = "nodejs";
  * analysis onto the owner's saved match row. Never updates Elo ratings and returns 404
  * (never 403) for non-existent or non-owned matches.
  */
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
+export const PATCH = withApiHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const originErr = requireSameOrigin(req);
+    if (originErr) return originErr;
+
+    const session = await auth.api.getSession({ headers: req.headers });
+    if (!session) {
+      return jsonError(401, "Not signed in");
+    }
 
   const { id } = await params;
   const matchId = /^\d+$/.test(id.trim()) ? Number(id.trim()) : NaN;
@@ -67,4 +69,4 @@ export async function PATCH(
     .where(and(eq(matches.id, matchId), eq(matches.userId, session.user.id)));
 
   return NextResponse.json({ ok: true, analysis: validated.data });
-}
+});

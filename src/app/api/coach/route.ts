@@ -30,11 +30,17 @@ import {
   readUserDailyUsageCount,
 } from "@/lib/coach/usage";
 import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { z } from "zod";
 import type { GameAnalysisResult } from "@/lib/analysis/types";
 
 export const runtime = "nodejs";
 
-const VALID_LEVELS = new Set<string>(COACH_LEVELS);
+const coachRequestSchema = z.strictObject({
+  matchId: z.number().int().positive(),
+  level: z.enum(COACH_LEVELS),
+  regenerate: z.boolean().optional(),
+});
 const BURST_BUCKETS = new Map<string, { count: number; resetAt: number }>();
 
 type CoachResponsePayload = {
@@ -59,41 +65,26 @@ export function clearCoachRouteStateForTest(): void {
  * POST /api/coach — generates or serves cached plain-language explanations
  * of Stockfish's analysis for a signed-in user's saved match.
  */
-export async function POST(req: NextRequest) {
+export const POST = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    return jsonError(401, "Not signed in");
   }
 
   const config = getCoachRuntimeConfig();
   if (!config.enabled || !config.apiKey || !config.model || !config.dailyCap) {
-    return NextResponse.json(
-      { error: "AI Coach is unavailable." },
-      { status: 503 },
-    );
+    return jsonError(503, "AI Coach is unavailable.");
   }
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await req.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+  const parsed = await readJson(req, coachRequestSchema);
+  if (!parsed.ok) return parsed.response;
 
-  const rawMatchId = body.matchId;
-  const matchId =
-    typeof rawMatchId === "number" && Number.isSafeInteger(rawMatchId) && rawMatchId > 0
-      ? rawMatchId
-      : NaN;
-  if (!Number.isSafeInteger(matchId)) {
-    return NextResponse.json({ error: "Invalid matchId" }, { status: 400 });
-  }
-
-  if (typeof body.level !== "string" || !VALID_LEVELS.has(body.level)) {
-    return NextResponse.json({ error: "Invalid coaching level" }, { status: 400 });
-  }
-  const level = body.level as CoachLevel;
-  const regenerate = body.regenerate === true;
+  const matchId = parsed.data.matchId;
+  const level = parsed.data.level as CoachLevel;
+  const regenerate = parsed.data.regenerate === true;
 
   const [match] = await db
     .select()
@@ -276,4 +267,4 @@ export async function POST(req: NextRequest) {
   } finally {
     inFlightRequests.delete(flightKey);
   }
-}
+});

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { matches } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import {
   MAX_CLIENT_PGN_LENGTH,
   normalizeReasonCode,
@@ -56,6 +57,11 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     return jsonError(401, "Not signed in");
   }
 
+  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.matchesCreate);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec);
+  }
+
   const parsed = await readJson(req, createMatchSchema, { maxBytes: 32 * 1024 });
   if (!parsed.ok) return parsed.response;
 
@@ -68,9 +74,11 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   let openingEco: string | null = null;
   let openingName: string | null = null;
   let pgnSaved = false;
+  let validatedPgn: ReturnType<typeof validateAndNormalizePgn> | null = null;
 
   if (pgn !== undefined && pgn !== null) {
     const validated = validateAndNormalizePgn(pgn);
+    validatedPgn = validated;
     if (validated.ok) {
       normalizedPgn = validated.pgn;
       moveCount = validated.moveCount;
@@ -84,7 +92,28 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     }
   }
 
-  const normalizedReasonCode = normalizeReasonCode(reasonCode);
+  let normalizedReasonCode = normalizeReasonCode(reasonCode);
+  if (normalizedReasonCode === "checkmate") {
+    const expectedWinnerColor =
+      result === "win"
+        ? playerColor
+        : result === "loss"
+          ? playerColor === "white"
+            ? "black"
+            : "white"
+          : null;
+    const isVerifiedCheckmate =
+      Boolean(validatedPgn?.ok) &&
+      validatedPgn!.ok &&
+      validatedPgn!.chess.isCheckmate() &&
+      expectedWinnerColor !== null &&
+      (validatedPgn!.chess.turn() === "w" ? "black" : "white") === expectedWinnerColor;
+    if (!isVerifiedCheckmate) {
+      normalizedReasonCode = null;
+    }
+  }
+  // Note: Other bot/local results (resignation, timeout, draws) remain client-reported
+  // and are always stored as unrated (null ratingBefore/ratingAfter).
 
   // Keep both local pass-and-play and bot matches unrated to prevent self-play Elo farming.
   const ratingBefore: number | null = null;
