@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
 import { UserChallengeListener } from "@/components/friends/UserChallengeListener";
 import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import "./globals.css";
+
+const displayFont = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const bodyFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
 
 function resolveMetadataBase(): URL {
   const raw =
@@ -38,7 +53,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body className="min-h-screen flex flex-col antialiased selection:bg-amber-400 selection:text-black">
         <ToastProvider>
           <FestiveLayer />
