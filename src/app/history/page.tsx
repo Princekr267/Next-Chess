@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
 import { Play } from "lucide-react";
-import { SlidingSelector } from "@/components/ui/SlidingSelector";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 
 interface Match {
   id: number;
@@ -87,31 +89,47 @@ export default function HistoryPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
+  const { isMounted, isActive } = useFestiveState();
+  const winterActive = isMounted && isActive;
+
+  const fetchHistory = useCallback(async (signal?: AbortSignal) => {
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const { data } = await http.get<{ matches?: Match[] }>("/api/matches", {
+        timeoutMs: 10_000,
+        signal,
+      });
+      if (reqId !== requestIdRef.current) return;
+      setMatches(data.matches ?? []);
+      setLoading(false);
+    } catch (err: unknown) {
+      if (reqId !== requestIdRef.current) return;
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // Explicit user navigation / unmount abort only
+        return;
+      }
+      const status =
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as { response?: { status?: number } }).response?.status === "number"
+          ? (err as { response: { status: number } }).response.status
+          : null;
+      setError(status === 401 ? "not-signed-in" : "failed");
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function getHistory() {
-      try {
-        const { data } = await http.get<{ matches?: Match[] }>("/api/matches");
-        setMatches(data.matches ?? []);
-      } catch (err: unknown) {
-        const status =
-          typeof err === "object" &&
-          err !== null &&
-          "response" in err &&
-          typeof (err as { response?: { status?: number } }).response?.status === "number"
-            ? (err as { response: { status: number } }).response.status
-            : null;
-        if (status === 401) {
-          setError("not-signed-in");
-        } else {
-          setError("failed");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    getHistory();
-  }, []);
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      void fetchHistory(controller.signal);
+    });
+    return () => controller.abort();
+  }, [fetchHistory]);
 
   // ---- Filters and pagination ----
   const [resultFilter, setResultFilter] = useState<"all" | "win" | "loss" | "draw">("all");
@@ -171,12 +189,19 @@ export default function HistoryPage() {
       {/* ── Loading ── */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce"
-            style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
-          >
-            ♟
-          </div>
-          <span className="text-slate-400 text-sm font-bold uppercase tracking-wider animate-pulse">
+          {winterActive ? (
+            <div className="w-12 h-12 rounded-2xl bg-[#2F3A42] border border-[#DCE8F0]/30 flex items-center justify-center text-[#DCE8F0]">
+              <Crystal seed="history-loading" spin size={32} />
+            </div>
+          ) : (
+            <div
+              className="w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce motion-reduce:animate-none"
+              style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
+            >
+              ♟
+            </div>
+          )}
+          <span className="text-slate-300 text-sm font-bold uppercase tracking-wider">
             Loading matches…
           </span>
         </div>
@@ -201,9 +226,16 @@ export default function HistoryPage() {
         <div className="camp-card-canvas p-8 text-center max-w-md mx-auto">
           <div className="text-4xl mb-3">⚠️</div>
           <h2 className="text-xl font-black text-gray-900 mb-2">Failed to Load</h2>
-          <p className="text-gray-600 text-sm font-medium">
-            Couldn&apos;t fetch your match history. Try refreshing the page.
+          <p className="text-gray-600 text-sm font-medium mb-5">
+            Couldn&apos;t fetch your match history within 10 seconds. Check your connection and try again.
           </p>
+          <button
+            type="button"
+            onClick={() => void fetchHistory()}
+            className="camp-btn camp-btn-yellow min-h-[44px] text-sm py-2 px-6 font-black"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -255,7 +287,16 @@ export default function HistoryPage() {
           {/* Empty state */}
           {matches.length === 0 && (
             <div className="camp-card-canvas p-10 text-center max-w-md mx-auto">
-              <div className="text-5xl mb-4">♟</div>
+              {winterActive ? (
+                <Crystal
+                  seed="history-empty"
+                  depth={2}
+                  size={44}
+                  className="text-[#2B4657] mx-auto mb-3"
+                />
+              ) : (
+                <div className="text-5xl mb-4">♟</div>
+              )}
               <h2 className="text-xl font-black text-gray-900 mb-2">No Matches Yet</h2>
               <p className="text-gray-600 text-sm mb-5 font-medium leading-relaxed">
                 Play your first game to start building your match record.
@@ -282,68 +323,87 @@ export default function HistoryPage() {
               >
                 {/* Result Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                     Result:
                   </span>
-                  <SlidingSelector
+                  <SlidingTabGroup
+                    activeKey={resultFilter}
+                    layoutKey={matches.length}
                     variant="chips"
-                    ariaLabel="Filter matches by result"
-                    value={resultFilter}
-                    onChange={handleResultFilterChange}
-                    className="flex items-center gap-1.5 flex-wrap p-1 rounded-2xl bg-[#181008]/80"
-                    options={(
+                    role="group"
+                    aria-label="Filter matches by result"
+                    className="flex items-center gap-1.5 flex-wrap"
+                  >
+                    {(
                       [
                         { id: "all", label: `All (${matches.length})` },
-                        { id: "win", label: `🏆 Wins (${wins})` },
-                        { id: "loss", label: `💀 Losses (${losses})` },
-                        { id: "draw", label: `🤝 Draws (${draws})` },
+                        { id: "win", label: `Wins (${wins})` },
+                        { id: "loss", label: `Losses (${losses})` },
+                        { id: "draw", label: `Draws (${draws})` },
                       ] as const
-                    ).map((tab) => ({
-                      value: tab.id,
-                      label: tab.label,
-                      className:
-                        "text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors flex items-center justify-center",
-                      activeClassName: "text-amber-950",
-                      inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
-                      activeStyle: {
-                        background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
-                        boxShadow: "var(--clay-shadow-badge)",
-                      },
-                    }))}
-                  />
+                    ).map((tab) => {
+                      const isActive = resultFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          data-slide-key={tab.id}
+                          data-slide-active={isActive ? "true" : "false"}
+                          aria-pressed={isActive}
+                          onClick={() => handleResultFilterChange(tab.id)}
+                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
+                            isActive
+                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
+                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </SlidingTabGroup>
                 </div>
 
                 {/* Opponent Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                     Mode:
                   </span>
-                  <SlidingSelector
+                  <SlidingTabGroup
+                    activeKey={opponentFilter}
                     variant="chips"
-                    ariaLabel="Filter matches by mode"
-                    value={opponentFilter}
-                    onChange={handleOpponentFilterChange}
-                    className="flex items-center gap-1.5 flex-wrap p-1 rounded-2xl bg-[#181008]/80"
-                    options={(
+                    role="group"
+                    aria-label="Filter matches by mode"
+                    className="flex items-center gap-1.5 flex-wrap"
+                  >
+                    {(
                       [
                         { id: "all", label: "All Modes" },
-                        { id: "local", label: "🏠 Local" },
-                        { id: "bot", label: "🤖 Bot" },
-                        { id: "friend", label: "⚔️ Friend" },
+                        { id: "local", label: "Local" },
+                        { id: "bot", label: "Bot" },
+                        { id: "friend", label: "Friend" },
                       ] as const
-                    ).map((tab) => ({
-                      value: tab.id,
-                      label: tab.label,
-                      className:
-                        "text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors flex items-center justify-center",
-                      activeClassName: "text-amber-950",
-                      inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
-                      activeStyle: {
-                        background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
-                        boxShadow: "var(--clay-shadow-badge)",
-                      },
-                    }))}
-                  />
+                    ).map((tab) => {
+                      const isActive = opponentFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          data-slide-key={tab.id}
+                          data-slide-active={isActive ? "true" : "false"}
+                          aria-pressed={isActive}
+                          onClick={() => handleOpponentFilterChange(tab.id)}
+                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
+                            isActive
+                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
+                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </SlidingTabGroup>
                 </div>
               </div>
 
@@ -379,7 +439,16 @@ export default function HistoryPage() {
               {/* Zero Filtered Results */}
               {filteredMatches.length === 0 && (
                 <div className="camp-card-dark p-8 text-center rounded-2xl my-4">
-                  <div className="text-3xl mb-2">🔍</div>
+                  {winterActive ? (
+                    <Crystal
+                      seed="history-filter-empty"
+                      depth={2}
+                      size={36}
+                      className="text-[#DCE8F0] mx-auto mb-2"
+                    />
+                  ) : (
+                    <div className="text-3xl mb-2">🔍</div>
+                  )}
                   <h3 className="text-base font-black text-white mb-1">No Matches Found</h3>
                   <p className="text-xs text-slate-400 mb-4">
                     No games match the current filter criteria.

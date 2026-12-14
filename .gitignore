@@ -70,3 +70,11 @@ AGENTS.md
 # Stockfish WASM engine files (copied into public/engine/ on postinstall)
 /public/engine/*.js
 /public/engine/*.wasm
+
+# AntiSlopUI local skill / repo checkout (never commit to GitHub)
+/AntiSlopUI/
+/skills-lock.json
+/.agents/skills/antislop-design/
+/.claude/
+/.trae/
+/.windsurf/

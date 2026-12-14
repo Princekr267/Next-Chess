@@ -39,9 +39,10 @@ export function ReadOnlyRulesSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full min-w-0 sm:max-w-md rounded-t-3xl sm:rounded-3xl camp-card-canvas p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="relative w-full min-w-0 sm:max-w-md rounded-t-3xl sm:rounded-3xl camp-card-canvas snow-cap snow-cap-dialog frost-corners"
       >
-        <div className="clay-raised-sm p-3.5 flex items-center justify-between gap-2.5 min-w-0">
+        <div className="relative z-[2] p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="clay-raised-sm ice-surface ice-dialog-header p-3.5 flex items-center justify-between gap-2.5 min-w-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 id="readonly-rules-title" className="text-base font-black text-[#2e2010]">
@@ -78,6 +79,7 @@ export function ReadOnlyRulesSheet({
           />
           <ReadOnlyAssistsItems variant={mode} visualAssists={settings} />
         </dl>
+        </div>
       </div>
     </OverlayDialog>
   );

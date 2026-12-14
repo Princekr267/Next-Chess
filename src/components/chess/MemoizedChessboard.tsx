@@ -2,9 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { Chessboard } from "react-chessboard";
+import type { Square } from "chess.js";
 import { customPieces } from "./pieces";
 import { darkSquareStyle, dropSquareStyle, lightSquareStyle } from "./board-styles";
 import { BoardWithCoordinates } from "./BoardWithCoordinates";
+import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 
 export type PieceDropArgs = {
   piece: { isSparePiece: boolean; position: string; pieceType: string };
@@ -24,9 +26,20 @@ interface MemoizedChessboardProps {
   animationDurationInMs?: number;
   wrapperStyle?: React.CSSProperties;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  /** Checked king square for seasonal check-crack SVG overlay (never re-renders Chessboard). */
+  checkedKingSquare?: Square | null;
+  checkTriggerKey?: string;
   onPieceDrop: (args: PieceDropArgs) => boolean;
   onSquareClick: (args: SquareClickArgs) => void;
 }
+
+const PureChessboard = React.memo(function PureChessboard({
+  options,
+}: {
+  options: React.ComponentProps<typeof Chessboard>["options"];
+}) {
+  return <Chessboard options={options} />;
+});
 
 const STATIC_BOARD_STYLE: React.CSSProperties = {
   borderRadius: "8px",
@@ -48,6 +61,8 @@ export const MemoizedChessboard = React.memo(function MemoizedChessboard({
   animationDurationInMs = 180,
   wrapperStyle,
   containerRef,
+  checkedKingSquare = null,
+  checkTriggerKey,
   onPieceDrop,
   onSquareClick,
 }: MemoizedChessboardProps) {
@@ -108,7 +123,12 @@ export const MemoizedChessboard = React.memo(function MemoizedChessboard({
       style={mergedWrapperStyle}
     >
       <BoardWithCoordinates orientation={orientation}>
-        <Chessboard options={options} />
+        <PureChessboard options={options} />
+        <CheckCrackOverlay
+          kingSquare={checkedKingSquare}
+          orientation={orientation}
+          triggerKey={checkTriggerKey}
+        />
       </BoardWithCoordinates>
     </div>
   );

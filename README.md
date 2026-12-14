@@ -219,6 +219,15 @@ docker compose up --build
 
 ---
 
+## Winter theme
+
+Next-Chess includes an automatic winter material theme active from **December 1 through January 7** in the viewer's local time (`src/lib/festive.ts`):
+
+- **Ice Material, Snow Caps & Frost Corners:** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`) resting cleanly along the top edges of navigation, board frames, dialogs, and cards, and corner rime grain (`public/frost-grain.webp`, `.frost-corners`) kept outside text, buttons, and the 64 squares.
+- **Ice Board Theme:** Pale frost (`#B8CDD9`) and deep glacier (`#2B4657`) board squares with high-contrast brass/ice move indicators across `/play` and match replays (`src/components/chess/board-styles.ts`), without re-rendering `MemoizedChessboard`.
+- **Procedural 6-Fold Crystals & Action Moments:** Deterministic hexagonal crystal paths (`src/lib/crystal.ts`, `<Crystal />`) appear sparingly on empty states, deadline-guarded loading spinners, the result card draw-in (`GameResultCard`), and king-square fracture lines (`CheckCrackOverlay`, CSS-animated without re-rendering `<Chessboard>`).
+- **Calm-Screen Sparse Drift & Accessibility:** Up to 22 (`<= 10` on mobile) `1–3 px` CSS-only specks drift slowly on calm screens (`FestiveLayer`), never on `/play` or in Focus mode, pausing when `document.hidden` and disabling animations under `prefers-reduced-motion: reduce`.
+- **Unified Control & Auto-Off:** One `>= 44 px` footer toggle (**Winter theme: On/Off**, saved in `localStorage`) controls the seasonal chrome, frost, snow caps, and ice board together. Everything turns off automatically starting **January 8**.
 ## Bug & Idea Reports
 
 Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).
