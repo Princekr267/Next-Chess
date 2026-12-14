@@ -87,10 +87,10 @@ export default function ModesPage() {
           <div
             key={mode.id}
             style={{ animationDelay: `${index * 90}ms` }}
-            className="camp-card-canvas relative flex flex-col justify-between p-6 hover:-translate-y-1 transition-transform clay-fade-in motion-reduce:animate-none"
+            className="camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners relative flex flex-col justify-between p-6 hover:-translate-y-1 transition-transform clay-fade-in motion-reduce:animate-none"
           >
             {mode.badge && (
-              <span className={`absolute -top-3 right-4 camp-badge ${mode.badgeClass}`}>
+              <span className={`absolute -top-3 right-4 z-10 camp-badge ${mode.badgeClass}`}>
                 {mode.badge}
               </span>
             )}
@@ -102,7 +102,7 @@ export default function ModesPage() {
                 {mode.icon}
               </div>
               <div className="text-center mb-3">
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-700">
+                <span className="ice-mode-subtitle text-[11px] font-black uppercase tracking-wider text-amber-700">
                   {mode.subtitle}
                 </span>
                 <h2 className="text-2xl font-black text-gray-950 mt-0.5">
