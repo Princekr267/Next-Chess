@@ -201,4 +201,20 @@ describe("GameSetupScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/2 hints · 1 undo/i);
     expect(presetSlider).toHaveValue("0");
   });
+
+  it("scopes setup-form scroll locking to mobile so scrolling inside the form on desktop scrolls the page", async () => {
+    render(<SetupHarness onStart={vi.fn()} />);
+
+    const body = await screen.findByTestId("setup-scroll-body");
+    const classes = body.className.split(/\s+/);
+
+    expect(classes).toContain("min-h-0");
+    expect(classes).toContain("max-sm:overflow-y-auto");
+    expect(classes).toContain("max-sm:overscroll-contain");
+    expect(classes).toContain("sm:overflow-visible");
+    expect(classes).toContain("sm:overscroll-auto");
+    expect(classes).not.toContain("overflow-y-auto");
+    expect(classes).not.toContain("overscroll-contain");
+    expect(classes).not.toContain("[transform:translateZ(0)]");
+  });
 });
