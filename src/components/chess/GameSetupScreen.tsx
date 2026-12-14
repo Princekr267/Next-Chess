@@ -320,7 +320,7 @@ export function GameSetupScreen({
         aria-labelledby="game-setup-title"
         className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent clay-fade-in motion-reduce:animate-none snow-cap snow-cap-dialog snow-cap-dialog-fullscreen frost-corners sm:rounded-3xl"
       >
-        <div className="relative z-[2] flex flex-col h-full w-full min-w-0 sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl overflow-hidden">
+        <div className="relative z-[2] flex flex-col flex-1 min-h-0 h-full w-full min-w-0 sm:flex-none sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl max-sm:overflow-hidden sm:overflow-visible">
           {/* Sticky Header */}
           <header className="clay-bar-surface ice-surface ice-dialog-header shrink-0 sticky top-0 z-10 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-4 flex items-center justify-between gap-3 rounded-none sm:rounded-t-3xl min-w-0">
             <div className="min-w-0 flex-1">
@@ -354,8 +354,11 @@ export function GameSetupScreen({
             </button>
           </header>
 
-          {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [transform:translateZ(0)] px-3.5 py-4 sm:px-6 sm:py-5 space-y-4 min-w-0">
+          {/* Scrollable Body (internal scroll on <640px modal only; natural page scroll on >=640px) */}
+          <div
+            data-testid="setup-scroll-body"
+            className="flex-1 min-h-0 max-sm:overflow-y-auto max-sm:overflow-x-hidden max-sm:overscroll-contain sm:overflow-visible sm:overscroll-auto px-3.5 py-4 sm:px-6 sm:py-5 space-y-4 min-w-0"
+          >
             {/* Quick Preset Range Slider (single range selector + scale stops) */}
             <div className="clay-raised p-3.5 sm:p-4 space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
