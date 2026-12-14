@@ -48,11 +48,11 @@ const modes = [
     subtitle: "Online Duel",
     description: "Challenge a friend via private room codes with real-time clock and move sync.",
     href: "/play?mode=friend",
-    badge: "LIVE",
-    badgeClass: "camp-badge-violet",
+    badge: "Live sync",
+    badgeClass: "camp-badge-teal",
     btnText: "Duel Friend",
-    btnClass: "camp-btn camp-btn-violet",
-    iconBg: "bg-purple-400",
+    btnClass: "camp-btn camp-btn-teal",
+    iconBg: "bg-teal-300",
     icon: (
       <svg className="w-10 h-10 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -69,7 +69,7 @@ export default function ModesPage() {
     <main className="min-h-[calc(100vh-130px)] flex flex-col items-center justify-center px-4 py-12">
       <div className="max-w-4xl w-full text-center mb-10">
         <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
-          ♟ NEXT-CHESS MODES
+          Game modes
         </span>
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">
           Choose How to Play
@@ -83,10 +83,11 @@ export default function ModesPage() {
         {modes.map((mode) => (
           <div
             key={mode.id}
-            className="camp-card-canvas relative flex flex-col justify-between p-6"
+            style={{ animationDelay: `${index * 90}ms` }}
+            className="camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners relative flex flex-col justify-between p-6 transition-colors clay-fade-in motion-reduce:animate-none"
           >
             {mode.badge && (
-              <span className={`absolute -top-3 right-4 camp-badge ${mode.badgeClass}`}>
+              <span className={`absolute -top-3 right-4 z-10 camp-badge ${mode.badgeClass}`}>
                 {mode.badge}
               </span>
             )}
@@ -98,7 +99,7 @@ export default function ModesPage() {
                 {mode.icon}
               </div>
               <div className="text-center mb-3">
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-700">
+                <span className="ice-mode-subtitle text-xs font-bold text-amber-800">
                   {mode.subtitle}
                 </span>
                 <h2 className="text-2xl font-black text-gray-950 mt-0.5">
@@ -124,10 +125,10 @@ export default function ModesPage() {
       <div className="mt-10 text-center">
         <Link
           href="/"
-          className="text-xs font-black text-amber-300 hover:text-white transition-colors inline-flex items-center gap-1.5 uppercase tracking-wider"
+          className="text-xs font-bold text-amber-300 hover:text-white transition-colors inline-flex items-center gap-1.5 min-h-[44px] px-3"
         >
-          <span>←</span>
-          <span>Back to Next-Chess Home</span>
+          <span aria-hidden="true">←</span>
+          <span>Back to Next-Chess home</span>
         </Link>
       </div>
     </main>

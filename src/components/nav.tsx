@@ -135,16 +135,19 @@ export function Nav() {
     <Link
       href="/"
       onClick={() => setIsOpen(false)}
-      className="flex items-center gap-2 group hover:scale-[1.03] active:scale-95 transition-transform shrink-0"
+      className="flex items-center gap-2 group hover:brightness-105 active:scale-95 transition-[filter,transform] shrink-0"
     >
       <span
-        className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-amber-300 flex items-center justify-center text-amber-950 font-black select-none text-base sm:text-lg group-hover:rotate-[-6deg] transition-transform duration-200 shrink-0"
+        className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-amber-300 flex items-center justify-center text-amber-950 font-black select-none group-hover:rotate-[-6deg] transition-transform duration-200 shrink-0"
         style={{
           boxShadow:
             "4px 4px 10px rgba(0,0,0,0.25), inset -3px -3px 6px rgba(0,0,0,0.15), inset 3px 3px 6px rgba(255,255,255,0.6)",
         }}
+        aria-hidden="true"
       >
-        ♟
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3a2.75 2.75 0 0 0-2.75 2.75c0 1 .55 1.88 1.36 2.35-.72.42-1.26 1.07-1.45 1.85h5.68c-.19-.78-.73-1.43-1.45-1.85A2.74 2.74 0 0 0 14.75 5.75 2.75 2.75 0 0 0 12 3Zm-2.5 8.5-.9 4.5h6.8l-.9-4.5h-5Zm-2.5 6v2.25A1.25 1.25 0 0 0 8.25 21h7.5A1.25 1.25 0 0 0 17 19.75V17.5H7Z" />
+        </svg>
       </span>
       <div className="flex items-baseline gap-0.5 leading-none">
         <span className="text-amber-300 font-black text-base sm:text-lg tracking-tight">
@@ -160,16 +163,11 @@ export function Nav() {
   // ── Desktop (md+): always-visible inline pill ──────────────────────────────
   const renderDesktopNav = () => (
     <div
-      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full"
+      data-scrolled={isScrolled ? "true" : "false"}
+      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
       style={{
-        background: isScrolled
-          ? "rgba(15, 23, 42, 0.9)"
-          : "rgba(15, 23, 42, 0.75)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
         boxShadow:
           "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
-        border: "1px solid rgba(255,255,255,0.08)",
         transition: "background-color 0.25s ease",
       }}
     >
@@ -216,7 +214,7 @@ export function Nav() {
             return (
               <Link
                 href="/profile"
-                className="flex items-center gap-2 px-2.5 py-1 rounded-full hover:scale-[1.02] active:scale-95 transition-transform"
+                className="flex items-center gap-2 px-2.5 py-1 rounded-full hover:brightness-110 active:scale-95 transition-[filter,transform]"
                 style={{
                   background: "linear-gradient(145deg, #334155 0%, #1e293b 100%)",
                   boxShadow:
@@ -275,17 +273,12 @@ export function Nav() {
     return (
       <div className="md:hidden w-full max-w-md px-3" ref={containerRef}>
         <div
-          className={isOpen ? "rounded-[22px]" : "rounded-[28px]"}
+          data-scrolled={isScrolled ? "true" : "false"}
+          className={`${isOpen ? "rounded-[22px]" : "rounded-[28px]"} nav-bar-surface nav-bar-mobile ice-surface snow-cap snow-cap-nav`}
           style={{
-            background: isScrolled
-              ? "rgba(15, 23, 42, 0.92)"
-              : "rgba(15, 23, 42, 0.85)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
             boxShadow:
               "8px 8px 24px rgba(0,0,0,0.4), inset -4px -4px 10px rgba(0,0,0,0.25), inset 4px 4px 10px rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            overflow: "hidden",
+            overflow: "visible",
             transition: "background-color 0.25s ease, border-radius 0.2s ease-in-out",
           }}
         >
@@ -299,7 +292,7 @@ export function Nav() {
                 <Link
                   href="/profile"
                   onClick={() => setIsOpen(false)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-black leading-none select-none shrink-0 hover:scale-105 active:scale-95 transition-transform"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-black leading-none select-none shrink-0 hover:brightness-105 active:scale-95 transition-[filter,transform]"
                   style={{
                     backgroundColor: avatar.bg,
                     color: avatar.textColor,
@@ -318,7 +311,7 @@ export function Nav() {
                 onClick={() => setIsOpen((prev) => !prev)}
                 aria-label={isOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isOpen}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-200 hover:scale-105 active:scale-92 transition-transform duration-150"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-200 hover:brightness-110 active:scale-95 transition-[filter,transform] duration-150"
                 style={{
                   background: isOpen
                     ? "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)"

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import { writeFestivePreference } from "@/lib/festive";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 
@@ -10,6 +12,7 @@ export function Footer() {
   const isSignedIn = Boolean(session?.user);
   const { openReport } = useReportProblem();
   const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
+  const { isMounted, isSeason, isEnabled } = useFestiveState();
 
   return (
     <footer className="mt-auto px-6 py-8 border-t border-slate-800/80 bg-[#0f172a]">
@@ -19,6 +22,16 @@ export function Footer() {
           <span className="text-slate-300">© {new Date().getFullYear()} Next-Chess. All rights reserved.</span>
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+          {isMounted && isSeason && (
+            <button
+              type="button"
+              aria-pressed={isEnabled}
+              onClick={() => writeFestivePreference(!isEnabled)}
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
+            >
+              Winter theme: {isEnabled ? "On" : "Off"}
+            </button>
+          )}
           <Link href="/modes" className="hover:text-amber-300 transition-colors">
             Game Modes
           </Link>
