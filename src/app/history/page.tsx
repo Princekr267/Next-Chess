@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
 import { Play } from "lucide-react";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 
 interface Match {
   id: number;
@@ -86,31 +88,47 @@ export default function HistoryPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
+  const { isMounted, isActive } = useFestiveState();
+  const winterActive = isMounted && isActive;
+
+  const fetchHistory = useCallback(async (signal?: AbortSignal) => {
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const { data } = await http.get<{ matches?: Match[] }>("/api/matches", {
+        timeoutMs: 10_000,
+        signal,
+      });
+      if (reqId !== requestIdRef.current) return;
+      setMatches(data.matches ?? []);
+      setLoading(false);
+    } catch (err: unknown) {
+      if (reqId !== requestIdRef.current) return;
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // Explicit user navigation / unmount abort only
+        return;
+      }
+      const status =
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as { response?: { status?: number } }).response?.status === "number"
+          ? (err as { response: { status: number } }).response.status
+          : null;
+      setError(status === 401 ? "not-signed-in" : "failed");
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function getHistory() {
-      try {
-        const { data } = await http.get<{ matches?: Match[] }>("/api/matches");
-        setMatches(data.matches ?? []);
-      } catch (err: unknown) {
-        const status =
-          typeof err === "object" &&
-          err !== null &&
-          "response" in err &&
-          typeof (err as { response?: { status?: number } }).response?.status === "number"
-            ? (err as { response: { status: number } }).response.status
-            : null;
-        if (status === 401) {
-          setError("not-signed-in");
-        } else {
-          setError("failed");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    getHistory();
-  }, []);
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      void fetchHistory(controller.signal);
+    });
+    return () => controller.abort();
+  }, [fetchHistory]);
 
   // ---- Filters and pagination ----
   const [resultFilter, setResultFilter] = useState<"all" | "win" | "loss" | "draw">("all");
@@ -170,12 +188,19 @@ export default function HistoryPage() {
       {/* ── Loading ── */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce"
-            style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
-          >
-            ♟
-          </div>
-          <span className="text-slate-400 text-sm font-bold uppercase tracking-wider animate-pulse">
+          {winterActive ? (
+            <div className="w-12 h-12 rounded-2xl bg-[#2F3A42] border border-[#DCE8F0]/30 flex items-center justify-center text-[#DCE8F0]">
+              <Crystal seed="history-loading" spin size={32} />
+            </div>
+          ) : (
+            <div
+              className="w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce motion-reduce:animate-none"
+              style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
+            >
+              ♟
+            </div>
+          )}
+          <span className="text-slate-300 text-sm font-bold uppercase tracking-wider">
             Loading matches…
           </span>
         </div>
@@ -200,9 +225,16 @@ export default function HistoryPage() {
         <div className="camp-card-canvas p-8 text-center max-w-md mx-auto">
           <div className="text-4xl mb-3">⚠️</div>
           <h2 className="text-xl font-black text-gray-900 mb-2">Failed to Load</h2>
-          <p className="text-gray-600 text-sm font-medium">
-            Couldn&apos;t fetch your match history. Try refreshing the page.
+          <p className="text-gray-600 text-sm font-medium mb-5">
+            Couldn&apos;t fetch your match history within 10 seconds. Check your connection and try again.
           </p>
+          <button
+            type="button"
+            onClick={() => void fetchHistory()}
+            className="camp-btn camp-btn-yellow min-h-[44px] text-sm py-2 px-6 font-black"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -254,7 +286,16 @@ export default function HistoryPage() {
           {/* Empty state */}
           {matches.length === 0 && (
             <div className="camp-card-canvas p-10 text-center max-w-md mx-auto">
-              <div className="text-5xl mb-4">♟</div>
+              {winterActive ? (
+                <Crystal
+                  seed="history-empty"
+                  depth={2}
+                  size={44}
+                  className="text-[#2B4657] mx-auto mb-3"
+                />
+              ) : (
+                <div className="text-5xl mb-4">♟</div>
+              )}
               <h2 className="text-xl font-black text-gray-900 mb-2">No Matches Yet</h2>
               <p className="text-gray-600 text-sm mb-5 font-medium leading-relaxed">
                 Play your first game to start building your match record.
@@ -374,7 +415,16 @@ export default function HistoryPage() {
               {/* Zero Filtered Results */}
               {filteredMatches.length === 0 && (
                 <div className="camp-card-dark p-8 text-center rounded-2xl my-4">
-                  <div className="text-3xl mb-2">🔍</div>
+                  {winterActive ? (
+                    <Crystal
+                      seed="history-filter-empty"
+                      depth={2}
+                      size={36}
+                      className="text-[#DCE8F0] mx-auto mb-2"
+                    />
+                  ) : (
+                    <div className="text-3xl mb-2">🔍</div>
+                  )}
                   <h3 className="text-base font-black text-white mb-1">No Matches Found</h3>
                   <p className="text-xs text-slate-400 mb-4">
                     No games match the current filter criteria.

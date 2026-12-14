@@ -786,3 +786,142 @@ a:focus-visible {
   --board-legal-dot: radial-gradient(circle, #192A35 22%, #F2F7FA 23%, #F2F7FA 31%, transparent 32%);
   --board-legal-capture: radial-gradient(circle, transparent 52%, #9E2B1E 53%, #F2F7FA 66%, transparent 68%);
 }
+
+/* ==========================================================================
+   W2 CRYSTAL LOADING SPINNER + W4 SIGNATURE HERO FROST WIPE
+   ========================================================================== */
+
+@keyframes iceCrystalSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ice-crystal-spin {
+  animation: iceCrystalSpin 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ice-crystal-spin {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .ice-crystal-spin {
+  animation: none;
+}
+
+@property --frost-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --frost-wipe {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -100%;
+}
+
+@keyframes frostDiagonalWipe {
+  0% {
+    --frost-wipe: -100%;
+  }
+  100% {
+    --frost-wipe: 8%;
+  }
+}
+
+.hero-frost-pane {
+  display: none;
+}
+
+/* Without JS, show a static frosted rim around the outer edge of the hero squares */
+@media (scripting: none) {
+  .hero-frost-pane {
+    display: block;
+    background-color: rgba(214, 229, 238, 0.36);
+    background-image: var(--ice-frost-texture);
+    background-size: 96px 96px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 56%, #000 100%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 56%, #000 100%);
+  }
+}
+
+:root[data-winter-theme="true"] .hero-frost-pane {
+  display: block;
+  background-color: rgba(214, 229, 238, 0.44);
+  background-image: var(--ice-frost-texture);
+  background-size: 96px 96px;
+  box-shadow: inset 0 0 26px rgba(242, 247, 250, 0.4);
+  --frost-r: 0px;
+  transition: --frost-r 6s cubic-bezier(0.22, 1, 0.36, 1), opacity 6s ease;
+  -webkit-mask-image: radial-gradient(
+    circle var(--frost-r) at var(--mx, 50%) var(--my, 50%),
+    transparent 0%,
+    transparent 52%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--frost-r) at var(--mx, 50%) var(--my, 50%),
+    transparent 0%,
+    transparent 52%,
+    #000 100%
+  );
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-winter-theme="true"] .hero-frost-pane {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+}
+
+:root[data-winter-theme="true"] .hero-frost-pane[data-wiping="true"] {
+  --frost-r: 108px;
+  transition: --frost-r 140ms ease-out, opacity 140ms ease-out;
+}
+
+/* Touch / coarse pointer devices: one automatic diagonal wipe on load */
+@media (hover: none), (pointer: coarse) {
+  :root[data-winter-theme="true"] .hero-frost-pane {
+    -webkit-mask-image: linear-gradient(
+      135deg,
+      #000 var(--frost-wipe),
+      transparent calc(var(--frost-wipe) + 16%),
+      transparent calc(var(--frost-wipe) + 68%),
+      #000 calc(var(--frost-wipe) + 84%)
+    );
+    mask-image: linear-gradient(
+      135deg,
+      #000 var(--frost-wipe),
+      transparent calc(var(--frost-wipe) + 16%),
+      transparent calc(var(--frost-wipe) + 68%),
+      #000 calc(var(--frost-wipe) + 84%)
+    );
+    animation: frostDiagonalWipe 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transition: none;
+  }
+}
+
+/* Reduced motion: static, partly clear center, zero transition or keyframe animation */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-winter-theme="true"] .hero-frost-pane {
+    animation: none !important;
+    transition: none !important;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 48%, #000 100%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 48%, #000 100%);
+    opacity: 0.78;
+  }
+}
+
+:root[data-reduce-motion="true"][data-winter-theme="true"] .hero-frost-pane {
+  animation: none !important;
+  transition: none !important;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 48%, #000 100%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 48%, #000 100%);
+  opacity: 0.78;
+}
