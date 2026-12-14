@@ -8,6 +8,8 @@ import {
   RotateCcw,
   ArrowRight,
   Play,
+  Cpu,
+  Swords,
 } from "lucide-react";
 
 export function TacticianHero() {
@@ -32,12 +34,12 @@ export function TacticianHero() {
         {/* Status Pill */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <div
-            className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
+            className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[11px] font-bold border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
-            <span>♟ NEXT-CHESS • ARTISANAL CLAY ARENA</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+            <span>Next-Chess · Free browser play</span>
             {session?.user && (
-              <span className="hidden sm:inline-block border-l border-amber-900/40 pl-1.5 text-amber-200/90 font-bold lowercase">
+              <span className="hidden sm:inline-block border-l border-amber-900/40 pl-1.5 text-amber-200/90 font-semibold">
                 @{session.user.name || "player"}
               </span>
             )}
@@ -49,9 +51,9 @@ export function TacticianHero() {
           style={{ animationDelay: "40ms" }}
           className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
         >
-          Tactical Depth. Zero Clutter.{" "}
-          <span className="text-[#f5e4b0] underline decoration-[#b84e10]/40 decoration-wavy underline-offset-4">
-            100% Tactile.
+          Sit at the board.{" "}
+          <span className="text-[#f5e4b0]">
+            Play right away.
           </span>
         </h1>
 
@@ -76,11 +78,11 @@ export function TacticianHero() {
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <span className="w-9 h-9 rounded-xl bg-amber-400/90 text-amber-950 flex items-center justify-center font-bold text-lg shadow-sm">
-                🤖
+              <span className="w-9 h-9 rounded-xl bg-amber-400/90 text-amber-950 flex items-center justify-center shadow-sm">
+                <Cpu className="w-5 h-5" aria-hidden="true" />
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 text-[9px] font-black uppercase tracking-wider">
-                CALIBRATED
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-900/40 text-amber-200 border border-amber-700/50 text-[10px] font-bold">
+                Stockfish WASM
               </span>
             </div>
             <h3 className="text-sm sm:text-base font-black text-[#fdf3e3] mb-1">
@@ -211,11 +213,11 @@ export function TacticianHero() {
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <span className="w-9 h-9 rounded-xl bg-purple-400/90 text-purple-950 flex items-center justify-center font-bold text-lg shadow-sm">
-                ⚔️
+              <span className="w-9 h-9 rounded-xl bg-[#0f766e] text-[#fdf8f0] flex items-center justify-center shadow-sm">
+                <Swords className="w-5 h-5" aria-hidden="true" />
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-purple-900/40 text-purple-300 border border-purple-700/50 text-[9px] font-black uppercase tracking-wider">
-                MULTIPLAYER
+              <span className="px-2.5 py-0.5 rounded-full bg-teal-950/70 text-teal-200 border border-teal-700/50 text-[10px] font-bold">
+                Live sync
               </span>
             </div>
             <h3 className="text-sm sm:text-base font-black text-[#fdf3e3] mb-1">

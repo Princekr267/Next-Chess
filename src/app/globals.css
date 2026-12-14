@@ -160,8 +160,12 @@
     background-color: var(--clay-bg);
     color: var(--foreground);
     min-height: 100vh;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-body), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     position: relative;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
   }
 
   /* Fixed pseudo-element avoids mobile repaint jank from background-attachment: fixed */
@@ -1048,4 +1052,79 @@ a:focus-visible {
   animation: none;
   stroke-dashoffset: 0;
   opacity: 1;
+}
+
+/* ==========================================================================
+   ACCESSIBLE CLAY RANGE SLIDER (.clay-range)
+   Native <input type="range"> with >= 44px touch area, progress fill & thumb.
+   ========================================================================== */
+
+.clay-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.clay-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--brass-accent, #c98a2c) 0%,
+    var(--brass-accent, #c98a2c) var(--range-pct, 50%),
+    rgba(92, 70, 48, 0.24) var(--range-pct, 50%),
+    rgba(92, 70, 48, 0.24) 100%
+  );
+  box-shadow: inset 1px 1px 3px rgba(28, 18, 6, 0.28);
+}
+
+.clay-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%);
+  border: 2px solid #5c3800;
+  box-shadow: 0 2px 6px rgba(28, 18, 6, 0.35);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-range:hover::-webkit-slider-thumb {
+  border-color: #2e2010;
+  box-shadow: 0 3px 8px rgba(28, 18, 6, 0.45);
+}
+
+.clay-range::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--brass-accent, #c98a2c) 0%,
+    var(--brass-accent, #c98a2c) var(--range-pct, 50%),
+    rgba(92, 70, 48, 0.24) var(--range-pct, 50%),
+    rgba(92, 70, 48, 0.24) 100%
+  );
+  box-shadow: inset 1px 1px 3px rgba(28, 18, 6, 0.28);
+}
+
+.clay-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%);
+  border: 2px solid #5c3800;
+  box-shadow: 0 2px 6px rgba(28, 18, 6, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-range::-webkit-slider-thumb {
+    transition: none;
+  }
 }

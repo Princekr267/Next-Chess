@@ -1,7 +1,8 @@
 "use client";
 
+import React, { useId } from "react";
 import dynamic from "next/dynamic";
-import { Clock } from "lucide-react";
+import { Clock, Shuffle } from "lucide-react";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
 
 export const ONLINE_TIME_CONTROLS = [
@@ -79,6 +80,13 @@ export function OnlineMatchConfigFields({
   rules,
   onRulesChange,
 }: OnlineMatchConfigFieldsProps) {
+  const minSliderId = useId();
+  const incSliderId = useId();
+  const safeMin = Math.min(120, Math.max(1, Number.isFinite(customMinutes) ? customMinutes : 1));
+  const safeInc = Math.min(60, Math.max(0, Number.isFinite(customIncrement) ? customIncrement : 0));
+  const minPct = Math.round(((safeMin - 1) / 119) * 100);
+  const incPct = Math.round((safeInc / 60) * 100);
+
   return (
     <div className="space-y-4 min-w-0">
       {/* Time Controls */}
@@ -107,31 +115,66 @@ export function OnlineMatchConfigFields({
         </div>
 
         {selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1 && (
-          <div className="clay-raised-sm grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3 p-3.5 min-w-0">
-            <label className="text-xs font-black text-[#2e2010] min-w-0">
-              Starting minutes
+          <div className="clay-raised-sm grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 p-3.5 min-w-0">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={minSliderId} className="text-xs font-black text-[#2e2010]">
+                  Starting minutes
+                </label>
+                <input
+                  type="number"
+                  aria-label="Starting minutes value"
+                  min={1}
+                  max={120}
+                  step={1}
+                  value={customMinutes}
+                  onChange={(e) => onCustomMinutesChange(Number(e.target.value))}
+                  className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                />
+              </div>
               <input
-                type="number"
+                id={minSliderId}
+                type="range"
                 min={1}
                 max={120}
                 step={1}
-                value={customMinutes}
+                value={safeMin}
+                aria-label="Starting minutes slider"
                 onChange={(e) => onCustomMinutesChange(Number(e.target.value))}
-                className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                className="clay-range"
+                style={{ "--range-pct": `${minPct}%` } as React.CSSProperties}
               />
-            </label>
-            <label className="text-xs font-black text-[#2e2010] min-w-0">
-              Increment (seconds)
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={incSliderId} className="text-xs font-black text-[#2e2010]">
+                  Increment (seconds)
+                </label>
+                <input
+                  type="number"
+                  aria-label="Increment seconds value"
+                  min={0}
+                  max={60}
+                  step={1}
+                  value={customIncrement}
+                  onChange={(e) => onCustomIncrementChange(Number(e.target.value))}
+                  className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                />
+              </div>
               <input
-                type="number"
+                id={incSliderId}
+                type="range"
                 min={0}
                 max={60}
                 step={1}
-                value={customIncrement}
+                value={safeInc}
+                aria-label="Increment seconds slider"
                 onChange={(e) => onCustomIncrementChange(Number(e.target.value))}
-                className="clay-inset mt-1.5 min-h-[44px] w-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                className="clay-range"
+                style={{ "--range-pct": `${incPct}%` } as React.CSSProperties}
               />
-            </label>
+            </div>
           </div>
         )}
       </div>
@@ -168,7 +211,7 @@ export function OnlineMatchConfigFields({
               hostColor === "random" ? "clay-chip-selected" : ""
             } focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2`}
           >
-            <span className="text-sm leading-none">🎲</span>
+            <Shuffle className="w-4 h-4 text-[#5c3800] shrink-0" aria-hidden="true" />
             <span className="text-xs font-black text-[#2e2010]">Random</span>
           </button>
 
