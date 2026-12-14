@@ -18,6 +18,7 @@ import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
 import { MemoizedChessboard } from "./chess/MemoizedChessboard";
+import { findCheckedKingSquare } from "@/lib/crystal";
 import {
   FOCUS_WRAPPER_CLASS,
   FOCUS_WRAPPER_STYLE,
@@ -646,6 +647,7 @@ export function CustomChessGame({
 
   const result = getResult();
   const isCheck = game.inCheck() && !result;
+  const checkedKingSquare = isCheck ? findCheckedKingSquare(game) : null;
 
   const opponentColor: "white" | "black" = loggedInPlayerColor === "white" ? "black" : "white";
   const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
@@ -696,6 +698,8 @@ export function CustomChessGame({
       animationDurationInMs={200}
       wrapperStyle={wrapperStyle}
       containerRef={containerRef}
+      checkedKingSquare={checkedKingSquare}
+      checkTriggerKey={fen}
       onPieceDrop={onPieceDrop}
       onSquareClick={onSquareClick}
     />

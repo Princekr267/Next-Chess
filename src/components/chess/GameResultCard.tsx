@@ -1,5 +1,7 @@
 import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 
 interface GameResultCardProps {
   result: "win" | "loss" | "draw" | null;
@@ -32,6 +34,9 @@ export function GameResultCard({
   className = "",
   isOverlay = false,
 }: GameResultCardProps) {
+  const { isMounted, isActive } = useFestiveState();
+  const winterActive = isMounted && isActive;
+
   if (!result) return null;
 
   const resultText =
@@ -46,7 +51,17 @@ export function GameResultCard({
       <div
         className={`absolute inset-x-4 top-1/2 -translate-y-1/2 z-50 camp-card-canvas p-4 text-sm font-black text-center animate-in zoom-in-95 duration-200 ${className}`}
       >
-        <div className="text-lg font-black mb-0.5">{resultText}</div>
+        <div className="flex items-center justify-center gap-2 mb-0.5">
+          {winterActive && (
+            <Crystal
+              seed={`result-${result}-${reason ?? "end"}`}
+              depth={2}
+              size={26}
+              className="ice-crystal-draw text-[#2B4657] shrink-0"
+            />
+          )}
+          <div className="text-lg font-black">{resultText}</div>
+        </div>
         {(isAssisted || isUnrated) && (
           <div className="my-1 flex items-center justify-center gap-1.5 flex-wrap">
             {isUnrated && (
@@ -136,7 +151,17 @@ export function GameResultCard({
     <div
       className={`camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${className}`}
     >
-      <div className="text-base sm:text-lg font-black">{resultText}</div>
+      <div className="flex items-center justify-center gap-2">
+        {winterActive && (
+          <Crystal
+            seed={`result-${result}-${reason ?? "end"}`}
+            depth={2}
+            size={28}
+            className="ice-crystal-draw text-[#2B4657] shrink-0"
+          />
+        )}
+        <div className="text-base sm:text-lg font-black">{resultText}</div>
+      </div>
       {(isAssisted || isUnrated) && (
         <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
           {isUnrated && (
