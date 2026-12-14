@@ -511,7 +511,7 @@ export default function ProfilePage() {
         {/* Right: Big Tactical Rating Card */}
         <div
           style={{ animationDelay: "80ms" }}
-          className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 flex flex-col justify-between text-center relative overflow-hidden"
+          className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 flex flex-col justify-between text-center relative"
         >
           <div className="absolute top-3 right-3 opacity-15 text-6xl font-black select-none pointer-events-none">
             ♟

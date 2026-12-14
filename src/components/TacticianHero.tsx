@@ -207,7 +207,7 @@ export function TacticianHero() {
         {/* ── C) RIGHT BENEFIT CARD: PASS & PLAY & FRIEND DUEL HIGHLIGHT ───── */}
         <div
           style={{ animationDelay: "100ms" }}
-          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
+          className="clay-fade-in motion-reduce:animate-none ice-surface snow-cap snow-cap-panel frost-corners w-full max-w-[280px] lg:w-72 bg-[#50402a] rounded-2xl p-4 sm:p-5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-3"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">
