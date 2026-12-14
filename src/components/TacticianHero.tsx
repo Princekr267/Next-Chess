@@ -49,7 +49,7 @@ export function TacticianHero() {
         {/* Main Headline */}
         <h1
           style={{ animationDelay: "40ms" }}
-          className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] drop-shadow-sm max-w-2xl"
+          className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] max-w-2xl"
         >
           Sit at the board.{" "}
           <span className="text-[#f5e4b0]">
@@ -110,7 +110,7 @@ export function TacticianHero() {
           
           {/* Perspective 3D Board Frame */}
           <div className="perspective-board w-full flex justify-center p-0.5 sm:p-1">
-            <div className="board-angle snow-cap snow-cap-board frost-corners relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[#3a2211] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[#5c4a30] shadow-[16px_24px_40px_rgba(20,12,4,0.75),inset_3px_3px_6px_rgba(253,248,240,0.25),inset_-4px_-4px_8px_rgba(20,10,3,0.6)]">
+            <div className="board-angle snow-cap snow-cap-board frost-corners relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[#3a2211] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[#5c4a30] shadow-[8px_12px_20px_rgba(20,12,4,0.65),inset_2px_2px_5px_rgba(253,248,240,0.22),inset_-3px_-3px_6px_rgba(20,10,3,0.5)]">
               
               {/* Candlelight Sheen Reflection */}
               <div className="absolute inset-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-transparent via-[#f5e4b0]/8 to-transparent pointer-events-none z-30" />
@@ -130,27 +130,27 @@ export function TacticianHero() {
               </div>
 
               {/* 8x8 Sculpted Ceramic Chess Grid */}
-              <div className="relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[#261509] shadow-inner bg-[#261509]">
+              <div className="relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[#261509] bg-[#261509] [&_span]:[text-shadow:0_2px_3px_rgba(20,10,3,0.42)]">
                 
                 {/* ── ROW 8 (Black Pieces Backline) ── */}
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♜</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♞</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♝</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♛</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♚</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♝</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♞</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♜</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♜</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♞</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♝</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♛</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♚</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♝</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♞</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♜</span></div>
 
                 {/* ── ROW 7 (Black Pawns) ── */}
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♟</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♟</span></div>
 
                 {/* ── ROWS 6-3 (Open Board Squares) ── */}
                 <div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div>
@@ -159,24 +159,24 @@ export function TacticianHero() {
                 <div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div><div className="bg-[#4a2f1c]"></div><div className="bg-[#f5e4b0] shadow-inner"></div>
 
                 {/* ── ROW 2 (White Pawns) ── */}
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♙</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♙</span></div>
 
                 {/* ── ROW 1 (White Backline) ── */}
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♖</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♘</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♗</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♕</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♔</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♗</span></div>
-                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♘</span></div>
-                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♖</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♖</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♘</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♗</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♕</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♔</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♗</span></div>
+                <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♘</span></div>
+                <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 select-none">♖</span></div>
 
               </div>
             </div>
