@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { History, X } from "lucide-react";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
@@ -22,6 +24,8 @@ export const MoveHistory = React.memo(function MoveHistory({
   openingSlot,
 }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { isMounted, isActive } = useFestiveState();
+  const winterActive = isMounted && isActive;
 
   const movePairs: { num: number; white: string; black?: string }[] = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -129,8 +133,12 @@ export const MoveHistory = React.memo(function MoveHistory({
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1 font-mono text-xs">
         {movePairs.length === 0 ? (
-          <div className="text-stone-500 text-xs italic py-8 text-center flex flex-col items-center gap-1">
-            <span>♟</span>
+          <div className="text-stone-400 text-xs italic py-8 text-center flex flex-col items-center gap-1.5">
+            {winterActive ? (
+              <Crystal seed="empty-moves" depth={1} size={24} className="text-[#DCE8F0]/80" />
+            ) : (
+              <span>♟</span>
+            )}
             <span>Moves will appear as pieces move</span>
           </div>
         ) : (

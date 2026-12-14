@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 import { AlertTriangle, Eye, Lightbulb, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import {
   ASSIST_LIMIT_MAX,
@@ -100,7 +101,10 @@ export function QuotaConfigurator({
         { value: "limited", label: "Limited" },
       ];
 
+  const sliderId = useId();
   const effectiveLimit = Math.min(maxLimit, clampAssistLimit(quota.limit));
+  const span = Math.max(1, maxLimit - ASSIST_LIMIT_MIN);
+  const rangePct = Math.round(((effectiveLimit - ASSIST_LIMIT_MIN) / span) * 100);
 
   return (
     <div className="clay-raised-sm min-w-0 p-3.5 flex flex-col gap-3">
@@ -114,34 +118,54 @@ export function QuotaConfigurator({
         </span>
       </div>
 
-      <SlidingSelector
-        variant="segmented"
-        ariaLabel={`${label} mode`}
-        value={quota.mode}
-        onChange={(mode) =>
-          onChange({
-            mode,
-            limit: effectiveLimit,
-          })
-        }
+      <SlidingTabGroup
+        activeKey={quota.mode}
+        layoutKey={allowUnlimited ? "3" : "2"}
+        variant="clay"
+        role="group"
+        aria-label={`${label} mode`}
         className={`clay-inset grid ${
           allowUnlimited
             ? "grid-cols-[repeat(3,minmax(0,1fr))]"
             : "grid-cols-[repeat(2,minmax(0,1fr))]"
         } gap-1.5 p-1.5 min-w-0`}
-        options={modeOptions.map((opt) => ({
-          value: opt.value,
-          label: opt.label,
-          className: `clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
-        }))}
-      />
+      >
+        {modeOptions.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            data-slide-key={opt.value}
+            data-slide-active={quota.mode === opt.value ? "true" : "false"}
+            aria-pressed={quota.mode === opt.value}
+            onClick={() =>
+              onChange({
+                mode: opt.value,
+                limit: effectiveLimit,
+              })
+            }
+            className={`clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate transition-colors ${RULES_FOCUS_RING}`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </SlidingTabGroup>
 
       {quota.mode === "limited" && (
-        <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
-          <span className="text-xs font-bold text-[#5c4630]">
-            Count (1–{maxLimit})
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="space-y-1.5 pt-0.5 min-w-0 clay-fade-in motion-reduce:animate-none">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <label htmlFor={sliderId} className="text-xs font-bold text-[#5c4630]">
+              Count (1–{maxLimit})
+            </label>
+            <span
+              aria-live="polite"
+              aria-label={`${label} limit: ${effectiveLimit}`}
+              className="clay-inset px-2.5 py-0.5 text-xs font-black text-[#2e2010] tabular-nums"
+            >
+              {effectiveLimit}
+            </span>
+          </div>
+
+          <div className="clay-inset px-2 py-1 flex items-center gap-2 min-w-0">
             <button
               type="button"
               aria-label={`Decrease ${label} limit`}
@@ -149,17 +173,30 @@ export function QuotaConfigurator({
               onClick={() =>
                 onChange({ ...quota, limit: Math.max(ASSIST_LIMIT_MIN, effectiveLimit - 1) })
               }
-              className={`clay-stepper flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
+              className={`clay-stepper shrink-0 flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span
-              aria-live="polite"
-              aria-label={`${label} limit: ${effectiveLimit}`}
-              className="min-w-[2rem] text-center text-sm font-black text-[#2e2010] tabular-nums"
-            >
-              {effectiveLimit}
-            </span>
+            <input
+              id={sliderId}
+              type="range"
+              min={ASSIST_LIMIT_MIN}
+              max={maxLimit}
+              step={1}
+              value={effectiveLimit}
+              aria-label={`${label} count slider`}
+              aria-valuemin={ASSIST_LIMIT_MIN}
+              aria-valuemax={maxLimit}
+              aria-valuenow={effectiveLimit}
+              onChange={(e) =>
+                onChange({
+                  ...quota,
+                  limit: Math.min(maxLimit, Math.max(ASSIST_LIMIT_MIN, Number(e.target.value))),
+                })
+              }
+              className={`clay-range flex-1 min-w-0 ${RULES_FOCUS_RING}`}
+              style={{ "--range-pct": `${rangePct}%` } as React.CSSProperties}
+            />
             <button
               type="button"
               aria-label={`Increase ${label} limit`}
@@ -167,7 +204,7 @@ export function QuotaConfigurator({
               onClick={() =>
                 onChange({ ...quota, limit: Math.min(maxLimit, effectiveLimit + 1) })
               }
-              className={`clay-stepper flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
+              className={`clay-stepper shrink-0 flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -272,28 +309,37 @@ export function HelpRulesSection({
       </div>
 
       {hints.mode !== "off" && (
-        <div className="clay-raised-sm min-w-0 p-3.5 space-y-2.5">
+        <div className="clay-raised-sm min-w-0 p-3.5 space-y-2.5 clay-fade-in motion-reduce:animate-none">
           <div>
             <div className="flex items-center gap-1.5 text-sm font-black text-[#2e2010]">
-              <Eye className="w-4 h-4 text-[#5b21b6] shrink-0" />
+              <Eye className="w-4 h-4 text-[#0f766e] shrink-0" />
               <span>Hint Reveal</span>
             </div>
             <p className="text-xs font-medium text-[#5c4630] leading-snug mt-0.5">
               Piece highlights only which piece to move; Move highlights origin and destination.
             </p>
           </div>
-          <SlidingSelector
-            variant="segmented"
-            ariaLabel="Hint reveal detail"
-            value={hintReveal}
-            onChange={onHintRevealChange}
+          <SlidingTabGroup
+            activeKey={hintReveal}
+            variant="clay"
+            role="group"
+            aria-label="Hint reveal detail"
             className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 min-w-0"
-            options={(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => ({
-              value: val,
-              label: val === "piece" ? "Piece Only" : "Full Move",
-              className: `clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
-            }))}
-          />
+          >
+            {(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => (
+              <button
+                key={val}
+                type="button"
+                data-slide-key={val}
+                data-slide-active={hintReveal === val ? "true" : "false"}
+                aria-pressed={hintReveal === val}
+                onClick={() => onHintRevealChange(val)}
+                className={`clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate transition-colors ${RULES_FOCUS_RING}`}
+              >
+                {val === "piece" ? "Piece Only" : "Full Move"}
+              </button>
+            ))}
+          </SlidingTabGroup>
         </div>
       )}
     </div>

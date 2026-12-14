@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   BUILTIN_PRESETS,
@@ -61,14 +61,25 @@ describe("GameSetupScreen", () => {
     });
   });
 
-  it("fills values on preset click and distinguishes 'Play (this game only)' vs 'Save as default & play'", async () => {
+  it("selects presets exclusively via the range slider and distinguishes 'Play (this game only)' vs 'Save as default & play'", async () => {
     const user = userEvent.setup();
     const onStart = vi.fn();
 
     render(<SetupHarness onStart={onStart} />);
 
-    // Click Master preset -> updates draft & summary line immediately
-    await user.click(screen.getByRole("radio", { name: "Master" }));
+    // Preset buttons should not exist — only range movement selects presets
+    expect(screen.queryByRole("button", { name: "Learner" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Standard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Master" })).not.toBeInTheDocument();
+
+    // Slider has 4 stops (0 = Custom, 1 = Learner, 2 = Standard, 3 = Master)
+    const presetSlider = screen.getByLabelText("Assist preset level");
+    expect(presetSlider).toHaveAttribute("min", "0");
+    expect(presetSlider).toHaveAttribute("max", "3");
+    expect(presetSlider).toHaveValue("2");
+
+    // Move slider to Master (index 3) -> updates draft & summary line immediately
+    fireEvent.change(presetSlider, { target: { value: "3" } });
     expect(screen.getByRole("status")).toHaveTextContent(/Hints off · Undo off/i);
 
     // 1) "Play (this game only)" MUST NOT overwrite saved default (which stays Standard = 3 hints)
@@ -96,14 +107,15 @@ describe("GameSetupScreen", () => {
     const user = userEvent.setup();
     render(<SetupHarness onStart={vi.fn()} />);
 
-    await user.click(screen.getByRole("radio", { name: "Master" }));
-    await user.click(screen.getByRole("radio", { name: "Hard" }));
+    fireEvent.change(screen.getByLabelText("Assist preset level"), { target: { value: "3" } });
+    await user.click(screen.getByRole("button", { name: "Hard" }));
     expect(screen.getByRole("status")).toHaveTextContent(/Hard bot · White · Hints off/i);
 
     await user.click(screen.getByRole("button", { name: /reset to defaults/i }));
     expect(screen.getByRole("status")).toHaveTextContent(
       /Medium bot · White · 3 hints · 3 undos/i,
     );
+    expect(screen.getByLabelText("Assist preset level")).toHaveValue("2");
   });
 
   it("closes cleanly on Escape and falls back safely on corrupt localStorage JSON", async () => {
@@ -123,7 +135,6 @@ describe("GameSetupScreen", () => {
   });
 
   it("enforces online variant rules (hides Unlimited & local Assists, displays Unrated/Rated badge)", async () => {
-    const user = userEvent.setup();
     render(<SetupHarness variant="online" onStart={vi.fn()} />);
 
     await waitFor(() => {
@@ -134,22 +145,60 @@ describe("GameSetupScreen", () => {
     expect(screen.queryByRole("button", { name: /^Assists$/i })).not.toBeInTheDocument();
     expect(screen.getByText("Unrated")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "Master" }));
+    // In online variant, stops are Custom (0), Standard (1), Master (2)
+    fireEvent.change(screen.getByLabelText("Assist preset level"), { target: { value: "2" } });
     expect(screen.getByText("Rated")).toBeInTheDocument();
   });
 
-  it("highlights the active quick preset visually on load and shows Custom when tweaked", async () => {
+  it("moves slider to Custom (index 0) and updates badge when tweaked or slid to Custom", async () => {
     const user = userEvent.setup();
     render(<SetupHarness onStart={vi.fn()} />);
 
-    const standardChip = screen.getByRole("radio", { name: "Standard" });
+    const badge = screen.getByTestId("active-preset-badge");
+    const presetSlider = screen.getByLabelText("Assist preset level");
     await waitFor(() => {
-      expect(standardChip).toHaveAttribute("aria-checked", "true");
-      expect(standardChip).toHaveClass("clay-chip-selected");
+      expect(badge).toHaveTextContent("Standard");
+      expect(presetSlider).toHaveValue("2");
     });
 
     await user.click(screen.getByRole("button", { name: "Increase Hints limit" }));
-    expect(standardChip).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("Custom")).toBeInTheDocument();
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Custom");
+    expect(presetSlider).toHaveValue("0");
+
+    // Moving to Learner (1) updates badge to Learner, then back left to Custom (0) restores custom snapshot
+    fireEvent.change(presetSlider, { target: { value: "1" } });
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Learner");
+    fireEvent.change(presetSlider, { target: { value: "0" } });
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Custom");
+  });
+
+  it("drives preset, bot strength, hints, and undo choices via native range sliders", async () => {
+    render(<SetupHarness onStart={vi.fn()} />);
+
+    const presetSlider = await screen.findByLabelText("Assist preset level");
+    expect(presetSlider).toHaveAttribute("type", "range");
+    // Standard is index 2 -> moves to index 3 (Master)
+    fireEvent.change(presetSlider, { target: { value: "3" } });
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Master");
+    expect(screen.getByRole("status")).toHaveTextContent(/Hints off/i);
+
+    // Move preset back to Standard (index 2) where Limited hints & undos are visible
+    fireEvent.change(presetSlider, { target: { value: "2" } });
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Standard");
+
+    // Change bot strength slider to Expert (index 4)
+    const botSlider = screen.getByLabelText("Bot strength level");
+    expect(botSlider).toHaveAttribute("type", "range");
+    fireEvent.change(botSlider, { target: { value: "4" } });
+    expect(screen.getByRole("status")).toHaveTextContent(/Expert bot/i);
+
+    // Adjust Hints & Undo range sliders -> moves preset to Custom (0)
+    const hintsSlider = screen.getByLabelText("Hints count slider");
+    const undoSlider = screen.getByLabelText("Undo / Takeback count slider");
+    fireEvent.change(hintsSlider, { target: { value: "2" } });
+    fireEvent.change(undoSlider, { target: { value: "1" } });
+
+    expect(screen.getByRole("status")).toHaveTextContent(/2 hints · 1 undo/i);
+    expect(presetSlider).toHaveValue("0");
   });
 });

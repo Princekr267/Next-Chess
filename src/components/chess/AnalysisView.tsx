@@ -21,8 +21,8 @@ import { EvalGraph } from "./EvalGraph";
 import { formatEvalLabel } from "./bot-helpers";
 import { useGameAnalysis } from "./useGameAnalysis";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
-import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { computeCaptureSummary } from "@/lib/captured";
 import { buildReplayPositions, type ReplayPosition } from "@/lib/match-replay";
 import {
@@ -435,34 +435,33 @@ export function AnalysisView({
         </span>
       </div>
 
-      <SlidingSelector
+      <SlidingTabGroup
+        activeKey={speed}
         variant="chips"
-        ariaLabel="Analysis speed"
-        value={speed}
-        onChange={setSpeed}
-        className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-[#181008]"
-        options={(Object.keys(ANALYSIS_SPEED_PRESETS) as AnalysisSpeedId[]).map((id) => {
+        className="grid grid-cols-3 gap-2"
+      >
+        {(Object.keys(ANALYSIS_SPEED_PRESETS) as AnalysisSpeedId[]).map((id) => {
           const item = ANALYSIS_SPEED_PRESETS[id];
-          return {
-            value: id,
-            disabled: status === "running",
-            className:
-              "min-h-[44px] py-2 px-2 rounded-xl text-xs font-black flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50",
-            activeClassName: "text-[#5c3800]",
-            inactiveClassName: "text-amber-100/85 hover:text-white hover:bg-white/5",
-            activeStyle: {
-              background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
-              boxShadow: "var(--clay-shadow-badge)",
-            },
-            label: (
-              <>
-                <span>{item.label}</span>
-                <span className="text-[10px] font-bold opacity-80">{item.movetimeMs}ms</span>
-              </>
-            ),
-          };
+          const active = speed === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              data-slide-key={id}
+              data-slide-active={active ? "true" : "false"}
+              disabled={status === "running"}
+              onClick={() => setSpeed(id)}
+              aria-pressed={active}
+              className={`camp-btn min-h-[44px] !py-2 !px-2 !text-xs font-black flex flex-col items-center justify-center gap-0.5 disabled:opacity-50 ${
+                active ? "camp-btn-yellow text-amber-950" : "camp-btn-slate"
+              }`}
+            >
+              <span>{item.label}</span>
+              <span className="text-[10px] font-bold opacity-80">{item.movetimeMs}ms</span>
+            </button>
+          );
         })}
-      />
+      </SlidingTabGroup>
 
       {status === "running" ? (
         <div className="flex flex-col gap-2">
