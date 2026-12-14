@@ -35,7 +35,6 @@ import {
 } from "./GameRulesSections";
 import { useDialogA11y } from "@/components/ui/useDialogA11y";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
-import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 export type SetupVariant = "bot" | "local" | "online";
 

@@ -2,7 +2,7 @@
 
 import React, { useId } from "react";
 import dynamic from "next/dynamic";
-import { Clock, Shuffle } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 

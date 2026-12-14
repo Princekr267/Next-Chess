@@ -208,7 +208,7 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
     render(<FriendLobby session={AUTH_SESSION} onRoomReady={vi.fn()} />);
 
     // Choose Custom time control and adjust starting minutes + increment via sliders
-    await user.click(await screen.findByRole("button", { name: /Custom/i }));
+    await user.click(await screen.findByRole("radio", { name: /Custom/i }));
     const minSlider = screen.getByLabelText("Starting minutes slider");
     const incSlider = screen.getByLabelText("Increment seconds slider");
     fireEvent.change(minSlider, { target: { value: "25" } });
@@ -216,15 +216,15 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
 
     const rulesRegion = screen.getByRole("region", { name: "Match rules" });
     await user.click(
-      within(within(rulesRegion).getByRole("group", { name: "Hints mode" })).getByRole("button", {
-        name: "Limited",
-      }),
-    );
-    await user.click(
-      within(within(rulesRegion).getByRole("group", { name: "Undo / Takeback mode" })).getByRole(
-        "button",
+      within(within(rulesRegion).getByRole("radiogroup", { name: "Hints mode" })).getByRole(
+        "radio",
         { name: "Limited" },
       ),
+    );
+    await user.click(
+      within(
+        within(rulesRegion).getByRole("radiogroup", { name: "Undo / Takeback mode" }),
+      ).getByRole("radio", { name: "Limited" }),
     );
 
     fireEvent.change(within(rulesRegion).getByLabelText("Hints count slider"), {
@@ -282,7 +282,7 @@ describe("MatchRulesPreview (shared read-only guest preview regression)", () => 
 
     // Pre-join guest preview must expose no editable toggles or quota buttons
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Hints mode" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Hints mode" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /join with these rules/i }));
     expect(onJoinWithRules).toHaveBeenCalledTimes(1);

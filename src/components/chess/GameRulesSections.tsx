@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useId } from "react";
-import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 import { AlertTriangle, Eye, Lightbulb, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import {
   ASSIST_LIMIT_MAX,
@@ -118,37 +117,27 @@ export function QuotaConfigurator({
         </span>
       </div>
 
-      <SlidingTabGroup
-        activeKey={quota.mode}
-        layoutKey={allowUnlimited ? "3" : "2"}
-        variant="clay"
-        role="group"
-        aria-label={`${label} mode`}
+      <SlidingSelector
+        variant="segmented"
+        ariaLabel={`${label} mode`}
+        value={quota.mode}
+        onChange={(mode) =>
+          onChange({
+            mode,
+            limit: effectiveLimit,
+          })
+        }
         className={`clay-inset grid ${
           allowUnlimited
             ? "grid-cols-[repeat(3,minmax(0,1fr))]"
             : "grid-cols-[repeat(2,minmax(0,1fr))]"
         } gap-1.5 p-1.5 min-w-0`}
-      >
-        {modeOptions.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            data-slide-key={opt.value}
-            data-slide-active={quota.mode === opt.value ? "true" : "false"}
-            aria-pressed={quota.mode === opt.value}
-            onClick={() =>
-              onChange({
-                mode: opt.value,
-                limit: effectiveLimit,
-              })
-            }
-            className={`clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate transition-colors ${RULES_FOCUS_RING}`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </SlidingTabGroup>
+        options={modeOptions.map((opt) => ({
+          value: opt.value,
+          label: opt.label,
+          className: `clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
+        }))}
+      />
 
       {quota.mode === "limited" && (
         <div className="space-y-1.5 pt-0.5 min-w-0 clay-fade-in motion-reduce:animate-none">
@@ -319,27 +308,18 @@ export function HelpRulesSection({
               Piece highlights only which piece to move; Move highlights origin and destination.
             </p>
           </div>
-          <SlidingTabGroup
-            activeKey={hintReveal}
-            variant="clay"
-            role="group"
-            aria-label="Hint reveal detail"
+          <SlidingSelector
+            variant="segmented"
+            ariaLabel="Hint reveal detail"
+            value={hintReveal}
+            onChange={onHintRevealChange}
             className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 min-w-0"
-          >
-            {(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => (
-              <button
-                key={val}
-                type="button"
-                data-slide-key={val}
-                data-slide-active={hintReveal === val ? "true" : "false"}
-                aria-pressed={hintReveal === val}
-                onClick={() => onHintRevealChange(val)}
-                className={`clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate transition-colors ${RULES_FOCUS_RING}`}
-              >
-                {val === "piece" ? "Piece Only" : "Full Move"}
-              </button>
-            ))}
-          </SlidingTabGroup>
+            options={(["piece", "move"] as const satisfies readonly HintRevealMode[]).map((val) => ({
+              value: val,
+              label: val === "piece" ? "Piece Only" : "Full Move",
+              className: `clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate flex items-center justify-center ${RULES_FOCUS_RING}`,
+            }))}
+          />
         </div>
       )}
     </div>
