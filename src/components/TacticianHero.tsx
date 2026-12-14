@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useState } from "react";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
@@ -13,74 +13,6 @@ import {
 export function TacticianHero() {
   const { data: session } = authClient.useSession();
   const [boardFlipped, setBoardFlipped] = useState<boolean>(false);
-  const frostPaneRef = useRef<HTMLDivElement>(null);
-  const rafIdRef = useRef<number | null>(null);
-  const regrowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-      }
-      if (regrowTimerRef.current !== null) {
-        clearTimeout(regrowTimerRef.current);
-      }
-    };
-  }, []);
-
-  const scheduleRegrow = useCallback(() => {
-    if (regrowTimerRef.current !== null) {
-      clearTimeout(regrowTimerRef.current);
-    }
-    regrowTimerRef.current = setTimeout(() => {
-      frostPaneRef.current?.setAttribute("data-wiping", "false");
-    }, 220);
-  }, []);
-
-  const handleFrostPointerMove = useCallback(
-    (e: PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType === "touch") return;
-      if (
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        return;
-      }
-      const pane = frostPaneRef.current;
-      if (!pane) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
-      const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
-      pointerPosRef.current = { x, y };
-
-      if (rafIdRef.current === null) {
-        rafIdRef.current = window.requestAnimationFrame(() => {
-          rafIdRef.current = null;
-          const coords = pointerPosRef.current;
-          const target = frostPaneRef.current;
-          if (!coords || !target) return;
-          target.style.setProperty("--mx", `${coords.x.toFixed(1)}%`);
-          target.style.setProperty("--my", `${coords.y.toFixed(1)}%`);
-          target.setAttribute("data-wiping", "true");
-        });
-      }
-
-      scheduleRegrow();
-    },
-    [scheduleRegrow],
-  );
-
-  const handleFrostPointerLeave = useCallback(() => {
-    if (regrowTimerRef.current !== null) {
-      clearTimeout(regrowTimerRef.current);
-      regrowTimerRef.current = null;
-    }
-    frostPaneRef.current?.setAttribute("data-wiping", "false");
-  }, []);
 
   return (
     <section className="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-center items-center py-2 sm:py-3 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -176,7 +108,7 @@ export function TacticianHero() {
           
           {/* Perspective 3D Board Frame */}
           <div className="perspective-board w-full flex justify-center p-0.5 sm:p-1">
-            <div className="board-angle relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[#3a2211] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[#5c4a30] shadow-[16px_24px_40px_rgba(20,12,4,0.75),inset_3px_3px_6px_rgba(253,248,240,0.25),inset_-4px_-4px_8px_rgba(20,10,3,0.6)]">
+            <div className="board-angle snow-cap snow-cap-board relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[#3a2211] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[#5c4a30] shadow-[16px_24px_40px_rgba(20,12,4,0.75),inset_3px_3px_6px_rgba(253,248,240,0.25),inset_-4px_-4px_8px_rgba(20,10,3,0.6)]">
               
               {/* Candlelight Sheen Reflection */}
               <div className="absolute inset-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-transparent via-[#f5e4b0]/8 to-transparent pointer-events-none z-30" />
@@ -196,11 +128,7 @@ export function TacticianHero() {
               </div>
 
               {/* 8x8 Sculpted Ceramic Chess Grid */}
-              <div
-                onPointerMove={handleFrostPointerMove}
-                onPointerLeave={handleFrostPointerLeave}
-                className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[#261509] shadow-inner bg-[#261509]"
-              >
+              <div className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[#261509] shadow-inner bg-[#261509]">
                 
                 {/* ── ROW 8 (Black Pieces Backline) ── */}
                 <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] filter drop-shadow select-none">♜</span></div>
@@ -248,14 +176,6 @@ export function TacticianHero() {
                 <div className="bg-[#4a2f1c] flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♘</span></div>
                 <div className="bg-[#f5e4b0] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] text-amber-100 filter drop-shadow select-none">♖</span></div>
 
-                {/* W4 Signature frosted hero board overlay: never covers text, headline, coords or buttons */}
-                <div
-                  ref={frostPaneRef}
-                  data-testid="hero-frost-pane"
-                  data-wiping="false"
-                  aria-hidden="true"
-                  className="hero-frost-pane pointer-events-none absolute inset-0 z-20"
-                />
               </div>
             </div>
           </div>
