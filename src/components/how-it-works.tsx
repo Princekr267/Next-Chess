@@ -45,7 +45,7 @@ export function HowItWorks() {
             <div
               key={step.number}
               style={{ animationDelay: `${i * 90}ms` }}
-              className="camp-card-canvas p-6 flex flex-col justify-between clay-fade-in motion-reduce:animate-none"
+              className="camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 flex flex-col justify-between clay-fade-in motion-reduce:animate-none"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -66,7 +66,7 @@ export function HowItWorks() {
                 </p>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-amber-900/20 flex items-center gap-1.5 text-xs font-black text-amber-800">
+              <div className="ice-step-footer mt-6 pt-3 border-t border-amber-900/20 flex items-center gap-1.5 text-xs font-black text-amber-800">
                 <span>TACTICAL MOVE</span>
                 <span className="text-amber-500 text-base">➔</span>
               </div>

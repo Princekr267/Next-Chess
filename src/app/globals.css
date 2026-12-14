@@ -741,11 +741,11 @@ a:focus-visible {
   /* Corner frost speckle (static WebP texture fading ~35% inward from corners).
      Uses ::after so ::before remains exclusive to .snow-cap.
      Never covers text, buttons, or the 64 squares (placed behind z-2 content). */
-  :root[data-winter-theme="true"] .frost-corners {
+  :root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark) {
     position: relative;
   }
 
-  :root[data-winter-theme="true"] .frost-corners::after {
+  :root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -830,11 +830,11 @@ a:focus-visible {
 }
 
 @layer components {
-  :root[data-winter-theme="true"] .snow-cap {
+  :root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark) {
     position: relative;
   }
 
-  :root[data-winter-theme="true"] .snow-cap::before {
+  :root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark)::before {
   content: "";
   position: absolute;
   top: var(--snow-cap-top, -7px);
@@ -925,4 +925,54 @@ a:focus-visible {
 
 :root[data-reduce-motion="true"] .winter-speck {
   animation: none;
+}
+
+/* ==========================================================================
+   GLACIER CARD UNIFICATION (User-requested card look across dark & showcase cards)
+   Placed unlayered to override unlayered .camp-card-canvas / .camp-card-dark cleanly.
+   ========================================================================== */
+
+:root[data-winter-theme="true"] .camp-card-dark,
+:root[data-winter-theme="true"] .ice-showcase-card {
+  position: relative;
+  background: linear-gradient(
+    148deg,
+    rgba(45, 63, 76, 0.94) 0%,
+    rgba(33, 47, 57, 0.96) 56%,
+    rgba(26, 38, 47, 0.98) 100%
+  );
+  color: var(--ice-ink-on-glass);
+  border: 1px solid rgba(220, 232, 240, 0.30);
+  box-shadow:
+    10px 16px 28px rgba(14, 22, 29, 0.55),
+    -2px -2px 10px rgba(76, 130, 158, 0.14),
+    inset 1.5px 1.5px 3px rgba(220, 232, 240, 0.24);
+}
+
+:root[data-winter-theme="true"] .camp-card-dark > *,
+:root[data-winter-theme="true"] .ice-showcase-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep floating corner badges on top of .snow-cap::before */
+:root[data-winter-theme="true"] .ice-showcase-card > .camp-badge.absolute {
+  position: absolute;
+  z-index: 10;
+}
+
+/* High-contrast light typography for cream showcase cards shifted to glacier slate */
+:root[data-winter-theme="true"] .ice-showcase-card h2,
+:root[data-winter-theme="true"] .ice-showcase-card h3 {
+  color: var(--ice-ink-on-glass) !important;
+}
+
+:root[data-winter-theme="true"] .ice-showcase-card p {
+  color: var(--ice-rime) !important;
+}
+
+:root[data-winter-theme="true"] .ice-showcase-card .ice-mode-subtitle,
+:root[data-winter-theme="true"] .ice-showcase-card .ice-step-footer {
+  color: #f5e4b0 !important;
+  border-color: rgba(220, 232, 240, 0.2) !important;
 }
