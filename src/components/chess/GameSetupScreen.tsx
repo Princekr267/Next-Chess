@@ -438,63 +438,65 @@ export function GameSetupScreen({
               </div>
 
               {presetStops.length > 1 && (
-                <div className="clay-inset px-3.5 pt-2.5 pb-2 space-y-1.5 min-w-0">
-                  <input
-                    id={presetSliderId}
-                    type="range"
-                    min={0}
-                    max={presetSliderMax}
-                    step={1}
-                    value={presetSliderValue}
-                    aria-label="Assist preset level"
-                    aria-valuemin={0}
-                    aria-valuemax={presetSliderMax}
-                    aria-valuenow={presetSliderValue}
-                    aria-valuetext={activeBadgeLabel}
-                    onChange={(e) => {
-                      const idx = Number(e.target.value);
-                      if (idx <= 0) {
-                        setHasEditedDraft(true);
-                        setManualCustomStop(true);
-                        setDraftSettings(sanitizeForVariant(customSnapshot));
-                        return;
-                      }
-                      const nextStop = presetStops[idx];
-                      if (nextStop) applyPreset(nextStop.settings);
-                    }}
-                    className={`clay-range ${FOCUS_RING}`}
-                    style={{ "--range-pct": `${presetRangePct}%` } as React.CSSProperties}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="grid gap-1 text-[11px] leading-tight"
-                    style={{
-                      gridTemplateColumns: `repeat(${presetStops.length}, minmax(0, 1fr))`,
-                    }}
-                  >
-                    {presetStops.map((stop, idx) => {
-                      const isMatch = idx === presetSliderValue;
-                      const alignClass =
-                        idx === 0
-                          ? "text-left"
-                          : idx === presetStops.length - 1
-                            ? "text-right"
-                            : "text-center";
-                      return (
-                        <div key={stop.id} className={`${alignClass} min-w-0`}>
+                <div className="clay-inset px-3 py-2.5 min-w-0">
+                  <div className="px-4 sm:px-5">
+                    <input
+                      id={presetSliderId}
+                      type="range"
+                      min={0}
+                      max={presetSliderMax}
+                      step={1}
+                      value={presetSliderValue}
+                      aria-label="Assist preset level"
+                      aria-valuemin={0}
+                      aria-valuemax={presetSliderMax}
+                      aria-valuenow={presetSliderValue}
+                      aria-valuetext={activeBadgeLabel}
+                      onChange={(e) => {
+                        const idx = Number(e.target.value);
+                        if (idx <= 0) {
+                          setHasEditedDraft(true);
+                          setManualCustomStop(true);
+                          setDraftSettings(sanitizeForVariant(customSnapshot));
+                          return;
+                        }
+                        const nextStop = presetStops[idx];
+                        if (nextStop) applyPreset(nextStop.settings);
+                      }}
+                      className={`clay-range ${FOCUS_RING}`}
+                      style={{ "--range-pct": `${presetRangePct}%` } as React.CSSProperties}
+                    />
+                    <div aria-hidden="true" className="relative h-9 mt-0.5 text-[11px] leading-tight">
+                      {presetStops.map((stop, idx) => {
+                        const isMatch = idx === presetSliderValue;
+                        const fraction = presetSliderMax > 0 ? idx / presetSliderMax : 0;
+                        return (
                           <div
-                            className={`truncate ${
-                              isMatch ? "font-black text-[#5c3800]" : "font-bold text-[#5c4630]"
-                            }`}
+                            key={stop.id}
+                            className="absolute top-0 -translate-x-1/2 text-center whitespace-nowrap"
+                            style={{
+                              left: `calc(15px + (100% - 30px) * ${fraction})`,
+                            }}
                           >
-                            {stop.label}
+                            <div
+                              className={`w-0.5 h-1.5 rounded-full mx-auto mb-0.5 transition-colors ${
+                                isMatch ? "bg-[#8a5600]" : "bg-[#5c4630]/35"
+                              }`}
+                            />
+                            <div
+                              className={`transition-colors ${
+                                isMatch ? "font-black text-[#5c3800]" : "font-bold text-[#5c4630]"
+                              }`}
+                            >
+                              {stop.label}
+                            </div>
+                            <div className="text-[10px] font-medium text-[#6e553b]">
+                              {stop.subtitle}
+                            </div>
                           </div>
-                          <div className="text-[10px] font-medium text-[#6e553b] truncate">
-                            {stop.subtitle}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}
