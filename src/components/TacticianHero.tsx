@@ -4,7 +4,6 @@ import { useState } from "react";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
-import { FestiveHeroPill } from "@/components/festive/FestiveHeroPill";
 import {
   RotateCcw,
   ArrowRight,
@@ -30,7 +29,7 @@ export function TacticianHero() {
       {/* ── 1. HERO HEADER: CLEAN, PUNCHY COPY (REMOVED REDUNDANT BUTTONS) ── */}
       <div className="text-center max-w-3xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 relative z-10">
         
-        {/* Status Pill + Seasonal Pill (inline flex-wrap avoids CLS) */}
+        {/* Status Pill */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <div
             className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#50402a] text-[#f5e4b0] text-[10px] sm:text-[11px] font-black tracking-wider uppercase border border-[#6b5234]/50 shadow-[4px_6px_12px_rgba(35,24,12,0.4),inset_1px_1px_2px_rgba(253,248,240,0.3)]"
@@ -43,7 +42,6 @@ export function TacticianHero() {
               </span>
             )}
           </div>
-          <FestiveHeroPill />
         </div>
 
         {/* Main Headline */}
@@ -74,7 +72,7 @@ export function TacticianHero() {
         {/* ── A) LEFT BENEFIT CARD: BOT SPARRING HIGHLIGHT ──────────────────── */}
         <div
           style={{ animationDelay: "100ms" }}
-          className="clay-fade-in motion-reduce:animate-none w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
+          className="clay-fade-in motion-reduce:animate-none ice-surface w-full max-w-[280px] lg:w-68 bg-[#50402a] rounded-2xl p-4 sm:p-4.5 border border-[#6b5234]/40 flex flex-col justify-between gap-3.5 shadow-[10px_16px_28px_rgba(25,15,6,0.48),-2px_-2px_10px_rgba(92,74,48,0.22),inset_1.5px_1.5px_3px_rgba(253,248,240,0.3)] order-2 lg:order-1"
         >
           <div>
             <div className="flex items-center justify-between mb-2.5">

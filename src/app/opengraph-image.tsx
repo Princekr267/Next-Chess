@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getFestiveGreeting, isFestiveSeason } from "@/lib/festive";
+import { isWinterSeason } from "@/lib/festive";
 
 export const dynamic = "force-dynamic";
 export const alt = "Next-Chess — Play Chess Online & Local";
@@ -8,13 +8,12 @@ export const contentType = "image/png";
 
 /**
  * Dynamic Open Graph / Twitter share card (1200x630 PNG) using Satori-compatible
- * flexbox + literal clay palette colors (no CSS grid or CSS variables).
- * Automatically renders a festive seasonal variant during Dec 1 .. Jan 7.
+ * flexbox + literal palette colors (no CSS grid or CSS variables).
+ * Automatically renders a winter frosted-border variant during Dec 1 .. Jan 7.
  */
 export default function OpenGraphImage() {
   const now = new Date();
-  const festive = isFestiveSeason(now);
-  const greeting = festive ? getFestiveGreeting(now) : null;
+  const winter = isWinterSeason(now);
 
   return new ImageResponse(
     (
@@ -57,23 +56,21 @@ export default function OpenGraphImage() {
             </div>
           </div>
 
-          {greeting && (
+          {winter && (
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
                 padding: "10px 22px",
                 borderRadius: "9999px",
-                backgroundColor: "#5c4a30",
-                border: "2px solid #f5e4b0",
-                color: "#f5e4b0",
+                backgroundColor: "#2F3A42",
+                border: "2px solid #DCE8F0",
+                color: "#F2F7FA",
                 fontSize: "22px",
                 fontWeight: 800,
               }}
             >
-              <span>❄</span>
-              <span>{greeting.label}</span>
+              <span>Winter Season</span>
             </div>
           )}
         </div>
@@ -99,15 +96,15 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Bottom accent strip (teal / gold / red during festive season, clay tones otherwise) */}
+        {/* Bottom accent strip */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
             <div
               style={{
                 padding: "8px 20px",
                 borderRadius: "9999px",
-                backgroundColor: festive ? "#b0e5d0" : "#f5e4b0",
-                color: "#2e2010",
+                backgroundColor: winter ? "#B8CDD9" : "#f5e4b0",
+                color: "#19120D",
                 fontSize: "20px",
                 fontWeight: 800,
               }}
@@ -118,8 +115,8 @@ export default function OpenGraphImage() {
               style={{
                 padding: "8px 20px",
                 borderRadius: "9999px",
-                backgroundColor: festive ? "#f5c5c5" : "#f5d4aa",
-                color: "#2e2010",
+                backgroundColor: winter ? "#DCE8F0" : "#f5d4aa",
+                color: "#19120D",
                 fontSize: "20px",
                 fontWeight: 800,
               }}
