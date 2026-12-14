@@ -48,8 +48,8 @@ export function TacticianHero() {
 
         {/* Main Headline */}
         <h1
-          style={{ animationDelay: "40ms" }}
-          className="clay-fade-in motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] max-w-2xl"
+          style={{ animationDelay: "80ms" }}
+          className="clay-hero-enter motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[#fdf3e3] leading-[1.12] max-w-2xl"
         >
           Sit at the board.{" "}
           <span className="text-[#f5e4b0]">
