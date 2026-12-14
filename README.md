@@ -165,6 +165,7 @@ See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends &
 | `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels & live challenges | Server-side Pusher triggers (`presence-room-*`, `private-user-*`) & channel auth |
 | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | Runtime | Server | For emails | Verification, password reset & invite emails |
 | `BREVO_SENDER_NAME` | Runtime | Server | No | Sender display name (defaults to `Next-Chess`) |
+| `DEVELOPER_EMAIL` | Runtime | Server | For bug reports | Recipient email for `/api/bug-reports` (never exposed to client or required at build time) |
 | `AI_COACH_ENABLED` | Runtime | Server | No | Set `"true"` to enable live Groq AI Coach |
 | `GROQ_API_KEY` / `GROQ_MODEL` | Runtime | Server | When Coach enabled | Groq OpenAI-compatible credentials & model ID |
 | `AI_COACH_DAILY_CAP` | Runtime | Server | No | Int `1..100` requests/user/UTC day (default `10`) |
@@ -227,3 +228,22 @@ Next-Chess includes an automatic winter material theme active from **December 1 
 - **Procedural 6-Fold Crystals & Action Moments:** Deterministic hexagonal crystal paths (`src/lib/crystal.ts`, `<Crystal />`) appear sparingly on empty states, deadline-guarded loading spinners, the result card draw-in (`GameResultCard`), and king-square fracture lines (`CheckCrackOverlay`, CSS-animated without re-rendering `<Chessboard>`).
 - **Calm-Screen Sparse Drift & Accessibility:** Up to 22 (`<= 10` on mobile) `1–3 px` CSS-only specks drift slowly on calm screens (`FestiveLayer`), never on `/play` or in Focus mode, pausing when `document.hidden` and disabling animations under `prefers-reduced-motion: reduce`.
 - **Unified Control & Auto-Off:** One `>= 44 px` footer toggle (**Winter theme: On/Off**, saved in `localStorage`) controls the seasonal chrome, frost, snow caps, and ice board together. Everything turns off automatically starting **January 8**.
+## Bug & Idea Reports
+
+Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).
+
+- **Delivery & Privacy:** No database table is used—reports are emailed directly to `DEVELOPER_EMAIL` via Brevo (`POST /api/bug-reports`) with a generated reference ID (`NC-XXXXXX`). If delivery fails (`502`/`503`), the client preserves all typed text and offers **Retry**, **Copy my report**, and a `mailto:` text fallback.
+- **Screenshots (Signed-in Only):** Guests can send text reports; signed-in users can attach or paste (`Ctrl+V`) up to **2** screenshots. Before upload, images are resized on an HTML `<canvas>` (`<= 1600 px` longest side, JPEG `0.8`) to strip EXIF/GPS metadata. The server enforces `<= 3.5 MB` total request size, `<= 1.2 MB` per file, `<= 2.4 MB` total attachments, and verifies JPEG/PNG/WebP magic bytes (rejecting SVG, GIF, and spoofed/truncated files).
+- **Abuse Controls & Limits:**
+  - Same-origin CSRF check + strict Zod schema (`safeText` Unicode normalization) + hidden honeypot field.
+  - Signed 60 s HMAC cooldown cookie (`nc_report_cd`).
+  - Best-effort per-instance `RateLimiter` (`src/lib/limits.ts`): **5/hour** per signed-in user & IP hash, **3/hour** per guest IP hash, plus a 10-minute duplicate `title + description` filter.
+  - Pair with a **Vercel Firewall** rate-limit rule on `POST /api/bug-reports` for edge enforcement across serverless instances.
+
+---
+
+## Local Focus Mode & Face-to-Face Controls
+
+- **Per-side strips (`>= 44 px`):** In Local pass-and-play Focus mode, **Black (`Player 2`)** sits above the board with its own `Undo | Hint | Moves` bar on the outer edge and **White (`Player 1`)** sits below with `Undo | Hint | Moves | More`. Full labels show at `>= 340 px`, switching cleanly to icon + count badge + full `aria-label` below `340 px` with zero ellipsis.
+- **U2 Undo & turn-locked availability:** Shared `getActionAvailability()` enables Hint & Undo strictly on the active player's turn (Undo rolls back 2 plies — opponent reply + your last move — returning to your prior turn while respecting per-side limits). `Moves` stays enabled for both sides via an `OverlayPortal` bottom sheet. Tapping a disabled button via `aria-disabled` announces the reason without mutating the board.
+- **Face-to-face mode:** Toggle **Face-to-face** (default Off, persisted in `next_chess_settings_v1`) from the **More** menu to rotate only the top Black strip 180° for tabletop pass-and-play while leaving the board orientation fixed.

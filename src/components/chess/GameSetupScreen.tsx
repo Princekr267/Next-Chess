@@ -33,6 +33,9 @@ import {
   OnlineRatedBadge,
   RULES_FOCUS_RING,
 } from "./GameRulesSections";
+import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 export type SetupVariant = "bot" | "local" | "online";
 
@@ -64,14 +67,6 @@ interface GameSetupScreenProps {
 }
 
 const FOCUS_RING = RULES_FOCUS_RING;
-
-function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  const nodes = container.querySelectorAll<HTMLElement>(
-    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-  );
-  return Array.from(nodes).filter((el) => el.offsetParent !== null || el.tagName === "BUTTON");
-}
 
 function AccordionSection({
   title,
@@ -196,52 +191,12 @@ export function GameSetupScreen({
     onPrefetchGame?.();
   }, [onPrefetchGame]);
 
-  // Focus management: focus close button on mount, trap Tab inside dialog, Esc closes, return focus on unmount
-  useEffect(() => {
-    const previousFocused =
-      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
-
-    const focusTimer = setTimeout(() => {
-      closeButtonRef.current?.focus();
-    }, 0);
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (e.key === "Tab") {
-        const focusables = getFocusableElements(dialogRef.current);
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-
-        if (e.shiftKey) {
-          if (active === first || !dialogRef.current?.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (active === last || !dialogRef.current?.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      clearTimeout(focusTimer);
-      document.removeEventListener("keydown", handleKeyDown);
-      if (previousFocused && typeof previousFocused.focus === "function") {
-        previousFocused.focus();
-      }
-    };
-  }, [onClose]);
+  useDialogA11y({
+    isOpen: true,
+    onClose,
+    dialogRef,
+    initialFocusRef: closeButtonRef,
+  });
 
   const updateDraft = (updater: (prev: GameSettings) => GameSettings) => {
     setHasEditedDraft(true);
@@ -672,49 +627,21 @@ export function GameSetupScreen({
                     <p className="text-xs font-medium text-[#5c4630] mb-2.5 mt-0.5">
                       White moves first; Black lets the bot make the opening move.
                     </p>
-                    <div
-                      role="group"
-                      aria-label="Your color"
+                    <SlidingSelector
+                      variant="chips"
+                      ariaLabel="Your color"
+                      value={playerColor}
+                      onChange={setPlayerColor}
                       className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 min-w-0"
-                    >
-                      {(["white", "black"] as const).map((color) => {
-                        const isSelected = playerColor === color;
-                        const isBlack = color === "black";
-                        return (
-                          <button
-                            key={color}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() => setPlayerColor(color)}
-                            className={`clay-chip min-h-[52px] min-w-0 px-3 py-2 flex items-center gap-2.5 text-left ${
-                              isSelected && isBlack ? "clay-chip-dark-selected" : ""
-                            } ${FOCUS_RING}`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="w-8 h-8 rounded-lg grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shrink-0 shadow-inner"
-                            >
-                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
-                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
-                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
-                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
-                            </span>
-                            <span className="min-w-0 flex flex-col">
-                              <span className="text-xs font-black leading-tight">
-                                {isBlack ? "Black" : "White"}
-                              </span>
-                              <span
-                                className={`text-[10px] font-semibold leading-tight ${
-                                  isSelected && isBlack ? "text-[#e5d2b3]" : "text-[#5c4630]"
-                                }`}
-                              >
-                                {isBlack ? "Moves 2nd" : "Moves 1st"}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                      options={(["white", "black"] as const).map((color) => ({
+                        value: color,
+                        indicatorTone: color === "black" ? "dark" : "default",
+                        className: `clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-1.5 ${FOCUS_RING}`,
+                        activeClassName:
+                          color === "black" ? "clay-chip-dark-selected" : "clay-chip-selected",
+                        label: <span>{color === "white" ? "♙ White" : "♟ Black"}</span>,
+                      }))}
+                    />
                   </div>
                 </div>
               )}
@@ -767,49 +694,21 @@ export function GameSetupScreen({
                     <p className="text-xs font-medium text-[#5c4630] mb-2.5 mt-0.5">
                       Choose which pieces sit closest to Player 1.
                     </p>
-                    <div
-                      role="group"
-                      aria-label="Player 1 color"
+                    <SlidingSelector
+                      variant="chips"
+                      ariaLabel="Player 1 color"
+                      value={playerColor}
+                      onChange={setPlayerColor}
                       className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 min-w-0"
-                    >
-                      {(["white", "black"] as const).map((color) => {
-                        const isSelected = playerColor === color;
-                        const isBlack = color === "black";
-                        return (
-                          <button
-                            key={color}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() => setPlayerColor(color)}
-                            className={`clay-chip min-h-[52px] min-w-0 px-3 py-2 flex items-center gap-2.5 text-left ${
-                              isSelected && isBlack ? "clay-chip-dark-selected" : ""
-                            } ${FOCUS_RING}`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="w-8 h-8 rounded-lg grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shrink-0 shadow-inner"
-                            >
-                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
-                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
-                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
-                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
-                            </span>
-                            <span className="min-w-0 flex flex-col">
-                              <span className="text-xs font-black leading-tight">
-                                {isBlack ? "Black" : "White"}
-                              </span>
-                              <span
-                                className={`text-[10px] font-semibold leading-tight ${
-                                  isSelected && isBlack ? "text-[#e5d2b3]" : "text-[#5c4630]"
-                                }`}
-                              >
-                                {isBlack ? "Moves 2nd" : "Moves 1st"}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                      options={(["white", "black"] as const).map((color) => ({
+                        value: color,
+                        indicatorTone: color === "black" ? "dark" : "default",
+                        className: `clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-1.5 ${FOCUS_RING}`,
+                        activeClassName:
+                          color === "black" ? "clay-chip-dark-selected" : "clay-chip-selected",
+                        label: <span>{color === "white" ? "♙ White" : "♟ Black"}</span>,
+                      }))}
+                    />
                   </div>
                 </div>
               )}

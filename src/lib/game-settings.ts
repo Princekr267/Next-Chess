@@ -16,6 +16,8 @@ export interface GameSettings {
   /** Bot mode only; ignored in Local pass-and-play. */
   showEngineEval: boolean;
   autoQueen: boolean;
+  /** Local Focus mode only: rotates the top player strip 180° for table pass-and-play. */
+  faceToFace?: boolean;
 }
 
 export type BuiltinPresetId = "learner" | "standard" | "master";
@@ -101,6 +103,7 @@ export function cloneSettings(settings: GameSettings): GameSettings {
     highlightLastMove: settings.highlightLastMove,
     showEngineEval: settings.showEngineEval,
     autoQueen: settings.autoQueen,
+    ...(typeof settings.faceToFace === "boolean" ? { faceToFace: settings.faceToFace } : {}),
   };
 }
 
@@ -141,7 +144,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     return cloneSettings(DEFAULT_GAME_SETTINGS);
   }
   const candidate = raw as Record<string, unknown>;
-  return {
+  const sanitized: GameSettings = {
     hints: sanitizeAssistQuota(candidate.hints, DEFAULT_GAME_SETTINGS.hints),
     undo: sanitizeAssistQuota(candidate.undo, DEFAULT_GAME_SETTINGS.undo),
     hintReveal: isHintRevealMode(candidate.hintReveal)
@@ -164,6 +167,10 @@ export function sanitizeSettings(raw: unknown): GameSettings {
         ? candidate.autoQueen
         : DEFAULT_GAME_SETTINGS.autoQueen,
   };
+  if (typeof candidate.faceToFace === "boolean") {
+    sanitized.faceToFace = candidate.faceToFace;
+  }
+  return sanitized;
 }
 
 function sanitizePreset(raw: unknown): SavedPreset | null {
