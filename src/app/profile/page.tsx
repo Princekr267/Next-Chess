@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { Calendar, AlertTriangle, Palette, Check } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
 import { validateRequiredText } from "@/lib/form-validation";
@@ -331,7 +332,7 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             {/* Clay Avatar */}
             <div
-              className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl font-black shrink-0 select-none transition-transform hover:scale-105"
+              className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl font-black shrink-0 select-none"
               style={{
                 backgroundColor: avatar.bg,
                 color: avatar.textColor,
@@ -357,17 +358,20 @@ export default function ProfilePage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-700">
-                <span className="flex items-center gap-1">
-                  📅 Member since {memberSince}
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
+                  <span>Member since {memberSince}</span>
                 </span>
-                <span>•</span>
+                <span>·</span>
                 {user.emailVerified ? (
                   <span className="text-emerald-700 font-extrabold flex items-center gap-1">
-                    ✓ Verified
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Verified</span>
                   </span>
                 ) : (
                   <span className="text-amber-800 font-extrabold flex items-center gap-1">
-                    ⚠️ Unverified
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Unverified</span>
                   </span>
                 )}
               </div>
@@ -378,10 +382,11 @@ export default function ProfilePage() {
           <div className="mt-6 pt-5 border-t border-amber-900/10">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
-                <span className="text-xs font-black uppercase tracking-wider text-gray-900 block">
-                  🎨 Chess Piece Avatar
+                <span className="text-xs font-black text-gray-900 flex items-center gap-1.5">
+                  <Palette className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
+                  <span>Chess Piece Avatar</span>
                 </span>
-                <span className="text-[11px] text-gray-500 font-medium">
+                <span className="text-[11px] text-gray-600 font-medium">
                   Choose your battle piece and clay color palette
                 </span>
               </div>
@@ -408,10 +413,10 @@ export default function ProfilePage() {
                       key={p.piece}
                       type="button"
                       onClick={() => setAvatar((prev) => ({ ...prev, piece: p.piece, label: p.label }))}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-black transition-all ${
+                      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-2xl text-xs font-black transition-colors ${
                         isSelected
-                          ? "bg-amber-300 text-amber-950 scale-105 shadow-[2px_2px_0px_#000]"
-                          : "bg-white/80 text-gray-700 hover:bg-white hover:scale-102"
+                          ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
+                          : "bg-white/80 text-gray-700 hover:bg-white"
                       }`}
                       style={{
                         boxShadow: isSelected
@@ -441,8 +446,8 @@ export default function ProfilePage() {
                       type="button"
                       onClick={() => setAvatar((prev) => ({ ...prev, bg: c.bg, textColor: c.textColor }))}
                       title={c.label}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                        isSelected ? "ring-2 ring-amber-950 scale-110 shadow-[2px_2px_0px_#000]" : "hover:scale-105"
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                        isSelected ? "ring-2 ring-amber-950 shadow-[2px_2px_0px_#000]" : "hover:brightness-105"
                       }`}
                       style={{
                         backgroundColor: c.bg,
