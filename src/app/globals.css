@@ -801,8 +801,8 @@ a:focus-visible {
   color: var(--ice-rime) !important;
 }
 
-/* Independent Ice board token overrides (Dec 1 .. Jan 7, separate toggle) */
-:root[data-ice-board="true"] {
+/* Unified Winter theme board token overrides (Dec 1 .. Jan 7) */
+:root[data-winter-theme="true"] {
   --board-tray-bg: #1B2731;
   --board-tray-start: #2A3945;
   --board-tray-end: #1B2731;

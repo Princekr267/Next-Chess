@@ -1,5 +1,4 @@
 export const FESTIVE_STORAGE_KEY = "next_chess_festive_enabled_v1";
-export const ICE_BOARD_STORAGE_KEY = "next_chess_ice_board_v1";
 export const FESTIVE_CHANGE_EVENT = "next-chess:festive-change";
 
 /**
@@ -49,20 +48,4 @@ export function readFestivePreference(): boolean {
  */
 export function writeFestivePreference(enabled: boolean): void {
   writeStoredBoolean(FESTIVE_STORAGE_KEY, enabled);
-}
-
-/**
- * Reads user "Ice board: On/Off" preference safely from localStorage.
- * Separate from "Winter theme" so a player can keep a classic wood board in season,
- * or enjoy the ice board with chrome winter effects off. Defaults to true in season.
- */
-export function readIceBoardPreference(): boolean {
-  return readStoredBoolean(ICE_BOARD_STORAGE_KEY);
-}
-
-/**
- * Persists the user's "Ice board: On/Off" choice safely and notifies listeners.
- */
-export function writeIceBoardPreference(enabled: boolean): void {
-  writeStoredBoolean(ICE_BOARD_STORAGE_KEY, enabled);
 }

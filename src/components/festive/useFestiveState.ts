@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import {
   FESTIVE_CHANGE_EVENT,
   FESTIVE_STORAGE_KEY,
-  ICE_BOARD_STORAGE_KEY,
   isWinterSeason,
   readFestivePreference,
-  readIceBoardPreference,
 } from "@/lib/festive";
 
 export interface WinterState {
@@ -17,12 +15,8 @@ export interface WinterState {
   isSeason: boolean;
   /** User's Winter theme preference (defaults to true in season). */
   isEnabled: boolean;
-  /** True when winter material surfaces (nav, dialogs, one hero card) should render. */
+  /** True when winter theme (chrome, frost, snow caps, and ice board) should apply. */
   isActive: boolean;
-  /** User's independent Ice board preference (defaults to true in season). */
-  isIceBoardEnabled: boolean;
-  /** True when the winter ice board palette should apply. */
-  isIceBoardActive: boolean;
   prefersReducedMotion: boolean;
 }
 
@@ -31,13 +25,11 @@ const SERVER_SNAPSHOT: WinterState = {
   isSeason: false,
   isEnabled: false,
   isActive: false,
-  isIceBoardEnabled: false,
-  isIceBoardActive: false,
   prefersReducedMotion: false,
 };
 
 /**
- * Hydration-safe client state for the Dec 1 .. Jan 7 winter theme and Ice board toggle.
+ * Hydration-safe client state for the Dec 1 .. Jan 7 winter theme toggle.
  * Always returns inactive values on the server and resolves after mount.
  */
 export function useFestiveState(): WinterState {
@@ -52,7 +44,6 @@ export function useFestiveState(): WinterState {
     const refresh = () => {
       const season = isWinterSeason(new Date());
       const winterEnabled = readFestivePreference();
-      const iceBoardEnabled = readIceBoardPreference();
       const reduced = Boolean(media?.matches);
 
       setState({
@@ -60,8 +51,6 @@ export function useFestiveState(): WinterState {
         isSeason: season,
         isEnabled: winterEnabled,
         isActive: season && winterEnabled,
-        isIceBoardEnabled: iceBoardEnabled,
-        isIceBoardActive: season && iceBoardEnabled,
         prefersReducedMotion: reduced,
       });
     };
@@ -69,11 +58,7 @@ export function useFestiveState(): WinterState {
     refresh();
 
     const onStorage = (e: StorageEvent) => {
-      if (
-        e.key === null ||
-        e.key === FESTIVE_STORAGE_KEY ||
-        e.key === ICE_BOARD_STORAGE_KEY
-      ) {
+      if (e.key === null || e.key === FESTIVE_STORAGE_KEY) {
         refresh();
       }
     };

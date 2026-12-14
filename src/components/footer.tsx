@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
-import { writeFestivePreference, writeIceBoardPreference } from "@/lib/festive";
+import { writeFestivePreference } from "@/lib/festive";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 
 export function Footer() {
   const { data: session, isPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
-  const { isMounted, isSeason, isEnabled, isIceBoardEnabled } = useFestiveState();
+  const { isMounted, isSeason, isEnabled } = useFestiveState();
 
   return (
     <footer
@@ -27,24 +27,14 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
           {isMounted && isSeason && (
-            <>
-              <button
-                type="button"
-                aria-pressed={isEnabled}
-                onClick={() => writeFestivePreference(!isEnabled)}
-                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
-              >
-                Winter theme: {isEnabled ? "On" : "Off"}
-              </button>
-              <button
-                type="button"
-                aria-pressed={isIceBoardEnabled}
-                onClick={() => writeIceBoardPreference(!isIceBoardEnabled)}
-                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
-              >
-                Ice board: {isIceBoardEnabled ? "On" : "Off"}
-              </button>
-            </>
+            <button
+              type="button"
+              aria-pressed={isEnabled}
+              onClick={() => writeFestivePreference(!isEnabled)}
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
+            >
+              Winter theme: {isEnabled ? "On" : "Off"}
+            </button>
           )}
           <Link href="/modes" className="hover:text-amber-300 transition-colors">
             Game Modes

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { FESTIVE_STORAGE_KEY, ICE_BOARD_STORAGE_KEY } from "@/lib/festive";
+import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { FestiveLayer } from "./FestiveLayer";
 import { Footer } from "@/components/footer";
 import {
@@ -43,12 +43,11 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (bright + 0.05) / (dark + 0.05);
 }
 
-describe("FROST-2 winter theme and ice board", () => {
+describe("FROST-2 winter theme (including unified ice board)", () => {
   beforeEach(() => {
     mockPathname = "/";
     window.localStorage.clear();
     delete document.documentElement.dataset.winterTheme;
-    delete document.documentElement.dataset.iceBoard;
     Object.defineProperty(document, "hidden", { value: false, configurable: true });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0)); // Dec 28, 2026 local time
@@ -57,10 +56,9 @@ describe("FROST-2 winter theme and ice board", () => {
   afterEach(() => {
     vi.useRealTimers();
     delete document.documentElement.dataset.winterTheme;
-    delete document.documentElement.dataset.iceBoard;
   });
 
-  it("sets root winter & ice board attributes after mount, renders calm-only sparse drift, pauses on hidden, and hides on /play", async () => {
+  it("sets root winter theme attribute after mount, renders calm-only sparse drift, pauses on hidden, and hides on /play", async () => {
     mockPathname = "/";
     const { rerender } = render(<FestiveLayer />);
 
@@ -68,7 +66,6 @@ describe("FROST-2 winter theme and ice board", () => {
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBe("true");
-      expect(document.documentElement.dataset.iceBoard).toBe("true");
     });
 
     const layer = screen.getByTestId("winter-specks-layer");
@@ -90,7 +87,7 @@ describe("FROST-2 winter theme and ice board", () => {
     expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
   });
 
-  it("Footer renders separate >=44px Winter theme and Ice board toggles in season", async () => {
+  it("Footer renders one unified >=44px Winter theme toggle (no separate Ice board button)", async () => {
     render(
       <>
         <FestiveLayer />
@@ -99,33 +96,22 @@ describe("FROST-2 winter theme and ice board", () => {
     );
 
     const winterBtn = await screen.findByRole("button", { name: "Winter theme: On" });
-    const iceBoardBtn = await screen.findByRole("button", { name: "Ice board: On" });
+    expect(screen.queryByRole("button", { name: /Ice board:/i })).toBeNull();
 
     expect(winterBtn.className).toContain("min-h-[44px]");
-    expect(iceBoardBtn.className).toContain("min-h-[44px]");
     expect(winterBtn).toHaveAttribute("aria-pressed", "true");
-    expect(iceBoardBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Turn off Winter theme only -> Ice board stays active independently, sparse drift vanishes
+    // Turn off Winter theme -> clears root winter attribute (turning off ice chrome + board together) and sparse drift
     fireEvent.click(winterBtn);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Winter theme: Off" })).toBeInTheDocument();
       expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-      expect(document.documentElement.dataset.iceBoard).toBe("true");
       expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
-    });
-
-    // Turn off Ice board -> classic board returns
-    fireEvent.click(iceBoardBtn);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Ice board: Off" })).toBeInTheDocument();
-      expect(window.localStorage.getItem(ICE_BOARD_STORAGE_KEY)).toBe("false");
-      expect(document.documentElement.dataset.iceBoard).toBeUndefined();
     });
   });
 
-  it("hides seasonal toggles and disables winter attributes automatically on Jan 8", async () => {
+  it("hides seasonal toggle and disables winter attributes automatically on Jan 8", async () => {
     vi.setSystemTime(new Date(2027, 0, 8, 9, 0, 0));
     render(
       <>
@@ -136,7 +122,6 @@ describe("FROST-2 winter theme and ice board", () => {
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-      expect(document.documentElement.dataset.iceBoard).toBeUndefined();
       expect(screen.queryByRole("button", { name: /Winter theme:/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /Ice board:/ })).toBeNull();
     });

@@ -49,7 +49,6 @@ describe("FROST-REF Phase 1 snow-capped board frames + W2 Crystal", () => {
   afterEach(() => {
     vi.useRealTimers();
     delete document.documentElement.dataset.winterTheme;
-    delete document.documentElement.dataset.iceBoard;
   });
 
   it("renders Crystal cleanly with optional spin class and accessible label behavior", () => {
