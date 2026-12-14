@@ -312,9 +312,9 @@ export function GameSetupScreen({
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-setup-title"
-        className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent overflow-x-hidden clay-fade-in motion-reduce:animate-none"
+        className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent clay-fade-in motion-reduce:animate-none snow-cap snow-cap-dialog snow-cap-dialog-fullscreen frost-corners sm:rounded-3xl"
       >
-        <div className="flex flex-col h-full w-full min-w-0 sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl overflow-hidden">
+        <div className="relative z-[2] flex flex-col h-full w-full min-w-0 sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl overflow-hidden">
           {/* Sticky Header */}
           <header className="clay-bar-surface ice-surface ice-dialog-header shrink-0 sticky top-0 z-10 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-4 flex items-center justify-between gap-3 rounded-none sm:rounded-t-3xl min-w-0">
             <div className="min-w-0 flex-1">

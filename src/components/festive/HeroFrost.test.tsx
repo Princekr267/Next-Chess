@@ -65,13 +65,15 @@ describe("FROST-REF Phase 1 snow-capped board frames + W2 Crystal", () => {
     expect(labeled.getAttribute("class") ?? "").toContain("ice-crystal-spin");
   });
 
-  it("places snow-cap on hero and /play board frames with zero overlay on the 64 squares", () => {
+  it("places snow-cap and frost-corners cleanly on board frames and at most one hero panel with zero square overlay", () => {
     const { container: heroContainer } = render(<TacticianHero />);
     expect(screen.queryByTestId("hero-frost-pane")).toBeNull();
     const heroFrame = heroContainer.querySelector(".board-angle");
     expect(heroFrame).not.toBeNull();
     expect(heroFrame!.className).toContain("snow-cap");
     expect(heroFrame!.className).toContain("snow-cap-board");
+    expect(heroFrame!.className).toContain("frost-corners");
+    expect(heroContainer.querySelectorAll(".frost-corners").length).toBeLessThanOrEqual(3);
 
     const { container: boardContainer } = render(
       <BoardWithCoordinates>
@@ -82,6 +84,7 @@ describe("FROST-REF Phase 1 snow-capped board frames + W2 Crystal", () => {
     expect(tray).not.toBeNull();
     expect(tray!.className).toContain("snow-cap");
     expect(tray!.className).toContain("snow-cap-board");
+    expect(tray!.className).toContain("frost-corners");
     expect(screen.getByTestId("board-squares")).toBeInTheDocument();
   });
 
