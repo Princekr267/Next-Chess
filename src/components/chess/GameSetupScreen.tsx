@@ -363,16 +363,38 @@ export function GameSetupScreen({
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 sm:px-6 sm:py-5 space-y-4 min-w-0">
-            {/* Quick Preset Chips + Secondary Actions */}
+            {/* Quick Preset Range Slider (single range selector + scale stops) */}
             <div className="clay-raised p-3.5 sm:p-4 space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-                <label
-                  htmlFor={presetSliderId}
-                  className="text-xs font-bold tracking-wide text-[#5c3800] flex items-center gap-1.5"
-                >
-                  <Sparkles className="w-4 h-4 text-[#c97d10] shrink-0" aria-hidden="true" />
-                  <span>Quick Presets</span>
-                </label>
+                <div className="flex items-center gap-2 min-w-0">
+                  <label
+                    htmlFor={presetSliderId}
+                    className="text-xs font-bold tracking-wide text-[#5c3800] flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#c97d10] shrink-0" aria-hidden="true" />
+                    <span>Quick Presets</span>
+                  </label>
+                  <span
+                    data-testid="active-preset-badge"
+                    className={`camp-badge !text-[11px] !py-1 !px-2.5 inline-flex items-center gap-1 ${
+                      activePresetId === "custom" ? "camp-badge-orange" : "camp-badge-yellow"
+                    }`}
+                    title={
+                      activePresetId === "custom"
+                        ? "Settings differ from built-in presets"
+                        : "Active preset profile"
+                    }
+                  >
+                    <Check aria-hidden="true" className="w-3 h-3 shrink-0" />
+                    <span>
+                      {activeBuiltinIdx >= 0
+                        ? visibleBuiltinPresets[activeBuiltinIdx].label
+                        : activePresetId === "custom"
+                          ? "Custom"
+                          : userPresets.find((p) => p.id === activePresetId)?.name ?? "Custom"}
+                    </span>
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={handleResetToDefaults}
@@ -383,7 +405,7 @@ export function GameSetupScreen({
               </div>
 
               {visibleBuiltinPresets.length > 1 && (
-                <div className="px-0.5">
+                <div className="clay-inset px-3.5 pt-2.5 pb-2 space-y-1.5 min-w-0">
                   <input
                     id={presetSliderId}
                     type="range"
@@ -407,82 +429,91 @@ export function GameSetupScreen({
                     className={`clay-range ${FOCUS_RING}`}
                     style={{ "--range-pct": `${presetRangePct}%` } as React.CSSProperties}
                   />
+                  <div
+                    aria-hidden="true"
+                    className="grid gap-1 text-[11px] leading-tight"
+                    style={{
+                      gridTemplateColumns: `repeat(${visibleBuiltinPresets.length}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {visibleBuiltinPresets.map((preset, idx) => {
+                      const isMatch = activePresetId === preset.id;
+                      const alignClass =
+                        idx === 0
+                          ? "text-left"
+                          : idx === visibleBuiltinPresets.length - 1
+                            ? "text-right"
+                            : "text-center";
+                      return (
+                        <div key={preset.id} className={`${alignClass} min-w-0`}>
+                          <div
+                            className={`truncate ${
+                              isMatch ? "font-black text-[#5c3800]" : "font-bold text-[#5c4630]"
+                            }`}
+                          >
+                            {preset.label}
+                          </div>
+                          <div className="text-[10px] font-medium text-[#6e553b] truncate">
+                            {preset.settings.hints.mode === "unlimited"
+                              ? "Unlimited help"
+                              : preset.settings.hints.mode === "limited"
+                                ? `${preset.settings.hints.limit} hints · ${preset.settings.undo.limit} undos`
+                                : "No assists"}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                {visibleBuiltinPresets.map((preset) => {
-                  const selected = activePresetId === preset.id;
-                  return (
+              {(userPresets.length > 0 || !isOnlineVariant) && (
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  {userPresets.map((preset) => {
+                    const selected = activePresetId === preset.id;
+                    return (
+                      <div
+                        key={preset.id}
+                        className={`clay-chip inline-flex items-center text-xs min-w-0 max-w-full ${
+                          selected ? "clay-chip-selected" : "font-bold"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => applyPreset(preset.settings)}
+                          className={`min-h-[44px] pl-3.5 pr-1.5 truncate max-w-[140px] inline-flex items-center gap-1.5 text-inherit ${FOCUS_RING}`}
+                        >
+                          {selected && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                          <span className="truncate">★ {preset.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeletePreset(preset.id)}
+                          aria-label={`Delete saved preset ${preset.name}`}
+                          className={`min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c1010] hover:text-[#2e2010] shrink-0 ${FOCUS_RING}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  {!isOnlineVariant && (
                     <button
-                      key={preset.id}
                       type="button"
-                      aria-pressed={selected}
-                      onClick={() => applyPreset(preset.settings)}
-                      className={`clay-chip min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1.5 ${
-                        selected ? "clay-chip-selected" : "font-bold"
-                      } ${FOCUS_RING}`}
+                      onClick={() => {
+                        setShowSavePreset((prev) => !prev);
+                        setPresetFeedback(null);
+                      }}
+                      className={`clay-chip-quiet min-h-[44px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 ${FOCUS_RING}`}
                     >
-                      {selected && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
-                      <span>{preset.label}</span>
+                      <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                      <span>Save as named preset</span>
                     </button>
-                  );
-                })}
-
-                {userPresets.map((preset) => {
-                  const selected = activePresetId === preset.id;
-                  return (
-                    <div
-                      key={preset.id}
-                      className={`clay-chip inline-flex items-center text-xs min-w-0 max-w-full ${
-                        selected ? "clay-chip-selected" : "font-bold"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => applyPreset(preset.settings)}
-                        className={`min-h-[44px] pl-3.5 pr-1.5 truncate max-w-[140px] inline-flex items-center gap-1.5 text-inherit ${FOCUS_RING}`}
-                      >
-                        {selected && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
-                        <span className="truncate">★ {preset.name}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeletePreset(preset.id)}
-                        aria-label={`Delete saved preset ${preset.name}`}
-                        className={`min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c1010] hover:text-[#2e2010] shrink-0 ${FOCUS_RING}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-
-                {activePresetId === "custom" && (
-                  <span
-                    className="camp-badge camp-badge-yellow !text-xs !py-1.5 !px-3 inline-flex items-center gap-1"
-                    title="Settings differ from the built-in and saved presets"
-                  >
-                    <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-                    <span>Custom</span>
-                  </span>
-                )}
-
-                {!isOnlineVariant && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowSavePreset((prev) => !prev);
-                      setPresetFeedback(null);
-                    }}
-                    className={`clay-chip-quiet min-h-[44px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 ${FOCUS_RING}`}
-                  >
-                    <Bookmark className="w-3.5 h-3.5 shrink-0" />
-                    <span>Save as named preset</span>
-                  </button>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               {showSavePreset && !isOnlineVariant && (
                 <form
@@ -536,48 +567,69 @@ export function GameSetupScreen({
                       <label htmlFor={botSliderId} className="text-sm font-black text-[#2e2010]">
                         Bot Strength
                       </label>
-                      <span className="text-xs font-black text-[#5c3800] tabular-nums">
+                      <span className="clay-inset px-2.5 py-0.5 text-xs font-black text-[#5c3800] tabular-nums">
                         {DIFFICULTY_CONFIGS[difficulty].label} · ~{DIFFICULTY_CONFIGS[difficulty].uciElo} Elo
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-[#5c4630] mb-1.5 mt-0.5">
-                      Slide or pick how deeply Stockfish searches on its moves.
+                    <p className="text-xs font-medium text-[#5c4630] mb-2 mt-0.5">
+                      Slide or tap a tier on the strength meter.
                     </p>
-                    <input
-                      id={botSliderId}
-                      type="range"
-                      min={0}
-                      max={BOT_DIFFICULTIES.length - 1}
-                      step={1}
-                      value={botIndex}
-                      aria-label="Bot strength level"
-                      aria-valuemin={0}
-                      aria-valuemax={BOT_DIFFICULTIES.length - 1}
-                      aria-valuenow={botIndex}
-                      aria-valuetext={`${DIFFICULTY_CONFIGS[difficulty].label} (~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo)`}
-                      onChange={(e) => {
-                        const nextId = BOT_DIFFICULTIES[Number(e.target.value)];
-                        if (nextId) setDifficulty(nextId);
-                      }}
-                      className={`clay-range ${FOCUS_RING}`}
-                      style={{ "--range-pct": `${botRangePct}%` } as React.CSSProperties}
-                    />
-                    <div
-                      role="group"
-                      aria-label="Bot Difficulty"
-                      className="grid grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 min-w-0 mt-1"
-                    >
-                      {BOT_DIFFICULTIES.map((id) => (
-                        <button
-                          key={id}
-                          type="button"
-                          aria-pressed={difficulty === id}
-                          onClick={() => setDifficulty(id)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-2 text-xs font-bold ${FOCUS_RING}`}
-                        >
-                          {DIFFICULTY_CONFIGS[id].label}
-                        </button>
-                      ))}
+                    <div className="clay-inset px-3.5 pt-2 pb-2.5 space-y-2 min-w-0">
+                      <input
+                        id={botSliderId}
+                        type="range"
+                        min={0}
+                        max={BOT_DIFFICULTIES.length - 1}
+                        step={1}
+                        value={botIndex}
+                        aria-label="Bot strength level"
+                        aria-valuemin={0}
+                        aria-valuemax={BOT_DIFFICULTIES.length - 1}
+                        aria-valuenow={botIndex}
+                        aria-valuetext={`${DIFFICULTY_CONFIGS[difficulty].label} (~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo)`}
+                        onChange={(e) => {
+                          const nextId = BOT_DIFFICULTIES[Number(e.target.value)];
+                          if (nextId) setDifficulty(nextId);
+                        }}
+                        className={`clay-range ${FOCUS_RING}`}
+                        style={{ "--range-pct": `${botRangePct}%` } as React.CSSProperties}
+                      />
+                      <div
+                        role="group"
+                        aria-label="Bot Difficulty"
+                        className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 items-end pt-1 min-w-0"
+                      >
+                        {BOT_DIFFICULTIES.map((id, idx) => {
+                          const selected = difficulty === id;
+                          const filled = idx <= botIndex;
+                          const barHeights = ["h-2.5", "h-3.5", "h-4.5", "h-5.5", "h-7"];
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              aria-label={DIFFICULTY_CONFIGS[id].label}
+                              aria-pressed={selected}
+                              onClick={() => setDifficulty(id)}
+                              className={`min-h-[44px] min-w-0 flex flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 transition-colors ${
+                                selected ? "bg-[#f5e4b0]/75" : "hover:bg-[#fdf8f0]/60"
+                              } ${FOCUS_RING}`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                data-active={filled ? "true" : "false"}
+                                className={`clay-meter-bar w-full rounded-md ${barHeights[idx] ?? "h-4"}`}
+                              />
+                              <span
+                                className={`text-[10px] sm:text-[11px] leading-none truncate max-w-full ${
+                                  selected ? "font-black text-[#4a2c00]" : "font-bold text-[#5c4630]"
+                                }`}
+                              >
+                                {DIFFICULTY_CONFIGS[id].label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
@@ -591,29 +643,43 @@ export function GameSetupScreen({
                       aria-label="Your color"
                       className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 min-w-0"
                     >
-                      {(["white", "black"] as const).map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          aria-pressed={playerColor === color}
-                          onClick={() => setPlayerColor(color)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-2 ${
-                            playerColor === color && color === "black"
-                              ? "clay-chip-dark-selected"
-                              : ""
-                          } ${FOCUS_RING}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
-                              color === "white"
-                                ? "bg-[#fdf8f0] border-[#5c4630]/40"
-                                : "bg-[#2e2010] border-[#fdf8f0]/30"
-                            }`}
-                          />
-                          <span>{color === "white" ? "White" : "Black"}</span>
-                        </button>
-                      ))}
+                      {(["white", "black"] as const).map((color) => {
+                        const isSelected = playerColor === color;
+                        const isBlack = color === "black";
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setPlayerColor(color)}
+                            className={`clay-chip min-h-[52px] min-w-0 px-3 py-2 flex items-center gap-2.5 text-left ${
+                              isSelected && isBlack ? "clay-chip-dark-selected" : ""
+                            } ${FOCUS_RING}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="w-8 h-8 rounded-lg grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shrink-0 shadow-inner"
+                            >
+                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
+                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
+                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
+                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
+                            </span>
+                            <span className="min-w-0 flex flex-col">
+                              <span className="text-xs font-black leading-tight">
+                                {isBlack ? "Black" : "White"}
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold leading-tight ${
+                                  isSelected && isBlack ? "text-[#e5d2b3]" : "text-[#5c4630]"
+                                }`}
+                              >
+                                {isBlack ? "Moves 2nd" : "Moves 1st"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -672,29 +738,43 @@ export function GameSetupScreen({
                       aria-label="Player 1 color"
                       className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 min-w-0"
                     >
-                      {(["white", "black"] as const).map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          aria-pressed={playerColor === color}
-                          onClick={() => setPlayerColor(color)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-2 ${
-                            playerColor === color && color === "black"
-                              ? "clay-chip-dark-selected"
-                              : ""
-                          } ${FOCUS_RING}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
-                              color === "white"
-                                ? "bg-[#fdf8f0] border-[#5c4630]/40"
-                                : "bg-[#2e2010] border-[#fdf8f0]/30"
-                            }`}
-                          />
-                          <span>{color === "white" ? "White" : "Black"}</span>
-                        </button>
-                      ))}
+                      {(["white", "black"] as const).map((color) => {
+                        const isSelected = playerColor === color;
+                        const isBlack = color === "black";
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setPlayerColor(color)}
+                            className={`clay-chip min-h-[52px] min-w-0 px-3 py-2 flex items-center gap-2.5 text-left ${
+                              isSelected && isBlack ? "clay-chip-dark-selected" : ""
+                            } ${FOCUS_RING}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="w-8 h-8 rounded-lg grid grid-cols-2 grid-rows-2 overflow-hidden border border-[#5c4630]/35 shrink-0 shadow-inner"
+                            >
+                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
+                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
+                              <span className={isBlack ? "bg-[#f5ead4]" : "bg-[#4a3828]"} />
+                              <span className={isBlack ? "bg-[#4a3828]" : "bg-[#f5ead4]"} />
+                            </span>
+                            <span className="min-w-0 flex flex-col">
+                              <span className="text-xs font-black leading-tight">
+                                {isBlack ? "Black" : "White"}
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold leading-tight ${
+                                  isSelected && isBlack ? "text-[#e5d2b3]" : "text-[#5c4630]"
+                                }`}
+                              >
+                                {isBlack ? "Moves 2nd" : "Moves 1st"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

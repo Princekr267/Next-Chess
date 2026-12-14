@@ -164,7 +164,12 @@
     position: relative;
   }
 
-  h1, h2, h3, .font-display {
+  h1,
+  h2,
+  h3,
+  .font-display,
+  .camp-btn,
+  .camp-badge {
     font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
   }
 
@@ -1055,8 +1060,8 @@ a:focus-visible {
 }
 
 /* ==========================================================================
-   ACCESSIBLE CLAY RANGE SLIDER (.clay-range)
-   Native <input type="range"> with >= 44px touch area, progress fill & thumb.
+   ACCESSIBLE CLAY RANGE SLIDER (.clay-range) & STEPPED METER BAR
+   True sculpted 3D claymorphism: recessed inset channel + raised bevel puck.
    ========================================================================== */
 
 .clay-range {
@@ -1071,56 +1076,100 @@ a:focus-visible {
 }
 
 .clay-range::-webkit-slider-runnable-track {
-  height: 10px;
+  height: 18px;
   border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    var(--brass-accent, #c98a2c) 0%,
-    var(--brass-accent, #c98a2c) var(--range-pct, 50%),
-    rgba(92, 70, 48, 0.24) var(--range-pct, 50%),
-    rgba(92, 70, 48, 0.24) 100%
-  );
-  box-shadow: inset 1px 1px 3px rgba(28, 18, 6, 0.28);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(243, 202, 101, 0.96) 0%,
+      #c98112 var(--range-pct, 50%),
+      rgba(232, 217, 192, 0.92) var(--range-pct, 50%),
+      rgba(245, 236, 220, 0.96) 100%
+    );
+  border: 1px solid rgba(92, 70, 48, 0.22);
+  box-shadow:
+    inset 2px 3px 6px rgba(40, 26, 10, 0.28),
+    inset -2px -2px 4px rgba(255, 250, 240, 0.85),
+    0 1px 0 rgba(255, 250, 240, 0.72);
 }
 
 .clay-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -6px;
+  width: 30px;
+  height: 30px;
+  margin-top: -7px;
   border-radius: 9999px;
-  background: linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%);
-  border: 2px solid #5c3800;
-  box-shadow: 0 2px 6px rgba(28, 18, 6, 0.35);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fdf4e3 50%, #eccb7c 100%);
+  border: 1.5px solid rgba(110, 68, 12, 0.42);
+  box-shadow:
+    3px 4px 10px rgba(40, 26, 10, 0.34),
+    -1px -1px 3px rgba(255, 245, 220, 0.72),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 5px rgba(168, 110, 18, 0.28);
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .clay-range:hover::-webkit-slider-thumb {
-  border-color: #2e2010;
-  box-shadow: 0 3px 8px rgba(28, 18, 6, 0.45);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fff7e6 52%, #f1d385 100%);
+  border-color: rgba(92, 56, 0, 0.65);
+  box-shadow:
+    4px 6px 12px rgba(40, 26, 10, 0.4),
+    -1px -1px 4px rgba(255, 245, 220, 0.82),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.98),
+    inset -2px -2px 5px rgba(168, 110, 18, 0.3);
+}
+
+.clay-range:active::-webkit-slider-thumb {
+  transform: scale(0.95);
+  box-shadow:
+    2px 2px 6px rgba(40, 26, 10, 0.34),
+    inset 2px 2px 5px rgba(168, 110, 18, 0.24),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.85);
 }
 
 .clay-range::-moz-range-track {
-  height: 10px;
+  height: 18px;
   border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    var(--brass-accent, #c98a2c) 0%,
-    var(--brass-accent, #c98a2c) var(--range-pct, 50%),
-    rgba(92, 70, 48, 0.24) var(--range-pct, 50%),
-    rgba(92, 70, 48, 0.24) 100%
-  );
-  box-shadow: inset 1px 1px 3px rgba(28, 18, 6, 0.28);
+  background: rgba(240, 228, 206, 0.94);
+  border: 1px solid rgba(92, 70, 48, 0.22);
+  box-shadow:
+    inset 2px 3px 6px rgba(40, 26, 10, 0.28),
+    inset -2px -2px 4px rgba(255, 250, 240, 0.85);
+}
+
+.clay-range::-moz-range-progress {
+  height: 18px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #f3ca65 0%, #c98112 100%);
+  box-shadow: inset 1px 2px 3px rgba(110, 68, 12, 0.25);
 }
 
 .clay-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 9999px;
-  background: linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%);
-  border: 2px solid #5c3800;
-  box-shadow: 0 2px 6px rgba(28, 18, 6, 0.35);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fdf4e3 50%, #eccb7c 100%);
+  border: 1.5px solid rgba(110, 68, 12, 0.42);
+  box-shadow:
+    3px 4px 10px rgba(40, 26, 10, 0.34),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 5px rgba(168, 110, 18, 0.28);
+}
+
+/* Stepped clay bar used for discrete strength meter gauge */
+.clay-meter-bar {
+  background: linear-gradient(180deg, #fdf8f0 0%, #ede0cb 100%);
+  box-shadow:
+    inset 1px 1px 3px rgba(255, 255, 255, 0.8),
+    inset -1px -2px 4px rgba(67, 52, 30, 0.16);
+}
+
+.clay-meter-bar[data-active="true"] {
+  background: linear-gradient(180deg, #f7d678 0%, #c98112 100%);
+  box-shadow:
+    2px 3px 6px rgba(40, 26, 10, 0.25),
+    inset 1px 1px 3px rgba(255, 250, 232, 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {

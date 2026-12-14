@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { Rubik, Plus_Jakarta_Sans } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -7,7 +7,7 @@ import { UserChallengeListener } from "@/components/friends/UserChallengeListene
 import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import "./globals.css";
 
-const displayFont = Bricolage_Grotesque({
+const displayFont = Rubik({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   variable: "--font-display",

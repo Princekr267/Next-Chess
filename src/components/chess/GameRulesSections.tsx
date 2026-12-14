@@ -144,64 +144,64 @@ export function QuotaConfigurator({
       </div>
 
       {quota.mode === "limited" && (
-        <div className="space-y-1 pt-0.5 min-w-0">
+        <div className="space-y-1.5 pt-0.5 min-w-0">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <label htmlFor={sliderId} className="text-xs font-bold text-[#5c4630]">
               Count (1–{maxLimit})
             </label>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                aria-label={`Decrease ${label} limit`}
-                disabled={effectiveLimit <= ASSIST_LIMIT_MIN}
-                onClick={() =>
-                  onChange({ ...quota, limit: Math.max(ASSIST_LIMIT_MIN, effectiveLimit - 1) })
-                }
-                className={`clay-stepper flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span
-                aria-live="polite"
-                aria-label={`${label} limit: ${effectiveLimit}`}
-                className="min-w-[2rem] text-center text-sm font-black text-[#2e2010] tabular-nums"
-              >
-                {effectiveLimit}
-              </span>
-              <button
-                type="button"
-                aria-label={`Increase ${label} limit`}
-                disabled={effectiveLimit >= maxLimit}
-                onClick={() =>
-                  onChange({ ...quota, limit: Math.min(maxLimit, effectiveLimit + 1) })
-                }
-                className={`clay-stepper flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
+            <span
+              aria-live="polite"
+              aria-label={`${label} limit: ${effectiveLimit}`}
+              className="clay-inset px-2.5 py-0.5 text-xs font-black text-[#2e2010] tabular-nums"
+            >
+              {effectiveLimit}
+            </span>
           </div>
 
-          <input
-            id={sliderId}
-            type="range"
-            min={ASSIST_LIMIT_MIN}
-            max={maxLimit}
-            step={1}
-            value={effectiveLimit}
-            aria-label={`${label} count slider`}
-            aria-valuemin={ASSIST_LIMIT_MIN}
-            aria-valuemax={maxLimit}
-            aria-valuenow={effectiveLimit}
-            onChange={(e) =>
-              onChange({
-                ...quota,
-                limit: Math.min(maxLimit, Math.max(ASSIST_LIMIT_MIN, Number(e.target.value))),
-              })
-            }
-            className={`clay-range ${RULES_FOCUS_RING}`}
-            style={{ "--range-pct": `${rangePct}%` } as React.CSSProperties}
-          />
+          <div className="clay-inset px-2 py-1 flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              aria-label={`Decrease ${label} limit`}
+              disabled={effectiveLimit <= ASSIST_LIMIT_MIN}
+              onClick={() =>
+                onChange({ ...quota, limit: Math.max(ASSIST_LIMIT_MIN, effectiveLimit - 1) })
+              }
+              className={`clay-stepper shrink-0 flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <input
+              id={sliderId}
+              type="range"
+              min={ASSIST_LIMIT_MIN}
+              max={maxLimit}
+              step={1}
+              value={effectiveLimit}
+              aria-label={`${label} count slider`}
+              aria-valuemin={ASSIST_LIMIT_MIN}
+              aria-valuemax={maxLimit}
+              aria-valuenow={effectiveLimit}
+              onChange={(e) =>
+                onChange({
+                  ...quota,
+                  limit: Math.min(maxLimit, Math.max(ASSIST_LIMIT_MIN, Number(e.target.value))),
+                })
+              }
+              className={`clay-range flex-1 min-w-0 ${RULES_FOCUS_RING}`}
+              style={{ "--range-pct": `${rangePct}%` } as React.CSSProperties}
+            />
+            <button
+              type="button"
+              aria-label={`Increase ${label} limit`}
+              disabled={effectiveLimit >= maxLimit}
+              onClick={() =>
+                onChange({ ...quota, limit: Math.min(maxLimit, effectiveLimit + 1) })
+              }
+              className={`clay-stepper shrink-0 flex items-center justify-center disabled:opacity-45 ${RULES_FOCUS_RING}`}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
     </div>
