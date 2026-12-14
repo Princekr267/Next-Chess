@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useState, useEffect, useRef } from "react";
 import { parseAvatar } from "@/lib/avatar";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 
 const navLinks = [
   {
@@ -139,32 +140,42 @@ export function Nav() {
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 
       {/* Nav Links */}
-      <div className="flex items-center gap-1.5">
-        {visibleNavLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all duration-150 ${
-              isActive(link.href)
-                ? "text-amber-950 font-black"
-                : "text-slate-300 hover:text-white hover:bg-white/10"
-            }`}
-            style={
-              isActive(link.href)
-                ? {
-                    background:
-                      "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                    boxShadow:
-                      "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
-                  }
-                : {}
-            }
-          >
-            <span className="text-sm leading-none">{link.icon}</span>
-            {link.label}
-          </Link>
-        ))}
-      </div>
+      <SlidingTabGroup
+        activeKey={visibleNavLinks.find((link) => isActive(link.href))?.href ?? null}
+        layoutKey={visibleNavLinks.length}
+        variant="nav"
+        className="flex items-center gap-1.5"
+      >
+        {visibleNavLinks.map((link) => {
+          const active = isActive(link.href);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              data-slide-key={link.href}
+              data-slide-active={active ? "true" : "false"}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-colors duration-150 ${
+                active
+                  ? "text-amber-950 font-black"
+                  : "text-slate-300 hover:text-white hover:bg-white/10"
+              }`}
+              style={
+                active
+                  ? {
+                      background:
+                        "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
+                      boxShadow:
+                        "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+                    }
+                  : {}
+              }
+            >
+              <span className="text-sm leading-none">{link.icon}</span>
+              {link.label}
+            </Link>
+          );
+        })}
+      </SlidingTabGroup>
 
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 

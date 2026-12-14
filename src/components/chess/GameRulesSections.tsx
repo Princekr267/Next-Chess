@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId } from "react";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 import { AlertTriangle, Eye, Lightbulb, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import {
   ASSIST_LIMIT_MAX,
@@ -116,7 +117,10 @@ export function QuotaConfigurator({
         </span>
       </div>
 
-      <div
+      <SlidingTabGroup
+        activeKey={quota.mode}
+        layoutKey={allowUnlimited ? "3" : "2"}
+        variant="clay"
         role="group"
         aria-label={`${label} mode`}
         className={`clay-inset grid ${
@@ -129,6 +133,8 @@ export function QuotaConfigurator({
           <button
             key={opt.value}
             type="button"
+            data-slide-key={opt.value}
+            data-slide-active={quota.mode === opt.value ? "true" : "false"}
             aria-pressed={quota.mode === opt.value}
             onClick={() =>
               onChange({
@@ -136,15 +142,15 @@ export function QuotaConfigurator({
                 limit: effectiveLimit,
               })
             }
-            className={`clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate ${RULES_FOCUS_RING}`}
+            className={`clay-segment min-h-[44px] min-w-0 px-1.5 text-xs tracking-tight truncate transition-colors ${RULES_FOCUS_RING}`}
           >
             {opt.label}
           </button>
         ))}
-      </div>
+      </SlidingTabGroup>
 
       {quota.mode === "limited" && (
-        <div className="space-y-1.5 pt-0.5 min-w-0">
+        <div className="space-y-1.5 pt-0.5 min-w-0 clay-fade-in motion-reduce:animate-none">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <label htmlFor={sliderId} className="text-xs font-bold text-[#5c4630]">
               Count (1–{maxLimit})
@@ -302,7 +308,7 @@ export function HelpRulesSection({
       </div>
 
       {hints.mode !== "off" && (
-        <div className="clay-raised-sm min-w-0 p-3.5 space-y-2.5">
+        <div className="clay-raised-sm min-w-0 p-3.5 space-y-2.5 clay-fade-in motion-reduce:animate-none">
           <div>
             <div className="flex items-center gap-1.5 text-sm font-black text-[#2e2010]">
               <Eye className="w-4 h-4 text-[#0f766e] shrink-0" />
@@ -312,7 +318,9 @@ export function HelpRulesSection({
               Piece highlights only which piece to move; Move highlights origin and destination.
             </p>
           </div>
-          <div
+          <SlidingTabGroup
+            activeKey={hintReveal}
+            variant="clay"
             role="group"
             aria-label="Hint reveal detail"
             className="clay-inset grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 p-1.5 min-w-0"
@@ -321,14 +329,16 @@ export function HelpRulesSection({
               <button
                 key={val}
                 type="button"
+                data-slide-key={val}
+                data-slide-active={hintReveal === val ? "true" : "false"}
                 aria-pressed={hintReveal === val}
                 onClick={() => onHintRevealChange(val)}
-                className={`clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate ${RULES_FOCUS_RING}`}
+                className={`clay-segment min-h-[44px] min-w-0 px-2 text-xs truncate transition-colors ${RULES_FOCUS_RING}`}
               >
                 {val === "piece" ? "Piece Only" : "Full Move"}
               </button>
             ))}
-          </div>
+          </SlidingTabGroup>
         </div>
       )}
     </div>
