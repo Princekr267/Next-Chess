@@ -1,3 +1,5 @@
+import type { Chess, Square } from "chess.js";
+
 export interface CrystalOptions {
   /** Number of radial arms (default 6 for hexagonal 60-degree crystal symmetry). */
   arms?: number;
@@ -149,4 +151,97 @@ export function extractCrystalVertices(pathData: string): CrystalPoint[] {
     points.push({ x: Number(match[1]), y: Number(match[2]) });
   }
   return points;
+}
+
+export interface CrackSegment {
+  d: string;
+  length: number;
+}
+
+/**
+ * Finds the algebraic square of the king currently in check, or null if not in check.
+ */
+export function findCheckedKingSquare(game: Chess): Square | null {
+  if (!game.inCheck()) return null;
+  const turn = game.turn();
+  const board = game.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (piece && piece.type === "k" && piece.color === turn) {
+        const file = String.fromCharCode(97 + c);
+        const rank = String(8 - r);
+        return `${file}${rank}` as Square;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Converts a chess square (e.g. "e1") into SVG center coordinates inside an 800x800 board viewBox.
+ */
+export function squareToBoardCenter(
+  square: string,
+  orientation: "white" | "black" = "white",
+): CrystalPoint {
+  const fileIdx = Math.min(7, Math.max(0, square.charCodeAt(0) - 97));
+  const rankIdx = Math.min(7, Math.max(0, Number(square[1]) - 1));
+  const col = orientation === "white" ? fileIdx : 7 - fileIdx;
+  const row = orientation === "white" ? 7 - rankIdx : rankIdx;
+  return {
+    x: col * 100 + 50,
+    y: row * 100 + 50,
+  };
+}
+
+/**
+ * Generates deterministic 6-arm radial crystal fracture lines emanating from `(cx, cy)`
+ * inside an 800x800 board overlay coordinate space, returning SVG paths and exact lengths
+ * for stroke-dashoffset draw-in animations.
+ */
+export function checkCrackPaths(
+  seed: string | number,
+  cx: number,
+  cy: number,
+): CrackSegment[] {
+  const rand = createPrng(`crack:${seed}`);
+  const arms = 6;
+  const segments: CrackSegment[] = [];
+
+  for (let i = 0; i < arms; i++) {
+    const baseAngle = (i * Math.PI * 2) / arms + (rand() - 0.5) * 0.28;
+    const midR = 20 + rand() * 14;
+    const tipR = 46 + rand() * 24;
+    const midAngle = baseAngle + (rand() - 0.5) * 0.34;
+    const tipAngle = baseAngle + (rand() - 0.5) * 0.22;
+
+    const p0 = { x: cx + Math.cos(baseAngle) * 8, y: cy + Math.sin(baseAngle) * 8 };
+    const p1 = { x: cx + Math.cos(midAngle) * midR, y: cy + Math.sin(midAngle) * midR };
+    const p2 = { x: cx + Math.cos(tipAngle) * tipR, y: cy + Math.sin(tipAngle) * tipR };
+
+    const mainLen =
+      Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+    segments.push({
+      d: `M ${fmt(p0.x)} ${fmt(p0.y)} L ${fmt(p1.x)} ${fmt(p1.y)} L ${fmt(p2.x)} ${fmt(p2.y)}`,
+      length: Math.ceil(mainLen),
+    });
+
+    // Every other radial fracture gets a secondary crystalline fork spur
+    if (i % 2 === 0) {
+      const forkAngle = midAngle + (rand() < 0.5 ? 0.55 : -0.55);
+      const forkR = 16 + rand() * 14;
+      const pFork = {
+        x: p1.x + Math.cos(forkAngle) * forkR,
+        y: p1.y + Math.sin(forkAngle) * forkR,
+      };
+      segments.push({
+        d: `M ${fmt(p1.x)} ${fmt(p1.y)} L ${fmt(pFork.x)} ${fmt(pFork.y)}`,
+        length: Math.ceil(forkR),
+      });
+    }
+  }
+
+  return segments;
 }

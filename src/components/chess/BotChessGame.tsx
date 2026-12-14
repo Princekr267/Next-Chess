@@ -31,6 +31,7 @@ import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { MemoizedChessboard } from "./MemoizedChessboard";
+import { findCheckedKingSquare } from "@/lib/crystal";
 import {
   FOCUS_WRAPPER_CLASS,
   FOCUS_WRAPPER_STYLE,
@@ -193,6 +194,7 @@ export function BotChessGame({
   const isAssisted = hintsUsed > 0 || undosUsed > 0;
   const outcome = getBotGameOutcome(game, playerColor, resigned);
   const isCheck = game.inCheck() && !outcome;
+  const checkedKingSquare = isCheck ? findCheckedKingSquare(game) : null;
 
   // Initialize Stockfish Web Worker once (React Strict Mode safe)
   useEffect(() => {
@@ -680,6 +682,8 @@ export function BotChessGame({
       orientation={playerColor}
       squareStyles={customSquareStyles}
       wrapperStyle={wrapperStyle}
+      checkedKingSquare={checkedKingSquare}
+      checkTriggerKey={fen}
       onPieceDrop={onPieceDrop}
       onSquareClick={onSquareClick}
     />

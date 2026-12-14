@@ -39,6 +39,7 @@ import { OpeningChip } from "./OpeningChip";
 import { useOpening } from "./useOpening";
 import { computeCaptureSummary } from "@/lib/captured";
 import { formatSanMovetext } from "@/lib/match-records";
+import { findCheckedKingSquare } from "@/lib/crystal";
 import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
@@ -1590,6 +1591,7 @@ export function OnlineChessGame({
     (game.turn() === "w" && myColor === "white") || (game.turn() === "b" && myColor === "black");
   const isOpponentTurn = !isMyTurn && room.status === "in_progress" && !gameOverResult && !isAbandoned;
   const isCheck = game.inCheck() && !gameOverResult && !isAbandoned;
+  const checkedKingSquare = isCheck ? findCheckedKingSquare(game) : null;
   const currentTurnLabel = game.turn() === "w" ? "White" : "Black";
 
   const abandonElapsedMs =
@@ -1654,6 +1656,8 @@ export function OnlineChessGame({
       squareStyles={customSquareStyles}
       wrapperStyle={wrapperStyle}
       containerRef={containerRef}
+      checkedKingSquare={checkedKingSquare}
+      checkTriggerKey={fen}
       onPieceDrop={onPieceDrop}
       onSquareClick={onSquareClick}
     />
