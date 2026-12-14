@@ -1374,6 +1374,8 @@ a:focus-visible {
   .clay-sliding-group[data-slide-ready="true"] > .clay-slide-pill {
     transition: none !important;
   }
+}
+
 /* Focus split-strip responsive action labels: icon + full label >=340px, icon + count <340px */
 @media (max-width: 339px) {
   .focus-strip-action-label {
