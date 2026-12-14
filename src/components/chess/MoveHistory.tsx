@@ -2,10 +2,14 @@ import React, { useEffect, useRef } from "react";
 import { History, X } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
 interface MoveHistoryProps {
   moves: string[];
   isMobileDrawer?: boolean;
+  /** Render the mobile drawer as an accessible OverlayPortal bottom sheet (used in Focus mode). */
+  asBottomSheet?: boolean;
   onCloseDrawer?: () => void;
   className?: string;
   openingSlot?: React.ReactNode;
@@ -14,6 +18,7 @@ interface MoveHistoryProps {
 export const MoveHistory = React.memo(function MoveHistory({
   moves,
   isMobileDrawer = false,
+  asBottomSheet = false,
   onCloseDrawer,
   className = "",
   openingSlot,
@@ -39,11 +44,16 @@ export const MoveHistory = React.memo(function MoveHistory({
   }, [moves]);
 
   if (isMobileDrawer) {
-    return (
+    const drawerCard = (
       <div
         role="region"
         aria-label="Move history drawer"
-        className="fixed inset-x-3 bottom-16 sm:static sm:inset-auto z-[118] rounded-2xl bg-[#20150a]/95 p-4 max-h-[55vh] flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none"
+        onClick={(e) => e.stopPropagation()}
+        className={`${
+          asBottomSheet
+            ? "w-full max-w-lg rounded-t-2xl rounded-b-2xl max-h-[58dvh]"
+            : `fixed inset-x-3 bottom-16 sm:static sm:inset-auto ${OVERLAY_Z_CLASSES.overlay} sm:z-auto rounded-2xl max-h-[55vh]`
+        } bg-[#20150a]/95 p-4 flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none`}
         style={{
           boxShadow:
             "0 12px 35px rgba(20,10,3,0.75), inset -4px -4px 10px rgba(28,18,6,0.5), inset 4px 4px 10px rgba(255,210,130,0.1)",
@@ -58,7 +68,7 @@ export const MoveHistory = React.memo(function MoveHistory({
               type="button"
               onClick={onCloseDrawer}
               aria-label="Close move drawer"
-              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-amber-200/75 hover:text-white hover:bg-amber-900/30 transition-colors"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-amber-200/75 hover:text-white hover:bg-amber-900/30 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -87,6 +97,21 @@ export const MoveHistory = React.memo(function MoveHistory({
         </div>
       </div>
     );
+
+    if (asBottomSheet) {
+      return (
+        <OverlayDialog
+          isOpen
+          onClose={() => onCloseDrawer?.()}
+          ariaLabel="Move history bottom sheet"
+          layoutClassName="open:flex items-end justify-center bg-[#1c1208]/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        >
+          {drawerCard}
+        </OverlayDialog>
+      );
+    }
+
+    return drawerCard;
   }
 
   return (

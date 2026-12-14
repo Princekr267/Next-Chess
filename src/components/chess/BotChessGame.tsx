@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { useRouter } from "next/navigation";
 import {
+  Bug,
   Flag,
   History,
   Lightbulb,
@@ -15,6 +16,7 @@ import {
   RotateCcw,
   Undo2,
 } from "lucide-react";
+import { useReportProblem } from "@/components/report/ReportProblemProvider";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "@/lib/engine/difficulty";
@@ -42,6 +44,8 @@ import { useFocusMode } from "./useFocusMode";
 import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import {
   canUse,
   DEFAULT_GAME_SETTINGS,
@@ -178,6 +182,7 @@ export function BotChessGame({
   } | null>(null);
 
   const playerName = session?.user?.name || "You";
+  const { openReport } = useReportProblem();
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
 
@@ -794,6 +799,12 @@ export function BotChessGame({
         onClick: () => setShowRulesSheet(true),
       },
       {
+        key: "report",
+        label: "Report a problem",
+        icon: <Bug className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: () => openReport({ mode: "bot" }),
+      },
+      {
         key: "new",
         label: confirmReset ? "Reset Board?" : "New Game",
         icon: <RotateCcw className="w-3.5 h-3.5" />,
@@ -880,13 +891,15 @@ export function BotChessGame({
           overlays={
             <>
               {engineError && (
-                <div className="fixed top-14 inset-x-3 z-[125] max-w-md mx-auto">
-                  <ErrorBanner
-                    title="Bot Engine Error"
-                    message={engineError}
-                    onDismiss={() => setEngineError(null)}
-                  />
-                </div>
+                <OverlayPortal>
+                  <div className={`fixed top-14 inset-x-3 ${OVERLAY_Z_CLASSES.toast} max-w-md mx-auto`}>
+                    <ErrorBanner
+                      title="Bot Engine Error"
+                      message={engineError}
+                      onDismiss={() => setEngineError(null)}
+                    />
+                  </div>
+                </OverlayPortal>
               )}
 
               <GameResultCard
@@ -904,6 +917,16 @@ export function BotChessGame({
 
               {renderPromotionModal()}
               {renderRulesSheet()}
+              {showAnalysisOverlay && (
+                <DynamicAnalysisView
+                  pgn={inMemoryPgn}
+                  playerColor={playerColor}
+                  playerName={playerName}
+                  opponentName={botName}
+                  isOverlay
+                  onClose={() => setShowAnalysisOverlay(false)}
+                />
+              )}
             </>
           }
         />

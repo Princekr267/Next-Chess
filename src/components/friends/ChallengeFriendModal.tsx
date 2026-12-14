@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Swords, X } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
   resolveOnlineTimeControlPayload,
 } from "@/components/chess/OnlineMatchConfigFields";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 import { useToast } from "@/components/ui/toast";
 import type { FriendUserSummary } from "@/lib/friends";
 import { http } from "@/lib/http";
@@ -37,16 +38,6 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
   const [rules, setRules] = useState<OnlineMatchRules>(DEFAULT_ONLINE_RULES);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !submitting) {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, submitting]);
 
   async function handleSubmit() {
     if (submitting) return;
@@ -92,14 +83,12 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="challenge-modal-title"
-      className="fixed inset-0 z-[120] bg-black/65 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 motion-reduce:animate-none"
-      onClick={() => {
-        if (!submitting) onClose();
-      }}
+    <OverlayDialog
+      isOpen
+      canClose={!submitting}
+      onClose={onClose}
+      ariaLabelledBy="challenge-modal-title"
+      layoutClassName="open:flex items-center justify-center bg-black/65 p-3 sm:p-4 animate-in fade-in duration-150 motion-reduce:animate-none"
     >
       <div
         className="relative w-full max-w-lg rounded-3xl camp-card-canvas snow-cap snow-cap-dialog frost-corners"
@@ -170,6 +159,6 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
         </div>
         </div>
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

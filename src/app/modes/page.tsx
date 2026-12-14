@@ -71,19 +71,16 @@ export default function ModesPage() {
         <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
           Game modes
         </span>
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 clay-fade-in motion-reduce:animate-none">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3">
           Choose How to Play
         </h1>
-        <p
-          style={{ animationDelay: "60ms" }}
-          className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium clay-fade-in motion-reduce:animate-none"
-        >
+        <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto font-medium">
           Solo training against our bot or head-to-head fireside chess with friends.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
-        {modes.map((mode, index) => (
+        {modes.map((mode) => (
           <div
             key={mode.id}
             style={{ animationDelay: `${index * 90}ms` }}

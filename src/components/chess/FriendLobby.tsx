@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { DEFAULT_ONLINE_RULES, type OnlineMatchRules } from "@/lib/online-room-rules";
 import {
   OnlineMatchConfigFields,

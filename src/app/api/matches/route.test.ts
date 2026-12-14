@@ -154,7 +154,7 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
         playerColor: "white",
         player2Name: "Base Bot",
         result: "win",
-        pgn: '[White "Spoofed"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 1-0',
+        pgn: '[White "Spoofed"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0',
         reasonCode: "checkmate",
       }),
     });
@@ -164,13 +164,40 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
     const data = await res.json();
     expect(data.pgnSaved).toBe(true);
     expect(mockState.insertedRows[0]).toMatchObject({
-      pgn: "1. e4 e5 2. Nf3 Nc6 3. Bb5",
-      moveCount: 5,
-      openingEco: "C60",
-      openingName: "Ruy Lopez",
+      pgn: "1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#",
+      moveCount: 7,
       resultReason: "checkmate",
       ratingBefore: null,
       ratingAfter: null,
+    });
+  });
+
+  it("POST /api/matches drops checkmate reasonCode when PGN is not a matching checkmate", async () => {
+    mockGetSession.mockResolvedValue({ user: { id: "user-1" } });
+
+    const req = new NextRequest("http://localhost/api/matches", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+      },
+      body: JSON.stringify({
+        opponentType: "bot",
+        botDifficulty: "medium",
+        playerColor: "white",
+        player2Name: "Base Bot",
+        result: "win",
+        pgn: "1. e4 e5 2. Nf3 Nc6 3. Bb5",
+        reasonCode: "checkmate",
+      }),
+    });
+
+    const res = await saveMatch(req);
+    expect(res.status).toBe(201);
+    expect(mockState.insertedRows[0]).toMatchObject({
+      openingEco: "C60",
+      openingName: "Ruy Lopez",
+      resultReason: null,
     });
   });
 

@@ -18,6 +18,7 @@ import {
   type HintRevealMode,
 } from "@/lib/game-settings";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
+import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
 export type RulesVariant = "bot" | "local" | "online";
 

@@ -234,7 +234,7 @@ describe("api-guard", () => {
     });
 
     it("logs unexpected errors with request id and returns generic 500", async () => {
-      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => { });
       const handler = withApiHandler(async (_req: NextRequest) => {
         throw new Error("DB connection failed: password invalid");
       });

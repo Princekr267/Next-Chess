@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import { PieceIcon, type PieceCode } from "./pieces";
+import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
 export type PromotionPiece = "q" | "r" | "b" | "n";
 
@@ -72,10 +73,7 @@ export function PromotionModal({
 
     function handleKeyDown(e: KeyboardEvent) {
       const key = e.key.toLowerCase();
-      if (key === "escape") {
-        e.preventDefault();
-        onCancel();
-      } else if (key === "q" || key === "1") {
+      if (key === "q" || key === "1") {
         e.preventDefault();
         onSelectPiece("q");
       } else if (key === "n" || key === "2") {
@@ -92,19 +90,21 @@ export function PromotionModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onSelectPiece, onCancel]);
+  }, [isOpen, onSelectPiece]);
 
   if (!isOpen) return null;
 
   const colorLabel = color === "w" ? "White" : "Black";
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150"
-      onClick={onCancel}
+    <OverlayDialog
+      isOpen={isOpen}
+      onClose={onCancel}
+      ariaLabel="Select Promotion Piece"
+      layoutClassName="open:flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 animate-in fade-in duration-150 motion-reduce:animate-none"
     >
       <div
-        className="camp-card-canvas relative w-full max-w-md p-5 sm:p-6 text-center animate-in zoom-in-95 duration-150 rounded-2xl"
+        className="camp-card-canvas relative w-full max-w-md p-5 sm:p-6 text-center animate-in zoom-in-95 duration-150 motion-reduce:animate-none rounded-2xl"
         style={{
           boxShadow:
             "0 20px 50px rgba(0,0,0,0.7), inset -4px -4px 12px rgba(0,0,0,0.12), inset 4px 4px 12px rgba(255,255,255,0.7)",
@@ -194,6 +194,6 @@ export function PromotionModal({
           </button>
         </div>
       </div>
-    </div>
+    </OverlayDialog>
   );
 }

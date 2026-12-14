@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { user } from "@/db/schema";
-import { isValidEmail } from "@/lib/email";
+import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { checkFixedWindowRateLimit, getClientIp } from "@/lib/rate-limit";
+import { emailSchema } from "@/lib/schemas/common";
+
+const forgotPasswordSchema = z.strictObject({
+  email: emailSchema,
+});
 
 const ipRateStore = new Map<string, { count: number; resetAt: number }>();
 const emailRateStore = new Map<string, { count: number; resetAt: number }>();
@@ -36,7 +42,10 @@ export function checkForgotPasswordEligibility(
  * AND is already verified, and reports real delivery failures instead of
  * claiming the email was sent.
  */
-export async function POST(req: NextRequest) {
+export const POST = withApiHandler(async (req: NextRequest) => {
+  const originErr = requireSameOrigin(req);
+  if (originErr) return originErr;
+
   const clientIp = getClientIp(req.headers);
   const ipLimit = checkFixedWindowRateLimit(`fp-ip:${clientIp}`, {
     limit: 6,
@@ -44,32 +53,16 @@ export async function POST(req: NextRequest) {
     store: ipRateStore,
   });
   if (!ipLimit.allowed) {
-    return NextResponse.json(
-      { error: `Too many requests. Please wait ${ipLimit.retryAfterSec}s and try again.` },
-      { status: 429 },
+    return jsonError(
+      429,
+      `Too many requests. Please wait ${ipLimit.retryAfterSec}s and try again.`,
     );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
+  const parsed = await readJson(req, forgotPasswordSchema);
+  if (!parsed.ok) return parsed.response;
 
-  const rawEmail =
-    typeof body === "object" && body !== null && "email" in body
-      ? (body as { email?: unknown }).email
-      : undefined;
-
-  if (typeof rawEmail !== "string" || !isValidEmail(rawEmail)) {
-    return NextResponse.json(
-      { error: "Please enter a valid email address." },
-      { status: 400 },
-    );
-  }
-
-  const normalizedEmail = rawEmail.trim().toLowerCase();
+  const normalizedEmail = parsed.data.email.toLowerCase();
 
   const emailLimit = checkFixedWindowRateLimit(`fp-email:${normalizedEmail}`, {
     limit: 1,
@@ -119,4 +112,4 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
-}
+});
