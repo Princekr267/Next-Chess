@@ -124,16 +124,11 @@ export function Nav() {
   // ── Desktop (md+): always-visible inline pill ──────────────────────────────
   const renderDesktopNav = () => (
     <div
-      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full"
+      data-scrolled={isScrolled ? "true" : "false"}
+      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface"
       style={{
-        background: isScrolled
-          ? "rgba(15, 23, 42, 0.9)"
-          : "rgba(15, 23, 42, 0.75)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
         boxShadow:
           "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
-        border: "1px solid rgba(255,255,255,0.08)",
         transition: "background-color 0.25s ease",
       }}
     >
@@ -239,16 +234,11 @@ export function Nav() {
     return (
       <div className="md:hidden w-full max-w-md px-3" ref={containerRef}>
         <div
-          className={isOpen ? "rounded-[22px]" : "rounded-[28px]"}
+          data-scrolled={isScrolled ? "true" : "false"}
+          className={`${isOpen ? "rounded-[22px]" : "rounded-[28px]"} nav-bar-surface nav-bar-mobile ice-surface`}
           style={{
-            background: isScrolled
-              ? "rgba(15, 23, 42, 0.92)"
-              : "rgba(15, 23, 42, 0.85)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
             boxShadow:
               "8px 8px 24px rgba(0,0,0,0.4), inset -4px -4px 10px rgba(0,0,0,0.25), inset 4px 4px 10px rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.1)",
             overflow: "hidden",
             transition: "background-color 0.25s ease, border-radius 0.2s ease-in-out",
           }}

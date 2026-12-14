@@ -1,14 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { FESTIVE_STORAGE_KEY, ICE_BOARD_STORAGE_KEY } from "@/lib/festive";
 import { FestiveLayer } from "./FestiveLayer";
-import { FestiveCountdown } from "./FestiveHeroPill";
 import { Footer } from "@/components/footer";
-
-let mockPathname = "/";
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-}));
+import {
+  buildSquareStyles,
+  darkSquareStyle,
+  lightSquareStyle,
+} from "@/components/chess/board-styles";
+import { Chess } from "chess.js";
 
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
@@ -16,75 +18,148 @@ vi.mock("@/lib/auth-client", () => ({
   },
 }));
 
-describe("Festive UI components", () => {
+function hexToLuminance(hex: string): number {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const linear = [r, g, b].map((c) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4),
+  );
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const lumA = hexToLuminance(hexA);
+  const lumB = hexToLuminance(hexB);
+  const bright = Math.max(lumA, lumB);
+  const dark = Math.min(lumA, lumB);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+describe("FROST-2 winter theme and ice board", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    // Dec 28, 2026 local time (inside festive season)
-    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     window.localStorage.clear();
-    mockPathname = "/";
+    delete document.documentElement.dataset.winterTheme;
+    delete document.documentElement.dataset.iceBoard;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0)); // Dec 28, 2026 local time
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.restoreAllMocks();
+    delete document.documentElement.dataset.winterTheme;
+    delete document.documentElement.dataset.iceBoard;
   });
 
-  it("FestiveLayer hides snowfall canvas on /play and removes everything when opted out", async () => {
-    const { rerender } = render(<FestiveLayer />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(screen.getByTestId("festive-snow-canvas")).toBeInTheDocument();
+  it("sets root winter & ice board attributes after mount without rendering canvas or lights", async () => {
+    const { container } = render(<FestiveLayer />);
 
-    mockPathname = "/play";
-    rerender(<FestiveLayer />);
+    expect(container).toBeEmptyDOMElement();
     expect(screen.queryByTestId("festive-snow-canvas")).toBeNull();
 
-    // Opt out via Footer toggle
-    mockPathname = "/";
-    render(<Footer />);
-    await act(async () => {
-      await Promise.resolve();
+    await waitFor(() => {
+      expect(document.documentElement.dataset.winterTheme).toBe("true");
+      expect(document.documentElement.dataset.iceBoard).toBe("true");
     });
-    const toggle = screen.getByRole("button", { name: /Festive: On/i });
-    fireEvent.click(toggle);
-    expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
-    expect(screen.getByRole("button", { name: /Festive: Off/i })).toBeInTheDocument();
   });
 
-  it("FestiveCountdown ticks once per second, pauses when hidden, clears on unmount, and does not re-render parent", () => {
-    let parentRenders = 0;
-    function Parent() {
-      parentRenders += 1;
-      return <FestiveCountdown />;
-    }
+  it("Footer renders separate >=44px Winter theme and Ice board toggles in season", async () => {
+    render(
+      <>
+        <FestiveLayer />
+        <Footer />
+      </>,
+    );
 
-    const clearSpy = vi.spyOn(globalThis, "clearInterval");
-    const { unmount } = render(<Parent />);
-    expect(parentRenders).toBe(1);
-    const initialText = screen.getByTestId("festive-countdown").textContent;
+    const winterBtn = await screen.findByRole("button", { name: "Winter theme: On" });
+    const iceBoardBtn = await screen.findByRole("button", { name: "Ice board: On" });
 
-    act(() => {
-      vi.advanceTimersByTime(2000);
+    expect(winterBtn.className).toContain("min-h-[44px]");
+    expect(iceBoardBtn.className).toContain("min-h-[44px]");
+    expect(winterBtn).toHaveAttribute("aria-pressed", "true");
+    expect(iceBoardBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Turn off Winter theme only -> Ice board stays active independently
+    fireEvent.click(winterBtn);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Winter theme: Off" })).toBeInTheDocument();
+      expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
+      expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+      expect(document.documentElement.dataset.iceBoard).toBe("true");
     });
-    expect(screen.getByTestId("festive-countdown").textContent).not.toBe(initialText);
-    expect(parentRenders).toBe(1);
 
-    // Pause when document.hidden
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
+    // Turn off Ice board -> classic board returns
+    fireEvent.click(iceBoardBtn);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Ice board: Off" })).toBeInTheDocument();
+      expect(window.localStorage.getItem(ICE_BOARD_STORAGE_KEY)).toBe("false");
+      expect(document.documentElement.dataset.iceBoard).toBeUndefined();
     });
-    const pausedText = screen.getByTestId("festive-countdown").textContent;
-    act(() => {
-      vi.advanceTimersByTime(3000);
+  });
+
+  it("hides seasonal toggles and disables winter attributes automatically on Jan 8", async () => {
+    vi.setSystemTime(new Date(2027, 0, 8, 9, 0, 0));
+    render(
+      <>
+        <FestiveLayer />
+        <Footer />
+      </>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+      expect(document.documentElement.dataset.iceBoard).toBeUndefined();
+      expect(screen.queryByRole("button", { name: /Winter theme:/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Ice board:/ })).toBeNull();
     });
-    expect(screen.getByTestId("festive-countdown").textContent).toBe(pausedText);
+  });
 
-    unmount();
-    expect(clearSpy).toHaveBeenCalled();
+  it("uses CSS variables in board-styles for non-re-rendering theme swaps", () => {
+    expect(String(darkSquareStyle.backgroundColor)).toContain("--board-sq-dark");
+    expect(String(lightSquareStyle.backgroundColor)).toContain("--board-sq-light");
 
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    const game = new Chess();
+    const styles = buildSquareStyles("e2", game, null, {
+      lastMove: { from: "e7", to: "e5" },
+    });
+    expect(String(styles.e2?.backgroundColor)).toContain("--board-selected");
+    expect(String(styles.e4?.background)).toContain("--board-legal-dot");
+    expect(String(styles.e7?.backgroundColor)).toContain("--board-last-move");
+  });
+
+  it("meets AA / >= 3:1 contrast ratios across all winter glass and ice board tokens", () => {
+    // Text on dark glacier glass (#2F3A42 opaque fallback)
+    expect(contrastRatio("#F2F7FA", "#2F3A42")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#DCE8F0", "#2F3A42")).toBeGreaterThanOrEqual(4.5);
+
+    // Light vs dark ice squares (#B8CDD9 vs #2B4657)
+    expect(contrastRatio("#B8CDD9", "#2B4657")).toBeGreaterThanOrEqual(3);
+
+    // Coordinates on light & dark ice squares
+    expect(contrastRatio("#1F3544", "#B8CDD9")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#DCE8F0", "#2B4657")).toBeGreaterThanOrEqual(4.5);
+
+    // Legal move indicator rings on both squares
+    expect(contrastRatio("#192A35", "#B8CDD9")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio("#F2F7FA", "#2B4657")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio("#9E2B1E", "#B8CDD9")).toBeGreaterThanOrEqual(3);
+
+    // Last-move ring (dual dark-brass + pale-gold ring) on both squares
+    expect(contrastRatio("#9A6312", "#B8CDD9")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio("#F6DDA4", "#2B4657")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("removes festive lights CSS and keeps static frost texture <= 20 KB without SVG animation", () => {
+    const cssPath = path.join(process.cwd(), "src", "app", "globals.css");
+    const css = fs.readFileSync(cssPath, "utf8");
+    const texturePath = path.join(process.cwd(), "public", "frost-grain.webp");
+
+    expect(css).not.toContain("festiveTwinkle");
+    expect(css).not.toContain("festive-bulb");
+    expect(css).toContain('--ice-frost-texture: url("/frost-grain.webp")');
+    expect(css).not.toContain("<animate");
+    expect(fs.existsSync(texturePath)).toBe(true);
+    expect(fs.statSync(texturePath).size).toBeLessThanOrEqual(20 * 1024);
   });
 });

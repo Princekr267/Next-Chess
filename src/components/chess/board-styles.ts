@@ -10,21 +10,22 @@ export interface BuildSquareStylesOptions {
 }
 
 export const darkSquareStyle: React.CSSProperties = {
-  backgroundColor: "#4a3828",
+  backgroundColor: "var(--board-sq-dark, #4a3828)",
   backgroundImage:
-    "linear-gradient(145deg, rgba(88, 66, 50, 0.3) 0%, rgba(52, 36, 26, 0.4) 60%, rgba(30, 19, 12, 0.5) 100%)",
+    "linear-gradient(145deg, var(--board-sq-dark-accent, rgba(88, 66, 50, 0.3)) 0%, transparent 70%)",
   boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.15)",
 };
 
 export const lightSquareStyle: React.CSSProperties = {
-  backgroundColor: "#e8dcc8",
+  backgroundColor: "var(--board-sq-light, #e8dcc8)",
   backgroundImage:
-    "linear-gradient(145deg, rgba(255, 255, 255, 0.28) 0%, rgba(220, 205, 178, 0.2) 50%, rgba(196, 178, 150, 0.3) 100%)",
-  boxShadow: "inset 0 0 0 1px rgba(190, 168, 138, 0.2)",
+    "linear-gradient(145deg, var(--board-sq-light-accent, rgba(255, 255, 255, 0.28)) 0%, transparent 75%)",
+  boxShadow: "inset 0 0 0 1px rgba(190, 168, 138, 0.16)",
 };
 
 export const dropSquareStyle: React.CSSProperties = {
-  boxShadow: "inset 0 0 0 3px #d97724, inset 0 0 10px rgba(217, 119, 36, 0.4)",
+  boxShadow:
+    "inset 0 0 0 3px var(--board-drop-ring, #d97724), inset 0 0 10px rgba(201, 138, 44, 0.35)",
 };
 
 export function getDarkNotationStyle(isMobile: boolean): React.CSSProperties {
@@ -35,7 +36,7 @@ export function getDarkNotationStyle(isMobile: boolean): React.CSSProperties {
     width: "100%",
     height: "100%",
     pointerEvents: "none",
-    color: "rgba(223, 210, 188, 0.65)",
+    color: "var(--board-notation-dark, rgba(223, 210, 188, 0.65))",
     fontWeight: 700,
     fontSize: isMobile ? "9px" : "11px",
     fontFamily: "inherit",
@@ -51,7 +52,7 @@ export function getLightNotationStyle(isMobile: boolean): React.CSSProperties {
     width: "100%",
     height: "100%",
     pointerEvents: "none",
-    color: "rgba(58, 43, 34, 0.75)",
+    color: "var(--board-notation-light, rgba(58, 43, 34, 0.75))",
     fontWeight: 700,
     fontSize: isMobile ? "9px" : "11px",
     fontFamily: "inherit",
@@ -75,7 +76,8 @@ export function buildSquareStyles(
 
   if (lastMove) {
     const lastMoveStyle: React.CSSProperties = {
-      backgroundColor: "rgba(245, 158, 11, 0.24)",
+      backgroundColor: "var(--board-last-move, rgba(245, 158, 11, 0.24))",
+      boxShadow: "var(--board-last-move-ring, none)",
     };
     styles[lastMove.from] = lastMoveStyle;
     styles[lastMove.to] = lastMoveStyle;
@@ -95,7 +97,8 @@ export function buildSquareStyles(
 
   if (selectedSquare) {
     styles[selectedSquare] = {
-      backgroundColor: "rgba(30, 144, 255, 0.4)",
+      backgroundColor: "var(--board-selected, rgba(30, 144, 255, 0.4))",
+      boxShadow: "var(--board-selected-ring, none)",
     };
 
     if (showLegalMoves) {
@@ -109,8 +112,8 @@ export function buildSquareStyles(
 
         styles[move.to] = {
           background: isCapture
-            ? "radial-gradient(circle, transparent 55%, rgba(220, 20, 60, 0.55) 55%)"
-            : "radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 20%)",
+            ? "var(--board-legal-capture, radial-gradient(circle, transparent 55%, rgba(220, 20, 60, 0.55) 55%))"
+            : "var(--board-legal-dot, radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 20%))",
           borderRadius: "50%",
         };
       }
