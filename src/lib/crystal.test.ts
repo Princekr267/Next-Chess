@@ -1,5 +1,12 @@
+import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { crystal, extractCrystalVertices } from "./crystal";
+import {
+  checkCrackPaths,
+  crystal,
+  extractCrystalVertices,
+  findCheckedKingSquare,
+  squareToBoardCenter,
+} from "./crystal";
 
 describe("crystal generator (6-fold rotational & mirror symmetry)", () => {
   it("is deterministic for identical seed and options", () => {
@@ -41,5 +48,27 @@ describe("crystal generator (6-fold rotational & mirror symmetry)", () => {
     expect(d2.length).toBeLessThanOrEqual(110);
     expect(d3.length).toBeLessThanOrEqual(140);
     expect(dOver.length).toBe(d3.length);
+  });
+
+  it("locates checked king square, maps orientation centers, and generates deterministic crack paths", () => {
+    const startGame = new Chess();
+    expect(findCheckedKingSquare(startGame)).toBeNull();
+
+    // Scholar's mate precursor check on e8 after Bxf7+
+    const checkGame = new Chess("rnbqkbnr/pppp1Bpp/8/4p3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 0 2");
+    expect(findCheckedKingSquare(checkGame)).toBe("e8");
+
+    expect(squareToBoardCenter("e8", "white")).toEqual({ x: 450, y: 50 });
+    expect(squareToBoardCenter("e8", "black")).toEqual({ x: 350, y: 750 });
+    expect(squareToBoardCenter("a1", "white")).toEqual({ x: 50, y: 750 });
+
+    const c1 = checkCrackPaths("e8:1", 450, 50);
+    const c2 = checkCrackPaths("e8:1", 450, 50);
+    expect(c1).toEqual(c2);
+    expect(c1.length).toBeGreaterThanOrEqual(6);
+    for (const seg of c1) {
+      expect(seg.length).toBeGreaterThan(0);
+      expect(seg.d).not.toMatch(/NaN|undefined/);
+    }
   });
 });

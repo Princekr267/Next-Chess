@@ -976,3 +976,76 @@ a:focus-visible {
   color: #f5e4b0 !important;
   border-color: rgba(220, 232, 240, 0.2) !important;
 }
+
+/* ==========================================================================
+   W5(a) CHECK CRACK OVERLAY + W5(c) RESULT CRYSTAL DRAW-IN
+   Pure CSS stroke-dashoffset single-shot animations; off under reduced motion.
+   ========================================================================== */
+
+@keyframes checkCrackDrawFade {
+  0% {
+    stroke-dashoffset: var(--crack-len, 100);
+    opacity: 0.95;
+  }
+  21% {
+    stroke-dashoffset: 0;
+    opacity: 0.95;
+  }
+  57% {
+    stroke-dashoffset: 0;
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.check-crack-casing,
+.check-crack-line {
+  stroke-dasharray: var(--crack-len, 100);
+  stroke-dashoffset: var(--crack-len, 100);
+  animation: checkCrackDrawFade 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes iceCrystalDraw {
+  from {
+    stroke-dashoffset: 900;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.ice-crystal-draw path {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 0;
+  animation: iceCrystalDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check-crack-casing,
+  .check-crack-line {
+    animation: none;
+    opacity: 0;
+  }
+  .ice-crystal-draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+:root[data-reduce-motion="true"] .check-crack-casing,
+:root[data-reduce-motion="true"] .check-crack-line {
+  animation: none;
+  opacity: 0;
+}
+
+:root[data-reduce-motion="true"] .ice-crystal-draw path {
+  animation: none;
+  stroke-dashoffset: 0;
+  opacity: 1;
+}

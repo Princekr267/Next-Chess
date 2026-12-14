@@ -218,11 +218,12 @@ docker compose up --build
 
 ---
 
-## Seasonal mode
+## Winter theme
 
-Next-Chess includes an automatic holiday theme active from **December 1 through January 7** in the viewer's local time (`src/lib/festive.ts`):
+Next-Chess includes an automatic winter material theme active from **December 1 through January 7** in the viewer's local time (`src/lib/festive.ts`):
 
-- **Visuals:** Top CSS string lights and a single-canvas snowfall (`FestiveLayer`), a hero greeting / New Year countdown pill (`FestiveHeroPill`), a 2-second win confetti burst (`FestiveWinConfetti`), and a seasonal variant of the dynamic Open Graph share card (`/opengraph-image`).
-- **Safety & Accessibility:** Snowfall and confetti are disabled under `prefers-reduced-motion: reduce`, snowfall is disabled on `/play`, and all seasonal layers are `pointer-events: none` below modals, toasts, and `Nav`.
-- **Opt-out:** During the season, a **Festive: On/Off** toggle appears in the footer (persisted in `localStorage` under `next_chess_festive_enabled_v1`) to disable all seasonal elements immediately.
-- **Auto-off:** All seasonal UI and the footer toggle switch off automatically starting **January 8**.
+- **Ice Material, Snow Caps & Frost Corners:** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`) resting cleanly along the top edges of navigation, board frames, dialogs, and cards, and corner rime grain (`public/frost-grain.webp`, `.frost-corners`) kept outside text, buttons, and the 64 squares.
+- **Ice Board Theme:** Pale frost (`#B8CDD9`) and deep glacier (`#2B4657`) board squares with high-contrast brass/ice move indicators across `/play` and match replays (`src/components/chess/board-styles.ts`), without re-rendering `MemoizedChessboard`.
+- **Procedural 6-Fold Crystals & Action Moments:** Deterministic hexagonal crystal paths (`src/lib/crystal.ts`, `<Crystal />`) appear sparingly on empty states, deadline-guarded loading spinners, the result card draw-in (`GameResultCard`), and king-square fracture lines (`CheckCrackOverlay`, CSS-animated without re-rendering `<Chessboard>`).
+- **Calm-Screen Sparse Drift & Accessibility:** Up to 22 (`<= 10` on mobile) `1–3 px` CSS-only specks drift slowly on calm screens (`FestiveLayer`), never on `/play` or in Focus mode, pausing when `document.hidden` and disabling animations under `prefers-reduced-motion: reduce`.
+- **Separate Controls & Auto-Off:** Two `>= 44 px` footer toggles (**Winter theme: On/Off** and **Ice board: On/Off**, saved in `localStorage`) let players switch off seasonal UI or keep a classic wood board independently. Everything turns off automatically starting **January 8**.
