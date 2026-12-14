@@ -890,3 +890,39 @@ a:focus-visible {
   }
 }
 }
+
+/* ==========================================================================
+   FROST-REF PHASE 3: SPARSE CALM-SCREEN DRIFT (CSS-only, transform-only)
+   ========================================================================== */
+
+@keyframes winterSpeckDrift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 8px), var(--drift-y, -10px), 0);
+  }
+}
+
+.winter-speck {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--ice-ink-on-glass);
+  opacity: var(--speck-opacity, 0.28);
+  will-change: transform;
+  animation: winterSpeckDrift var(--drift-dur, 22s) ease-in-out var(--drift-delay, 0s) infinite;
+}
+
+.winter-specks-layer[data-paused="true"] .winter-speck {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-speck {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .winter-speck {
+  animation: none;
+}

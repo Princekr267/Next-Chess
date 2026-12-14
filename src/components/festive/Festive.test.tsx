@@ -12,6 +12,12 @@ import {
 } from "@/components/chess/board-styles";
 import { Chess } from "chess.js";
 
+let mockPathname = "/";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+}));
+
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
     useSession: () => ({ data: null, isPending: false }),
@@ -39,9 +45,11 @@ function contrastRatio(hexA: string, hexB: string): number {
 
 describe("FROST-2 winter theme and ice board", () => {
   beforeEach(() => {
+    mockPathname = "/";
     window.localStorage.clear();
     delete document.documentElement.dataset.winterTheme;
     delete document.documentElement.dataset.iceBoard;
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0)); // Dec 28, 2026 local time
   });
@@ -52,16 +60,34 @@ describe("FROST-2 winter theme and ice board", () => {
     delete document.documentElement.dataset.iceBoard;
   });
 
-  it("sets root winter & ice board attributes after mount without rendering canvas or lights", async () => {
-    const { container } = render(<FestiveLayer />);
+  it("sets root winter & ice board attributes after mount, renders calm-only sparse drift, pauses on hidden, and hides on /play", async () => {
+    mockPathname = "/";
+    const { rerender } = render(<FestiveLayer />);
 
-    expect(container).toBeEmptyDOMElement();
     expect(screen.queryByTestId("festive-snow-canvas")).toBeNull();
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBe("true");
       expect(document.documentElement.dataset.iceBoard).toBe("true");
     });
+
+    const layer = screen.getByTestId("winter-specks-layer");
+    expect(layer).toHaveAttribute("aria-hidden", "true");
+    expect(layer.className).toContain("pointer-events-none");
+    expect(layer).toHaveAttribute("data-paused", "false");
+
+    const dots = layer.querySelectorAll(".winter-speck");
+    expect(dots.length).toBeLessThanOrEqual(24);
+    const mobileVisible = layer.querySelectorAll(".winter-speck.block");
+    expect(mobileVisible.length).toBeLessThanOrEqual(10);
+
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    fireEvent(document, new Event("visibilitychange"));
+    expect(layer).toHaveAttribute("data-paused", "true");
+
+    mockPathname = "/play";
+    rerender(<FestiveLayer />);
+    expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
   });
 
   it("Footer renders separate >=44px Winter theme and Ice board toggles in season", async () => {
@@ -80,13 +106,14 @@ describe("FROST-2 winter theme and ice board", () => {
     expect(winterBtn).toHaveAttribute("aria-pressed", "true");
     expect(iceBoardBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Turn off Winter theme only -> Ice board stays active independently
+    // Turn off Winter theme only -> Ice board stays active independently, sparse drift vanishes
     fireEvent.click(winterBtn);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Winter theme: Off" })).toBeInTheDocument();
       expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
       expect(document.documentElement.dataset.iceBoard).toBe("true");
+      expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
     });
 
     // Turn off Ice board -> classic board returns
