@@ -30,9 +30,10 @@ export function BoardWithCoordinates({
 
   return (
     <div
-      className={`camp-board-tray flex flex-col p-2 sm:p-3 relative select-none w-full ${className}`}
+      className={`camp-board-tray snow-cap snow-cap-board flex flex-col p-2 sm:p-3 relative select-none w-full ${className}`}
       style={style}
     >
+      <div aria-hidden="true" className="camp-board-inlay" />
       <div className="flex w-full items-stretch flex-1">
         {/* Left rank labels outside the chess grid */}
         <div className="flex flex-col justify-around pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono font-black text-amber-300/80 select-none">

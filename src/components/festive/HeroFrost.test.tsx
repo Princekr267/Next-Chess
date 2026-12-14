@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import { Crystal } from "./Crystal";
 import { TacticianHero } from "@/components/TacticianHero";
 import { FestiveLayer } from "./FestiveLayer";
+import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
 import HistoryPage from "@/app/history/page";
 
 vi.mock("@/lib/auth-client", () => ({
@@ -37,7 +38,7 @@ vi.mock("@/lib/http", () => ({
   },
 }));
 
-describe("FROST-3 W2 Crystal & W4 Signature Frosted Hero Board", () => {
+describe("FROST-REF Phase 1 snow-capped board frames + W2 Crystal", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
@@ -64,75 +65,24 @@ describe("FROST-3 W2 Crystal & W4 Signature Frosted Hero Board", () => {
     expect(labeled.getAttribute("class") ?? "").toContain("ice-crystal-spin");
   });
 
-  it("drives hero frost --mx/--my in rAF with zero React re-renders on pointer move and regrows on leave", () => {
-    let renderCount = 0;
-    function ProfiledHero() {
-      renderCount += 1;
-      return <TacticianHero />;
-    }
+  it("places snow-cap on hero and /play board frames with zero overlay on the 64 squares", () => {
+    const { container: heroContainer } = render(<TacticianHero />);
+    expect(screen.queryByTestId("hero-frost-pane")).toBeNull();
+    const heroFrame = heroContainer.querySelector(".board-angle");
+    expect(heroFrame).not.toBeNull();
+    expect(heroFrame!.className).toContain("snow-cap");
+    expect(heroFrame!.className).toContain("snow-cap-board");
 
-    const origRaf = window.requestAnimationFrame;
-    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
-      return window.setTimeout(() => cb(performance.now()), 16);
-    }) as typeof window.requestAnimationFrame;
-
-    try {
-      render(<ProfiledHero />);
-      const initialRenders = renderCount;
-
-      const pane = screen.getByTestId("hero-frost-pane");
-      expect(pane).toHaveAttribute("aria-hidden", "true");
-      expect(pane.className).toContain("pointer-events-none");
-      expect(pane).toHaveAttribute("data-wiping", "false");
-
-      const grid = pane.parentElement!;
-      grid.getBoundingClientRect = () =>
-        ({
-          left: 0,
-          top: 0,
-          width: 400,
-          height: 400,
-          right: 400,
-          bottom: 400,
-          x: 0,
-          y: 0,
-          toJSON: () => ({}),
-        }) as DOMRect;
-
-      act(() => {
-        fireEvent.pointerMove(grid, {
-          clientX: 100,
-          clientY: 200,
-          pointerType: "mouse",
-        });
-        vi.advanceTimersByTime(20);
-      });
-
-      expect(pane.style.getPropertyValue("--mx")).toBe("25.0%");
-      expect(pane.style.getPropertyValue("--my")).toBe("50.0%");
-      expect(pane).toHaveAttribute("data-wiping", "true");
-      // Strictly zero React state updates/re-renders during pointer movement
-      expect(renderCount).toBe(initialRenders);
-
-      // Idle regrow flips data-wiping back to false so CSS regrows frost over 6s
-      act(() => {
-        vi.advanceTimersByTime(250);
-      });
-      expect(pane).toHaveAttribute("data-wiping", "false");
-
-      // Touch pointer moves must not trigger fine-pointer wipe
-      act(() => {
-        fireEvent.pointerMove(grid, {
-          clientX: 300,
-          clientY: 300,
-          pointerType: "touch",
-        });
-        vi.advanceTimersByTime(20);
-      });
-      expect(pane).toHaveAttribute("data-wiping", "false");
-    } finally {
-      window.requestAnimationFrame = origRaf;
-    }
+    const { container: boardContainer } = render(
+      <BoardWithCoordinates>
+        <div data-testid="board-squares" />
+      </BoardWithCoordinates>,
+    );
+    const tray = boardContainer.querySelector(".camp-board-tray");
+    expect(tray).not.toBeNull();
+    expect(tray!.className).toContain("snow-cap");
+    expect(tray!.className).toContain("snow-cap-board");
+    expect(screen.getByTestId("board-squares")).toBeInTheDocument();
   });
 
   it("shows Crystal spinner in HistoryPage and exits loading into Retry UI on timeout failure", async () => {

@@ -125,7 +125,7 @@ export function Nav() {
   const renderDesktopNav = () => (
     <div
       data-scrolled={isScrolled ? "true" : "false"}
-      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface"
+      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
       style={{
         boxShadow:
           "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
@@ -235,11 +235,11 @@ export function Nav() {
       <div className="md:hidden w-full max-w-md px-3" ref={containerRef}>
         <div
           data-scrolled={isScrolled ? "true" : "false"}
-          className={`${isOpen ? "rounded-[22px]" : "rounded-[28px]"} nav-bar-surface nav-bar-mobile ice-surface`}
+          className={`${isOpen ? "rounded-[22px]" : "rounded-[28px]"} nav-bar-surface nav-bar-mobile ice-surface snow-cap snow-cap-nav`}
           style={{
             boxShadow:
               "8px 8px 24px rgba(0,0,0,0.4), inset -4px -4px 10px rgba(0,0,0,0.25), inset 4px 4px 10px rgba(255,255,255,0.06)",
-            overflow: "hidden",
+            overflow: "visible",
             transition: "background-color 0.25s ease, border-radius 0.2s ease-in-out",
           }}
         >
