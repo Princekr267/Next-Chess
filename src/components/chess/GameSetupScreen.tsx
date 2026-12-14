@@ -180,6 +180,8 @@ export function GameSetupScreen({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const presetSliderId = useId();
+  const botSliderId = useId();
 
   // Prefetch board chunks while the user configures rules
   useEffect(() => {
@@ -266,6 +268,17 @@ export function GameSetupScreen({
   };
 
   const activePresetId = resolveActivePresetId(draftSettings, userPresets);
+  const visibleBuiltinPresets = BUILTIN_PRESETS.filter(
+    (p) => !(isOnlineVariant && p.settings.hints.mode === "unlimited"),
+  );
+  const activeBuiltinIdx = visibleBuiltinPresets.findIndex((p) => p.id === activePresetId);
+  const presetSliderMax = Math.max(1, visibleBuiltinPresets.length - 1);
+  const presetSliderValue = activeBuiltinIdx >= 0 ? activeBuiltinIdx : 1;
+  const presetRangePct = Math.round((presetSliderValue / presetSliderMax) * 100);
+
+  const botIndex = Math.max(0, BOT_DIFFICULTIES.indexOf(difficulty));
+  const botRangePct = Math.round((botIndex / Math.max(1, BOT_DIFFICULTIES.length - 1)) * 100);
+
   const difficultyLabel = DIFFICULTY_CONFIGS[difficulty].label;
   const summaryLine = formatSetupSummaryLine({
     variant,
@@ -353,9 +366,13 @@ export function GameSetupScreen({
             {/* Quick Preset Chips + Secondary Actions */}
             <div className="clay-raised p-3.5 sm:p-4 space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black uppercase tracking-wider text-[#5c3800] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#c97d10] shrink-0" /> Quick Presets
-                </span>
+                <label
+                  htmlFor={presetSliderId}
+                  className="text-xs font-bold tracking-wide text-[#5c3800] flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-4 h-4 text-[#c97d10] shrink-0" aria-hidden="true" />
+                  <span>Quick Presets</span>
+                </label>
                 <button
                   type="button"
                   onClick={handleResetToDefaults}
@@ -365,10 +382,36 @@ export function GameSetupScreen({
                 </button>
               </div>
 
+              {visibleBuiltinPresets.length > 1 && (
+                <div className="px-0.5">
+                  <input
+                    id={presetSliderId}
+                    type="range"
+                    min={0}
+                    max={presetSliderMax}
+                    step={1}
+                    value={presetSliderValue}
+                    aria-label="Assist preset level"
+                    aria-valuemin={0}
+                    aria-valuemax={presetSliderMax}
+                    aria-valuenow={presetSliderValue}
+                    aria-valuetext={
+                      activeBuiltinIdx >= 0
+                        ? visibleBuiltinPresets[activeBuiltinIdx].label
+                        : "Custom"
+                    }
+                    onChange={(e) => {
+                      const nextPreset = visibleBuiltinPresets[Number(e.target.value)];
+                      if (nextPreset) applyPreset(nextPreset.settings);
+                    }}
+                    className={`clay-range ${FOCUS_RING}`}
+                    style={{ "--range-pct": `${presetRangePct}%` } as React.CSSProperties}
+                  />
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                {BUILTIN_PRESETS.filter(
-                  (p) => !(isOnlineVariant && p.settings.hints.mode === "unlimited"),
-                ).map((preset) => {
+                {visibleBuiltinPresets.map((preset) => {
                   const selected = activePresetId === preset.id;
                   return (
                     <button
@@ -489,14 +532,40 @@ export function GameSetupScreen({
               {variant === "bot" && (
                 <div className="space-y-4 min-w-0">
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-[#2e2010]">Bot Strength</div>
-                    <p className="text-xs font-medium text-[#5c4630] mb-2.5 mt-0.5">
-                      Choose how deeply Stockfish searches on its moves.
+                    <div className="flex items-baseline justify-between gap-2">
+                      <label htmlFor={botSliderId} className="text-sm font-black text-[#2e2010]">
+                        Bot Strength
+                      </label>
+                      <span className="text-xs font-black text-[#5c3800] tabular-nums">
+                        {DIFFICULTY_CONFIGS[difficulty].label} · ~{DIFFICULTY_CONFIGS[difficulty].uciElo} Elo
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-[#5c4630] mb-1.5 mt-0.5">
+                      Slide or pick how deeply Stockfish searches on its moves.
                     </p>
+                    <input
+                      id={botSliderId}
+                      type="range"
+                      min={0}
+                      max={BOT_DIFFICULTIES.length - 1}
+                      step={1}
+                      value={botIndex}
+                      aria-label="Bot strength level"
+                      aria-valuemin={0}
+                      aria-valuemax={BOT_DIFFICULTIES.length - 1}
+                      aria-valuenow={botIndex}
+                      aria-valuetext={`${DIFFICULTY_CONFIGS[difficulty].label} (~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo)`}
+                      onChange={(e) => {
+                        const nextId = BOT_DIFFICULTIES[Number(e.target.value)];
+                        if (nextId) setDifficulty(nextId);
+                      }}
+                      className={`clay-range ${FOCUS_RING}`}
+                      style={{ "--range-pct": `${botRangePct}%` } as React.CSSProperties}
+                    />
                     <div
                       role="group"
                       aria-label="Bot Difficulty"
-                      className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(4,minmax(0,1fr))] gap-2.5 min-w-0"
+                      className="grid grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 min-w-0 mt-1"
                     >
                       {BOT_DIFFICULTIES.map((id) => (
                         <button
@@ -504,7 +573,7 @@ export function GameSetupScreen({
                           type="button"
                           aria-pressed={difficulty === id}
                           onClick={() => setDifficulty(id)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-2.5 text-xs font-bold truncate ${FOCUS_RING}`}
+                          className={`clay-chip min-h-[44px] min-w-0 px-2 text-xs font-bold ${FOCUS_RING}`}
                         >
                           {DIFFICULTY_CONFIGS[id].label}
                         </button>
@@ -528,13 +597,21 @@ export function GameSetupScreen({
                           type="button"
                           aria-pressed={playerColor === color}
                           onClick={() => setPlayerColor(color)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-1.5 ${
+                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-2 ${
                             playerColor === color && color === "black"
                               ? "clay-chip-dark-selected"
                               : ""
                           } ${FOCUS_RING}`}
                         >
-                          <span>{color === "white" ? "♙ White" : "♟ Black"}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
+                              color === "white"
+                                ? "bg-[#fdf8f0] border-[#5c4630]/40"
+                                : "bg-[#2e2010] border-[#fdf8f0]/30"
+                            }`}
+                          />
+                          <span>{color === "white" ? "White" : "Black"}</span>
                         </button>
                       ))}
                     </div>
@@ -601,13 +678,21 @@ export function GameSetupScreen({
                           type="button"
                           aria-pressed={playerColor === color}
                           onClick={() => setPlayerColor(color)}
-                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-1.5 ${
+                          className={`clay-chip min-h-[44px] min-w-0 px-3 text-xs font-bold flex items-center justify-center gap-2 ${
                             playerColor === color && color === "black"
                               ? "clay-chip-dark-selected"
                               : ""
                           } ${FOCUS_RING}`}
                         >
-                          <span>{color === "white" ? "♙ White" : "♟ Black"}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`w-3.5 h-3.5 rounded-full border shrink-0 ${
+                              color === "white"
+                                ? "bg-[#fdf8f0] border-[#5c4630]/40"
+                                : "bg-[#2e2010] border-[#fdf8f0]/30"
+                            }`}
+                          />
+                          <span>{color === "white" ? "White" : "Black"}</span>
                         </button>
                       ))}
                     </div>

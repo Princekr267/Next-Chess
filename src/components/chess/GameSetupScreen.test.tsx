@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   BUILTIN_PRESETS,
@@ -151,5 +151,34 @@ describe("GameSetupScreen", () => {
     await user.click(screen.getByRole("button", { name: "Increase Hints limit" }));
     expect(standardChip).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("Custom")).toBeInTheDocument();
+  });
+
+  it("drives preset, bot strength, hints, and undo choices via native range sliders", async () => {
+    render(<SetupHarness onStart={vi.fn()} />);
+
+    const presetSlider = await screen.findByLabelText("Assist preset level");
+    expect(presetSlider).toHaveAttribute("type", "range");
+    // Standard is index 1 -> moves to index 2 (Master)
+    fireEvent.change(presetSlider, { target: { value: "2" } });
+    expect(screen.getByRole("button", { name: "Master" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent(/Hints off/i);
+
+    // Move preset back to Standard (index 1) where Limited hints & undos are visible
+    fireEvent.change(presetSlider, { target: { value: "1" } });
+    expect(screen.getByRole("button", { name: "Standard" })).toHaveAttribute("aria-pressed", "true");
+
+    // Change bot strength slider to Expert (index 4)
+    const botSlider = screen.getByLabelText("Bot strength level");
+    expect(botSlider).toHaveAttribute("type", "range");
+    fireEvent.change(botSlider, { target: { value: "4" } });
+    expect(screen.getByRole("status")).toHaveTextContent(/Expert bot/i);
+
+    // Adjust Hints & Undo range sliders
+    const hintsSlider = screen.getByLabelText("Hints count slider");
+    const undoSlider = screen.getByLabelText("Undo / Takeback count slider");
+    fireEvent.change(hintsSlider, { target: { value: "2" } });
+    fireEvent.change(undoSlider, { target: { value: "1" } });
+
+    expect(screen.getByRole("status")).toHaveTextContent(/2 hints · 1 undo/i);
   });
 });

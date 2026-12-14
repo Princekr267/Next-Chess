@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "@/lib/http";
 import { ONLINE_MAX_HINTS, ONLINE_MAX_UNDOS } from "@/lib/game-settings";
@@ -184,6 +184,70 @@ describe("FriendLobby + MatchRulesSelector (shared rules regression)", () => {
       },
     });
     expect(onRoomReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports custom time-control and rule range sliders when creating a friend room", async () => {
+    const user = userEvent.setup();
+    const mockedPost = vi.mocked(http.post);
+    mockedPost.mockResolvedValueOnce({
+      data: {
+        room: {
+          code: "SLIDE1",
+          status: "waiting",
+          hostColor: "white",
+          timeControl: 1500,
+          increment: 12,
+          hintsLimit: 3,
+          takebackLimit: 2,
+          hintReveal: "move",
+          isUnrated: true,
+        },
+      },
+    });
+
+    render(<FriendLobby session={AUTH_SESSION} onRoomReady={vi.fn()} />);
+
+    // Choose Custom time control and adjust starting minutes + increment via sliders
+    await user.click(await screen.findByRole("button", { name: /Custom/i }));
+    const minSlider = screen.getByLabelText("Starting minutes slider");
+    const incSlider = screen.getByLabelText("Increment seconds slider");
+    fireEvent.change(minSlider, { target: { value: "25" } });
+    fireEvent.change(incSlider, { target: { value: "12" } });
+
+    const rulesRegion = screen.getByRole("region", { name: "Match rules" });
+    await user.click(
+      within(within(rulesRegion).getByRole("group", { name: "Hints mode" })).getByRole("button", {
+        name: "Limited",
+      }),
+    );
+    await user.click(
+      within(within(rulesRegion).getByRole("group", { name: "Undo / Takeback mode" })).getByRole(
+        "button",
+        { name: "Limited" },
+      ),
+    );
+
+    fireEvent.change(within(rulesRegion).getByLabelText("Hints count slider"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(within(rulesRegion).getByLabelText("Undo / Takeback count slider"), {
+      target: { value: "2" },
+    });
+
+    await user.click(screen.getByRole("button", { name: /create private room/i }));
+
+    await waitFor(() => {
+      expect(mockedPost).toHaveBeenCalledWith("/api/rooms", {
+        timeControl: 1500,
+        increment: 12,
+        hostColor: "white",
+        rules: {
+          hintsLimit: 3,
+          takebackLimit: 2,
+          hintReveal: "move",
+        },
+      });
+    });
   });
 });
 
