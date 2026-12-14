@@ -89,7 +89,10 @@ export function MatchReplayBoard({
 
   const squareStyles = useMemo<Record<string, React.CSSProperties>>(() => {
     if (!currentPos?.from || !currentPos?.to) return {};
-    const highlight: React.CSSProperties = { backgroundColor: "rgba(245, 158, 11, 0.24)" };
+    const highlight: React.CSSProperties = {
+      backgroundColor: "var(--board-last-move, rgba(245, 158, 11, 0.24))",
+      boxShadow: "var(--board-last-move-ring, none)",
+    };
     return {
       [currentPos.from]: highlight,
       [currentPos.to]: highlight,
