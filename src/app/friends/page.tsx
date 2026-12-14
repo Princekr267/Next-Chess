@@ -31,6 +31,8 @@ import { FRIENDS_SYNC_EVENT } from "@/components/friends/useUserChannel";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { FieldError } from "@/components/ui/field-error";
 import { useToast } from "@/components/ui/toast";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 
 const DynamicChallengeFriendModal = dynamic(
   () =>
@@ -100,6 +102,8 @@ function FriendsContent() {
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<"code" | "link" | null>(null);
   const [challengingFriend, setChallengingFriend] = useState<FriendUserSummary | null>(null);
+  const { isMounted, isActive } = useFestiveState();
+  const winterActive = isMounted && isActive;
 
   const prefilledParamRef = useRef(addParam);
   useEffect(() => {
@@ -114,7 +118,9 @@ function FriendsContent() {
     setCodeLoading(true);
     setCodeError(null);
     try {
-      const { data } = await http.get<{ friendCode: string }>("/api/friends/me");
+      const { data } = await http.get<{ friendCode: string }>("/api/friends/me", {
+        timeoutMs: 10_000,
+      });
       setFriendCode(data.friendCode);
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: string } } };
@@ -132,7 +138,9 @@ function FriendsContent() {
       }
       setListsError(null);
       try {
-        const { data } = await http.get<FriendsResponse>("/api/friends");
+        const { data } = await http.get<FriendsResponse>("/api/friends", {
+          timeoutMs: 10_000,
+        });
         setFriends(data.friends ?? []);
         setIncoming(data.incoming ?? []);
         setOutgoing(data.outgoing ?? []);
@@ -262,7 +270,11 @@ function FriendsContent() {
   if (sessionLoading) {
     return (
       <div className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center gap-3 px-4 py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-300" />
+        {winterActive ? (
+          <Crystal seed="friends-loading" spin size={34} className="text-[#DCE8F0]" />
+        ) : (
+          <Loader2 className="w-8 h-8 animate-spin text-amber-300" />
+        )}
         <p className="text-xs font-black uppercase tracking-wider text-amber-200">
           Loading Friends...
         </p>
@@ -544,9 +556,14 @@ function FriendsContent() {
         {listsLoading ? (
           <div className="h-16 rounded-2xl bg-black/20 animate-pulse motion-reduce:animate-none" />
         ) : friends.length === 0 ? (
-          <p className="text-xs sm:text-sm text-slate-300 font-medium">
-            No friends yet. Share your code above or paste a friend&apos;s code to connect!
-          </p>
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300 font-medium">
+            {winterActive && (
+              <Crystal seed="friends-empty" depth={2} size={24} className="text-[#DCE8F0] shrink-0" />
+            )}
+            <p>
+              No friends yet. Share your code above or paste a friend&apos;s code to connect!
+            </p>
+          </div>
         ) : (
           <ul className="space-y-2.5">
             {friends.map((friend) => (

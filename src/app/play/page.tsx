@@ -69,6 +69,8 @@ import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview"
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
 import { useRoomEntry } from "@/components/chess/useRoomEntry";
 import { http } from "@/lib/http";
+import { Crystal } from "@/components/festive/Crystal";
+import { useFestiveState } from "@/components/festive/useFestiveState";
 
 const loadBotChessGame = () =>
   import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
@@ -140,6 +142,9 @@ function PlayContent() {
   const mode = resolveMode(searchParams.get("mode"));
   const urlRoomCode = searchParams.get("room")?.toUpperCase() || null;
   const meta = MODE_META[mode];
+
+  const { isMounted: winterMounted, isActive: winterOn } = useFestiveState();
+  const winterActive = winterMounted && winterOn;
 
   // Bot & Local pre-game setup vs active board state
   const {
@@ -329,7 +334,11 @@ function PlayContent() {
         {/* Loading direct link */}
         {roomEntry.status === "loading" && (
           <div className="flex flex-col items-center justify-center p-12 text-center text-amber-300">
-            <div className="w-8 h-8 border-4 border-amber-300 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mb-3" />
+            {winterActive ? (
+              <Crystal seed="friend-room-loading" spin size={36} className="text-[#DCE8F0] mb-3" />
+            ) : (
+              <div className="w-8 h-8 border-4 border-amber-300 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mb-3" />
+            )}
             <p className="text-xs font-black uppercase tracking-wider">Connecting to Friend Room...</p>
           </div>
         )}
