@@ -5,7 +5,6 @@ import {
   Bookmark,
   Check,
   ChevronDown,
-  ChevronUp,
   Gamepad2,
   HelpCircle,
   Play,
@@ -101,15 +100,18 @@ function AccordionSection({
           {icon}
           <span className="truncate">{title}</span>
         </span>
-        {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-[#5c3800] shrink-0" />
-        ) : (
-          <ChevronDown className="w-4 h-4 text-[#5c3800] shrink-0" />
-        )}
+        <ChevronDown
+          className={`w-4 h-4 text-[#5c3800] shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+            isOpen ? "rotate-180" : "rotate-0"
+          }`}
+        />
       </button>
 
       {isOpen && (
-        <div id={contentId} className="p-3.5 sm:p-4 space-y-3.5 min-w-0">
+        <div
+          id={contentId}
+          className="p-3.5 sm:p-4 space-y-3.5 min-w-0 clay-fade-in motion-reduce:animate-none"
+        >
           {children}
         </div>
       )}
@@ -145,6 +147,10 @@ export function GameSetupScreen({
   const [prevIsLoaded, setPrevIsLoaded] = useState(isLoaded);
   const [prevIsOnline, setPrevIsOnline] = useState(isOnlineVariant);
   const [hasEditedDraft, setHasEditedDraft] = useState(false);
+  const [customSnapshot, setCustomSnapshot] = useState<GameSettings>(() =>
+    sanitizeForVariant(savedSettings),
+  );
+  const [manualCustomStop, setManualCustomStop] = useState(false);
 
   // Sync draft immediately when hydrated defaults arrive (before user edits draft)
   if (
@@ -156,7 +162,9 @@ export function GameSetupScreen({
     setPrevIsLoaded(isLoaded);
     setPrevIsOnline(isOnlineVariant);
     if (!hasEditedDraft) {
-      setDraftSettings(sanitizeForVariant(savedSettings));
+      const next = sanitizeForVariant(savedSettings);
+      setDraftSettings(next);
+      setCustomSnapshot(next);
     }
   }
 
@@ -237,17 +245,26 @@ export function GameSetupScreen({
 
   const updateDraft = (updater: (prev: GameSettings) => GameSettings) => {
     setHasEditedDraft(true);
-    setDraftSettings((prev) => sanitizeForVariant(updater(prev)));
+    setDraftSettings((prev) => {
+      const next = sanitizeForVariant(updater(prev));
+      setCustomSnapshot(next);
+      return next;
+    });
+    setManualCustomStop(false);
   };
 
   const applyPreset = (presetSettings: GameSettings) => {
     setHasEditedDraft(true);
+    setManualCustomStop(false);
     setDraftSettings(sanitizeForVariant(presetSettings));
   };
 
   const handleResetToDefaults = () => {
     setHasEditedDraft(true);
-    setDraftSettings(sanitizeForVariant(DEFAULT_GAME_SETTINGS));
+    setManualCustomStop(false);
+    const reset = sanitizeForVariant(DEFAULT_GAME_SETTINGS);
+    setDraftSettings(reset);
+    setCustomSnapshot(reset);
     setDifficulty("medium");
     setPlayerColor("white");
     setPlayerOne(initialPlayerOne || "Player 1");
@@ -271,10 +288,32 @@ export function GameSetupScreen({
   const visibleBuiltinPresets = BUILTIN_PRESETS.filter(
     (p) => !(isOnlineVariant && p.settings.hints.mode === "unlimited"),
   );
+  const presetStops = [
+    { id: "custom" as const, label: "Custom", subtitle: "Your rules", settings: customSnapshot },
+    ...visibleBuiltinPresets.map((p) => ({
+      id: p.id,
+      label: p.label,
+      subtitle:
+        p.settings.hints.mode === "unlimited"
+          ? "Unlimited"
+          : p.settings.hints.mode === "limited"
+            ? `${p.settings.hints.limit}h · ${p.settings.undo.limit}u`
+            : "No assists",
+      settings: p.settings,
+    })),
+  ];
   const activeBuiltinIdx = visibleBuiltinPresets.findIndex((p) => p.id === activePresetId);
-  const presetSliderMax = Math.max(1, visibleBuiltinPresets.length - 1);
-  const presetSliderValue = activeBuiltinIdx >= 0 ? activeBuiltinIdx : 1;
+  const isCustomStopActive = manualCustomStop || activeBuiltinIdx < 0;
+  const presetSliderMax = Math.max(1, presetStops.length - 1);
+  const presetSliderValue = isCustomStopActive ? 0 : activeBuiltinIdx + 1;
   const presetRangePct = Math.round((presetSliderValue / presetSliderMax) * 100);
+  const activeBadgeLabel = manualCustomStop
+    ? "Custom"
+    : activeBuiltinIdx >= 0
+      ? visibleBuiltinPresets[activeBuiltinIdx].label
+      : activePresetId === "custom"
+        ? "Custom"
+        : userPresets.find((p) => p.id === activePresetId)?.name ?? "Custom";
 
   const botIndex = Math.max(0, BOT_DIFFICULTIES.indexOf(difficulty));
   const botRangePct = Math.round((botIndex / Math.max(1, BOT_DIFFICULTIES.length - 1)) * 100);
@@ -377,22 +416,16 @@ export function GameSetupScreen({
                   <span
                     data-testid="active-preset-badge"
                     className={`camp-badge !text-[11px] !py-1 !px-2.5 inline-flex items-center gap-1 ${
-                      activePresetId === "custom" ? "camp-badge-orange" : "camp-badge-yellow"
+                      isCustomStopActive ? "camp-badge-orange" : "camp-badge-yellow"
                     }`}
                     title={
-                      activePresetId === "custom"
-                        ? "Settings differ from built-in presets"
+                      isCustomStopActive
+                        ? "Custom settings selected"
                         : "Active preset profile"
                     }
                   >
                     <Check aria-hidden="true" className="w-3 h-3 shrink-0" />
-                    <span>
-                      {activeBuiltinIdx >= 0
-                        ? visibleBuiltinPresets[activeBuiltinIdx].label
-                        : activePresetId === "custom"
-                          ? "Custom"
-                          : userPresets.find((p) => p.id === activePresetId)?.name ?? "Custom"}
-                    </span>
+                    <span>{activeBadgeLabel}</span>
                   </span>
                 </div>
                 <button
@@ -404,7 +437,7 @@ export function GameSetupScreen({
                 </button>
               </div>
 
-              {visibleBuiltinPresets.length > 1 && (
+              {presetStops.length > 1 && (
                 <div className="clay-inset px-3.5 pt-2.5 pb-2 space-y-1.5 min-w-0">
                   <input
                     id={presetSliderId}
@@ -417,14 +450,17 @@ export function GameSetupScreen({
                     aria-valuemin={0}
                     aria-valuemax={presetSliderMax}
                     aria-valuenow={presetSliderValue}
-                    aria-valuetext={
-                      activeBuiltinIdx >= 0
-                        ? visibleBuiltinPresets[activeBuiltinIdx].label
-                        : "Custom"
-                    }
+                    aria-valuetext={activeBadgeLabel}
                     onChange={(e) => {
-                      const nextPreset = visibleBuiltinPresets[Number(e.target.value)];
-                      if (nextPreset) applyPreset(nextPreset.settings);
+                      const idx = Number(e.target.value);
+                      if (idx <= 0) {
+                        setHasEditedDraft(true);
+                        setManualCustomStop(true);
+                        setDraftSettings(sanitizeForVariant(customSnapshot));
+                        return;
+                      }
+                      const nextStop = presetStops[idx];
+                      if (nextStop) applyPreset(nextStop.settings);
                     }}
                     className={`clay-range ${FOCUS_RING}`}
                     style={{ "--range-pct": `${presetRangePct}%` } as React.CSSProperties}
@@ -433,32 +469,28 @@ export function GameSetupScreen({
                     aria-hidden="true"
                     className="grid gap-1 text-[11px] leading-tight"
                     style={{
-                      gridTemplateColumns: `repeat(${visibleBuiltinPresets.length}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `repeat(${presetStops.length}, minmax(0, 1fr))`,
                     }}
                   >
-                    {visibleBuiltinPresets.map((preset, idx) => {
-                      const isMatch = activePresetId === preset.id;
+                    {presetStops.map((stop, idx) => {
+                      const isMatch = idx === presetSliderValue;
                       const alignClass =
                         idx === 0
                           ? "text-left"
-                          : idx === visibleBuiltinPresets.length - 1
+                          : idx === presetStops.length - 1
                             ? "text-right"
                             : "text-center";
                       return (
-                        <div key={preset.id} className={`${alignClass} min-w-0`}>
+                        <div key={stop.id} className={`${alignClass} min-w-0`}>
                           <div
                             className={`truncate ${
                               isMatch ? "font-black text-[#5c3800]" : "font-bold text-[#5c4630]"
                             }`}
                           >
-                            {preset.label}
+                            {stop.label}
                           </div>
                           <div className="text-[10px] font-medium text-[#6e553b] truncate">
-                            {preset.settings.hints.mode === "unlimited"
-                              ? "Unlimited help"
-                              : preset.settings.hints.mode === "limited"
-                                ? `${preset.settings.hints.limit} hints · ${preset.settings.undo.limit} undos`
-                                : "No assists"}
+                            {stop.subtitle}
                           </div>
                         </div>
                       );

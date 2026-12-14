@@ -6,6 +6,7 @@ import { http } from "@/lib/http";
 import { Play } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 
 interface Match {
   id: number;
@@ -321,65 +322,88 @@ export default function HistoryPage() {
                 }}
               >
                 {/* Result Filter Tabs */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                     Result:
                   </span>
-                  {(
-                    [
-                      { id: "all", label: `All (${matches.length})` },
-                      { id: "win", label: `🏆 Wins (${wins})` },
-                      { id: "loss", label: `💀 Losses (${losses})` },
-                      { id: "draw", label: `🤝 Draws (${draws})` },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = resultFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleResultFilterChange(tab.id)}
-                        className={`text-xs font-black px-3 py-1.5 rounded-xl transition-all ${
-                          isActive
-                            ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000] scale-102"
-                            : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  <SlidingTabGroup
+                    activeKey={resultFilter}
+                    layoutKey={matches.length}
+                    variant="chips"
+                    role="group"
+                    aria-label="Filter matches by result"
+                    className="flex items-center gap-1.5 flex-wrap"
+                  >
+                    {(
+                      [
+                        { id: "all", label: `All (${matches.length})` },
+                        { id: "win", label: `Wins (${wins})` },
+                        { id: "loss", label: `Losses (${losses})` },
+                        { id: "draw", label: `Draws (${draws})` },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = resultFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          data-slide-key={tab.id}
+                          data-slide-active={isActive ? "true" : "false"}
+                          aria-pressed={isActive}
+                          onClick={() => handleResultFilterChange(tab.id)}
+                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
+                            isActive
+                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
+                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </SlidingTabGroup>
                 </div>
 
                 {/* Opponent Filter Tabs */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                     Mode:
                   </span>
-                  {(
-                    [
-                      { id: "all", label: "All Modes" },
-                      { id: "local", label: "🏠 Local" },
-                      { id: "bot", label: "🤖 Bot" },
-                      { id: "friend", label: "⚔️ Friend" },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = opponentFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleOpponentFilterChange(tab.id)}
-                        className={`text-xs font-black px-3 py-1.5 rounded-xl transition-all ${
-                          isActive
-                            ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000] scale-102"
-                            : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  <SlidingTabGroup
+                    activeKey={opponentFilter}
+                    variant="chips"
+                    role="group"
+                    aria-label="Filter matches by mode"
+                    className="flex items-center gap-1.5 flex-wrap"
+                  >
+                    {(
+                      [
+                        { id: "all", label: "All Modes" },
+                        { id: "local", label: "Local" },
+                        { id: "bot", label: "Bot" },
+                        { id: "friend", label: "Friend" },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = opponentFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          data-slide-key={tab.id}
+                          data-slide-active={isActive ? "true" : "false"}
+                          aria-pressed={isActive}
+                          onClick={() => handleOpponentFilterChange(tab.id)}
+                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
+                            isActive
+                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
+                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </SlidingTabGroup>
                 </div>
               </div>
 
