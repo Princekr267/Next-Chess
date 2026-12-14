@@ -401,7 +401,7 @@ export function GameSetupScreen({
           </header>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 sm:px-6 sm:py-5 space-y-4 min-w-0">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [transform:translateZ(0)] px-3.5 py-4 sm:px-6 sm:py-5 space-y-4 min-w-0">
             {/* Quick Preset Range Slider (single range selector + scale stops) */}
             <div className="clay-raised p-3.5 sm:p-4 space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
