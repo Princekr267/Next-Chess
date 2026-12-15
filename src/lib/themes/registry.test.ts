@@ -34,9 +34,11 @@ describe("THEMES-v2 T1 registry & resolveTheme", () => {
     expect(resolveTheme({ mode: "manual", themeId: "midnight" }, new Date(2026, 6, 1))).toBe(
       "midnight",
     );
+    expect(resolveTheme({ mode: "manual", themeId: "hearth" }, new Date(2026, 6, 1))).toBe(
+      "hearth",
+    );
 
     // Planned themes must never resolve
-    expect(resolveTheme({ mode: "manual", themeId: "hearth" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "evergreen" }, dec15)).toBe("classic");
   });
 
