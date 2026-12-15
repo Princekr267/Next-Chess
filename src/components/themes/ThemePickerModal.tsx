@@ -112,6 +112,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     void import("@/styles/themes/frost.css");
     void import("@/styles/themes/midnight.css");
     void import("@/styles/themes/hearth.css");
+    void import("@/styles/themes/evergreen.css");
   }, [isOpen]);
 
   if (!isOpen) return null;

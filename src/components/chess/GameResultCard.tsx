@@ -2,6 +2,7 @@ import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
 import { HearthEmblem } from "@/components/themes/HearthEmblem";
 import { MidnightDialEmblem } from "@/components/themes/MidnightDialEmblem";
 import { MidnightWinConfetti } from "@/components/themes/MidnightWinConfetti";
@@ -44,11 +45,22 @@ export function GameResultCard({
   const { isMounted: themeMounted, themeId } = useTheme();
   const isMidnight = themeMounted && themeId === "midnight";
   const isHearth = themeMounted && themeId === "hearth";
-  const winterActive = isMounted && isActive && !isMidnight && !isHearth;
+  const isEvergreen = themeMounted && themeId === "evergreen";
+  const winterActive =
+    isMounted && isActive && !isMidnight && !isHearth && !isEvergreen;
 
   if (!result) return null;
 
-  const voice = THEME_VOICES[isMidnight ? "midnight" : isHearth ? "hearth" : "classic"];
+  const voice =
+    THEME_VOICES[
+      isMidnight
+        ? "midnight"
+        : isHearth
+          ? "hearth"
+          : isEvergreen
+            ? "evergreen"
+            : "classic"
+    ];
   const resultText =
     result === "draw"
       ? voice.resultDraw
@@ -91,6 +103,12 @@ export function GameResultCard({
           )}
           {isHearth && (
             <HearthEmblem
+              size={26}
+              className="text-[var(--ink-warm-accent)]"
+            />
+          )}
+          {isEvergreen && (
+            <EvergreenEmblem
               size={26}
               className="text-[var(--ink-warm-accent)]"
             />
@@ -209,6 +227,12 @@ export function GameResultCard({
         )}
         {isHearth && (
           <HearthEmblem
+            size={28}
+            className="text-[var(--ink-warm-accent)]"
+          />
+        )}
+        {isEvergreen && (
+          <EvergreenEmblem
             size={28}
             className="text-[var(--ink-warm-accent)]"
           />

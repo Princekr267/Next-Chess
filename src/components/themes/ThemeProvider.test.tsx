@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Footer } from "@/components/footer";
 import { FocusLayout } from "@/components/chess/FocusLayout";
+import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
 import { GameResultCard } from "@/components/chess/GameResultCard";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
@@ -65,6 +66,7 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     expect(screen.getByTestId("theme-mini-board-classic")).toBeInTheDocument();
     expect(screen.getByTestId("theme-mini-board-midnight")).toBeInTheDocument();
     expect(screen.getByTestId("theme-mini-board-hearth")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-mini-board-evergreen")).toBeInTheDocument();
 
     // Keyboard arrow navigation inside the radiogroup switches Auto -> Classic Hearth
     const autoRadio = screen.getByTestId("theme-option-auto");
@@ -183,7 +185,7 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
       "e8",
     );
     expect(screen.getByText("Win before the bell.")).toBeInTheDocument();
-    expect(screen.getByTestId("midnight-win-confetti")).toBeInTheDocument();
+    expect(await screen.findByTestId("midnight-win-confetti")).toBeInTheDocument();
 
     // Confetti auto-clears cleanly within <= 2 s
     act(() => {
@@ -242,5 +244,40 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     );
     expect(screen.getByText("Well played by the hearth.")).toBeInTheDocument();
     expect(screen.queryByTestId("midnight-win-confetti")).toBeNull();
+  });
+
+  it("renders Evergreen brass corner inlays, bracket check reticle, and card-room voice", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "evergreen", reduceEffects: false }),
+    );
+
+    render(
+      <MotionProvider>
+        <ThemeProvider>
+          <BoardWithCoordinates orientation="white">
+            <CheckCrackOverlay kingSquare="d5" triggerKey="chk-ev" />
+          </BoardWithCoordinates>
+          <GameResultCard
+            result="win"
+            reason="Checkmate"
+            session={null}
+            saveStatus="idle"
+            onPlayAgain={vi.fn()}
+          />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("evergreen");
+    });
+
+    expect(screen.getByTestId("evergreen-brass-corners")).toBeInTheDocument();
+    expect(screen.getByTestId("evergreen-check-overlay")).toHaveAttribute(
+      "data-king-square",
+      "d5",
+    );
+    expect(screen.getByText("Clean sweep on felt.")).toBeInTheDocument();
   });
 });
