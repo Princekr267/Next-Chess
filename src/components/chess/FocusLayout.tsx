@@ -18,7 +18,7 @@ export interface FocusActionItem {
 }
 
 export const FOCUS_WRAPPER_CLASS =
-  `fixed inset-0 ${OVERLAY_Z_CLASSES.focus} w-full h-[100dvh] bg-[#1c1208] overflow-hidden overscroll-none touch-manipulation select-none`;
+  `fixed inset-0 ${OVERLAY_Z_CLASSES.focus} w-full h-[100dvh] bg-[var(--surface-well)] overflow-hidden overscroll-none touch-manipulation select-none`;
 
 export const FOCUS_WRAPPER_STYLE: React.CSSProperties = {
   backgroundImage:
@@ -188,7 +188,7 @@ export function FocusLayout({
     menuOpen && (
       <>
         <div
-          className="fixed inset-0 z-20 bg-[#1c1208]/55"
+          className="fixed inset-0 z-20 bg-[var(--surface-backdrop)]"
           onClick={() => {
             setMenuOpen(false);
             moreButtonRef.current?.focus();
@@ -198,7 +198,7 @@ export function FocusLayout({
         <div
           role="menu"
           aria-label="More game actions"
-          className={`${positionClass} z-30 w-60 rounded-2xl p-2.5 bg-[#2a1d10] border border-[#6b5234]/50 flex flex-col gap-1.5 clay-fade-in motion-reduce:animate-none`}
+          className={`${positionClass} z-30 w-60 rounded-2xl p-2.5 bg-[var(--surface-panel-dark-elevated)] border border-[var(--base-dark-border)]/50 flex flex-col gap-1.5 clay-fade-in motion-reduce:animate-none`}
           style={{
             boxShadow:
               "0 14px 32px rgba(14,8,2,0.75), inset 1px 1px 3px rgba(255,215,140,0.12)",
@@ -473,7 +473,7 @@ export function FocusLayout({
       <aside
         aria-label="Focus controls rail"
         data-rail-visible={visibleRail ? "true" : "false"}
-        className={`fixed right-4 top-1/2 -translate-y-1/2 z-10 rounded-2xl p-2 bg-[#261a0e]/95 border border-[#6b5234]/45 flex flex-col items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none focus-within:opacity-100 ${
+        className={`fixed right-4 top-1/2 -translate-y-1/2 z-10 rounded-2xl p-2 bg-[var(--surface-panel-dark)]/95 border border-[var(--base-dark-border)]/45 flex flex-col items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none focus-within:opacity-100 ${
           visibleRail ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         style={{
@@ -500,7 +500,7 @@ export function FocusLayout({
             {action.icon}
             <span
               role="tooltip"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[#2a1d10] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[#6b5234]/50"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[var(--surface-panel-dark-elevated)] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[var(--base-dark-border)]/50"
             >
               {action.label}
               {action.shortcut ? ` (${action.shortcut})` : ""}
@@ -522,13 +522,13 @@ export function FocusLayout({
           <MoreHorizontal className="w-4 h-4" />
           <span
             role="tooltip"
-            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[#2a1d10] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[#6b5234]/50"
+            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[var(--surface-panel-dark-elevated)] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[var(--base-dark-border)]/50"
           >
             More
           </span>
         </button>
 
-        <div className="w-8 h-px bg-[#6b5234]/40 my-0.5" aria-hidden="true" />
+        <div className="w-8 h-px bg-[var(--base-dark-border)]/40 my-0.5" aria-hidden="true" />
 
         <button
           type="button"
@@ -540,7 +540,7 @@ export function FocusLayout({
           <Minimize2 className="w-4 h-4" />
           <span
             role="tooltip"
-            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[#2a1d10] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[#6b5234]/50"
+            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[var(--surface-panel-dark-elevated)] text-amber-100 text-xs font-bold whitespace-nowrap shadow-md border border-[var(--base-dark-border)]/50"
           >
             Exit Focus (Esc)
           </span>

@@ -313,7 +313,7 @@ export function ReportProblemModal({
       onClose={handleClose}
       ariaLabelledBy="report-modal-title"
       initialFocusRef={closeBtnRef}
-      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
         onPaste={handlePaste}
@@ -323,7 +323,7 @@ export function ReportProblemModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="camp-badge camp-badge-orange mb-1.5">FEEDBACK</span>
-            <h2 id="report-modal-title" className="text-lg sm:text-xl font-black text-[#2e2010]">
+            <h2 id="report-modal-title" className="text-lg sm:text-xl font-black text-[var(--ink-dark)]">
               Report a Problem or Idea
             </h2>
           </div>
@@ -341,13 +341,13 @@ export function ReportProblemModal({
         {submitState.status === "success" ? (
           <div className="clay-raised-sm p-5 text-center space-y-3">
             <span className="camp-badge camp-badge-teal">REPORT SENT</span>
-            <h3 className="text-lg font-black text-[#2e2010]">Thank you!</h3>
-            <p className="text-xs sm:text-sm font-medium text-[#5c4630]">
+            <h3 className="text-lg font-black text-[var(--ink-dark)]">Thank you!</h3>
+            <p className="text-xs sm:text-sm font-medium text-[var(--ink-muted)]">
               Your report has been delivered. Reference ID:
             </p>
             <p
               data-testid="report-success-ref"
-              className="font-mono text-base font-black text-[#2e2010] bg-white/80 rounded-xl px-4 py-2 inline-block"
+              className="font-mono text-base font-black text-[var(--ink-dark)] bg-white/80 rounded-xl px-4 py-2 inline-block"
             >
               {submitState.ref}
             </p>
@@ -396,7 +396,7 @@ export function ReportProblemModal({
 
             {/* Category selector */}
             <fieldset className="space-y-1.5">
-              <legend className="text-xs font-black uppercase tracking-wider text-[#5c3800]">
+              <legend className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]">
                 Category
               </legend>
               <SlidingSelector
@@ -419,11 +419,11 @@ export function ReportProblemModal({
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label
                   htmlFor="report-title"
-                  className="text-xs font-black uppercase tracking-wider text-[#5c3800]"
+                  className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]"
                 >
                   Title
                 </label>
-                <span className="text-[11px] font-bold text-[#6e573a] tabular-nums">
+                <span className="text-[11px] font-bold text-[var(--ink-label)] tabular-nums">
                   {title.length}/120
                 </span>
               </div>
@@ -437,7 +437,7 @@ export function ReportProblemModal({
                   if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: "" }));
                 }}
                 placeholder="Short summary (5–120 chars)"
-                className="w-full min-h-[44px] rounded-2xl bg-white/90 px-3.5 py-2 text-sm font-semibold text-[#2e2010] border border-amber-950/15"
+                className="w-full min-h-[44px] rounded-2xl bg-white/90 px-3.5 py-2 text-sm font-semibold text-[var(--ink-dark)] border border-amber-950/15"
               />
               <FieldError message={fieldErrors.title} />
             </div>
@@ -447,11 +447,11 @@ export function ReportProblemModal({
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label
                   htmlFor="report-description"
-                  className="text-xs font-black uppercase tracking-wider text-[#5c3800]"
+                  className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]"
                 >
                   Description
                 </label>
-                <span className="text-[11px] font-bold text-[#6e573a] tabular-nums">
+                <span className="text-[11px] font-bold text-[var(--ink-label)] tabular-nums">
                   {description.length}/2000
                 </span>
               </div>
@@ -465,7 +465,7 @@ export function ReportProblemModal({
                   if (fieldErrors.description) setFieldErrors((p) => ({ ...p, description: "" }));
                 }}
                 placeholder="What happened, or what would you like to see? (10–2000 chars)"
-                className="w-full rounded-2xl bg-white/90 px-3.5 py-2.5 text-sm font-semibold text-[#2e2010] border border-amber-950/15 resize-y"
+                className="w-full rounded-2xl bg-white/90 px-3.5 py-2.5 text-sm font-semibold text-[var(--ink-dark)] border border-amber-950/15 resize-y"
               />
               <FieldError message={fieldErrors.description} />
             </div>
@@ -474,7 +474,7 @@ export function ReportProblemModal({
             <div>
               <label
                 htmlFor="report-email"
-                className="block text-xs font-black uppercase tracking-wider text-[#5c3800] mb-1"
+                className="block text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)] mb-1"
               >
                 Contact Email (optional)
               </label>
@@ -487,7 +487,7 @@ export function ReportProblemModal({
                   if (fieldErrors.contactEmail) setFieldErrors((p) => ({ ...p, contactEmail: "" }));
                 }}
                 placeholder="you@example.com (if you want a reply)"
-                className="w-full min-h-[44px] rounded-2xl bg-white/90 px-3.5 py-2 text-sm font-semibold text-[#2e2010] border border-amber-950/15"
+                className="w-full min-h-[44px] rounded-2xl bg-white/90 px-3.5 py-2 text-sm font-semibold text-[var(--ink-dark)] border border-amber-950/15"
               />
               <FieldError message={fieldErrors.contactEmail} />
             </div>
@@ -495,7 +495,7 @@ export function ReportProblemModal({
             {/* Screenshots (signed-in users only) */}
             <div className="clay-raised-sm p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-black uppercase tracking-wider text-[#5c3800]">
+                <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]">
                   Screenshots (Optional, max 2)
                 </span>
                 {isSignedIn && (
@@ -524,7 +524,7 @@ export function ReportProblemModal({
               </div>
 
               {!isSignedIn ? (
-                <p className="text-xs font-semibold text-[#5c4630]">
+                <p className="text-xs font-semibold text-[var(--ink-muted)]">
                   Sign in to attach screenshots (text reports work without an account).
                 </p>
               ) : (
@@ -558,7 +558,7 @@ export function ReportProblemModal({
                 </>
               )}
 
-              <p className="text-[11px] font-medium text-[#6e573a] leading-snug">
+              <p className="text-[11px] font-medium text-[var(--ink-label)] leading-snug">
                 Screenshots can contain personal information: check or crop before sending. This goes
                 to the developer by email and is not stored in a database.
               </p>

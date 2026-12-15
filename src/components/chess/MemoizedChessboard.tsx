@@ -43,7 +43,7 @@ const PureChessboard = React.memo(function PureChessboard({
 
 const STATIC_BOARD_STYLE: React.CSSProperties = {
   borderRadius: "8px",
-  boxShadow: "inset 0 0 8px rgba(0,0,0,0.6), 0 4px 18px rgba(0,0,0,0.45)",
+  boxShadow: "var(--clay-shadow-board)",
   overflow: "hidden",
   aspectRatio: "1 / 1",
   touchAction: "none",

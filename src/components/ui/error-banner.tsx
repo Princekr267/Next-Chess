@@ -29,12 +29,12 @@ export function ErrorBanner({
       role="alert"
       style={{
         background: isWarning
-          ? "linear-gradient(145deg, #faebd4 0%, #f5d4aa 100%)"
-          : "linear-gradient(145deg, #fbe2e2 0%, #f5c5c5 100%)",
+          ? "linear-gradient(145deg, var(--surface-warn-start) 0%, var(--surface-warn-end) 100%)"
+          : "linear-gradient(145deg, var(--surface-error-start) 0%, var(--surface-error-end) 100%)",
         boxShadow: "var(--clay-shadow-raised)",
       }}
       className={`clay-fade-in w-full rounded-[22px] px-4 py-3.5 flex items-start justify-between gap-3 ${
-        isWarning ? "text-[#5c2000]" : "text-[#5c1010]"
+        isWarning ? "text-[var(--ink-warn)]" : "text-[var(--ink-error)]"
       } ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">

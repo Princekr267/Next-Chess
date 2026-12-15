@@ -10,22 +10,22 @@ export interface BuildSquareStylesOptions {
 }
 
 export const darkSquareStyle: React.CSSProperties = {
-  backgroundColor: "var(--board-sq-dark, #4a3828)",
+  backgroundColor: "var(--board-sq-dark)",
   backgroundImage:
-    "linear-gradient(145deg, var(--board-sq-dark-accent, rgba(88, 66, 50, 0.3)) 0%, transparent 70%)",
-  boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.15)",
+    "linear-gradient(145deg, var(--board-sq-dark-accent) 0%, transparent 70%)",
+  boxShadow: "inset 0 0 0 1px var(--board-sq-dark-edge)",
 };
 
 export const lightSquareStyle: React.CSSProperties = {
-  backgroundColor: "var(--board-sq-light, #e8dcc8)",
+  backgroundColor: "var(--board-sq-light)",
   backgroundImage:
-    "linear-gradient(145deg, var(--board-sq-light-accent, rgba(255, 255, 255, 0.28)) 0%, transparent 75%)",
-  boxShadow: "inset 0 0 0 1px rgba(190, 168, 138, 0.16)",
+    "linear-gradient(145deg, var(--board-sq-light-accent) 0%, transparent 75%)",
+  boxShadow: "inset 0 0 0 1px var(--board-sq-light-edge)",
 };
 
 export const dropSquareStyle: React.CSSProperties = {
   boxShadow:
-    "inset 0 0 0 3px var(--board-drop-ring, #d97724), inset 0 0 10px rgba(201, 138, 44, 0.35)",
+    "inset 0 0 0 3px var(--board-drop-ring), inset 0 0 10px var(--board-drop-glow)",
 };
 
 export function getDarkNotationStyle(isMobile: boolean): React.CSSProperties {
@@ -86,11 +86,12 @@ export function buildSquareStyles(
   if (pendingPromotion) {
     styles[pendingPromotion.from] = {
       backgroundColor: "rgba(245, 158, 11, 0.45)",
-      boxShadow: "inset 0 0 0 2px #f59e0b",
+      boxShadow: "inset 0 0 0 2px var(--board-hint-piece)",
     };
     styles[pendingPromotion.to] = {
       backgroundColor: "rgba(234, 179, 8, 0.55)",
-      boxShadow: "inset 0 0 0 3px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.6)",
+      boxShadow:
+        "inset 0 0 0 3px var(--board-hint-from), 0 0 12px var(--board-hint-from-glow)",
     };
     return styles;
   }
@@ -123,12 +124,12 @@ export function buildSquareStyles(
   if (hintMove) {
     styles[hintMove.from] = {
       backgroundColor: "rgba(16, 185, 129, 0.45)",
-      boxShadow: "inset 0 0 0 2px #10b981",
+      boxShadow: "inset 0 0 0 2px var(--board-legal-best)",
     };
     if (hintReveal === "move") {
       styles[hintMove.to] = {
         backgroundColor: "rgba(16, 185, 129, 0.6)",
-        boxShadow: "inset 0 0 0 3px #34d399",
+        boxShadow: "inset 0 0 0 3px var(--board-legal-best-glow)",
       };
     }
   }

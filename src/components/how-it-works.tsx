@@ -73,7 +73,7 @@ export function HowItWorks() {
           >
             <div className="max-w-2xl">
               <div className="flex items-center gap-3 mb-3">
-                <span className="w-10 h-10 rounded-2xl bg-[#0f766e] text-[#fdf8f0] flex items-center justify-center shadow-sm shrink-0">
+                <span className="w-10 h-10 rounded-2xl bg-[var(--accent-teal)] text-[var(--surface-canvas-top)] flex items-center justify-center shadow-sm shrink-0">
                   <Users className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <span className="camp-badge camp-badge-teal text-[11px]">
