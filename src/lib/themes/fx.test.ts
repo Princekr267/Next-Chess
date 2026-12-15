@@ -7,6 +7,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.winterTheme;
     delete document.documentElement.dataset.midnightTheme;
+    delete document.documentElement.dataset.hearthTheme;
     delete document.documentElement.dataset.reduceEffects;
     document
       .querySelectorAll('meta[name="theme-color"]')
@@ -57,7 +58,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
       return origClearInterval(...args);
     }) as typeof clearInterval);
 
-    const sequence: ThemeId[] = ["classic", "frost", "midnight"];
+    const sequence: ThemeId[] = ["classic", "frost", "midnight", "hearth"];
     for (let i = 0; i < 24; i += 1) {
       const id = sequence[i % sequence.length];
       const cleanup = mountThemeFx(id, { reduceEffects: i % 3 === 0 });
@@ -72,9 +73,15 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#131c2e");
+      } else if (id === "hearth") {
+        expect(document.documentElement.dataset.hearthTheme).toBe("true");
+        expect(
+          document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+        ).toBe("#241a13");
       } else {
         expect(document.documentElement.dataset.winterTheme).toBeUndefined();
         expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
+        expect(document.documentElement.dataset.hearthTheme).toBeUndefined();
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#43341e");
@@ -90,6 +97,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.documentElement.dataset.winterTheme).toBeUndefined();
     expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
+    expect(document.documentElement.dataset.hearthTheme).toBeUndefined();
     expect(document.documentElement.dataset.reduceEffects).toBeUndefined();
   });
 });
