@@ -1,0 +1,204 @@
+import type { ThemeContrastPalette, ThemeDefinition } from "./types";
+
+export interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+export type CvdType = "deuteranopia" | "protanopia" | "tritanopia";
+
+export function parseHex(hex: string): Rgb {
+  const clean = hex.trim().replace(/^#/, "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    throw new Error(`Invalid 6-digit hex colour: "${hex}"`);
+  }
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function srgbChannelToLinear(c8: number): number {
+  const s = c8 / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function linearToSrgbChannel(lin: number): number {
+  const clamped = Math.max(0, Math.min(1, lin));
+  const s =
+    clamped <= 0.0031308
+      ? 12.92 * clamped
+      : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+  return Math.round(s * 255);
+}
+
+export function relativeLuminance(hex: string): number {
+  const { r, g, b } = parseHex(hex);
+  const rl = srgbChannelToLinear(r);
+  const gl = srgbChannelToLinear(g);
+  const bl = srgbChannelToLinear(b);
+  return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+}
+
+export function contrastRatio(hexA: string, hexB: string): number {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Vienot, Brettel & Mollon (1999) linearized-RGB dichromatic simulation matrices
+ * for protanopia, deuteranopia, and tritanopia.
+ */
+const CVD_MATRICES: Record<CvdType, readonly [number, number, number, number, number, number, number, number, number]> = {
+  protanopia: [
+    0.152286, 1.052583, -0.204868,
+    0.114503, 0.786281, 0.099216,
+    -0.003882, -0.048116, 1.051998,
+  ],
+  deuteranopia: [
+    0.367322, 0.860646, -0.227968,
+    0.280085, 0.672501, 0.047413,
+    -0.01182, 0.04294, 0.968881,
+  ],
+  tritanopia: [
+    1.255528, -0.076749, -0.178779,
+    -0.078411, 0.930809, 0.147602,
+    0.004733, 0.691367, 0.3039,
+  ],
+};
+
+export function simulateCvd(hex: string, type: CvdType): string {
+  const { r, g, b } = parseHex(hex);
+  const rl = srgbChannelToLinear(r);
+  const gl = srgbChannelToLinear(g);
+  const bl = srgbChannelToLinear(b);
+  const m = CVD_MATRICES[type];
+
+  const simR = linearToSrgbChannel(m[0] * rl + m[1] * gl + m[2] * bl);
+  const simG = linearToSrgbChannel(m[3] * rl + m[4] * gl + m[5] * bl);
+  const simB = linearToSrgbChannel(m[6] * rl + m[7] * gl + m[8] * bl);
+
+  return (
+    "#" +
+    [simR, simG, simB].map((v) => v.toString(16).padStart(2, "0")).join("")
+  );
+}
+
+/**
+ * Redmean perceptual sRGB distance (0..~765) for checking colour distinguishability
+ * after dichromatic CVD simulation.
+ */
+export function perceptualColorDistance(hexA: string, hexB: string): number {
+  const a = parseHex(hexA);
+  const b = parseHex(hexB);
+  const rMean = (a.r + b.r) / 2;
+  const dr = a.r - b.r;
+  const dg = a.g - b.g;
+  const db = a.b - b.b;
+  return Math.sqrt(
+    (2 + rMean / 256) * dr * dr +
+      4 * dg * dg +
+      (2 + (255 - rMean) / 256) * db * db,
+  );
+}
+
+export interface ContrastAuditReport {
+  ok: boolean;
+  failures: string[];
+  metrics: {
+    textOnBg: number;
+    textOnDarkSurface: number;
+    textOnLightSurface: number;
+    boardContrast: number;
+    whitePieceOnDarkSq: number;
+    blackPieceOnLightSq: number;
+    minHighlightDistDeuteranopia: number;
+    minHighlightDistProtanopia: number;
+    minHighlightDistTritanopia: number;
+  };
+}
+
+export function auditThemePalette(
+  themeId: string,
+  p: ThemeContrastPalette,
+): ContrastAuditReport {
+  const failures: string[] = [];
+
+  const textOnBg = contrastRatio(p.inkLight, p.bg);
+  const textOnDarkSurface = contrastRatio(p.inkLight, p.darkSurface);
+  const textOnLightSurface = contrastRatio(p.inkDark, p.lightSurface);
+  const boardContrast = contrastRatio(p.boardLight, p.boardDark);
+  const whitePieceOnDarkSq = contrastRatio(p.pieceWhite, p.boardDark);
+  const blackPieceOnLightSq = contrastRatio(p.pieceBlack, p.boardLight);
+
+  if (textOnBg < 4.5) failures.push(`${themeId}: inkLight/bg ${textOnBg.toFixed(2)} < 4.5`);
+  if (textOnDarkSurface < 4.5)
+    failures.push(`${themeId}: inkLight/darkSurface ${textOnDarkSurface.toFixed(2)} < 4.5`);
+  if (textOnLightSurface < 4.5)
+    failures.push(`${themeId}: inkDark/lightSurface ${textOnLightSurface.toFixed(2)} < 4.5`);
+  if (boardContrast < 3)
+    failures.push(`${themeId}: boardLight/boardDark ${boardContrast.toFixed(2)} < 3.0`);
+  if (whitePieceOnDarkSq < 3)
+    failures.push(`${themeId}: pieceWhite/boardDark ${whitePieceOnDarkSq.toFixed(2)} < 3.0`);
+  if (blackPieceOnLightSq < 3)
+    failures.push(`${themeId}: pieceBlack/boardLight ${blackPieceOnLightSq.toFixed(2)} < 3.0`);
+
+  const highlights = [
+    ["lastMove", p.highlightLastMove],
+    ["check", p.highlightCheck],
+    ["legalDot", p.highlightLegalDot],
+    ["selected", p.highlightSelected],
+  ] as const;
+
+  const minDistForCvd = (cvd: CvdType): number => {
+    let minD = Infinity;
+    for (let i = 0; i < highlights.length; i += 1) {
+      for (let j = i + 1; j < highlights.length; j += 1) {
+        const [n1, c1] = highlights[i];
+        const [n2, c2] = highlights[j];
+        const d = perceptualColorDistance(simulateCvd(c1, cvd), simulateCvd(c2, cvd));
+        if (d < minD) minD = d;
+        if (d < 45) {
+          failures.push(`${themeId}: ${cvd} ${n1} vs ${n2} distance ${d.toFixed(1)} < 45`);
+        }
+      }
+    }
+    return minD;
+  };
+
+  const minHighlightDistDeuteranopia = minDistForCvd("deuteranopia");
+  const minHighlightDistProtanopia = minDistForCvd("protanopia");
+  const minHighlightDistTritanopia = minDistForCvd("tritanopia");
+
+  return {
+    ok: failures.length === 0,
+    failures,
+    metrics: {
+      textOnBg,
+      textOnDarkSurface,
+      textOnLightSurface,
+      boardContrast,
+      whitePieceOnDarkSq,
+      blackPieceOnLightSq,
+      minHighlightDistDeuteranopia,
+      minHighlightDistProtanopia,
+      minHighlightDistTritanopia,
+    },
+  };
+}
+
+export function auditTheme(theme: ThemeDefinition): ContrastAuditReport {
+  return auditThemePalette(theme.id, theme.palette);
+}
