@@ -61,6 +61,14 @@ const THEME_BUDGET_SPECS = [
       "src/lib/themes/fx.ts",
     ],
   },
+  {
+    id: "evergreen",
+    css: ["src/styles/themes/evergreen.css"],
+    assets: [],
+    js: [
+      "src/lib/themes/fx.ts",
+    ],
+  },
 ];
 
 function stripTsCommentsAndWhitespace(text) {

@@ -37,9 +37,14 @@ describe("THEMES-v2 T1 registry & resolveTheme", () => {
     expect(resolveTheme({ mode: "manual", themeId: "hearth" }, new Date(2026, 6, 1))).toBe(
       "hearth",
     );
+    expect(resolveTheme({ mode: "manual", themeId: "evergreen" }, new Date(2026, 6, 1))).toBe(
+      "evergreen",
+    );
 
-    // Planned themes must never resolve
-    expect(resolveTheme({ mode: "manual", themeId: "evergreen" }, dec15)).toBe("classic");
+    // Unknown theme ids must never resolve
+    expect(
+      resolveTheme({ mode: "manual", themeId: "unknown" as never }, dec15),
+    ).toBe("classic");
   });
 
   it("formats Auto label accurately with season end date", () => {
