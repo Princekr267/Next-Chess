@@ -43,7 +43,11 @@ const enableMetaThemeColor: ThemeFxEnabler = ({ themeId, doc }) => {
 const enableFrostCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   root.dataset.winterTheme = "true";
   if (typeof window !== "undefined") {
-    void import("@/styles/themes/frost.css");
+    void import("@/styles/themes/frost.css").then(() => {
+      if (root.dataset.theme === "frost") {
+        root.style.removeProperty("background-color");
+      }
+    });
   }
   return () => {
     delete root.dataset.winterTheme;
@@ -74,6 +78,9 @@ export function mountThemeFx(
   const prevReduceEffects = root.dataset.reduceEffects;
 
   root.dataset.theme = def.id;
+  if (def.id === "classic") {
+    root.style.removeProperty("background-color");
+  }
   if (options.reduceEffects) {
     root.dataset.reduceEffects = "true";
   } else {

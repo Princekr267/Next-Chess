@@ -48,4 +48,19 @@ export function readFestivePreference(): boolean {
  */
 export function writeFestivePreference(enabled: boolean): void {
   writeStoredBoolean(FESTIVE_STORAGE_KEY, enabled);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem("next_chess_theme_prefs_v1");
+    const parsed = raw ? (JSON.parse(raw) as { reduceEffects?: boolean }) : {};
+    window.localStorage.setItem(
+      "next_chess_theme_prefs_v1",
+      JSON.stringify({
+        mode: enabled ? "auto" : "off",
+        reduceEffects: Boolean(parsed.reduceEffects),
+      }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent("next-chess:theme-change"));
 }
