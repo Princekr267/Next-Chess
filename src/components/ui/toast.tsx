@@ -61,37 +61,41 @@ const VARIANT_META: Record<
 > = {
   success: {
     surfaceStyle: {
-      background: "linear-gradient(145deg, #d8f4e8 0%, #b0e5d0 100%)",
+      background:
+        "linear-gradient(145deg, var(--surface-success-start) 0%, var(--surface-success-end) 100%)",
       boxShadow: "var(--clay-shadow-raised)",
     },
-    textClass: "text-[#053d2a]",
+    textClass: "text-[var(--ink-success)]",
     iconBgClass: "camp-badge-teal",
     icon: <CheckCircle2 className="w-4 h-4" />,
   },
   error: {
     surfaceStyle: {
-      background: "linear-gradient(145deg, #fbe2e2 0%, #f5c5c5 100%)",
+      background:
+        "linear-gradient(145deg, var(--surface-error-start) 0%, var(--surface-error-end) 100%)",
       boxShadow: "var(--clay-shadow-raised)",
     },
-    textClass: "text-[#5c1010]",
+    textClass: "text-[var(--ink-error)]",
     iconBgClass: "camp-badge-red",
     icon: <AlertCircle className="w-4 h-4" />,
   },
   warning: {
     surfaceStyle: {
-      background: "linear-gradient(145deg, #faebd4 0%, #f5d4aa 100%)",
+      background:
+        "linear-gradient(145deg, var(--surface-warn-start) 0%, var(--surface-warn-end) 100%)",
       boxShadow: "var(--clay-shadow-raised)",
     },
-    textClass: "text-[#5c2000]",
+    textClass: "text-[var(--ink-warn)]",
     iconBgClass: "camp-badge-orange",
     icon: <AlertTriangle className="w-4 h-4" />,
   },
   info: {
     surfaceStyle: {
-      background: "linear-gradient(145deg, #fbf1d4 0%, #f5e4b0 100%)",
+      background:
+        "linear-gradient(145deg, var(--surface-info-start) 0%, var(--surface-info-end) 100%)",
       boxShadow: "var(--clay-shadow-raised)",
     },
-    textClass: "text-[#5c3800]",
+    textClass: "text-[var(--ink-warm-accent)]",
     iconBgClass: "camp-badge-yellow",
     icon: <Info className="w-4 h-4" />,
   },

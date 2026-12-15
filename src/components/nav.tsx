@@ -189,9 +189,8 @@ export function Nav() {
           activeClassName: "text-amber-950 font-black",
           inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
           activeStyle: {
-            background: "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-            boxShadow:
-              "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+            background: "var(--slide-pill-nav-bg)",
+            boxShadow: "var(--slide-pill-nav-shadow)",
           },
           label: (
             <>
@@ -216,7 +215,7 @@ export function Nav() {
                 href="/profile"
                 className="flex items-center gap-2 px-2.5 py-1 rounded-full hover:brightness-110 active:scale-95 transition-[filter,transform]"
                 style={{
-                  background: "linear-gradient(145deg, #334155 0%, #1e293b 100%)",
+                  background: "var(--surface-nav)",
                   boxShadow:
                     "4px 4px 10px rgba(0,0,0,0.25), inset -3px -3px 7px rgba(0,0,0,0.2), inset 3px 3px 7px rgba(255,255,255,0.05)",
                 }}
@@ -314,12 +313,12 @@ export function Nav() {
                 className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-200 hover:brightness-110 active:scale-95 transition-[filter,transform] duration-150"
                 style={{
                   background: isOpen
-                    ? "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)"
+                    ? "var(--slide-pill-nav-bg)"
                     : "rgba(255,255,255,0.09)",
                   boxShadow: isOpen
-                    ? "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.5)"
+                    ? "var(--slide-pill-nav-shadow)"
                     : "2px 2px 6px rgba(0,0,0,0.15)",
-                  color: isOpen ? "#78350f" : undefined,
+                  color: isOpen ? "var(--ink-warm-accent)" : undefined,
                 }}
               >
                 <svg
@@ -371,10 +370,8 @@ export function Nav() {
                         style={
                           isActive(link.href)
                             ? {
-                                background:
-                                  "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                                boxShadow:
-                                  "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+                                background: "var(--slide-pill-nav-bg)",
+                                boxShadow: "var(--slide-pill-nav-shadow)",
                               }
                             : {
                                 background: "rgba(255,255,255,0.04)",
@@ -409,10 +406,8 @@ export function Nav() {
                         style={
                           isActive("/profile")
                             ? {
-                                background:
-                                  "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                                boxShadow:
-                                  "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+                                background: "var(--slide-pill-nav-bg)",
+                                boxShadow: "var(--slide-pill-nav-shadow)",
                               }
                             : {
                                 background: "rgba(255,255,255,0.04)",

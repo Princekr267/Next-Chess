@@ -22,10 +22,10 @@ export default function MatchRulesSelector({ rules, onChange }: MatchRulesSelect
     <section aria-label="Match rules" className="clay-raised p-4 sm:p-5 space-y-4 min-w-0">
       <div className="clay-raised-sm p-3.5 flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <h3 className="text-xs font-black uppercase tracking-wider text-[#2e2010]">
+          <h3 className="text-xs font-black uppercase tracking-wider text-[var(--ink-dark)]">
             Match Rules
           </h3>
-          <p className="text-xs font-medium text-[#5c4630] mt-0.5">
+          <p className="text-xs font-medium text-[var(--ink-muted)] mt-0.5">
             Shared equally with both players and locked once created.
           </p>
         </div>
@@ -45,7 +45,7 @@ export default function MatchRulesSelector({ rules, onChange }: MatchRulesSelect
 
       {unrated && (
         <p
-          className="clay-raised-sm px-3.5 py-2.5 text-xs font-bold text-[#5c2000]"
+          className="clay-raised-sm px-3.5 py-2.5 text-xs font-bold text-[var(--ink-warn)]"
           style={{
             background: "linear-gradient(145deg, var(--base-orange) 0%, var(--base-yellow) 100%)",
           }}
