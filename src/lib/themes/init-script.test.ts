@@ -4,7 +4,7 @@ import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { buildThemeInitScript } from "./init-script";
 import { THEME_STORAGE_KEY } from "./registry";
 
-describe("THEMES-v2 T5 pre-paint init script", () => {
+describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
   beforeEach(() => {
     window.localStorage.clear();
     const root = document.documentElement;
@@ -36,8 +36,8 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
     new Function(buildThemeInitScript())();
   }
 
-  it("applies Frost attributes and theme-color before first paint in season with clean storage", () => {
-    vi.setSystemTime(new Date(2026, 11, 20, 10, 0, 0));
+  it("applies Frost attributes and theme-color before first paint through Feb 28/29", () => {
+    vi.setSystemTime(new Date(2028, 1, 29, 10, 0, 0)); // Leap day Feb 29
     runInitScript();
 
     expect(document.documentElement.dataset.theme).toBe("frost");
@@ -47,7 +47,7 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
     ).toBe("#1e2b36");
   });
 
-  it("applies Classic outside season unless manually pinned to Frost", () => {
+  it("applies Classic outside winter unless manually pinned to Frost or Evergreen", () => {
     vi.setSystemTime(new Date(2026, 6, 10, 12, 0, 0));
     runInitScript();
 
@@ -70,22 +70,8 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
     expect(document.documentElement.dataset.reduceMotion).toBe("true");
   });
 
-  it("ignores planned themes, respects legacy festive opt-out, and handles corrupted JSON safely", () => {
+  it("ignores planned themes, allows live standalone Evergreen, and handles legacy opt-out + bad JSON", () => {
     vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
-
-    window.localStorage.setItem(
-      THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "midnight" }),
-    );
-    runInitScript();
-    expect(document.documentElement.dataset.theme).toBe("midnight");
-
-    window.localStorage.setItem(
-      THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "hearth" }),
-    );
-    runInitScript();
-    expect(document.documentElement.dataset.theme).toBe("hearth");
 
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
@@ -96,7 +82,7 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
 
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "unknown_theme" }),
+      JSON.stringify({ mode: "manual", themeId: "summer" }),
     );
     runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");

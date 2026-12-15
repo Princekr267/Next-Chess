@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Barlow_Condensed, Lora, Bitter } from "next/font/google";
+import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -23,20 +23,6 @@ const frostDisplayFont = Space_Grotesk({
   subsets: ["latin"],
   weight: ["600", "700"],
   variable: "--font-frost-display",
-  display: "swap",
-});
-
-const midnightDisplayFont = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-midnight-display",
-  display: "swap",
-});
-
-const hearthDisplayFont = Lora({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-hearth-display",
   display: "swap",
 });
 
@@ -93,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${displayFont.variable} ${frostDisplayFont.variable} ${midnightDisplayFont.variable} ${hearthDisplayFont.variable} ${evergreenDisplayFont.variable} ${bodyFont.variable}`}
+      className={`${displayFont.variable} ${frostDisplayFont.variable} ${evergreenDisplayFont.variable} ${bodyFont.variable}`}
     >
       <body className="min-h-screen flex flex-col antialiased">
         <Script id="next-chess-theme-init" strategy="beforeInteractive">

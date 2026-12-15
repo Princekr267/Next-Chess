@@ -2,12 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountThemeFx } from "./fx";
 import type { ThemeId } from "./types";
 
-describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
+describe("THEMES-v2 T2 / SEASONS S1 effects registry leak & cleanup", () => {
   beforeEach(() => {
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.winterTheme;
-    delete document.documentElement.dataset.midnightTheme;
-    delete document.documentElement.dataset.hearthTheme;
     delete document.documentElement.dataset.evergreenTheme;
     delete document.documentElement.dataset.reduceEffects;
     document
@@ -19,7 +17,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     vi.restoreAllMocks();
   });
 
-  it("switches themes 20 times with zero DOM node, listener, timer, or observer leaks", () => {
+  it("switches live themes 24 times with zero DOM node, listener, timer, or observer leaks", () => {
     const initialHeadNodes = document.head.childNodes.length;
     const initialBodyNodes = document.body.childNodes.length;
 
@@ -59,8 +57,8 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
       return origClearInterval(...args);
     }) as typeof clearInterval);
 
-    const sequence: ThemeId[] = ["classic", "frost", "midnight", "hearth", "evergreen"];
-    for (let i = 0; i < 25; i += 1) {
+    const sequence: ThemeId[] = ["classic", "frost", "evergreen"];
+    for (let i = 0; i < 24; i += 1) {
       const id = sequence[i % sequence.length];
       const cleanup = mountThemeFx(id, { reduceEffects: i % 3 === 0 });
       expect(document.documentElement.dataset.theme).toBe(id);
@@ -69,16 +67,6 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#1e2b36");
-      } else if (id === "midnight") {
-        expect(document.documentElement.dataset.midnightTheme).toBe("true");
-        expect(
-          document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-        ).toBe("#131c2e");
-      } else if (id === "hearth") {
-        expect(document.documentElement.dataset.hearthTheme).toBe("true");
-        expect(
-          document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-        ).toBe("#241a13");
       } else if (id === "evergreen") {
         expect(document.documentElement.dataset.evergreenTheme).toBe("true");
         expect(
@@ -86,8 +74,6 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
         ).toBe("#14261c");
       } else {
         expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-        expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
-        expect(document.documentElement.dataset.hearthTheme).toBeUndefined();
         expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
@@ -103,8 +89,6 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     expect(activeIntervals).toBe(0);
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-    expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
-    expect(document.documentElement.dataset.hearthTheme).toBeUndefined();
     expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
     expect(document.documentElement.dataset.reduceEffects).toBeUndefined();
   });
