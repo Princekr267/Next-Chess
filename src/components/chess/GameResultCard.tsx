@@ -3,9 +3,6 @@ import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
-import { HearthEmblem } from "@/components/themes/HearthEmblem";
-import { MidnightDialEmblem } from "@/components/themes/MidnightDialEmblem";
-import { MidnightWinConfetti } from "@/components/themes/MidnightWinConfetti";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
@@ -43,24 +40,13 @@ export function GameResultCard({
 }: GameResultCardProps) {
   const { isMounted, isActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
-  const isMidnight = themeMounted && themeId === "midnight";
-  const isHearth = themeMounted && themeId === "hearth";
   const isEvergreen = themeMounted && themeId === "evergreen";
-  const winterActive =
-    isMounted && isActive && !isMidnight && !isHearth && !isEvergreen;
+  const winterActive = isMounted && isActive && !isEvergreen;
 
   if (!result) return null;
 
-  const voice =
-    THEME_VOICES[
-      isMidnight
-        ? "midnight"
-        : isHearth
-          ? "hearth"
-          : isEvergreen
-            ? "evergreen"
-            : "classic"
-    ];
+  const voice = THEME_VOICES[isEvergreen ? "evergreen" : "classic"];
+
   const resultText =
     result === "draw"
       ? voice.resultDraw
@@ -80,12 +66,6 @@ export function GameResultCard({
       <div
         className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center ${resultMomentClass} animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
       >
-        {isMidnight && (
-          <MidnightWinConfetti
-            seed={`overlay-${result}-${reason ?? "end"}`}
-            active={result === "win"}
-          />
-        )}
         <div className="flex items-center justify-center gap-2 mb-0.5">
           {winterActive && (
             <Crystal
@@ -93,18 +73,6 @@ export function GameResultCard({
               depth={2}
               size={26}
               className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
-            />
-          )}
-          {isMidnight && (
-            <MidnightDialEmblem
-              size={26}
-              className="text-[var(--ink-warm-accent)]"
-            />
-          )}
-          {isHearth && (
-            <HearthEmblem
-              size={26}
-              className="text-[var(--ink-warm-accent)]"
             />
           )}
           {isEvergreen && (
@@ -204,12 +172,6 @@ export function GameResultCard({
     <div
       className={`relative camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${resultMomentClass} ${className}`}
     >
-      {isMidnight && (
-        <MidnightWinConfetti
-          seed={`card-${result}-${reason ?? "end"}`}
-          active={result === "win"}
-        />
-      )}
       <div className="flex items-center justify-center gap-2">
         {winterActive && (
           <Crystal
@@ -217,18 +179,6 @@ export function GameResultCard({
             depth={2}
             size={28}
             className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
-          />
-        )}
-        {isMidnight && (
-          <MidnightDialEmblem
-            size={28}
-            className="text-[var(--ink-warm-accent)]"
-          />
-        )}
-        {isHearth && (
-          <HearthEmblem
-            size={28}
-            className="text-[var(--ink-warm-accent)]"
           />
         )}
         {isEvergreen && (

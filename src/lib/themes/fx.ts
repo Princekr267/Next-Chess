@@ -54,34 +54,6 @@ const enableFrostCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   };
 };
 
-const enableMidnightCssAndAttrs: ThemeFxEnabler = ({ root }) => {
-  root.dataset.midnightTheme = "true";
-  if (typeof window !== "undefined") {
-    void import("@/styles/themes/midnight.css").then(() => {
-      if (root.dataset.theme === "midnight") {
-        root.style.removeProperty("background-color");
-      }
-    });
-  }
-  return () => {
-    delete root.dataset.midnightTheme;
-  };
-};
-
-const enableHearthCssAndAttrs: ThemeFxEnabler = ({ root }) => {
-  root.dataset.hearthTheme = "true";
-  if (typeof window !== "undefined") {
-    void import("@/styles/themes/hearth.css").then(() => {
-      if (root.dataset.theme === "hearth") {
-        root.style.removeProperty("background-color");
-      }
-    });
-  }
-  return () => {
-    delete root.dataset.hearthTheme;
-  };
-};
-
 const enableEvergreenCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   root.dataset.evergreenTheme = "true";
   if (typeof window !== "undefined") {
@@ -100,10 +72,6 @@ const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "classic-meta": enableMetaThemeColor,
   "frost-meta": enableMetaThemeColor,
   "frost-specks": enableFrostCssAndAttrs,
-  "midnight-meta": enableMetaThemeColor,
-  "midnight-dial": enableMidnightCssAndAttrs,
-  "hearth-meta": enableMetaThemeColor,
-  "hearth-lamp": enableHearthCssAndAttrs,
   "evergreen-meta": enableMetaThemeColor,
   "evergreen-baize": enableEvergreenCssAndAttrs,
 };
