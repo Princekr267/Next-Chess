@@ -64,6 +64,7 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     expect(screen.getAllByTestId("theme-mini-board-frost").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByTestId("theme-mini-board-classic")).toBeInTheDocument();
     expect(screen.getByTestId("theme-mini-board-midnight")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-mini-board-hearth")).toBeInTheDocument();
 
     // Keyboard arrow navigation inside the radiogroup switches Auto -> Classic Hearth
     const autoRadio = screen.getByTestId("theme-option-auto");
@@ -207,6 +208,39 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     );
 
     expect(screen.getByText("Time ran cold.")).toBeInTheDocument();
+    expect(screen.queryByTestId("midnight-win-confetti")).toBeNull();
+  });
+
+  it("renders Hearth check ember ring and voice headlines without confetti", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "hearth", reduceEffects: false }),
+    );
+
+    render(
+      <MotionProvider>
+        <ThemeProvider>
+          <CheckCrackOverlay kingSquare="e1" triggerKey="chk-h" />
+          <GameResultCard
+            result="win"
+            reason="Checkmate"
+            session={null}
+            saveStatus="idle"
+            onPlayAgain={vi.fn()}
+          />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("hearth");
+    });
+
+    expect(screen.getByTestId("hearth-check-overlay")).toHaveAttribute(
+      "data-king-square",
+      "e1",
+    );
+    expect(screen.getByText("Well played by the hearth.")).toBeInTheDocument();
     expect(screen.queryByTestId("midnight-win-confetti")).toBeNull();
   });
 });

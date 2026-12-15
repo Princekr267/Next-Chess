@@ -111,6 +111,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     if (!isOpen) return;
     void import("@/styles/themes/frost.css");
     void import("@/styles/themes/midnight.css");
+    void import("@/styles/themes/hearth.css");
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -142,7 +143,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   ];
 
   const gridColsClass =
-    options.length === 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3";
+    options.length >= 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3";
 
   return (
     <OverlayDialog
