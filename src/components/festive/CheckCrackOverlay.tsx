@@ -3,6 +3,7 @@
 import { useMemo, type CSSProperties } from "react";
 import type { Square } from "chess.js";
 import { checkCrackPaths, squareToBoardCenter } from "@/lib/crystal";
+import { useTheme } from "@/components/themes/ThemeProvider";
 import { useFestiveState } from "./useFestiveState";
 
 export interface CheckCrackOverlayProps {
@@ -12,23 +13,68 @@ export interface CheckCrackOverlayProps {
 }
 
 /**
- * Pure SVG check-fracture overlay positioned above the 8x8 square grid via pointer-events: none.
- * Animates via CSS stroke-dashoffset (300 ms draw, hold, 600 ms fade) without re-rendering Chessboard.
+ * Pure SVG check-moment overlay positioned above the 8x8 square grid via pointer-events: none.
+ * - Frost: radial crystalline fracture lines (stroke-dashoffset draw/fade).
+ * - Midnight: single mechanical brass detent ring around checked king square.
  */
 export function CheckCrackOverlay({
   kingSquare,
   orientation = "white",
   triggerKey = "",
 }: CheckCrackOverlayProps) {
-  const { isMounted, isActive } = useFestiveState();
+  const { isMounted: winterMounted, isActive: winterActive } = useFestiveState();
+  const { isMounted: themeMounted, themeId } = useTheme();
+
+  const isMidnight = themeMounted && themeId === "midnight";
+  const isFrost = winterMounted && winterActive && !isMidnight;
+
+  const center = useMemo(
+    () => (kingSquare ? squareToBoardCenter(kingSquare, orientation) : null),
+    [kingSquare, orientation],
+  );
 
   const segments = useMemo(() => {
-    if (!kingSquare) return [];
-    const center = squareToBoardCenter(kingSquare, orientation);
+    if (!isFrost || !kingSquare || !center) return [];
     return checkCrackPaths(`${kingSquare}:${triggerKey}`, center.x, center.y);
-  }, [kingSquare, orientation, triggerKey]);
+  }, [isFrost, kingSquare, center, triggerKey]);
 
-  if (!isMounted || !isActive || !kingSquare || segments.length === 0) {
+  if (!kingSquare || !center) {
+    return null;
+  }
+
+  if (isMidnight) {
+    return (
+      <svg
+        viewBox="0 0 800 800"
+        aria-hidden="true"
+        data-testid="midnight-check-overlay"
+        data-king-square={kingSquare}
+        className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
+      >
+        <g key={`${kingSquare}:${triggerKey}`} className="midnight-check-ring">
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={38}
+            fill="none"
+            stroke="var(--accent-brand)"
+            strokeWidth={4}
+            strokeDasharray="10 6"
+          />
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={28}
+            fill="none"
+            stroke="var(--ink-gold)"
+            strokeWidth={2}
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (!isFrost || segments.length === 0) {
     return null;
   }
 
