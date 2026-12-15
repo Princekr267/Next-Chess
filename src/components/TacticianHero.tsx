@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PlayModeLink } from "@/components/PlayModeLink";
+import { MidnightHeroDial } from "@/components/themes/MidnightHeroDial";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -44,6 +45,7 @@ export function TacticianHero() {
               </span>
             )}
           </div>
+          <MidnightHeroDial />
         </div>
 
         {/* Main Headline */}

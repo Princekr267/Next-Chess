@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Footer } from "@/components/footer";
 import { FocusLayout } from "@/components/chess/FocusLayout";
+import { GameResultCard } from "@/components/chess/GameResultCard";
+import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
@@ -61,6 +63,7 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     // Live mini-boards drawn inside the cards
     expect(screen.getAllByTestId("theme-mini-board-frost").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByTestId("theme-mini-board-classic")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-mini-board-midnight")).toBeInTheDocument();
 
     // Keyboard arrow navigation inside the radiogroup switches Auto -> Classic Hearth
     const autoRadio = screen.getByTestId("theme-option-auto");
@@ -147,5 +150,63 @@ describe("THEMES-v2 T4 + T6 ThemeProvider & ThemePickerModal", () => {
     });
     // Reduced motion enabled -> instant switch (never sets data-theme-switching)
     expect(document.documentElement.dataset.themeSwitching).toBeUndefined();
+  });
+
+  it("renders Midnight check ring and one-shot win confetti (and skips confetti on loss/draw)", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "midnight", reduceEffects: false }),
+    );
+
+    const { rerender } = render(
+      <MotionProvider>
+        <ThemeProvider>
+          <CheckCrackOverlay kingSquare="e8" triggerKey="chk-1" />
+          <GameResultCard
+            result="win"
+            reason="Checkmate"
+            session={null}
+            saveStatus="idle"
+            onPlayAgain={vi.fn()}
+          />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("midnight");
+    });
+
+    expect(screen.getByTestId("midnight-check-overlay")).toHaveAttribute(
+      "data-king-square",
+      "e8",
+    );
+    expect(screen.getByText("Win before the bell.")).toBeInTheDocument();
+    expect(screen.getByTestId("midnight-win-confetti")).toBeInTheDocument();
+
+    // Confetti auto-clears cleanly within <= 2 s
+    act(() => {
+      vi.advanceTimersByTime(1900);
+    });
+    expect(screen.queryByTestId("midnight-win-confetti")).toBeNull();
+
+    // Losses never render confetti
+    rerender(
+      <MotionProvider>
+        <ThemeProvider>
+          <CheckCrackOverlay kingSquare="e1" triggerKey="chk-2" />
+          <GameResultCard
+            result="loss"
+            reason="Checkmate"
+            session={null}
+            saveStatus="idle"
+            onPlayAgain={vi.fn()}
+          />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    expect(screen.getByText("Time ran cold.")).toBeInTheDocument();
+    expect(screen.queryByTestId("midnight-win-confetti")).toBeNull();
   });
 });

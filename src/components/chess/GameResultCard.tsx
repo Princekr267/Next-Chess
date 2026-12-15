@@ -2,6 +2,10 @@ import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { MidnightDialEmblem } from "@/components/themes/MidnightDialEmblem";
+import { MidnightWinConfetti } from "@/components/themes/MidnightWinConfetti";
+import { useTheme } from "@/components/themes/ThemeProvider";
+import { THEME_VOICES } from "@/lib/themes/voice";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 interface GameResultCardProps {
@@ -36,16 +40,19 @@ export function GameResultCard({
   isOverlay = false,
 }: GameResultCardProps) {
   const { isMounted, isActive } = useFestiveState();
-  const winterActive = isMounted && isActive;
+  const { isMounted: themeMounted, themeId } = useTheme();
+  const isMidnight = themeMounted && themeId === "midnight";
+  const winterActive = isMounted && isActive && !isMidnight;
 
   if (!result) return null;
 
+  const voice = THEME_VOICES[isMidnight ? "midnight" : "classic"];
   const resultText =
     result === "draw"
-      ? "Game drawn."
+      ? voice.resultDraw
       : result === "win"
-      ? "You won."
-      : "You lost.";
+        ? voice.resultWin
+        : voice.resultLoss;
 
   const resultMomentClass =
     result === "draw"
@@ -59,6 +66,12 @@ export function GameResultCard({
       <div
         className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center ${resultMomentClass} animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
       >
+        {isMidnight && (
+          <MidnightWinConfetti
+            seed={`overlay-${result}-${reason ?? "end"}`}
+            active={result === "win"}
+          />
+        )}
         <div className="flex items-center justify-center gap-2 mb-0.5">
           {winterActive && (
             <Crystal
@@ -66,6 +79,12 @@ export function GameResultCard({
               depth={2}
               size={26}
               className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
+            />
+          )}
+          {isMidnight && (
+            <MidnightDialEmblem
+              size={26}
+              className="text-[var(--ink-warm-accent)]"
             />
           )}
           <div className="text-lg font-black">{resultText}</div>
@@ -157,8 +176,14 @@ export function GameResultCard({
 
   return (
     <div
-      className={`camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${resultMomentClass} ${className}`}
+      className={`relative camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${resultMomentClass} ${className}`}
     >
+      {isMidnight && (
+        <MidnightWinConfetti
+          seed={`card-${result}-${reason ?? "end"}`}
+          active={result === "win"}
+        />
+      )}
       <div className="flex items-center justify-center gap-2">
         {winterActive && (
           <Crystal
@@ -166,6 +191,12 @@ export function GameResultCard({
             depth={2}
             size={28}
             className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
+          />
+        )}
+        {isMidnight && (
+          <MidnightDialEmblem
+            size={28}
+            className="text-[var(--ink-warm-accent)]"
           />
         )}
         <div className="text-base sm:text-lg font-black">{resultText}</div>
