@@ -27,7 +27,9 @@ export function CheckCrackOverlay({
 
   const isMidnight = themeMounted && themeId === "midnight";
   const isHearth = themeMounted && themeId === "hearth";
-  const isFrost = winterMounted && winterActive && !isMidnight && !isHearth;
+  const isEvergreen = themeMounted && themeId === "evergreen";
+  const isFrost =
+    winterMounted && winterActive && !isMidnight && !isHearth && !isEvergreen;
 
   const center = useMemo(
     () => (kingSquare ? squareToBoardCenter(kingSquare, orientation) : null),
@@ -102,6 +104,28 @@ export function CheckCrackOverlay({
             strokeOpacity="0.85"
             strokeWidth={2}
             strokeDasharray="4 3"
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (isEvergreen) {
+    return (
+      <svg
+        viewBox="0 0 800 800"
+        aria-hidden="true"
+        data-testid="evergreen-check-overlay"
+        data-king-square={kingSquare}
+        className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
+      >
+        <g key={`${kingSquare}:${triggerKey}`} className="evergreen-check-ring">
+          <path
+            d={`M ${center.x - 36} ${center.y - 20} V ${center.y - 36} H ${center.x - 20} M ${center.x + 20} ${center.y - 36} H ${center.x + 36} V ${center.y - 20} M ${center.x + 36} ${center.y + 20} V ${center.y + 36} H ${center.x + 20} M ${center.x - 20} ${center.y + 36} H ${center.x - 36} V ${center.y + 20}`}
+            fill="none"
+            stroke="var(--accent-brand)"
+            strokeWidth={4}
+            strokeLinecap="square"
           />
         </g>
       </svg>
