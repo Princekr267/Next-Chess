@@ -27,7 +27,7 @@ export function OpeningChip({
       <div
         title={text}
         aria-label={`Opening: ${text}`}
-        className={`w-full rounded-xl px-3 py-1.5 bg-[#1b1209] border border-[#6b5234]/45 text-xs font-bold text-amber-200 flex items-center gap-2 min-w-0 ${className}`}
+        className={`w-full rounded-xl px-3 py-1.5 bg-[var(--surface-well)] border border-[var(--base-dark-border)]/45 text-xs font-bold text-amber-200 flex items-center gap-2 min-w-0 ${className}`}
         style={{
           boxShadow: "inset 1px 1px 4px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.2)",
         }}

@@ -440,7 +440,7 @@ export function AnalysisView({
         ariaLabel="Analysis speed"
         value={speed}
         onChange={setSpeed}
-        className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-[#181008]"
+        className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-[var(--surface-well)]"
         options={(Object.keys(ANALYSIS_SPEED_PRESETS) as AnalysisSpeedId[]).map((id) => {
           const item = ANALYSIS_SPEED_PRESETS[id];
           return {
@@ -448,10 +448,10 @@ export function AnalysisView({
             disabled: status === "running",
             className:
               "min-h-[44px] py-2 px-2 rounded-xl text-xs font-black flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50",
-            activeClassName: "text-[#5c3800]",
+            activeClassName: "text-[var(--ink-warm-accent)]",
             inactiveClassName: "text-amber-100/85 hover:text-white hover:bg-white/5",
             activeStyle: {
-              background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+              background: "var(--slide-pill-bg)",
               boxShadow: "var(--clay-shadow-badge)",
             },
             label: (
@@ -478,7 +478,7 @@ export function AnalysisView({
             aria-valuemax={100}
             aria-valuenow={progressPct}
             aria-label="Game analysis progress"
-            className="w-full h-2.5 rounded-full bg-[#160e07] overflow-hidden"
+            className="w-full h-2.5 rounded-full bg-[var(--surface-well)] overflow-hidden"
           >
             <div
               className="h-full bg-amber-400 origin-left transition-transform duration-150 motion-reduce:transition-none"
@@ -541,7 +541,7 @@ export function AnalysisView({
         ).map((side) => (
           <div
             key={side.key}
-            className="rounded-xl p-3 bg-[#1a1109] border border-amber-900/35 flex flex-col gap-1.5 min-w-0"
+            className="rounded-xl p-3 bg-[var(--surface-panel-dark)] border border-amber-900/35 flex flex-col gap-1.5 min-w-0"
           >
             <div className="text-[11px] font-bold text-slate-300 truncate">{side.label}</div>
             <div className="text-xl font-black text-amber-300 tabular-nums">
@@ -673,7 +673,7 @@ export function AnalysisView({
                 className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
                   whiteActive
                     ? "bg-amber-300 text-amber-950 font-black"
-                    : "bg-[#1a1109]/80 text-amber-100 hover:bg-[#2a1c10]"
+                    : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
                 }`}
               >
                 <span className="truncate">{pair.white.san}</span>
@@ -699,7 +699,7 @@ export function AnalysisView({
                   className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
                     blackActive
                       ? "bg-amber-300 text-amber-950 font-black"
-                      : "bg-[#1a1109]/80 text-amber-100 hover:bg-[#2a1c10]"
+                      : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
                   }`}
                 >
                   <span className="truncate">{pair.black.san}</span>
@@ -777,7 +777,7 @@ export function AnalysisView({
       )}
 
       {status === "cancelled" && (
-        <div className="rounded-xl px-3 py-2 bg-[#2b1d10] border border-amber-800/40 text-xs font-bold text-amber-200">
+        <div className="rounded-xl px-3 py-2 bg-[var(--surface-panel-dark-elevated)] border border-amber-800/40 text-xs font-bold text-amber-200">
           Analysis stopped at {completedCount} of {totalCount} positions. Partial results shown below.
         </div>
       )}
@@ -789,7 +789,7 @@ export function AnalysisView({
         ariaLabel="Analysis views"
         value={mobileTab}
         onChange={setMobileTab}
-        className={`grid gap-1.5 p-1 rounded-2xl bg-[#181008] lg:hidden ${
+        className={`grid gap-1.5 p-1 rounded-2xl bg-[var(--surface-well)] lg:hidden ${
           status === "completed" && analysis ? "grid-cols-4" : "grid-cols-3"
         }`}
         options={(
@@ -806,10 +806,10 @@ export function AnalysisView({
           label: tab.label,
           className:
             "min-h-[44px] py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
-          activeClassName: "text-[#5c3800]",
+          activeClassName: "text-[var(--ink-warm-accent)]",
           inactiveClassName: "text-amber-100/85 hover:text-white hover:bg-white/5",
           activeStyle: {
-            background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+            background: "var(--slide-pill-bg)",
             boxShadow: "var(--clay-shadow-badge)",
           },
         }))}
@@ -834,17 +834,17 @@ export function AnalysisView({
               ariaLabel="Desktop analysis panel"
               value={desktopPanel}
               onChange={setDesktopPanel}
-              className="hidden lg:grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#181008]"
+              className="hidden lg:grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--surface-well)]"
               options={[
                 {
                   value: "analysis" as const,
                   label: "Engine Analysis",
                   className:
                     "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
-                  activeClassName: "text-[#5c3800]",
+                  activeClassName: "text-[var(--ink-warm-accent)]",
                   inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
                   activeStyle: {
-                    background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                    background: "var(--slide-pill-bg)",
                     boxShadow: "var(--clay-shadow-badge)",
                   },
                 },
@@ -853,10 +853,10 @@ export function AnalysisView({
                   label: "Coach",
                   className:
                     "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors",
-                  activeClassName: "text-[#5c3800]",
+                  activeClassName: "text-[var(--ink-warm-accent)]",
                   inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
                   activeStyle: {
-                    background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+                    background: "var(--slide-pill-bg)",
                     boxShadow: "var(--clay-shadow-badge)",
                   },
                 },
@@ -928,7 +928,7 @@ export function AnalysisView({
           onClose?.();
         }}
         ariaLabel="Post-game analysis"
-        layoutClassName="open:block overflow-y-auto px-3 sm:px-6 py-5 sm:py-8 bg-[#43341e]"
+        layoutClassName="open:block overflow-y-auto px-3 sm:px-6 py-5 sm:py-8 bg-[var(--clay-bg)]"
       >
         {innerContent}
       </OverlayDialog>

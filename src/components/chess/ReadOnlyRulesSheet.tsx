@@ -35,7 +35,7 @@ export function ReadOnlyRulesSheet({
       onClose={onClose}
       ariaLabelledBy="readonly-rules-title"
       initialFocusRef={closeBtnRef}
-      layoutClassName="open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -45,7 +45,7 @@ export function ReadOnlyRulesSheet({
         <div className="clay-raised-sm ice-surface ice-dialog-header p-3.5 flex items-center justify-between gap-2.5 min-w-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 id="readonly-rules-title" className="text-base font-black text-[#2e2010]">
+              <h3 id="readonly-rules-title" className="text-base font-black text-[var(--ink-dark)]">
                 Active Match Rules
               </h3>
               <span className="camp-badge camp-badge-slate !text-xs !py-0.5 !px-2.5 inline-flex items-center gap-1">
@@ -53,7 +53,7 @@ export function ReadOnlyRulesSheet({
               </span>
             </div>
             {subtitle && (
-              <p className="text-xs font-bold text-[#5c4630] mt-1 break-words">{subtitle}</p>
+              <p className="text-xs font-bold text-[var(--ink-muted)] mt-1 break-words">{subtitle}</p>
             )}
           </div>
 

@@ -82,10 +82,10 @@ export default function MatchRulesPreview({
 
         <dl className="grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3 min-w-0">
           <div className="clay-raised-sm min-w-0 p-3.5">
-            <dt className="text-xs font-bold text-[#5c4630] flex items-center gap-1.5 mb-1">
+            <dt className="text-xs font-bold text-[var(--ink-muted)] flex items-center gap-1.5 mb-1">
               <Clock className="w-3.5 h-3.5 shrink-0" /> Time Control
             </dt>
-            <dd className="text-sm font-black text-[#2e2010]">
+            <dd className="text-sm font-black text-[var(--ink-dark)]">
               {preview.timeControl > 0
                 ? `${Math.round(preview.timeControl / 60)} min + ${preview.increment}s`
                 : "Casual (No Clock)"}
@@ -93,8 +93,8 @@ export default function MatchRulesPreview({
           </div>
 
           <div className="clay-raised-sm min-w-0 p-3.5">
-            <dt className="text-xs font-bold text-[#5c4630] mb-1">Your Side</dt>
-            <dd className="text-sm font-black text-[#2e2010]">{guestColorLabel}</dd>
+            <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Your Side</dt>
+            <dd className="text-sm font-black text-[var(--ink-dark)]">{guestColorLabel}</dd>
           </div>
 
           <ReadOnlyHelpItems
@@ -121,7 +121,7 @@ export default function MatchRulesPreview({
               type="button"
               onClick={onJoinWithRules}
               disabled={isJoining || preview.status !== "waiting"}
-              className="camp-btn camp-btn-violet min-h-[44px] flex-1 py-3 px-4 text-sm font-black flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-700"
+              className="camp-btn camp-btn-violet min-h-[44px] flex-1 py-3 px-4 text-sm font-black flex items-center justify-center gap-2 shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-700"
             >
               {isJoining ? (
                 <>
