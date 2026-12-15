@@ -685,6 +685,35 @@ a:focus-visible {
 }
 
 /* ==========================================================================
+   THEMES-v2 T6: <= 250ms TOKEN CROSSFADE ON THEME SWITCH (ZERO CLS)
+   Only active briefly on user theme change; zero drag/gameplay overhead.
+   ========================================================================== */
+:root[data-theme-switching="true"] body,
+:root[data-theme-switching="true"] .camp-card-canvas,
+:root[data-theme-switching="true"] .camp-card-dark,
+:root[data-theme-switching="true"] .clay-raised,
+:root[data-theme-switching="true"] .clay-raised-sm,
+:root[data-theme-switching="true"] .clay-inset,
+:root[data-theme-switching="true"] .nav-bar-surface,
+:root[data-theme-switching="true"] footer {
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-switching="true"] * {
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"][data-theme-switching="true"] * {
+  transition: none !important;
+}
+
+/* ==========================================================================
    SLIDING SELECTION INDICATOR (CSS variables driven, zero React re-renders)
    ========================================================================== */
 

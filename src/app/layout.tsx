@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Rubik, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
@@ -7,6 +8,8 @@ import { UserChallengeListener } from "@/components/friends/UserChallengeListene
 import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import { ReportProblemProvider } from "@/components/report/ReportProblemProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { ThemeProvider } from "@/components/themes/ThemeProvider";
+import { buildThemeInitScript } from "@/lib/themes/init-script";
 import "./globals.css";
 
 const displayFont = Rubik({
@@ -60,23 +63,33 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#43341e",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${displayFont.variable} ${frostDisplayFont.variable} ${bodyFont.variable}`}
     >
       <body className="min-h-screen flex flex-col antialiased">
+        <Script id="next-chess-theme-init" strategy="beforeInteractive">
+          {buildThemeInitScript()}
+        </Script>
         <MotionProvider>
-          <ToastProvider>
-            <ReportProblemProvider>
-              <FestiveLayer />
-              <Nav />
-              <UserChallengeListener />
-              <main className="flex-1 pt-20">{children}</main>
-              <Footer />
-            </ReportProblemProvider>
-          </ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <ReportProblemProvider>
+                <FestiveLayer />
+                <Nav />
+                <UserChallengeListener />
+                <main className="flex-1 pt-20">{children}</main>
+                <Footer />
+              </ReportProblemProvider>
+            </ToastProvider>
+          </ThemeProvider>
         </MotionProvider>
       </body>
     </html>
