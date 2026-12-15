@@ -313,9 +313,12 @@ export function writeThemePreferences(prefs: ThemePreferences): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(prefs));
     // Keep legacy key synchronized for existing Frost toggle tests/consumers
+    const winterActiveAfterWrite = resolveTheme(prefs) === "frost";
     window.localStorage.setItem(
       FESTIVE_STORAGE_KEY,
-      prefs.mode === "off" ? "false" : "true",
+      prefs.mode === "off" || (prefs.mode === "manual" && !winterActiveAfterWrite)
+        ? "false"
+        : "true",
     );
   } catch {
     // Ignore storage quota or privacy-mode errors
