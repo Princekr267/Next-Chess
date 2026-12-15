@@ -38,8 +38,8 @@ export function PlayerCard({
     <div
       className={`w-full flex items-center justify-between rounded-2xl transition-all duration-200 ${
         isTurn
-          ? "bg-[#332415] border-2 border-amber-500/40 ring-2 ring-amber-500/20"
-          : "bg-[#261a0e]/95 border border-[#48331d]/60"
+          ? "bg-[var(--clay-bg-surface)] border-2 border-amber-500/40 ring-2 ring-amber-500/20"
+          : "bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60"
       } ${isCompact ? "px-3 py-1.5" : "px-4 py-2.5"} ${className}`}
       style={{
         boxShadow: isTurn
@@ -53,7 +53,7 @@ export function PlayerCard({
           className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-transform ${
             isWhite
               ? "bg-amber-300 text-amber-950"
-              : "bg-[#181008] text-amber-100 border border-amber-900/40"
+              : "bg-[var(--surface-well)] text-amber-100 border border-amber-900/40"
           }`}
           style={{
             boxShadow: isWhite
@@ -81,7 +81,7 @@ export function PlayerCard({
                 type="text"
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                className="bg-[#181008]/70 border border-amber-900/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm text-amber-100 font-bold focus:outline-none focus:border-amber-400 focus:bg-[#181008] transition-all w-28 sm:w-44 placeholder:text-stone-500 shadow-inner"
+                className="bg-[var(--surface-well)]/70 border border-amber-900/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm text-amber-100 font-bold focus:outline-none focus:border-amber-400 focus:bg-[var(--surface-well)] transition-all w-28 sm:w-44 placeholder:text-stone-500 shadow-inner"
                 placeholder={isWhite ? "Your Name" : "Opponent Name"}
               />
             ) : (

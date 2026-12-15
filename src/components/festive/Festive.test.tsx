@@ -164,13 +164,15 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
 
   it("removes festive lights CSS and keeps static frost texture <= 20 KB without SVG animation", () => {
     const cssPath = path.join(process.cwd(), "src", "app", "globals.css");
+    const frostCssPath = path.join(process.cwd(), "src", "styles", "themes", "frost.css");
     const css = fs.readFileSync(cssPath, "utf8");
+    const frostCss = fs.readFileSync(frostCssPath, "utf8");
     const texturePath = path.join(process.cwd(), "public", "frost-grain.webp");
 
-    expect(css).not.toContain("festiveTwinkle");
-    expect(css).not.toContain("festive-bulb");
-    expect(css).toContain('--ice-frost-texture: url("/frost-grain.webp")');
-    expect(css).not.toContain("<animate");
+    expect(css + frostCss).not.toContain("festiveTwinkle");
+    expect(css + frostCss).not.toContain("festive-bulb");
+    expect(frostCss).toContain('--ice-frost-texture: url("/frost-grain.webp")');
+    expect(css + frostCss).not.toContain("<animate");
     expect(fs.existsSync(texturePath)).toBe(true);
     expect(fs.statSync(texturePath).size).toBeLessThanOrEqual(20 * 1024);
   });

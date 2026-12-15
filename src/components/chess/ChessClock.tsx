@@ -79,12 +79,12 @@ export function ChessClock({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl font-mono font-black transition-all ${
+      className={`flex items-center gap-2 rounded-xl font-mono font-black tabular-nums transition-colors ${
         compact ? "px-2.5 py-1 text-sm" : "px-3.5 py-1.5 text-base sm:text-lg"
       } ${
         isActive
           ? isCritical
-            ? "bg-rose-600 text-white animate-pulse"
+            ? "bg-rose-600 text-white"
             : isLow
               ? "bg-amber-500 text-amber-950"
               : isWhite
@@ -101,7 +101,7 @@ export function ChessClock({
       }}
     >
       <span className="text-xs opacity-60">⏱</span>
-      <span>{formatTime(displayMs)}</span>
+      <span className="min-w-[4.5ch] text-right">{formatTime(displayMs)}</span>
     </div>
   );
 }
