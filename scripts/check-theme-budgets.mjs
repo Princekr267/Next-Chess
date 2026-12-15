@@ -45,23 +45,6 @@ const THEME_BUDGET_SPECS = [
     ],
   },
   {
-    id: "midnight",
-    css: ["src/styles/themes/midnight.css"],
-    assets: [],
-    js: [
-      "src/lib/themes/fx.ts",
-      "src/lib/midnight-dial.ts",
-    ],
-  },
-  {
-    id: "hearth",
-    css: ["src/styles/themes/hearth.css"],
-    assets: [],
-    js: [
-      "src/lib/themes/fx.ts",
-    ],
-  },
-  {
     id: "evergreen",
     css: ["src/styles/themes/evergreen.css"],
     assets: [],

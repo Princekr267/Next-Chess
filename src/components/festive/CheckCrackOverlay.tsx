@@ -15,7 +15,7 @@ export interface CheckCrackOverlayProps {
 /**
  * Pure SVG check-moment overlay positioned above the 8x8 square grid via pointer-events: none.
  * - Frost: radial crystalline fracture lines (stroke-dashoffset draw/fade).
- * - Midnight: single mechanical brass detent ring around checked king square.
+ * - Evergreen: brass corner-bracket ping on checked king square.
  */
 export function CheckCrackOverlay({
   kingSquare,
@@ -25,11 +25,8 @@ export function CheckCrackOverlay({
   const { isMounted: winterMounted, isActive: winterActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
 
-  const isMidnight = themeMounted && themeId === "midnight";
-  const isHearth = themeMounted && themeId === "hearth";
   const isEvergreen = themeMounted && themeId === "evergreen";
-  const isFrost =
-    winterMounted && winterActive && !isMidnight && !isHearth && !isEvergreen;
+  const isFrost = winterMounted && winterActive && !isEvergreen;
 
   const center = useMemo(
     () => (kingSquare ? squareToBoardCenter(kingSquare, orientation) : null),
@@ -43,71 +40,6 @@ export function CheckCrackOverlay({
 
   if (!kingSquare || !center) {
     return null;
-  }
-
-  if (isMidnight) {
-    return (
-      <svg
-        viewBox="0 0 800 800"
-        aria-hidden="true"
-        data-testid="midnight-check-overlay"
-        data-king-square={kingSquare}
-        className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
-      >
-        <g key={`${kingSquare}:${triggerKey}`} className="midnight-check-ring">
-          <circle
-            cx={center.x}
-            cy={center.y}
-            r={38}
-            fill="none"
-            stroke="var(--accent-brand)"
-            strokeWidth={4}
-            strokeDasharray="10 6"
-          />
-          <circle
-            cx={center.x}
-            cy={center.y}
-            r={28}
-            fill="none"
-            stroke="var(--ink-gold)"
-            strokeWidth={2}
-          />
-        </g>
-      </svg>
-    );
-  }
-
-  if (isHearth) {
-    return (
-      <svg
-        viewBox="0 0 800 800"
-        aria-hidden="true"
-        data-testid="hearth-check-overlay"
-        data-king-square={kingSquare}
-        className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
-      >
-        <g key={`${kingSquare}:${triggerKey}`} className="hearth-check-ring">
-          <circle
-            cx={center.x}
-            cy={center.y}
-            r={34}
-            fill="none"
-            stroke="var(--accent-brand)"
-            strokeWidth={3.5}
-          />
-          <circle
-            cx={center.x}
-            cy={center.y}
-            r={24}
-            fill="none"
-            stroke="var(--ink-gold)"
-            strokeOpacity="0.85"
-            strokeWidth={2}
-            strokeDasharray="4 3"
-          />
-        </g>
-      </svg>
-    );
   }
 
   if (isEvergreen) {

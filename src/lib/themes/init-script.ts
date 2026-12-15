@@ -23,14 +23,15 @@ export function buildThemeInitScript(): string {
     if (theme.status !== "live") continue;
     liveMap[theme.id] = {
       c: theme.themeColor,
-      w: theme.window
-        ? [
-            theme.window.startMonth,
-            theme.window.startDay,
-            theme.window.endMonth,
-            theme.window.endDay,
-          ]
-        : null,
+      w:
+        theme.category === "season" && theme.window
+          ? [
+              theme.window.startMonth,
+              theme.window.startDay,
+              theme.window.endMonth,
+              theme.window.endDay,
+            ]
+          : null,
     };
   }
 

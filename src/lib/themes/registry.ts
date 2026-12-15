@@ -14,8 +14,9 @@ export const THEME_CHANGE_EVENT = "next-chess:theme-change";
 export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
   classic: {
     id: "classic",
-    name: "Classic Hearth",
+    name: "Classic",
     blurb: "Warm clay, carved wood, and soft amber light.",
+    category: "standalone",
     status: "live",
     themeColor: "#43341e",
     window: null,
@@ -52,10 +53,11 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
   frost: {
     id: "frost",
     name: "Frost",
-    blurb: "Warm hearth seen through frosted winter glass.",
+    blurb: "Warm room seen through frosted winter glass.",
+    category: "season",
     status: "live",
     themeColor: "#1e2b36",
-    window: { startMonth: 12, startDay: 1, endMonth: 1, endDay: 7 },
+    window: { startMonth: 12, startDay: 1, endMonth: 2, endDay: 29 },
     fx: ["frost-meta", "frost-specks"],
     soundPack: "frost",
     soundBrief: THEME_SOUND_BRIEFS.frost,
@@ -86,84 +88,125 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
       highlightSelected: "#2e7ca8",
     },
   },
-  midnight: {
-    id: "midnight",
-    name: "Midnight",
-    blurb: "Tournament navy hall, brushed brass bezel, mechanical clockwork.",
-    status: "live",
-    themeColor: "#131c2e",
-    window: null,
-    fx: ["midnight-meta", "midnight-dial"],
-    soundPack: "midnight",
-    soundBrief: THEME_SOUND_BRIEFS.midnight,
-    voice: THEME_VOICES.midnight,
+  summer: {
+    id: "summer",
+    name: "Summer",
+    blurb: "Poolside at noon: glazed ceramic tile, white grout, hard sun shadows.",
+    category: "season",
+    status: "planned",
+    themeColor: "#f1f5f4",
+    window: { startMonth: 3, startDay: 1, endMonth: 6, endDay: 14 },
+    fx: [],
+    soundPack: "summer",
+    soundBrief: THEME_SOUND_BRIEFS.summer,
+    voice: THEME_VOICES.summer,
     motion: {
-      character: "mechanical-and-precise",
-      ease: "cubic-bezier(0.2, 0.9, 0.25, 1)",
-      durationScale: 0.85,
-      arriveDurationMs: 300,
-      startDurationMs: 280,
-      checkDurationMs: 600,
-      resultDurationMs: 360,
-    },
-    palette: {
-      bg: "#131c2e",
-      inkLight: "#f3f6fc",
-      darkSurface: "#1c273f",
-      lightSurface: "#f2f4f8",
-      inkDark: "#141b29",
-      accent: "#d4a64a",
-      boardLight: "#cbd5e1",
-      boardDark: "#27354f",
-      pieceWhite: "#f8fafc",
-      pieceBlack: "#0f172a",
-      highlightLastMove: "#eab308",
-      highlightCheck: "#ef4444",
-      highlightLegalDot: "#0f172a",
-      highlightSelected: "#38bdf8",
-    },
-  },
-  hearth: {
-    id: "hearth",
-    name: "Hearth",
-    blurb: "Walnut wood grain, stitched saddle leather, warm corner lamp.",
-    status: "live",
-    themeColor: "#241a13",
-    window: null,
-    fx: ["hearth-meta", "hearth-lamp"],
-    soundPack: "hearth",
-    soundBrief: THEME_SOUND_BRIEFS.hearth,
-    voice: THEME_VOICES.hearth,
-    motion: {
-      character: "soft-and-warm",
-      ease: "cubic-bezier(0.25, 1, 0.4, 1)",
-      durationScale: 1.05,
-      arriveDurationMs: 340,
-      startDurationMs: 280,
+      character: "snappy-and-clear",
+      ease: "cubic-bezier(0.2, 0.9, 0.3, 1)",
+      durationScale: 0.88,
+      arriveDurationMs: 280,
+      startDurationMs: 240,
       checkDurationMs: 520,
       resultDurationMs: 320,
     },
     palette: {
-      bg: "#241a13",
-      inkLight: "#efe6d5",
-      darkSurface: "#32241b",
-      lightSurface: "#f6efe2",
-      inkDark: "#19120d",
-      accent: "#c98a2c",
-      boardLight: "#e5d7be",
-      boardDark: "#533827",
-      pieceWhite: "#f9f3e7",
-      pieceBlack: "#1e120b",
+      bg: "#e6f2f1",
+      inkLight: "#f8fbfb",
+      darkSurface: "#0f3a40",
+      lightSurface: "#ffffff",
+      inkDark: "#0b292e",
+      accent: "#c2410c",
+      boardLight: "#f4f8f7",
+      boardDark: "#176973",
+      pieceWhite: "#ffffff",
+      pieceBlack: "#092126",
       highlightLastMove: "#d97706",
-      highlightCheck: "#c83232",
-      highlightLegalDot: "#1e120b",
-      highlightSelected: "#3b82f6",
+      highlightCheck: "#dc2626",
+      highlightLegalDot: "#092126",
+      highlightSelected: "#0284c7",
+    },
+  },
+  monsoon: {
+    id: "monsoon",
+    name: "Monsoon",
+    blurb: "Rain-streaked window slate lit by one warm street lamp.",
+    category: "season",
+    status: "planned",
+    themeColor: "#141d21",
+    window: { startMonth: 6, startDay: 15, endMonth: 9, endDay: 15 },
+    fx: [],
+    soundPack: "monsoon",
+    soundBrief: THEME_SOUND_BRIEFS.monsoon,
+    voice: THEME_VOICES.monsoon,
+    motion: {
+      character: "weighted-and-damp",
+      ease: "cubic-bezier(0.22, 1, 0.36, 1)",
+      durationScale: 1.02,
+      arriveDurationMs: 360,
+      startDurationMs: 320,
+      checkDurationMs: 650,
+      resultDurationMs: 360,
+    },
+    palette: {
+      bg: "#141d21",
+      inkLight: "#edf3f4",
+      darkSurface: "#1d2b30",
+      lightSurface: "#eef3f4",
+      inkDark: "#121c20",
+      accent: "#d99026",
+      boardLight: "#b8c7cc",
+      boardDark: "#24434b",
+      pieceWhite: "#f4f8f9",
+      pieceBlack: "#0f181b",
+      highlightLastMove: "#eab308",
+      highlightCheck: "#ef4444",
+      highlightLegalDot: "#0f181b",
+      highlightSelected: "#38bdf8",
+    },
+  },
+  autumn: {
+    id: "autumn",
+    name: "Autumn",
+    blurb: "Golden-hour forest floor, dusk violet shadows, settled maple leaves.",
+    category: "season",
+    status: "planned",
+    themeColor: "#221e16",
+    window: { startMonth: 9, startDay: 16, endMonth: 11, endDay: 30 },
+    fx: [],
+    soundPack: "autumn",
+    soundBrief: THEME_SOUND_BRIEFS.autumn,
+    voice: THEME_VOICES.autumn,
+    motion: {
+      character: "unhurried-and-dry",
+      ease: "cubic-bezier(0.25, 1, 0.4, 1)",
+      durationScale: 1.04,
+      arriveDurationMs: 340,
+      startDurationMs: 300,
+      checkDurationMs: 560,
+      resultDurationMs: 340,
+    },
+    palette: {
+      bg: "#221e16",
+      inkLight: "#f4ece0",
+      darkSurface: "#2f291e",
+      lightSurface: "#f6efe4",
+      inkDark: "#1d1710",
+      accent: "#b45309",
+      boardLight: "#e3d3ba",
+      boardDark: "#5b4129",
+      pieceWhite: "#f9f4eb",
+      pieceBlack: "#1e150e",
+      highlightLastMove: "#d97706",
+      highlightCheck: "#dc2626",
+      highlightLegalDot: "#1e150e",
+      highlightSelected: "#2563eb",
     },
   },
   evergreen: {
     id: "evergreen",
     name: "Evergreen",
     blurb: "Green baize felt, aged brass corner inlays, overhead card-room lamp.",
+    category: "standalone",
     status: "live",
     themeColor: "#14261c",
     window: null,
@@ -203,9 +246,12 @@ export const THEME_LIST: readonly ThemeDefinition[] = Object.values(THEME_REGIST
 
 /**
  * Checks whether `now` (viewer local time) falls inside an inclusive month/day window,
- * including year-wrapping windows such as Dec 1 .. Jan 7.
+ * including year-wrapping windows such as Dec 1 .. Feb 28/29.
  */
-export function isDateInThemeWindow(window: ThemeDateWindow, now: Date = new Date()): boolean {
+export function isDateInThemeWindow(
+  window: ThemeDateWindow,
+  now: Date = new Date(),
+): boolean {
   const month = now.getMonth() + 1; // 1..12
   const day = now.getDate(); // 1..31
   const current = month * 100 + day;
@@ -226,7 +272,7 @@ export function getThemeDefinition(id: ThemeId): ThemeDefinition {
  * Resolves the active live theme from preferences and viewer local date.
  * - "off" always yields "classic".
  * - "planned" themes NEVER resolve (even if explicitly requested).
- * - "auto" checks live non-classic themes whose window includes `now`, else "classic".
+ * - "auto" checks ONLY live category==="season" themes whose window covers `now`, else "classic".
  */
 export function resolveTheme(
   prefs: ThemePreferences = { mode: "auto" },
@@ -243,7 +289,7 @@ export function resolveTheme(
   }
 
   for (const theme of THEME_LIST) {
-    if (theme.id === "classic") continue;
+    if (theme.category !== "season") continue;
     if (theme.status !== "live" || !theme.window) continue;
     if (isDateInThemeWindow(theme.window, now)) {
       return theme.id;
@@ -274,8 +320,15 @@ export function formatAutoThemeLabel(now: Date = new Date()): string {
   if (def.id === "classic" || !def.window) {
     return "Auto: Classic";
   }
+  const monthNum = now.getMonth() + 1;
+  const endYear =
+    def.window.startMonth > def.window.endMonth && monthNum >= def.window.startMonth
+      ? now.getFullYear() + 1
+      : now.getFullYear();
+  const actualMonthDays = new Date(endYear, def.window.endMonth, 0).getDate();
+  const displayEndDay = Math.min(def.window.endDay, actualMonthDays);
   const monthLabel = SHORT_MONTHS[def.window.endMonth - 1] ?? "";
-  return `Auto: ${def.name} until ${monthLabel} ${def.window.endDay}`;
+  return `Auto: ${def.name} until ${monthLabel} ${displayEndDay}`;
 }
 
 export function readThemePreferences(): ThemePreferences {
@@ -298,7 +351,6 @@ export function readThemePreferences(): ThemePreferences {
         reduceEffects: Boolean(parsed.reduceEffects),
       };
     }
-    // Seamless upgrade from legacy Frost boolean key
     if (window.localStorage.getItem(FESTIVE_STORAGE_KEY) === "false") {
       return { mode: "off", reduceEffects: false };
     }
@@ -312,7 +364,6 @@ export function writeThemePreferences(prefs: ThemePreferences): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(prefs));
-    // Keep legacy key synchronized for existing Frost toggle tests/consumers
     const winterActiveAfterWrite = resolveTheme(prefs) === "frost";
     window.localStorage.setItem(
       FESTIVE_STORAGE_KEY,
