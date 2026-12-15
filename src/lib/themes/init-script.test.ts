@@ -92,6 +92,13 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
       JSON.stringify({ mode: "manual", themeId: "evergreen" }),
     );
     runInitScript();
+    expect(document.documentElement.dataset.theme).toBe("evergreen");
+
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "unknown_theme" }),
+    );
+    runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");
 
     window.localStorage.removeItem(THEME_STORAGE_KEY);

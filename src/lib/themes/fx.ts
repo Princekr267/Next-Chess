@@ -82,6 +82,20 @@ const enableHearthCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   };
 };
 
+const enableEvergreenCssAndAttrs: ThemeFxEnabler = ({ root }) => {
+  root.dataset.evergreenTheme = "true";
+  if (typeof window !== "undefined") {
+    void import("@/styles/themes/evergreen.css").then(() => {
+      if (root.dataset.theme === "evergreen") {
+        root.style.removeProperty("background-color");
+      }
+    });
+  }
+  return () => {
+    delete root.dataset.evergreenTheme;
+  };
+};
+
 const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "classic-meta": enableMetaThemeColor,
   "frost-meta": enableMetaThemeColor,
@@ -90,6 +104,8 @@ const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "midnight-dial": enableMidnightCssAndAttrs,
   "hearth-meta": enableMetaThemeColor,
   "hearth-lamp": enableHearthCssAndAttrs,
+  "evergreen-meta": enableMetaThemeColor,
+  "evergreen-baize": enableEvergreenCssAndAttrs,
 };
 
 /**
