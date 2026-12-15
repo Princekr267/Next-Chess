@@ -797,7 +797,7 @@ export function CustomChessGame({
       type="button"
       onClick={() => setShowRulesSheet(true)}
       aria-label="View active match rules"
-      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#181008] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--surface-well)] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
     >
       <span className="flex items-center gap-1.5 truncate">
         <Lock className="w-3 h-3 text-amber-400 shrink-0" />
@@ -834,7 +834,7 @@ export function CustomChessGame({
         role="alertdialog"
         onClose={handleDeclineDraw}
         ariaLabel="Draw Offered"
-        layoutClassName="open:flex items-center justify-center bg-[#1c1208]/65 p-4"
+        layoutClassName="open:flex items-center justify-center bg-[var(--surface-backdrop)] p-4"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -853,14 +853,14 @@ export function CustomChessGame({
             <button
               type="button"
               onClick={handleAcceptDraw}
-              className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
+              className="camp-btn camp-btn-yellow min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)]"
             >
               Accept Draw
             </button>
             <button
               type="button"
               onClick={handleDeclineDraw}
-              className="camp-btn camp-btn-slate min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_#000]"
+              className="camp-btn camp-btn-slate min-h-[44px] text-xs py-1.5 px-4 font-black shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)]"
             >
               Decline
             </button>
@@ -1236,7 +1236,7 @@ export function CustomChessGame({
       <div className="hidden lg:flex flex-col gap-3.5 w-80 xl:w-96 shrink-0">
         {/* 1. Turn & Match Status Card */}
         <div
-          className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
+          className="rounded-2xl p-4 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-3"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -1252,13 +1252,13 @@ export function CustomChessGame({
           </div>
 
           {/* Active Turn Banner */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#181008] border border-amber-950">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-well)] border border-amber-950">
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${
                   turn === "White"
                     ? "bg-amber-300 text-amber-950"
-                    : "bg-[#100a05] text-amber-100 border border-amber-900/50"
+                    : "bg-[var(--surface-well-deep)] text-amber-100 border border-amber-900/50"
                 }`}
                 style={{
                   boxShadow:
@@ -1305,7 +1305,7 @@ export function CustomChessGame({
 
         {/* 3. Game Control Actions Panel */}
         <div
-          className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
+          className="rounded-2xl p-4 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-3"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",

@@ -92,8 +92,8 @@ export function OnlineMatchConfigFields({
     <div className="space-y-4 min-w-0">
       {/* Time Controls */}
       <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
-        <label className="text-xs font-black uppercase tracking-wider text-[#5c3800] flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-[#c97d10] shrink-0" /> Time Control
+        <label className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)] flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0" /> Time Control
         </label>
         <SlidingSelector
           variant="chips"
@@ -104,12 +104,12 @@ export function OnlineMatchConfigFields({
           options={ONLINE_TIME_CONTROLS.map((tc, idx) => ({
             value: String(idx),
             className:
-              "clay-chip min-h-[44px] min-w-0 p-2.5 text-left flex flex-col justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+              "clay-chip min-h-[44px] min-w-0 p-2.5 text-left flex flex-col justify-center focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
             activeClassName: "clay-chip-selected",
             label: (
               <>
-                <div className="font-black text-sm text-[#2e2010]">{tc.label}</div>
-                <div className="text-xs font-bold text-[#5c4630]">{tc.desc}</div>
+                <div className="font-black text-sm text-[var(--ink-dark)]">{tc.label}</div>
+                <div className="text-xs font-bold text-[var(--ink-muted)]">{tc.desc}</div>
               </>
             ),
           }))}
@@ -118,7 +118,7 @@ export function OnlineMatchConfigFields({
         {selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1 && (
           <div className="clay-raised-sm space-y-3 p-3.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#5c4630]">
+              <span className="text-xs font-bold text-[var(--ink-muted)]">
                 Custom clock ({safeMin} | {safeInc})
               </span>
               <span className="camp-badge camp-badge-yellow !text-[11px] !py-0.5 !px-2.5">
@@ -134,7 +134,7 @@ export function OnlineMatchConfigFields({
             <div className="grid grid-cols-1 sm:grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 min-w-0">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor={minSliderId} className="text-xs font-black text-[#2e2010]">
+                  <label htmlFor={minSliderId} className="text-xs font-black text-[var(--ink-dark)]">
                     Starting minutes
                   </label>
                   <input
@@ -145,7 +145,7 @@ export function OnlineMatchConfigFields({
                     step={1}
                     value={customMinutes}
                     onChange={(e) => onCustomMinutesChange(Number(e.target.value))}
-                    className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                    className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
                   />
                 </div>
                 <input
@@ -164,7 +164,7 @@ export function OnlineMatchConfigFields({
 
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor={incSliderId} className="text-xs font-black text-[#2e2010]">
+                  <label htmlFor={incSliderId} className="text-xs font-black text-[var(--ink-dark)]">
                     Increment (seconds)
                   </label>
                   <input
@@ -175,7 +175,7 @@ export function OnlineMatchConfigFields({
                     step={1}
                     value={customIncrement}
                     onChange={(e) => onCustomIncrementChange(Number(e.target.value))}
-                    className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2"
+                    className="clay-inset w-20 min-h-[36px] px-2 text-center text-sm font-black tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
                   />
                 </div>
                 <input
@@ -198,7 +198,7 @@ export function OnlineMatchConfigFields({
 
       {/* Side / Color Selection */}
       <div className="clay-raised p-4 sm:p-5 space-y-3 min-w-0">
-        <label className="block text-xs font-black uppercase tracking-wider text-[#5c3800]">
+        <label className="block text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]">
           Your Color Preference
         </label>
         <SlidingSelector
@@ -212,18 +212,18 @@ export function OnlineMatchConfigFields({
               value: "white" as const,
               ariaLabel: "White",
               className:
-                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
               activeClassName: "clay-chip-selected",
               label: (
                 <>
                   <span
                     className="w-4 h-4 rounded-full"
                     style={{
-                      background: "linear-gradient(145deg, #fdf8f0 0%, #f5e4b0 100%)",
+                      background: "linear-gradient(145deg, var(--surface-canvas-top) 0%, var(--base-yellow) 100%)",
                       boxShadow: "var(--clay-shadow-badge)",
                     }}
                   />
-                  <span className="text-xs font-black text-[#2e2010]">White</span>
+                  <span className="text-xs font-black text-[var(--ink-dark)]">White</span>
                 </>
               ),
             },
@@ -231,12 +231,12 @@ export function OnlineMatchConfigFields({
               value: "random" as const,
               ariaLabel: "Random",
               className:
-                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
               activeClassName: "clay-chip-selected",
               label: (
                 <>
                   <span className="text-sm leading-none">🎲</span>
-                  <span className="text-xs font-black text-[#2e2010]">Random</span>
+                  <span className="text-xs font-black text-[var(--ink-dark)]">Random</span>
                 </>
               ),
             },
@@ -245,17 +245,17 @@ export function OnlineMatchConfigFields({
               ariaLabel: "Black",
               indicatorTone: "dark" as const,
               className:
-                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+                "clay-chip min-h-[44px] min-w-0 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
               activeClassName: "clay-chip-dark-selected",
               label: (
                 <>
                   <span
-                    className="w-4 h-4 rounded-full bg-[#4a3828]"
+                    className="w-4 h-4 rounded-full bg-[var(--board-sq-dark)]"
                     style={{ boxShadow: "var(--clay-shadow-badge)" }}
                   />
                   <span
                     className={`text-xs font-black ${
-                      hostColor === "black" ? "text-[#fdf3e3]" : "text-[#2e2010]"
+                      hostColor === "black" ? "text-[var(--ink-light)]" : "text-[var(--ink-dark)]"
                     }`}
                   >
                     Black

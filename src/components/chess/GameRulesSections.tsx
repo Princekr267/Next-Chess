@@ -22,7 +22,7 @@ import { SlidingSelector } from "@/components/ui/SlidingSelector";
 export type RulesVariant = "bot" | "local" | "online";
 
 export const RULES_FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2";
+  "focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2";
 
 export function onlineRulesToQuotas(rules: OnlineMatchRules): {
   hints: AssistQuota;
@@ -108,11 +108,11 @@ export function QuotaConfigurator({
   return (
     <div className="clay-raised-sm min-w-0 p-3.5 flex flex-col gap-3">
       <div className="min-w-0 flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-sm font-black text-[#2e2010]">
+        <span className="flex items-center gap-1.5 text-sm font-black text-[var(--ink-dark)]">
           {icon}
           <span className="truncate">{label}</span>
         </span>
-        <span className="text-xs font-medium text-[#5c4630] leading-snug">
+        <span className="text-xs font-medium text-[var(--ink-muted)] leading-snug">
           {helperText}
         </span>
       </div>
@@ -142,13 +142,13 @@ export function QuotaConfigurator({
       {quota.mode === "limited" && (
         <div className="space-y-1.5 pt-0.5 min-w-0 clay-fade-in motion-reduce:animate-none">
           <div className="flex items-center justify-between gap-2 min-w-0">
-            <label htmlFor={sliderId} className="text-xs font-bold text-[#5c4630]">
+            <label htmlFor={sliderId} className="text-xs font-bold text-[var(--ink-muted)]">
               Count (1–{maxLimit})
             </label>
             <span
               aria-live="polite"
               aria-label={`${label} limit: ${effectiveLimit}`}
-              className="clay-inset px-2.5 py-0.5 text-xs font-black text-[#2e2010] tabular-nums"
+              className="clay-inset px-2.5 py-0.5 text-xs font-black text-[var(--ink-dark)] tabular-nums"
             >
               {effectiveLimit}
             </span>
@@ -225,13 +225,13 @@ export function AssistToggleRow({
       className={`clay-raised-sm min-h-[44px] w-full min-w-0 p-3.5 flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none ${RULES_FOCUS_RING}`}
     >
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="text-sm font-black text-[#2e2010]">{label}</span>
-        <span className="text-xs font-medium text-[#5c4630] leading-snug">
+        <span className="text-sm font-black text-[var(--ink-dark)]">{label}</span>
+        <span className="text-xs font-medium text-[var(--ink-muted)] leading-snug">
           {helperText}
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className={`w-7 text-right text-xs font-black ${checked ? "text-[#053d2a]" : "text-[#5c4630]"}`}>
+        <span className={`w-7 text-right text-xs font-black ${checked ? "text-[var(--ink-success)]" : "text-[var(--ink-muted)]"}`}>
           {checked ? "On" : "Off"}
         </span>
         <span className="clay-toggle-track" data-checked={checked ? "true" : "false"} aria-hidden="true">
@@ -276,7 +276,7 @@ export function HelpRulesSection({
           quota={hints}
           allowUnlimited={!isOnline}
           maxLimit={isOnline ? ONLINE_MAX_HINTS : ASSIST_LIMIT_MAX}
-          icon={<Lightbulb className="w-4 h-4 text-[#c97d10] shrink-0" />}
+          icon={<Lightbulb className="w-4 h-4 text-[var(--accent-brand)] shrink-0" />}
           onChange={onHintsChange}
         />
 
@@ -292,7 +292,7 @@ export function HelpRulesSection({
           quota={undo}
           allowUnlimited={!isOnline}
           maxLimit={isOnline ? ONLINE_MAX_UNDOS : ASSIST_LIMIT_MAX}
-          icon={<RotateCcw className="w-4 h-4 text-[#5c3800] shrink-0" />}
+          icon={<RotateCcw className="w-4 h-4 text-[var(--ink-warm-accent)] shrink-0" />}
           onChange={onUndoChange}
         />
       </div>
@@ -300,11 +300,11 @@ export function HelpRulesSection({
       {hints.mode !== "off" && (
         <div className="clay-raised-sm min-w-0 p-3.5 space-y-2.5 clay-fade-in motion-reduce:animate-none">
           <div>
-            <div className="flex items-center gap-1.5 text-sm font-black text-[#2e2010]">
-              <Eye className="w-4 h-4 text-[#0f766e] shrink-0" />
+            <div className="flex items-center gap-1.5 text-sm font-black text-[var(--ink-dark)]">
+              <Eye className="w-4 h-4 text-[var(--accent-teal)] shrink-0" />
               <span>Hint Reveal</span>
             </div>
-            <p className="text-xs font-medium text-[#5c4630] leading-snug mt-0.5">
+            <p className="text-xs font-medium text-[var(--ink-muted)] leading-snug mt-0.5">
               Piece highlights only which piece to move; Move highlights origin and destination.
             </p>
           </div>
@@ -439,23 +439,23 @@ export function ReadOnlyHelpItems({
   return (
     <>
       <div className="clay-raised-sm min-w-0 p-3.5">
-        <dt className="text-xs font-bold text-[#5c4630] flex items-center gap-1.5 mb-1">
-          {isOnline && <Lightbulb className="w-3.5 h-3.5 text-[#c97d10] shrink-0" />}
+        <dt className="text-xs font-bold text-[var(--ink-muted)] flex items-center gap-1.5 mb-1">
+          {isOnline && <Lightbulb className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0" />}
           <span>{isOnline ? "Hints (per player)" : "Hints"}</span>
         </dt>
-        <dd className="text-sm font-black text-[#2e2010] break-words">{hintsText}</dd>
+        <dd className="text-sm font-black text-[var(--ink-dark)] break-words">{hintsText}</dd>
       </div>
       <div className="clay-raised-sm min-w-0 p-3.5">
-        <dt className="text-xs font-bold text-[#5c4630] flex items-center gap-1.5 mb-1">
-          {isOnline && <RotateCcw className="w-3.5 h-3.5 text-[#5c3800] shrink-0" />}
+        <dt className="text-xs font-bold text-[var(--ink-muted)] flex items-center gap-1.5 mb-1">
+          {isOnline && <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-warm-accent)] shrink-0" />}
           <span>{isOnline ? "Takeback (per player)" : "Undo"}</span>
         </dt>
-        <dd className="text-sm font-black text-[#2e2010] break-words">{undoText}</dd>
+        <dd className="text-sm font-black text-[var(--ink-dark)] break-words">{undoText}</dd>
       </div>
       {showHintRevealRow && (
         <div className="clay-raised-sm min-w-0 p-3.5">
-          <dt className="text-xs font-bold text-[#5c4630] mb-1">Hint Reveal</dt>
-          <dd className="text-sm font-black text-[#2e2010]">{revealLabel}</dd>
+          <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Hint Reveal</dt>
+          <dd className="text-sm font-black text-[var(--ink-dark)]">{revealLabel}</dd>
         </div>
       )}
     </>
@@ -474,27 +474,27 @@ export function ReadOnlyAssistsItems({
   return (
     <>
       <div className="clay-raised-sm min-w-0 p-3.5">
-        <dt className="text-xs font-bold text-[#5c4630] mb-1">Legal Moves</dt>
-        <dd className="text-sm font-black text-[#2e2010]">
+        <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Legal Moves</dt>
+        <dd className="text-sm font-black text-[var(--ink-dark)]">
           {visualAssists.showLegalMoves ? "Shown" : "Hidden"}
         </dd>
       </div>
       <div className="clay-raised-sm min-w-0 p-3.5">
-        <dt className="text-xs font-bold text-[#5c4630] mb-1">Last Move Highlight</dt>
-        <dd className="text-sm font-black text-[#2e2010]">
+        <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Last Move Highlight</dt>
+        <dd className="text-sm font-black text-[var(--ink-dark)]">
           {visualAssists.highlightLastMove ? "On" : "Off"}
         </dd>
       </div>
       <div className="clay-raised-sm min-w-0 p-3.5">
-        <dt className="text-xs font-bold text-[#5c4630] mb-1">Auto-Queen</dt>
-        <dd className="text-sm font-black text-[#2e2010]">
+        <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Auto-Queen</dt>
+        <dd className="text-sm font-black text-[var(--ink-dark)]">
           {visualAssists.autoQueen ? "On" : "Off"}
         </dd>
       </div>
       {variant === "bot" && (
         <div className="clay-raised-sm sm:col-span-2 min-w-0 p-3.5">
-          <dt className="text-xs font-bold text-[#5c4630] mb-1">Bot Eval Display</dt>
-          <dd className="text-sm font-black text-[#2e2010]">
+          <dt className="text-xs font-bold text-[var(--ink-muted)] mb-1">Bot Eval Display</dt>
+          <dd className="text-sm font-black text-[var(--ink-dark)]">
             {visualAssists.showEngineEval ? "Shown" : "Hidden"}
           </dd>
         </div>

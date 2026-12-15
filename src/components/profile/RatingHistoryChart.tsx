@@ -148,14 +148,14 @@ export function RatingHistoryChart({
           <defs>
             {/* Gradient fill under the rating curve */}
             <linearGradient id="clayRatingGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f5e4b0" stopOpacity="0.32" />
-              <stop offset="60%" stopColor="#e8c96a" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#c97d10" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="var(--chart-stroke)" stopOpacity="0.32" />
+              <stop offset="60%" stopColor="var(--chart-mid)" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="var(--chart-end)" stopOpacity="0.0" />
             </linearGradient>
 
             {/* Glowing line shadow */}
             <filter id="clayGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#f5e4b0" floodOpacity="0.3" />
+              <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--chart-stroke)" floodOpacity="0.3" />
             </filter>
           </defs>
 
@@ -178,7 +178,7 @@ export function RatingHistoryChart({
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  fill={isBaseline ? "#fde68a" : "rgba(220, 200, 175, 0.5)"}
+                  fill={isBaseline ? "var(--chart-stroke)" : "rgba(220, 200, 175, 0.5)"}
                   fontSize="11"
                   fontWeight={isBaseline ? "800" : "600"}
                   fontFamily="inherit"
@@ -196,7 +196,7 @@ export function RatingHistoryChart({
           <path
             d={linePath}
             fill="none"
-            stroke="#f5e4b0"
+            stroke="var(--chart-stroke)"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -211,12 +211,12 @@ export function RatingHistoryChart({
             const isStart = pt.result === "start";
 
             const pointColor = isStart
-              ? "#fbbf24"
+              ? "var(--chart-warn)"
               : isWin
-              ? "#34d399"
+              ? "var(--chart-best)"
               : isLoss
-              ? "#f87171"
-              : "#fbbf24";
+              ? "var(--chart-blunder)"
+              : "var(--chart-warn)";
 
             return (
               <g
@@ -234,7 +234,7 @@ export function RatingHistoryChart({
                   cy={pt.y}
                   r={isHovered ? "7" : points.length > 20 ? "3.5" : "5"}
                   fill={pointColor}
-                  stroke="#2b1a0a"
+                  stroke="var(--chart-node-stroke)"
                   strokeWidth={isHovered ? "2.5" : "2"}
                   className="transition-all duration-150"
                   style={{

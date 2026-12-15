@@ -17,12 +17,73 @@
   --clay-bg: #43341e;
   --clay-bg-surface: #50402a;    /* slightly lighter warm surface */
   --clay-bg-raised: #5c4a30;     /* cards/panels that sit above bg */
+  --font-display: var(--font-display-base), var(--font-body), system-ui, sans-serif;
 
-  /* Tinted shadow colors — same hue family as background (H=32°, S~35%) */
-  --cs-dark: rgba(28, 18, 6, 0.55);     /* outer shadow + inset dark */
-  --cs-mid:  rgba(40, 26, 10, 0.35);    /* medium depth */
-  --cs-light: rgba(255, 220, 160, 0.45); /* inset highlight: warm amber glow, not white */
-  --cs-light-sm: rgba(255, 215, 140, 0.35); /* smaller highlight for tight elements */
+  /* Light model (L2) */
+  --light-angle: 145deg;
+  --light-color: rgba(255, 220, 160, 0.45);
+  --shadow-hue: 28, 18, 6;
+
+  /* Tinted shadow colors — derived from shadow hue & light color */
+  --cs-dark: rgba(var(--shadow-hue), 0.55);     /* outer shadow + inset dark */
+  --cs-mid:  rgba(var(--shadow-hue), 0.35);     /* medium depth */
+  --cs-light: var(--light-color);               /* inset highlight */
+  --cs-light-sm: rgba(255, 215, 140, 0.35);     /* smaller highlight for tight elements */
+
+  /* Semantic surface, ink, and chrome tokens (L3 & L6) */
+  --surface-well: #181008;
+  --surface-well-deep: #100a05;
+  --surface-panel-dark: #261a0e;
+  --surface-panel-dark-elevated: #2b1d10;
+  --surface-panel-border: #48331d;
+  --surface-canvas-top: #fdf8f0;
+  --surface-canvas-bottom: #f5ecdc;
+  --surface-canvas-border: #d5c3aa;
+  --surface-backdrop: rgba(28, 18, 8, 0.72);
+  --surface-nav: rgba(15, 23, 42, 0.92);
+  --surface-nav-scrolled: rgba(15, 23, 42, 0.97);
+  --surface-footer: #0f172a;
+
+  --ink-dark: #2e2010;
+  --ink-muted: #5c4630;
+  --ink-warm-accent: #5c3800;
+  --ink-label: #6e573a;
+  --ink-sub: #4a2c00;
+  --ink-dark-muted: #d8c5aa;
+  --ink-light: #fdf3e3;
+  --ink-gold: #f5e4b0;
+
+  --accent-brand: #c97d10;
+  --accent-brand-hover: #a86408;
+  --accent-emerald: #057a55;
+  --accent-emerald-bright: #10b981;
+  --accent-emerald-soft: #34d399;
+  --accent-violet: #5b21b6;
+  --ink-violet: #250d54;
+  --surface-violet-end: #c0b0f0;
+  --ink-placeholder: #8a6d4b;
+  --accent-danger: #dc2626;
+  --ink-danger: #7f1d1d;
+  --surface-error-start: #fbe2e2;
+  --surface-error-end: #f5c5c5;
+  --ink-error: #5c1010;
+  --surface-warn-start: #faebd4;
+  --surface-warn-end: #f5d4aa;
+  --ink-warn: #5c2000;
+  --surface-success-start: #d8f4e8;
+  --surface-success-end: #b0e5d0;
+  --ink-success: #053d2a;
+  --surface-info-start: #fbf1d4;
+  --surface-info-end: #f5e4b0;
+  --selection-bg: #fbbf24;
+  --selection-fg: #19120d;
+  --focus-ring-color: #c97d10;
+  --caret-color: #c97d10;
+  --theme-color: #43341e;
+
+  --theme-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --theme-duration-scale: 1;
+  --theme-crack-duration: 1100ms;
 
   /* --- 1. Chalky Pastel Palette (further desaturated vs v1) ---
      Aim: "colored chalk", not "colored plastic."
@@ -55,10 +116,14 @@
   --board-tray-start: #4a2f1c;
   --board-tray-end: #2a1b0f;
   --board-tray-trim: rgba(251, 191, 36, 0.22);
+  --board-frame-border: #5c4a30;
+  --board-grid-border: #261509;
   --board-sq-light: #e8dcc8;
   --board-sq-dark: #4a3828;
   --board-sq-light-accent: rgba(255, 255, 255, 0.28);
   --board-sq-dark-accent: rgba(88, 66, 50, 0.3);
+  --board-sq-light-edge: rgba(190, 168, 138, 0.16);
+  --board-sq-dark-edge: rgba(28, 18, 6, 0.15);
   --board-notation-light: rgba(58, 43, 34, 0.75);
   --board-notation-dark: rgba(223, 210, 188, 0.65);
   --board-last-move: rgba(245, 158, 11, 0.24);
@@ -66,10 +131,27 @@
   --board-selected: rgba(30, 144, 255, 0.4);
   --board-selected-ring: none;
   --board-drop-ring: #d97724;
+  --board-drop-glow: rgba(201, 138, 44, 0.35);
+  --board-hint-piece: #f59e0b;
+  --board-hint-from: #fbbf24;
+  --board-hint-from-glow: rgba(251, 191, 36, 0.6);
+  --board-legal-best: #10b981;
+  --board-legal-best-glow: #34d399;
   --board-legal-dot: radial-gradient(circle, rgba(0, 0, 0, 0.3) 20%, transparent 20%);
   --board-legal-capture: radial-gradient(circle, transparent 55%, rgba(220, 20, 60, 0.55) 55%);
+  --piece-filter: none;
+  --chart-stroke: #f5e4b0;
+  --chart-mid: #e8c96a;
+  --chart-end: #c97d10;
+  --chart-blunder: #f87171;
+  --chart-mistake: #fb923c;
+  --chart-best: #34d399;
+  --chart-warn: #fbbf24;
+  --chart-node-stroke: #2b1a0a;
+  --crack-outer: #192a35;
+  --crack-inner: #f2f7fa;
 
-  /* --- 3b. Direction A & Winter Ice Material Tokens (layered over warm hearth) --- */
+  /* --- 3b. Direction A & Winter Ice Material Tokens --- */
   --walnut-ground: #241A13;
   --walnut-bench: #32241B;
   --walnut-border: #4A372B;
@@ -83,11 +165,6 @@
   --ice-sq-light: #B8CDD9;
   --ice-sq-dark: #2B4657;
   --ice-highlight: #4C829E;
-  /* Static single-frame frost textures pre-rasterised to public/ (~32 KB total) */
-  --ice-frost-texture: url("/frost-grain.webp");
-  --ice-crystal-texture: url("/frost-crystal.webp");
-  /* Pre-shaded irregular snow ridge (snow top + glacier underside shade, zero GPU filter passes) */
-  --snow-ridge-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%2214%22%20viewBox%3D%220%200%20640%2014%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffffff%22%2F%3E%3Cstop%20offset%3D%2258%25%22%20stop-color%3D%22%23eef5fb%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a6c4dc%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M%200%205.65%20L%2010%206.25%20L%2020%206.63%20L%2030%206.32%20L%2040%205.39%20L%2050%204.5%20L%2060%204.27%20L%2070%204.81%20L%2080%205.69%20L%2090%206.34%20L%20100%206.57%20L%20110%206.68%20L%20120%207%20L%20130%207.48%20L%20140%207.68%20L%20150%207.28%20L%20160%206.53%20L%20170%205.99%20L%20180%205.96%20L%20190%206.25%20L%20200%206.3%20L%20210%205.83%20L%20220%205.18%20L%20230%204.94%20L%20240%205.45%20L%20250%206.47%20L%20260%207.41%20L%20270%207.84%20L%20280%207.87%20L%20290%207.96%20L%20300%208.31%20L%20310%208.66%20L%20320%208.62%20L%20330%208.23%20L%20340%208.02%20L%20350%208.48%20L%20360%209.6%20L%20370%2010.8%20L%20380%2011%20L%20390%209.81%20L%20400%208.39%20L%20410%207.31%20L%20420%206.67%20L%20430%206.14%20L%20440%205.41%20L%20450%204.56%20L%20460%204%20L%20470%204.01%20L%20480%204.39%20L%20490%204.67%20L%20500%204.52%20L%20510%204.15%20L%20520%204.09%20L%20530%204.59%20L%20540%205.37%20L%20550%205.83%20L%20560%205.6%20L%20570%204.93%20L%20580%204.44%20L%20590%204.46%20L%20600%204.84%20L%20610%205.17%20L%20620%205.25%20L%20630%205.31%20L%20640%205.65%20L%20640%2013%20L%200%2013%20Z%22%20fill%3D%22url(%23s)%22%20stroke%3D%22rgba(66%2C102%2C132%2C0.55)%22%20stroke-width%3D%220.9%22%2F%3E%3Cpath%20d%3D%22M%200%2013.2%20L%20640%2013.2%22%20stroke%3D%22rgba(46%2C78%2C104%2C0.72)%22%20stroke-width%3D%221.4%22%2F%3E%3C%2Fsvg%3E");
 
   /* --- 4. Clay Radius Tokens --- */
   --clay-radius-sm: 16px;
@@ -187,11 +264,17 @@ dialog::backdrop {
 
   body {
     background-color: var(--clay-bg);
-    background-image: linear-gradient(160deg, #4a3820 0%, #3b2c18 55%, #2e2010 100%);
+    background-image: linear-gradient(160deg, var(--clay-bg-surface) 0%, var(--clay-bg) 55%, var(--surface-well) 100%);
     color: var(--foreground);
     min-height: 100vh;
     font-family: var(--font-body), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    caret-color: var(--caret-color);
     position: relative;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
   }
 
   h1,
@@ -277,6 +360,7 @@ dialog::backdrop {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  filter: var(--piece-filter, none);
   transition: transform 0.12s ease;
 }
 
@@ -373,12 +457,12 @@ a:focus-visible {
 
 /* ── Clay Cards ── */
 .camp-card-canvas {
-  background: linear-gradient(145deg, #fdf8f0 0%, #f5ecdc 100%);
-  color: #2e2010;
+  background: linear-gradient(var(--light-angle, 145deg), var(--surface-canvas-top) 0%, var(--surface-canvas-bottom) 100%);
+  color: var(--ink-dark);
   border: none;
   box-shadow: var(--clay-shadow-card);
   border-radius: var(--clay-radius-md);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s var(--theme-motion-ease);
 }
 
 .camp-card-dark {
@@ -847,119 +931,27 @@ a:focus-visible {
    Warm hearth base + glacier glass on nav, dialogs, and ONE hero panel only.
    ========================================================================== */
 
-/* Default dark slate nav surface (high-alpha matte glass, zero live backdrop blur lag) */
+/* Default dark nav surface (tokenized via L3/L6, zero live backdrop blur lag) */
 .nav-bar-surface {
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--surface-nav);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .nav-bar-surface[data-scrolled="true"] {
-  background: rgba(15, 23, 42, 0.97);
+  background: var(--surface-nav-scrolled);
 }
 
 .nav-bar-mobile {
-  background: rgba(15, 23, 42, 0.93);
+  background: var(--surface-nav);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .nav-bar-mobile[data-scrolled="true"] {
-  background: rgba(15, 23, 42, 0.98);
-}
-
-/* Frosted glacier tint without expensive per-frame backdrop Gaussian blur */
-:root[data-winter-theme="true"] .ice-surface {
-  position: relative;
-  background: linear-gradient(160deg, rgba(44, 62, 75, 0.94) 0%, rgba(32, 46, 56, 0.96) 100%);
-  background-color: var(--ice-glass);
-  color: var(--ice-ink-on-glass);
-  border-color: rgba(220, 232, 240, 0.34);
-}
-
-:root[data-winter-theme="true"] .ice-surface[data-scrolled="true"] {
-  background: linear-gradient(160deg, rgba(36, 51, 62, 0.97) 0%, rgba(27, 40, 49, 0.98) 100%);
-  background-color: #1f2d37;
-}
-
-:root[data-winter-theme="true"] .ice-surface > * {
-  position: relative;
-  z-index: 2;
-}
-
-@layer components {
-  /* Corner frost speckle (static WebP texture fading ~35% inward from corners).
-     Uses ::after so ::before remains exclusive to .snow-cap.
-     Never covers text, buttons, or the 64 squares (placed behind z-2 content). */
-  :root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark) {
-    position: relative;
-  }
-
-  :root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 1;
-    background-color: rgba(212, 236, 252, 0.18);
-    background-image:
-      var(--ice-crystal-texture),
-      var(--ice-frost-texture);
-    background-size:
-      192px 192px,
-      96px 96px;
-    background-position:
-      0 0,
-      31px 47px;
-    background-repeat: repeat, repeat;
-    border: 1px solid rgba(226, 244, 255, 0.34);
-    -webkit-mask-image:
-      radial-gradient(ellipse 38% 48% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 0% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 100% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%);
-    mask-image:
-      radial-gradient(ellipse 38% 48% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 0% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
-      radial-gradient(ellipse 38% 48% at 100% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%);
-  }
-}
-
-/* Dialog headers keep AA/AAA light ink contrast over dark glacier glass */
-:root[data-winter-theme="true"] .ice-dialog-header,
-:root[data-winter-theme="true"] .ice-dialog-header h2,
-:root[data-winter-theme="true"] .ice-dialog-header h3 {
-  color: var(--ice-ink-on-glass) !important;
-}
-
-:root[data-winter-theme="true"] .ice-dialog-header p {
-  color: var(--ice-rime) !important;
-}
-
-/* Unified Winter theme board token overrides (Dec 1 .. Jan 7) */
-:root[data-winter-theme="true"] {
-  --board-tray-bg: #1B2731;
-  --board-tray-start: #2A3945;
-  --board-tray-end: #1B2731;
-  --board-tray-trim: rgba(220, 232, 240, 0.36);
-  --board-sq-light: var(--ice-sq-light);
-  --board-sq-dark: var(--ice-sq-dark);
-  --board-sq-light-accent: rgba(242, 247, 250, 0.35);
-  --board-sq-dark-accent: rgba(15, 28, 38, 0.28);
-  --board-notation-light: #1F3544;
-  --board-notation-dark: #DCE8F0;
-  --board-last-move: rgba(201, 138, 44, 0.26);
-  --board-last-move-ring: inset 0 0 0 2px #9A6312, inset 0 0 0 4px #F6DDA4;
-  --board-selected: rgba(76, 130, 158, 0.48);
-  --board-selected-ring: inset 0 0 0 2px #192A35, inset 0 0 0 4px #F2F7FA;
-  --board-drop-ring: #C98A2C;
-  --board-legal-dot: radial-gradient(circle, #192A35 22%, #F2F7FA 23%, #F2F7FA 31%, transparent 32%);
-  --board-legal-capture: radial-gradient(circle, transparent 52%, #9E2B1E 53%, #F2F7FA 66%, transparent 68%);
+  background: var(--surface-nav-scrolled);
 }
 
 /* ==========================================================================
-   W2 CRYSTAL LOADING SPINNER + FROST-REF SNOW CAPS ON TOP EDGES
-   Snow rests ONLY on top-facing rails via ::before; never covers squares.
+   W2 CRYSTAL LOADING SPINNER
    ========================================================================== */
 
 @keyframes iceCrystalSpin {
@@ -983,55 +975,6 @@ a:focus-visible {
 
 :root[data-reduce-motion="true"] .ice-crystal-spin {
   animation: none;
-}
-
-@layer components {
-  :root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark) {
-    position: relative;
-  }
-
-  :root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark)::before {
-    content: "";
-    position: absolute;
-    top: var(--snow-cap-top, -7px);
-    left: var(--snow-cap-inset, 16px);
-    right: var(--snow-cap-inset, 16px);
-    height: 14px;
-    pointer-events: none;
-    z-index: 3;
-    background-image: var(--snow-ridge-mask);
-    background-size: 640px 14px;
-    background-repeat: repeat-x;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
-  }
-
-:root[data-winter-theme="true"] .snow-cap-nav {
-  --snow-cap-inset: 22px;
-  --snow-cap-top: -7px;
-}
-
-:root[data-winter-theme="true"] .snow-cap-board {
-  --snow-cap-inset: 18px;
-  --snow-cap-top: -8px;
-}
-
-:root[data-winter-theme="true"] .snow-cap-panel {
-  --snow-cap-inset: 16px;
-  --snow-cap-top: -7px;
-}
-
-:root[data-winter-theme="true"] .snow-cap-dialog {
-  --snow-cap-inset: 22px;
-  --snow-cap-top: -7px;
-}
-
-@media (max-width: 639px) {
-  :root[data-winter-theme="true"] .snow-cap-dialog-fullscreen {
-    --snow-cap-inset: 12px;
-    --snow-cap-top: -1px;
-  }
-}
 }
 
 /* ==========================================================================
@@ -1070,54 +1013,8 @@ a:focus-visible {
 }
 
 /* ==========================================================================
-   GLACIER CARD UNIFICATION (User-requested card look across dark & showcase cards)
-   Placed unlayered to override unlayered .camp-card-canvas / .camp-card-dark cleanly.
+   GLACIER CARD BASE OVERRIDES & CHECK CRACK (<= 1.2s, off under reduced motion)
    ========================================================================== */
-
-:root[data-winter-theme="true"] .camp-card-dark,
-:root[data-winter-theme="true"] .ice-showcase-card {
-  position: relative;
-  contain: layout style;
-  background: linear-gradient(
-    148deg,
-    rgba(45, 63, 76, 0.96) 0%,
-    rgba(33, 47, 57, 0.98) 56%,
-    rgba(26, 38, 47, 1) 100%
-  );
-  color: var(--ice-ink-on-glass);
-  border: 1px solid rgba(220, 232, 240, 0.30);
-  box-shadow:
-    8px 12px 18px rgba(14, 22, 29, 0.48),
-    inset 1.5px 1.5px 3px rgba(220, 232, 240, 0.22);
-}
-
-:root[data-winter-theme="true"] .camp-card-dark > *,
-:root[data-winter-theme="true"] .ice-showcase-card > * {
-  position: relative;
-  z-index: 2;
-}
-
-/* Keep floating corner badges on top of .snow-cap::before */
-:root[data-winter-theme="true"] .ice-showcase-card > .camp-badge.absolute {
-  position: absolute;
-  z-index: 10;
-}
-
-/* High-contrast light typography for cream showcase cards shifted to glacier slate */
-:root[data-winter-theme="true"] .ice-showcase-card h2,
-:root[data-winter-theme="true"] .ice-showcase-card h3 {
-  color: var(--ice-ink-on-glass) !important;
-}
-
-:root[data-winter-theme="true"] .ice-showcase-card p {
-  color: var(--ice-rime) !important;
-}
-
-:root[data-winter-theme="true"] .ice-showcase-card .ice-mode-subtitle,
-:root[data-winter-theme="true"] .ice-showcase-card .ice-step-footer {
-  color: #f5e4b0 !important;
-  border-color: rgba(220, 232, 240, 0.2) !important;
-}
 
 /* ==========================================================================
    W5(a) CHECK CRACK OVERLAY + W5(c) RESULT CRYSTAL DRAW-IN
@@ -1147,7 +1044,7 @@ a:focus-visible {
 .check-crack-line {
   stroke-dasharray: var(--crack-len, 100);
   stroke-dashoffset: var(--crack-len, 100);
-  animation: checkCrackDrawFade 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: checkCrackDrawFade var(--theme-crack-duration, 1100ms) var(--theme-motion-ease) forwards;
 }
 
 @keyframes iceCrystalDraw {

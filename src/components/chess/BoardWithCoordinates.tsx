@@ -30,7 +30,7 @@ export function BoardWithCoordinates({
 
   return (
     <div
-      className={`camp-board-tray snow-cap snow-cap-board frost-corners flex flex-col p-2 sm:p-3 relative select-none w-full ${className}`}
+      className={`camp-board-tray theme-moment-start snow-cap snow-cap-board frost-corners flex flex-col p-2 sm:p-3 relative select-none w-full ${className}`}
       style={style}
     >
       <div aria-hidden="true" className="camp-board-inlay" />

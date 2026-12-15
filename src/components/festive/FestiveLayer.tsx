@@ -2,16 +2,14 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
+import { mountThemeFx } from "@/lib/themes/fx";
 import { generateWinterSpecks } from "@/lib/winter-specks";
 import { useFestiveState } from "./useFestiveState";
 
 /**
- * Hydration-safe root synchronizer for the winter theme (Dec 1 .. Jan 7).
- * Updates documentElement dataset attributes only after mount so seasonal CSS tokens
- * (ice surfaces, snow caps, frost corners, ice board) apply with CLS 0.
- *
- * Also renders subtle, sparse CSS-only lower-area drift specks strictly on calm screens
- * (never on /play or during active games/focus mode), paused when document.hidden.
+ * Hydration-safe root synchronizer for active theme attributes & registered effects.
+ * Updates documentElement `[data-theme]`, `<meta name="theme-color">`, and Frost
+ * calm-screen CSS specks cleanly without leaks across theme switches.
  */
 export function FestiveLayer() {
   const pathname = usePathname();
@@ -22,17 +20,7 @@ export function FestiveLayer() {
 
   useEffect(() => {
     if (!isMounted) return;
-    const root = document.documentElement;
-
-    if (isActive) {
-      root.dataset.winterTheme = "true";
-    } else {
-      delete root.dataset.winterTheme;
-    }
-
-    return () => {
-      delete root.dataset.winterTheme;
-    };
+    return mountThemeFx(isActive ? "frost" : "classic");
   }, [isMounted, isActive]);
 
   useEffect(() => {
