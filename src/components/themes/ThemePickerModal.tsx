@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Palette, Sparkles, X } from "lucide-react";
+import { Gauge, Palette, Sparkles, X } from "lucide-react";
+import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { getThemeDefinition, THEME_LIST } from "@/lib/themes/registry";
@@ -106,12 +107,12 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     setReduceEffects,
   } = useTheme();
 
+  const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
+
   // Preload live theme stylesheets cleanly only once the user opens the Theme Picker
   useEffect(() => {
     if (!isOpen) return;
     void import("@/styles/themes/frost.css");
-    void import("@/styles/themes/midnight.css");
-    void import("@/styles/themes/hearth.css");
     void import("@/styles/themes/evergreen.css");
   }, [isOpen]);
 
@@ -119,9 +120,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
 
   const activeDef = getThemeDefinition(themeId);
   const liveThemes = THEME_LIST.filter((t) => t.status === "live");
-  const plannedNames = THEME_LIST.filter((t) => t.status === "planned").map(
-    (t) => t.name,
-  );
 
   const options: Array<{
     value: ThemeSelectionValue;
@@ -261,11 +259,42 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             </div>
           </button>
 
-          {plannedNames.length > 0 && (
-            <p className="text-xs font-medium text-[var(--ink-muted)] text-center">
-              Coming soon: {plannedNames.join(", ")}
-            </p>
-          )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={reduceMotion}
+            aria-label="Reduce motion"
+            onClick={toggleReduceMotion}
+            className="clay-raised-sm min-h-[44px] w-full p-3.5 flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+          >
+            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="text-sm font-black text-[var(--ink-dark)] flex items-center gap-1.5">
+                <Gauge className="w-4 h-4 text-[var(--accent-brand)] shrink-0" />
+                <span>Reduce motion</span>
+              </span>
+              <span className="text-xs font-medium text-[var(--ink-muted)] leading-snug">
+                Disables sliding transitions, entrance stagger, and micro-motion across the app.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className={`w-7 text-right text-xs font-black ${
+                  reduceMotion
+                    ? "text-[var(--ink-success)]"
+                    : "text-[var(--ink-muted)]"
+                }`}
+              >
+                {reduceMotion ? "On" : "Off"}
+              </span>
+              <span
+                className="clay-toggle-track"
+                data-checked={reduceMotion ? "true" : "false"}
+                aria-hidden="true"
+              >
+                <span className="clay-toggle-knob" />
+              </span>
+            </div>
+          </button>
         </div>
       </div>
     </OverlayDialog>

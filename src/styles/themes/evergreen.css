@@ -209,3 +209,10 @@
 :root[data-reduce-effects="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .evergreen-check-ring) {
   animation: none !important;
 }
+
+:root[data-theme="evergreen"] footer.theme-footer {
+  background-color: #101e16;
+  background-image: repeating-linear-gradient(45deg, transparent 0 7px, rgba(8, 20, 14, 0.16) 7px 8px);
+  border-top: 1px solid rgba(197, 155, 56, 0.48);
+  box-shadow: inset 0 1px 0 rgba(238, 245, 239, 0.14);
+}
