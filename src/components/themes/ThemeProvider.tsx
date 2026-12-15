@@ -28,7 +28,7 @@ import type { ThemeId, ThemePreferences } from "@/lib/themes/types";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { ThemePickerModal } from "./ThemePickerModal";
 
-export type ThemeSelectionValue = "auto" | "classic" | "frost";
+export type ThemeSelectionValue = "auto" | ThemeId;
 
 export interface ThemeContextValue {
   isMounted: boolean;
@@ -80,7 +80,7 @@ function toSelectionValue(
 ): ThemeSelectionValue {
   if (prefs.mode === "auto") return "auto";
   if (prefs.mode === "off") return "classic";
-  return resolved === "frost" ? "frost" : "classic";
+  return resolved;
 }
 
 /**

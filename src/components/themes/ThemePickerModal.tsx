@@ -106,10 +106,11 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     setReduceEffects,
   } = useTheme();
 
-  // Preload Frost stylesheet cleanly only once the user opens the Theme Picker
+  // Preload live theme stylesheets cleanly only once the user opens the Theme Picker
   useEffect(() => {
     if (!isOpen) return;
     void import("@/styles/themes/frost.css");
+    void import("@/styles/themes/midnight.css");
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -133,12 +134,15 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
       subtitle: autoLabel,
     },
     ...liveThemes.map((t) => ({
-      value: (t.id === "frost" ? "frost" : "classic") as ThemeSelectionValue,
+      value: t.id as ThemeSelectionValue,
       previewId: t.id,
       title: t.name,
       subtitle: t.blurb,
     })),
   ];
+
+  const gridColsClass =
+    options.length === 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3";
 
   return (
     <OverlayDialog
@@ -184,7 +188,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             ariaLabel="Board and page theme"
             value={selectionValue}
             onChange={selectThemeChoice}
-            className="clay-inset grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-2 rounded-2xl"
+            className={`clay-inset grid ${gridColsClass} gap-2.5 p-2 rounded-2xl`}
             options={options.map((opt) => {
               const isSelected = selectionValue === opt.value;
               return {
