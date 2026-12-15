@@ -68,12 +68,28 @@ const enableMidnightCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   };
 };
 
+const enableHearthCssAndAttrs: ThemeFxEnabler = ({ root }) => {
+  root.dataset.hearthTheme = "true";
+  if (typeof window !== "undefined") {
+    void import("@/styles/themes/hearth.css").then(() => {
+      if (root.dataset.theme === "hearth") {
+        root.style.removeProperty("background-color");
+      }
+    });
+  }
+  return () => {
+    delete root.dataset.hearthTheme;
+  };
+};
+
 const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "classic-meta": enableMetaThemeColor,
   "frost-meta": enableMetaThemeColor,
   "frost-specks": enableFrostCssAndAttrs,
   "midnight-meta": enableMetaThemeColor,
   "midnight-dial": enableMidnightCssAndAttrs,
+  "hearth-meta": enableMetaThemeColor,
+  "hearth-lamp": enableHearthCssAndAttrs,
 };
 
 /**

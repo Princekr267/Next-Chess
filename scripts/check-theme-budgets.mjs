@@ -53,6 +53,14 @@ const THEME_BUDGET_SPECS = [
       "src/lib/midnight-dial.ts",
     ],
   },
+  {
+    id: "hearth",
+    css: ["src/styles/themes/hearth.css"],
+    assets: [],
+    js: [
+      "src/lib/themes/fx.ts",
+    ],
+  },
 ];
 
 function stripTsCommentsAndWhitespace(text) {
