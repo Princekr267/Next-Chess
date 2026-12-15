@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
+import { ThemeProvider } from "@/components/themes/ThemeProvider";
 import { FestiveLayer } from "./FestiveLayer";
 import { Footer } from "@/components/footer";
 import {
@@ -87,41 +88,45 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
     expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
   });
 
-  it("Footer renders one unified >=44px Winter theme toggle (no separate Ice board button)", async () => {
+  it("Footer renders merged Theme button >=44px (no standalone Winter theme toggle) and switches to Classic cleanly", async () => {
     render(
-      <>
+      <ThemeProvider>
         <FestiveLayer />
         <Footer />
-      </>,
+      </ThemeProvider>,
     );
 
-    const winterBtn = await screen.findByRole("button", { name: "Winter theme: On" });
+    const themeBtn = await screen.findByRole("button", { name: "Theme: Frost" });
+    expect(screen.queryByRole("button", { name: /Winter theme:/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /Ice board:/i })).toBeNull();
+    expect(themeBtn.className).toContain("min-h-[44px]");
 
-    expect(winterBtn.className).toContain("min-h-[44px]");
-    expect(winterBtn).toHaveAttribute("aria-pressed", "true");
+    // Open Theme Picker -> pick Classic -> close picker -> clears winter attributes & sparse drift
+    fireEvent.click(themeBtn);
+    const classicOption = await screen.findByTestId("theme-option-classic");
+    fireEvent.click(classicOption);
+    fireEvent.click(screen.getByRole("button", { name: "Close theme picker" }));
 
-    // Turn off Winter theme -> clears root winter attribute (turning off ice chrome + board together) and sparse drift
-    fireEvent.click(winterBtn);
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Winter theme: Off" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Theme: Classic" })).toBeInTheDocument();
       expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
       expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
     });
   });
 
-  it("hides seasonal toggle and disables winter attributes automatically on Jan 8", async () => {
-    vi.setSystemTime(new Date(2027, 0, 8, 9, 0, 0));
+  it("switches winter attributes off automatically on Mar 1 (after Feb 28/29)", async () => {
+    vi.setSystemTime(new Date(2027, 2, 1, 9, 0, 0));
     render(
-      <>
+      <ThemeProvider>
         <FestiveLayer />
         <Footer />
-      </>,
+      </ThemeProvider>,
     );
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+      expect(screen.getByRole("button", { name: "Theme: Classic" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Winter theme:/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /Ice board:/ })).toBeNull();
     });

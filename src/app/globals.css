@@ -830,7 +830,7 @@ a:focus-visible {
 /* Recessed input and segmented-track trough (light clay inset depth) */
 .clay-inset {
   background: linear-gradient(145deg, var(--base-card) 0%, var(--base-cream) 100%);
-  color: #2e2010;
+  color: var(--ink-dark);
   border-radius: var(--clay-radius-sm);
   box-shadow:
     inset 3px 3px 8px var(--cs-mid),
@@ -838,8 +838,13 @@ a:focus-visible {
 }
 
 .clay-inset::placeholder {
-  color: #63492e;
+  color: var(--ink-placeholder);
   opacity: 0.85;
+}
+
+/* Classic theme architectural footer plate */
+.theme-footer {
+  box-shadow: inset 0 1px 0 var(--cs-light);
 }
 
 /* Small raised pill for presets, difficulty, side choice, and quick chips */
