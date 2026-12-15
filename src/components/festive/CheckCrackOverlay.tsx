@@ -26,7 +26,8 @@ export function CheckCrackOverlay({
   const { isMounted: themeMounted, themeId } = useTheme();
 
   const isMidnight = themeMounted && themeId === "midnight";
-  const isFrost = winterMounted && winterActive && !isMidnight;
+  const isHearth = themeMounted && themeId === "hearth";
+  const isFrost = winterMounted && winterActive && !isMidnight && !isHearth;
 
   const center = useMemo(
     () => (kingSquare ? squareToBoardCenter(kingSquare, orientation) : null),
@@ -68,6 +69,39 @@ export function CheckCrackOverlay({
             fill="none"
             stroke="var(--ink-gold)"
             strokeWidth={2}
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (isHearth) {
+    return (
+      <svg
+        viewBox="0 0 800 800"
+        aria-hidden="true"
+        data-testid="hearth-check-overlay"
+        data-king-square={kingSquare}
+        className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
+      >
+        <g key={`${kingSquare}:${triggerKey}`} className="hearth-check-ring">
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={34}
+            fill="none"
+            stroke="var(--accent-brand)"
+            strokeWidth={3.5}
+          />
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={24}
+            fill="none"
+            stroke="var(--ink-gold)"
+            strokeOpacity="0.85"
+            strokeWidth={2}
+            strokeDasharray="4 3"
           />
         </g>
       </svg>

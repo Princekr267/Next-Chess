@@ -2,6 +2,7 @@ import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { HearthEmblem } from "@/components/themes/HearthEmblem";
 import { MidnightDialEmblem } from "@/components/themes/MidnightDialEmblem";
 import { MidnightWinConfetti } from "@/components/themes/MidnightWinConfetti";
 import { useTheme } from "@/components/themes/ThemeProvider";
@@ -42,11 +43,12 @@ export function GameResultCard({
   const { isMounted, isActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
   const isMidnight = themeMounted && themeId === "midnight";
-  const winterActive = isMounted && isActive && !isMidnight;
+  const isHearth = themeMounted && themeId === "hearth";
+  const winterActive = isMounted && isActive && !isMidnight && !isHearth;
 
   if (!result) return null;
 
-  const voice = THEME_VOICES[isMidnight ? "midnight" : "classic"];
+  const voice = THEME_VOICES[isMidnight ? "midnight" : isHearth ? "hearth" : "classic"];
   const resultText =
     result === "draw"
       ? voice.resultDraw
@@ -83,6 +85,12 @@ export function GameResultCard({
           )}
           {isMidnight && (
             <MidnightDialEmblem
+              size={26}
+              className="text-[var(--ink-warm-accent)]"
+            />
+          )}
+          {isHearth && (
+            <HearthEmblem
               size={26}
               className="text-[var(--ink-warm-accent)]"
             />
@@ -195,6 +203,12 @@ export function GameResultCard({
         )}
         {isMidnight && (
           <MidnightDialEmblem
+            size={28}
+            className="text-[var(--ink-warm-accent)]"
+          />
+        )}
+        {isHearth && (
+          <HearthEmblem
             size={28}
             className="text-[var(--ink-warm-accent)]"
           />
