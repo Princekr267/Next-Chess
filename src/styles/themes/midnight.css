@@ -1,0 +1,229 @@
+/* ==========================================================================
+   MIDNIGHT THEME — "Tournament at Midnight" (<= 6 KB gzip)
+   L1 Matte Navy & Brushed Brass · L2 Cold Overhead Hall Light ·
+   L3 Tournament Slate/Brass Palette · L4 Condensed Clockwork Display ·
+   L5 Steel-Slate Board + Brass Corner Bezel · L6 Stepped Chrome ·
+   L7 Mechanical Detent Motion · L8 Dial / Check / Win Moments
+   ========================================================================== */
+
+:root[data-theme="midnight"] {
+  /* L2 Light model: cold overhead tournament lamp + warm brass catchlights */
+  --light-angle: 175deg;
+  --light-color: rgba(243, 246, 252, 0.22);
+  --shadow-hue: 9, 14, 26;
+  --cs-dark: rgba(var(--shadow-hue), 0.62);
+  --cs-mid: rgba(var(--shadow-hue), 0.36);
+  --cs-light: rgba(212, 166, 74, 0.26);
+  --cs-light-sm: rgba(243, 246, 252, 0.16);
+
+  /* L3 Palette */
+  --clay-bg: #131c2e;
+  --clay-bg-surface: #1c273f;
+  --clay-bg-raised: #243352;
+  --base-dark-bg: var(--clay-bg);
+  --base-dark-surface: var(--clay-bg-surface);
+  --base-dark-border: #d4a64a;
+  --base-text-light: #f3f6fc;
+  --base-text-muted: #cbd5e1;
+
+  --surface-well: #0c1320;
+  --surface-well-deep: #090f1a;
+  --surface-panel-dark: #1c273f;
+  --surface-panel-dark-elevated: #23304c;
+  --surface-panel-border: rgba(212, 166, 74, 0.38);
+  --surface-canvas-top: #f2f4f8;
+  --surface-canvas-bottom: #e5e9f2;
+  --surface-canvas-border: #cbd5e1;
+  --surface-backdrop: rgba(9, 14, 26, 0.78);
+  --surface-nav: rgba(20, 29, 48, 0.96);
+  --surface-nav-scrolled: rgba(15, 23, 39, 0.99);
+  --surface-footer: #0e1626;
+
+  --ink-dark: #141b29;
+  --ink-muted: #475569;
+  --ink-warm-accent: #7a5310;
+  --ink-label: #334155;
+  --ink-sub: #1e293b;
+  --ink-dark-muted: #cbd5e1;
+  --ink-light: #f3f6fc;
+  --ink-gold: #eab308;
+  --ink-placeholder: #64748b;
+
+  --accent-brand: #d4a64a;
+  --accent-brand-hover: #b88a32;
+  --theme-color: #131c2e;
+
+  /* L4 Horological Condensed Display Face */
+  --font-display: var(--font-midnight-display), var(--font-display-base), system-ui, sans-serif;
+
+  /* L5 Board, Frame & Piece Finish */
+  --board-tray-bg: #131c2e;
+  --board-tray-start: #1c273f;
+  --board-tray-end: #0e1626;
+  --board-tray-trim: rgba(212, 166, 74, 0.52);
+  --board-frame-border: #d4a64a;
+  --board-grid-border: #0f172a;
+  --board-sq-light: #cbd5e1;
+  --board-sq-dark: #27354f;
+  --board-sq-light-accent: rgba(248, 250, 252, 0.35);
+  --board-sq-dark-accent: rgba(15, 23, 42, 0.32);
+  --board-sq-light-edge: rgba(248, 250, 252, 0.28);
+  --board-sq-dark-edge: rgba(15, 23, 42, 0.25);
+  --board-notation-light: #1e293b;
+  --board-notation-dark: #e2e8f0;
+  --board-last-move: rgba(234, 179, 8, 0.28);
+  --board-last-move-ring: inset 0 0 0 2px #854d0e, inset 0 0 0 4px #eab308;
+  --board-selected: rgba(56, 189, 248, 0.38);
+  --board-selected-ring: inset 0 0 0 2px #0f172a, inset 0 0 0 4px #38bdf8;
+  --board-drop-ring: #38bdf8;
+  --board-legal-dot: radial-gradient(circle, #0f172a 22%, #f8fafc 23%, #f8fafc 31%, transparent 32%);
+  --board-legal-capture: radial-gradient(circle, transparent 52%, #ef4444 53%, #f8fafc 66%, transparent 68%);
+  --piece-filter: drop-shadow(0 2px 3px rgba(9, 14, 26, 0.5)) contrast(1.06);
+
+  /* L6 Stepped Chrome */
+  --clay-radius-md: 14px;
+  --clay-radius-sm: 10px;
+  --clay-radius-xs: 8px;
+  --selection-bg: #d4a64a;
+  --selection-fg: #0f172a;
+  --focus-ring-color: #d4a64a;
+  --caret-color: #d4a64a;
+  --slide-pill-bg: linear-gradient(145deg, #e5c476 0%, #d4a64a 100%);
+  --slide-pill-nav-bg: linear-gradient(145deg, #e5c476 0%, #c9973b 100%);
+  scrollbar-color: #d4a64a #0c1320;
+  caret-color: var(--caret-color);
+
+  /* L7 Mechanical, crisp motion */
+  --theme-motion-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --theme-duration-scale: 0.85;
+}
+
+/* Matte hall navy cards with notched brass bezel line (zero glass blur, zero frost caps) */
+:root[data-theme="midnight"] .camp-card-dark {
+  position: relative;
+  background: linear-gradient(175deg, #212e4a 0%, #182338 58%, #131c2e 100%);
+  color: var(--ink-light);
+  border: 1px solid rgba(212, 166, 74, 0.42);
+  box-shadow: 0 12px 24px rgba(9, 14, 26, 0.58), inset 0 1px 0 rgba(243, 246, 252, 0.16);
+}
+
+:root[data-theme="midnight"] :is(.snow-cap, .camp-card-dark)::before,
+:root[data-theme="midnight"] :is(.frost-corners, .camp-card-dark)::after {
+  display: none !important;
+}
+
+:root[data-theme="midnight"] .camp-board-inlay {
+  border: 1px solid rgba(212, 166, 74, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.65);
+}
+
+:root[data-theme="midnight"] .nav-bar-surface,
+:root[data-theme="midnight"] .nav-bar-mobile {
+  background: var(--surface-nav);
+  border-color: rgba(212, 166, 74, 0.4);
+}
+
+/* L8 Moments (<= 1.2s single-shot, transform/opacity only) */
+@keyframes midnightArrive {
+  from {
+    opacity: 0.86;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes midnightStartSettle {
+  from {
+    opacity: 0.9;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes midnightDetentRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-18deg);
+  }
+  28% {
+    opacity: 0.95;
+    transform: scale(1.04) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+
+@keyframes midnightDialStrike {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.95);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes midnightConfettiBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--conf-x, 0px), var(--conf-y, 90px), 0) scale(1) rotate(var(--conf-r, 180deg));
+  }
+}
+
+:root[data-theme="midnight"] .theme-moment-arrive {
+  animation: midnightArrive 300ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="midnight"] .theme-moment-start,
+:root[data-theme="midnight"] .theme-moment-result-win,
+:root[data-theme="midnight"] .theme-moment-result-draw,
+:root[data-theme="midnight"] .theme-moment-result-loss {
+  animation: midnightStartSettle 280ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="midnight"] .midnight-check-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: midnightDetentRing 600ms var(--theme-motion-ease) both;
+}
+
+:root[data-theme="midnight"] .midnight-dial-strike {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: midnightDialStrike 1150ms var(--theme-motion-ease) forwards;
+}
+
+:root[data-theme="midnight"] .midnight-confetti-piece {
+  animation: midnightConfettiBurst 1650ms var(--theme-motion-ease) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="midnight"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .midnight-check-ring, .midnight-dial-strike, .midnight-confetti-piece) {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .midnight-check-ring, .midnight-dial-strike, .midnight-confetti-piece),
+:root[data-reduce-effects="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .midnight-check-ring, .midnight-dial-strike, .midnight-confetti-piece) {
+  animation: none !important;
+}
