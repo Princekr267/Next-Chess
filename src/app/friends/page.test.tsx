@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "@/lib/http";
+import { dispatchFriendsSyncEvent } from "@/components/friends/useUserChannel";
 import FriendsPage from "./page";
 
 const mockUseSession = vi.fn();
@@ -154,5 +155,66 @@ describe("/friends page (P1)", () => {
     await user.click(await screen.findByRole("button", { name: /challenge bob/i }));
     expect(await screen.findByRole("dialog", {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByText(/Challenge Bob/i)).toBeInTheDocument();
+  }, 20_000);
+
+  it("keeps focus on Hints radio control when background friends sync re-renders the page", async () => {
+    const user = userEvent.setup();
+    mockUseSession.mockReturnValue({
+      data: { user: { id: "u1", name: "Alice" } },
+      isPending: false,
+    });
+
+    const makeFriendsPayload = () => ({
+      data: {
+        friends: [
+          { id: "u2", name: "Bob", image: null, rating: 1300, since: "2026-12-08T00:00:00Z" },
+        ],
+        incoming: [],
+        outgoing: [],
+      },
+    });
+    const getMock = vi.mocked(http.get);
+    getMock.mockImplementation(async (url: string) => {
+      if (url === "/api/friends/me") {
+        return { data: { friendCode: "MYCODE23" } };
+      }
+      return makeFriendsPayload();
+    });
+
+    render(<FriendsPage />);
+
+    await user.click(await screen.findByRole("button", { name: /challenge bob/i }));
+    await screen.findByRole("dialog", {}, { timeout: 10_000 });
+
+    const hintsGroup = await screen.findByRole(
+      "radiogroup",
+      { name: "Hints mode" },
+      { timeout: 10_000 },
+    );
+    const limitedBtn = hintsGroup.querySelector<HTMLButtonElement>(
+      'button[data-slide-key="limited"]',
+    );
+    expect(limitedBtn).not.toBeNull();
+
+    await user.click(limitedBtn!);
+    expect(document.activeElement).toBe(limitedBtn);
+
+    const callsBeforeSync = getMock.mock.calls.length;
+
+    // Simulate background poll / realtime sync triggering FriendsContent re-render
+    act(() => {
+      dispatchFriendsSyncEvent();
+    });
+
+    await waitFor(() => {
+      expect(getMock.mock.calls.length).toBeGreaterThan(callsBeforeSync);
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    // Focus must stay on Hints control and NOT jump back to the top close button
+    expect(document.activeElement).toBe(limitedBtn);
   }, 20_000);
 });
