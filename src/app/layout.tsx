@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Rubik, Plus_Jakarta_Sans } from "next/font/google";
+import { Rubik, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -12,7 +12,14 @@ import "./globals.css";
 const displayFont = Rubik({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
-  variable: "--font-display",
+  variable: "--font-display-base",
+  display: "swap",
+});
+
+const frostDisplayFont = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-frost-display",
   display: "swap",
 });
 
@@ -55,8 +62,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-amber-400 selection:text-black">
+    <html
+      lang="en"
+      className={`${displayFont.variable} ${frostDisplayFont.variable} ${bodyFont.variable}`}
+    >
+      <body className="min-h-screen flex flex-col antialiased">
         <MotionProvider>
           <ToastProvider>
             <ReportProblemProvider>

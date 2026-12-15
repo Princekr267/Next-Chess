@@ -46,7 +46,7 @@ export function CheckCrackOverlay({
             key={idx}
             d={seg.d}
             fill="none"
-            stroke="#192A35"
+            stroke="var(--crack-outer)"
             strokeWidth={5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -59,7 +59,7 @@ export function CheckCrackOverlay({
             key={`hi-${idx}`}
             d={seg.d}
             fill="none"
-            stroke="#F2F7FA"
+            stroke="var(--crack-inner)"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"

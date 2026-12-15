@@ -1,0 +1,336 @@
+/* ==========================================================================
+   FROST THEME — "Winter Window" (Dec 1 .. Jan 7, <= 6 KB gzip)
+   L1 Material · L2 Light · L3 Palette · L4 Display Type · L5 Board/Piece ·
+   L6 Chrome · L7 Motion Character · L8 Single-shot Moments (<= 1.2s)
+   ========================================================================== */
+
+:root[data-theme="frost"],
+:root[data-winter-theme="true"] {
+  /* L2 Light model: crisp cool top-left rim light, slate shadow hue */
+  --light-angle: 140deg;
+  --light-color: rgba(220, 232, 240, 0.28);
+  --shadow-hue: 14, 22, 29;
+  --cs-dark: rgba(var(--shadow-hue), 0.56);
+  --cs-mid: rgba(var(--shadow-hue), 0.34);
+  --cs-light: rgba(220, 232, 240, 0.28);
+  --cs-light-sm: rgba(220, 232, 240, 0.22);
+
+  /* L3 Palette */
+  --clay-bg: #1e2b36;
+  --clay-bg-surface: #293945;
+  --clay-bg-raised: #334655;
+  --base-dark-bg: var(--clay-bg);
+  --base-dark-surface: var(--clay-bg-surface);
+  --base-dark-border: #4c6b7e;
+  --base-text-light: #f2f7fa;
+  --base-text-muted: #c7dae6;
+
+  --surface-well: #141f28;
+  --surface-well-deep: #0f1820;
+  --surface-panel-dark: #22313c;
+  --surface-panel-dark-elevated: #293946;
+  --surface-panel-border: #3b5163;
+  --surface-canvas-top: #f4f8fb;
+  --surface-canvas-bottom: #e4eef5;
+  --surface-canvas-border: #b7cad8;
+  --surface-backdrop: rgba(14, 22, 29, 0.74);
+  --surface-nav: rgba(34, 49, 60, 0.94);
+  --surface-footer: #152028;
+
+  --ink-dark: #15222c;
+  --ink-muted: #354b5c;
+  --ink-warm-accent: #1b384d;
+  --ink-label: #41596b;
+  --ink-sub: #1d3c52;
+  --ink-dark-muted: #c7dae6;
+  --ink-light: #f2f7fa;
+  --ink-gold: #dce8f0;
+  --ink-placeholder: #5a7387;
+
+  --accent-brand: #4c829e;
+  --accent-brand-hover: #3a6c86;
+  --theme-color: #1e2b36;
+
+  /* L4 Display face (loaded via next/font variable when Frost activates) */
+  --font-display: var(--font-frost-display), var(--font-display-base), system-ui, sans-serif;
+
+  /* Frost static textures + snow-ridge SVG mask (budgeted <= 40 KB) */
+  --ice-frost-texture: url("/frost-grain.webp");
+  --ice-crystal-texture: url("/frost-crystal.webp");
+  --snow-ridge-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%2214%22%20viewBox%3D%220%200%20640%2014%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffffff%22%2F%3E%3Cstop%20offset%3D%2258%25%22%20stop-color%3D%22%23eef5fb%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a6c4dc%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M%200%205.65%20L%2010%206.25%20L%2020%206.63%20L%2030%206.32%20L%2040%205.39%20L%2050%204.5%20L%2060%204.27%20L%2070%204.81%20L%2080%205.69%20L%2090%206.34%20L%20100%206.57%20L%20110%206.68%20L%20120%207%20L%20130%207.48%20L%20140%207.68%20L%20150%207.28%20L%20160%206.53%20L%20170%205.99%20L%20180%205.96%20L%20190%206.25%20L%20200%206.3%20L%20210%205.83%20L%20220%205.18%20L%20230%204.94%20L%20240%205.45%20L%20250%206.47%20L%20260%207.41%20L%20270%207.84%20L%20280%207.87%20L%20290%207.96%20L%20300%208.31%20L%20310%208.66%20L%20320%208.62%20L%20330%208.23%20L%20340%208.02%20L%20350%208.48%20L%20360%209.6%20L%20370%2010.8%20L%20380%2011%20L%20390%209.81%20L%20400%208.39%20L%20410%207.31%20L%20420%206.67%20L%20430%206.14%20L%20440%205.41%20L%20450%204.56%20L%20460%204%20L%20470%204.01%20L%20480%204.39%20L%20490%204.67%20L%20500%204.52%20L%20510%204.15%20L%20520%204.09%20L%20530%204.59%20L%20540%205.37%20L%20550%205.83%20L%20560%205.6%20L%20570%204.93%20L%20580%204.44%20L%20590%204.46%20L%20600%204.84%20L%20610%205.17%20L%20620%205.25%20L%20630%205.31%20L%20640%205.65%20L%20640%2013%20L%200%2013%20Z%22%20fill%3D%22url(%23s)%22%20stroke%3D%22rgba(66%2C102%2C132%2C0.55)%22%20stroke-width%3D%220.9%22%2F%3E%3Cpath%20d%3D%22M%200%2013.2%20L%20640%2013.2%22%20stroke%3D%22rgba(46%2C78%2C104%2C0.72)%22%20stroke-width%3D%221.4%22%2F%3E%3C%2Fsvg%3E");
+
+  /* L5 Board, Frame & Piece Finish */
+  --board-tray-bg: #1b2731;
+  --board-tray-start: #2a3945;
+  --board-tray-end: #1b2731;
+  --board-tray-trim: rgba(220, 232, 240, 0.36);
+  --board-frame-border: #4c6b7e;
+  --board-grid-border: #192a35;
+  --board-sq-light: var(--ice-sq-light);
+  --board-sq-dark: var(--ice-sq-dark);
+  --board-sq-light-accent: rgba(242, 247, 250, 0.35);
+  --board-sq-dark-accent: rgba(15, 28, 38, 0.28);
+  --board-sq-light-edge: rgba(220, 232, 240, 0.35);
+  --board-sq-dark-edge: rgba(15, 28, 38, 0.25);
+  --board-notation-light: #1f3544;
+  --board-notation-dark: #dce8f0;
+  --board-last-move: rgba(201, 138, 44, 0.26);
+  --board-last-move-ring: inset 0 0 0 2px #9a6312, inset 0 0 0 4px #f6dda4;
+  --board-selected: rgba(76, 130, 158, 0.48);
+  --board-selected-ring: inset 0 0 0 2px #192a35, inset 0 0 0 4px #f2f7fa;
+  --board-drop-ring: #4c829e;
+  --board-legal-dot: radial-gradient(circle, #192a35 22%, #f2f7fa 23%, #f2f7fa 31%, transparent 32%);
+  --board-legal-capture: radial-gradient(circle, transparent 52%, #9e2b1e 53%, #f2f7fa 66%, transparent 68%);
+  --piece-filter: drop-shadow(0 2px 3px rgba(14, 22, 29, 0.42)) contrast(1.04);
+
+  /* L6 Chrome */
+  --selection-bg: #b8cdd9;
+  --selection-fg: #15222c;
+  --focus-ring-color: #7fb3cf;
+  --caret-color: #4c829e;
+  --slide-pill-bg: linear-gradient(145deg, #dce8f0 0%, #b8cdd9 100%);
+  --slide-pill-nav-bg: linear-gradient(145deg, #e5eff5 0%, #c6dae6 100%);
+  scrollbar-color: #4c829e #141f28;
+  caret-color: var(--caret-color);
+
+  /* L7 Motion Character: crisp entry + slow winter settle */
+  --theme-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --theme-duration-scale: 0.92;
+  --theme-crack-duration: 1100ms;
+}
+
+:root[data-theme="frost"] .ice-surface,
+:root[data-winter-theme="true"] .ice-surface {
+  position: relative;
+  background: linear-gradient(160deg, rgba(44, 62, 75, 0.94) 0%, rgba(32, 46, 56, 0.96) 100%);
+  background-color: var(--ice-glass);
+  color: var(--ice-ink-on-glass);
+  border-color: rgba(220, 232, 240, 0.34);
+}
+
+:root[data-theme="frost"] .ice-surface[data-scrolled="true"],
+:root[data-winter-theme="true"] .ice-surface[data-scrolled="true"] {
+  background: linear-gradient(160deg, rgba(36, 51, 62, 0.97) 0%, rgba(27, 40, 49, 0.98) 100%);
+  background-color: #1f2d37;
+}
+
+:root[data-theme="frost"] .ice-surface > *,
+:root[data-winter-theme="true"] .ice-surface > * {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-theme="frost"] :is(.frost-corners, .camp-card-dark),
+:root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark) {
+  position: relative;
+}
+
+:root[data-theme="frost"] :is(.frost-corners, .camp-card-dark)::after,
+:root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-color: rgba(212, 236, 252, 0.18);
+  background-image: var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 192px 192px, 96px 96px;
+  background-position: 0 0, 31px 47px;
+  background-repeat: repeat, repeat;
+  border: 1px solid rgba(226, 244, 255, 0.34);
+  -webkit-mask-image:
+    radial-gradient(ellipse 38% 48% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 0% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 100% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%);
+  mask-image:
+    radial-gradient(ellipse 38% 48% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 0% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%),
+    radial-gradient(ellipse 38% 48% at 100% 100%, #000 0%, rgba(0, 0, 0, 0.52) 24%, transparent 46%);
+}
+
+:root[data-theme="frost"] .ice-dialog-header,
+:root[data-theme="frost"] .ice-dialog-header h2,
+:root[data-theme="frost"] .ice-dialog-header h3,
+:root[data-winter-theme="true"] .ice-dialog-header,
+:root[data-winter-theme="true"] .ice-dialog-header h2,
+:root[data-winter-theme="true"] .ice-dialog-header h3 {
+  color: var(--ice-ink-on-glass) !important;
+}
+
+:root[data-theme="frost"] .ice-dialog-header p,
+:root[data-winter-theme="true"] .ice-dialog-header p {
+  color: var(--ice-rime) !important;
+}
+
+:root[data-theme="frost"] :is(.snow-cap, .camp-card-dark),
+:root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark) {
+  position: relative;
+}
+
+:root[data-theme="frost"] :is(.snow-cap, .camp-card-dark)::before,
+:root[data-winter-theme="true"] :is(.snow-cap, .camp-card-dark)::before {
+  content: "";
+  position: absolute;
+  top: var(--snow-cap-top, -7px);
+  left: var(--snow-cap-inset, 16px);
+  right: var(--snow-cap-inset, 16px);
+  height: 14px;
+  pointer-events: none;
+  z-index: 3;
+  background-image: var(--snow-ridge-mask);
+  background-size: 640px 14px;
+  background-repeat: repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+:root[data-theme="frost"] .snow-cap-nav,
+:root[data-winter-theme="true"] .snow-cap-nav {
+  --snow-cap-inset: 22px;
+  --snow-cap-top: -7px;
+}
+
+:root[data-theme="frost"] .snow-cap-board,
+:root[data-winter-theme="true"] .snow-cap-board {
+  --snow-cap-inset: 18px;
+  --snow-cap-top: -8px;
+}
+
+:root[data-theme="frost"] .snow-cap-panel,
+:root[data-winter-theme="true"] .snow-cap-panel {
+  --snow-cap-inset: 16px;
+  --snow-cap-top: -7px;
+}
+
+:root[data-theme="frost"] .snow-cap-dialog,
+:root[data-winter-theme="true"] .snow-cap-dialog {
+  --snow-cap-inset: 22px;
+  --snow-cap-top: -7px;
+}
+
+@media (max-width: 639px) {
+  :root[data-theme="frost"] .snow-cap-dialog-fullscreen,
+  :root[data-winter-theme="true"] .snow-cap-dialog-fullscreen {
+    --snow-cap-inset: 12px;
+    --snow-cap-top: -1px;
+  }
+}
+
+:root[data-theme="frost"] .camp-card-dark,
+:root[data-theme="frost"] .ice-showcase-card,
+:root[data-winter-theme="true"] .camp-card-dark,
+:root[data-winter-theme="true"] .ice-showcase-card {
+  position: relative;
+  contain: layout style;
+  background: linear-gradient(148deg, rgba(45, 63, 76, 0.96) 0%, rgba(33, 47, 57, 0.98) 56%, rgba(26, 38, 47, 1) 100%);
+  color: var(--ice-ink-on-glass);
+  border: 1px solid rgba(220, 232, 240, 0.3);
+  box-shadow: 8px 12px 18px rgba(14, 22, 29, 0.48), inset 1.5px 1.5px 3px rgba(220, 232, 240, 0.22);
+}
+
+:root[data-theme="frost"] .camp-card-dark > *,
+:root[data-theme="frost"] .ice-showcase-card > *,
+:root[data-winter-theme="true"] .camp-card-dark > *,
+:root[data-winter-theme="true"] .ice-showcase-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-theme="frost"] .ice-showcase-card > .camp-badge.absolute,
+:root[data-winter-theme="true"] .ice-showcase-card > .camp-badge.absolute {
+  position: absolute;
+  z-index: 10;
+}
+
+:root[data-theme="frost"] .ice-showcase-card h2,
+:root[data-theme="frost"] .ice-showcase-card h3,
+:root[data-winter-theme="true"] .ice-showcase-card h2,
+:root[data-winter-theme="true"] .ice-showcase-card h3 {
+  color: var(--ice-ink-on-glass) !important;
+}
+
+:root[data-theme="frost"] .ice-showcase-card p,
+:root[data-winter-theme="true"] .ice-showcase-card p {
+  color: var(--ice-rime) !important;
+}
+
+:root[data-theme="frost"] .ice-showcase-card .ice-mode-subtitle,
+:root[data-theme="frost"] .ice-showcase-card .ice-step-footer,
+:root[data-winter-theme="true"] .ice-showcase-card .ice-mode-subtitle,
+:root[data-winter-theme="true"] .ice-showcase-card .ice-step-footer {
+  color: #f5e4b0 !important;
+  border-color: rgba(220, 232, 240, 0.2) !important;
+}
+
+/* L8 Moments (<= 1.2 s single-shot: arrive, start, check, result) */
+@keyframes frostArrive {
+  from {
+    opacity: 0.85;
+    transform: translateY(4px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes frostStartSettle {
+  from {
+    opacity: 0.88;
+    transform: scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+:root[data-theme="frost"] .theme-moment-arrive,
+:root[data-winter-theme="true"] .theme-moment-arrive {
+  animation: frostArrive 480ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="frost"] .theme-moment-start,
+:root[data-winter-theme="true"] .theme-moment-start {
+  animation: frostStartSettle 420ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="frost"] .theme-moment-result-win,
+:root[data-winter-theme="true"] .theme-moment-result-win {
+  animation: frostStartSettle 460ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="frost"] .theme-moment-result-draw,
+:root[data-winter-theme="true"] .theme-moment-result-draw {
+  animation: frostArrive 360ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="frost"] .theme-moment-result-loss,
+:root[data-winter-theme="true"] .theme-moment-result-loss {
+  animation: frostStartSettle 320ms var(--theme-motion-ease) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="frost"] .theme-moment-arrive,
+  :root[data-theme="frost"] .theme-moment-start,
+  :root[data-winter-theme="true"] .theme-moment-arrive,
+  :root[data-winter-theme="true"] .theme-moment-start {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .theme-moment-arrive,
+:root[data-reduce-motion="true"] .theme-moment-start,
+:root[data-reduce-effects="true"] .theme-moment-arrive,
+:root[data-reduce-effects="true"] .theme-moment-start {
+  animation: none;
+}
+
+:root[data-reduce-effects="true"] .winter-specks-layer,
+:root[data-reduce-effects="true"] :is(.snow-cap, .camp-card-dark)::before,
+:root[data-reduce-effects="true"] :is(.frost-corners, .camp-card-dark)::after {
+  display: none !important;
+}
