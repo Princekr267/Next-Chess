@@ -102,6 +102,7 @@ function FriendsContent() {
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<"code" | "link" | null>(null);
   const [challengingFriend, setChallengingFriend] = useState<FriendUserSummary | null>(null);
+  const handleCloseChallengeModal = useCallback(() => setChallengingFriend(null), []);
   const { isMounted, isActive } = useFestiveState();
   const winterActive = isMounted && isActive;
 
@@ -651,7 +652,7 @@ function FriendsContent() {
       {challengingFriend && (
         <DynamicChallengeFriendModal
           friend={challengingFriend}
-          onClose={() => setChallengingFriend(null)}
+          onClose={handleCloseChallengeModal}
         />
       )}
     </main>
