@@ -59,7 +59,7 @@ export function OverlayDialog({
   ariaLabel,
   ariaLabelledBy,
   initialFocusRef,
-  layoutClassName = "open:flex items-end sm:items-center justify-center bg-[#1c1208]/75 p-0 sm:p-4",
+  layoutClassName = "open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4",
   children,
 }: OverlayDialogProps) {
   const container = useSyncExternalStore(

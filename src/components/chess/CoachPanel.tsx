@@ -229,7 +229,7 @@ export function CoachPanel({
             : "Replay and analyze completed saved games from History to unlock AI Coach reports."}
         </p>
         {templateFallback && (
-          <div className="mt-2 rounded-xl p-3 bg-[#1a1109] border border-amber-900/35 text-left space-y-2">
+          <div className="mt-2 rounded-xl p-3 bg-[var(--surface-panel-dark)] border border-amber-900/35 text-left space-y-2">
             <span className="camp-badge camp-badge-slate !text-[10px]">
               Engine-only summary
             </span>
@@ -280,17 +280,17 @@ export function CoachPanel({
         ariaLabel="Coaching explanation level"
         value={level}
         onChange={setLevel}
-        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#181008]"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--surface-well)]"
         options={COACH_LEVELS.map((lvl) => ({
           value: lvl,
           label: LEVEL_LABELS[lvl],
           disabled: isGenerating,
           className:
             "min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center transition-colors disabled:opacity-60",
-          activeClassName: "text-[#5c3800]",
+          activeClassName: "text-[var(--ink-warm-accent)]",
           inactiveClassName: "text-amber-100/80 hover:text-white hover:bg-white/5",
           activeStyle: {
-            background: "linear-gradient(145deg, var(--base-yellow) 0%, #e8c96a 100%)",
+            background: "var(--slide-pill-bg)",
             boxShadow: "var(--clay-shadow-badge)",
           },
         }))}
@@ -301,7 +301,7 @@ export function CoachPanel({
         <div
           aria-busy="true"
           aria-label={isGenerating ? "Generating coaching report" : "Checking coach availability"}
-          className="rounded-xl p-4 bg-[#1a1109] border border-amber-900/35 space-y-2.5 motion-reduce:animate-none animate-pulse"
+          className="rounded-xl p-4 bg-[var(--surface-panel-dark)] border border-amber-900/35 space-y-2.5 motion-reduce:animate-none animate-pulse"
         >
           <div className="h-3.5 w-3/4 rounded bg-amber-900/40" />
           <div className="h-3 w-full rounded bg-amber-900/30" />
@@ -355,13 +355,13 @@ export function CoachPanel({
       {!statusLoading && !isGenerating && displayedReport && (
         <div className="flex flex-col gap-3">
           {displayedReport.note && (
-            <div className="rounded-xl px-3 py-2 bg-[#2a1d10] border border-amber-800/40 text-xs font-bold text-amber-200">
+            <div className="rounded-xl px-3 py-2 bg-[var(--surface-panel-dark-elevated)] border border-amber-800/40 text-xs font-bold text-amber-200">
               {displayedReport.note}
             </div>
           )}
 
           {/* Summary Card */}
-          <div className="rounded-xl p-3.5 bg-[#1a1109] border border-amber-900/35 space-y-1.5">
+          <div className="rounded-xl p-3.5 bg-[var(--surface-panel-dark)] border border-amber-900/35 space-y-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-black uppercase tracking-wider text-amber-300/90">
                 Game Summary
@@ -383,7 +383,7 @@ export function CoachPanel({
 
           {/* Strengths */}
           {displayedReport.strengths.length > 0 && (
-            <div className="rounded-xl p-3.5 bg-[#1a1109] border border-amber-900/35 space-y-2">
+            <div className="rounded-xl p-3.5 bg-[var(--surface-panel-dark)] border border-amber-900/35 space-y-2">
               <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Strengths</span>
@@ -399,7 +399,7 @@ export function CoachPanel({
           )}
 
           {/* Focus Area */}
-          <div className="rounded-xl p-3.5 bg-[#1a1109] border border-amber-900/35 space-y-1.5">
+          <div className="rounded-xl p-3.5 bg-[var(--surface-panel-dark)] border border-amber-900/35 space-y-1.5">
             <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
               <Target className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Focus Area</span>

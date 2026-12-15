@@ -44,13 +44,20 @@ export function GameResultCard({
     result === "draw"
       ? "Game drawn."
       : result === "win"
-      ? "You won! 🎉"
+      ? "You won."
       : "You lost.";
+
+  const resultMomentClass =
+    result === "draw"
+      ? "theme-moment-result-draw"
+      : result === "win"
+      ? "theme-moment-result-win"
+      : "theme-moment-result-loss";
 
   if (isOverlay) {
     return (
       <div
-        className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
+        className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center ${resultMomentClass} animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
       >
         <div className="flex items-center justify-center gap-2 mb-0.5">
           {winterActive && (
@@ -58,7 +65,7 @@ export function GameResultCard({
               seed={`result-${result}-${reason ?? "end"}`}
               depth={2}
               size={26}
-              className="ice-crystal-draw text-[#2B4657] shrink-0"
+              className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
             />
           )}
           <div className="text-lg font-black">{resultText}</div>
@@ -150,7 +157,7 @@ export function GameResultCard({
 
   return (
     <div
-      className={`camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${className}`}
+      className={`camp-card-canvas w-full px-4 py-3 text-sm font-black text-center ${resultMomentClass} ${className}`}
     >
       <div className="flex items-center justify-center gap-2">
         {winterActive && (
@@ -158,7 +165,7 @@ export function GameResultCard({
             seed={`result-${result}-${reason ?? "end"}`}
             depth={2}
             size={28}
-            className="ice-crystal-draw text-[#2B4657] shrink-0"
+            className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
           />
         )}
         <div className="text-base sm:text-lg font-black">{resultText}</div>

@@ -150,7 +150,7 @@ export function PromotionModal({
               key={option.type}
               type="button"
               onClick={() => onSelectPiece(option.type)}
-              className="group relative flex flex-col items-center justify-between p-3 rounded-xl border-2 border-[#d5c3aa] bg-[#fdf8f0] hover:bg-[#fff9ed] hover:border-amber-500 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer shadow-[3px_3px_0px_#261a0e] text-center select-none"
+              className="group relative flex flex-col items-center justify-between p-3 rounded-xl border-2 border-[var(--surface-canvas-border)] bg-[var(--surface-canvas-top)] hover:brightness-105 hover:border-amber-500 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] text-center select-none"
             >
               {/* Hotkey Indicator */}
               <span className="absolute top-1.5 right-1.5 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-amber-200/90 text-amber-950 border border-amber-300 shadow-xs">
@@ -188,7 +188,7 @@ export function PromotionModal({
           <button
             type="button"
             onClick={onCancel}
-            className="camp-btn camp-btn-slate text-xs py-1.5 px-3 font-black shadow-[1px_1px_0px_#000] ml-auto"
+            className="camp-btn camp-btn-slate text-xs py-1.5 px-3 font-black shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)] ml-auto"
           >
             Cancel Move (Esc)
           </button>
