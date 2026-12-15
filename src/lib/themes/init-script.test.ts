@@ -78,6 +78,13 @@ describe("THEMES-v2 T5 pre-paint init script", () => {
       JSON.stringify({ mode: "manual", themeId: "midnight" }),
     );
     runInitScript();
+    expect(document.documentElement.dataset.theme).toBe("midnight");
+
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "hearth" }),
+    );
+    runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");
 
     window.localStorage.removeItem(THEME_STORAGE_KEY);

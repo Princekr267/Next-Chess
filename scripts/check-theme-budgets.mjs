@@ -44,6 +44,15 @@ const THEME_BUDGET_SPECS = [
       "src/lib/crystal.ts",
     ],
   },
+  {
+    id: "midnight",
+    css: ["src/styles/themes/midnight.css"],
+    assets: [],
+    js: [
+      "src/lib/themes/fx.ts",
+      "src/lib/midnight-dial.ts",
+    ],
+  },
 ];
 
 function stripTsCommentsAndWhitespace(text) {

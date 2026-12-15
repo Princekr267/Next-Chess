@@ -6,6 +6,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
   beforeEach(() => {
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.winterTheme;
+    delete document.documentElement.dataset.midnightTheme;
     delete document.documentElement.dataset.reduceEffects;
     document
       .querySelectorAll('meta[name="theme-color"]')
@@ -56,8 +57,8 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
       return origClearInterval(...args);
     }) as typeof clearInterval);
 
-    const sequence: ThemeId[] = ["classic", "frost"];
-    for (let i = 0; i < 20; i += 1) {
+    const sequence: ThemeId[] = ["classic", "frost", "midnight"];
+    for (let i = 0; i < 24; i += 1) {
       const id = sequence[i % sequence.length];
       const cleanup = mountThemeFx(id, { reduceEffects: i % 3 === 0 });
       expect(document.documentElement.dataset.theme).toBe(id);
@@ -66,8 +67,14 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#1e2b36");
+      } else if (id === "midnight") {
+        expect(document.documentElement.dataset.midnightTheme).toBe("true");
+        expect(
+          document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+        ).toBe("#131c2e");
       } else {
         expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+        expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#43341e");
@@ -82,6 +89,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     expect(activeIntervals).toBe(0);
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+    expect(document.documentElement.dataset.midnightTheme).toBeUndefined();
     expect(document.documentElement.dataset.reduceEffects).toBeUndefined();
   });
 });

@@ -25,15 +25,17 @@ describe("THEMES-v2 T1 registry & resolveTheme", () => {
     expect(resolveTheme({ mode: "auto" }, jan8)).toBe("classic");
   });
 
-  it("handles disabled mode and prevents planned themes from resolving", () => {
+  it("handles disabled mode, allows live themes, and prevents planned themes from resolving", () => {
     const dec15 = new Date(2026, 11, 15, 12, 0, 0);
 
     expect(resolveTheme({ mode: "off" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "classic" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "frost" }, new Date(2026, 6, 1))).toBe("frost");
+    expect(resolveTheme({ mode: "manual", themeId: "midnight" }, new Date(2026, 6, 1))).toBe(
+      "midnight",
+    );
 
     // Planned themes must never resolve
-    expect(resolveTheme({ mode: "manual", themeId: "midnight" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "hearth" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "evergreen" }, dec15)).toBe("classic");
   });
