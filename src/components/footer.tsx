@@ -6,13 +6,17 @@ import { writeFestivePreference } from "@/lib/festive";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { useTheme } from "@/components/themes/ThemeProvider";
+import { getThemeDefinition } from "@/lib/themes/registry";
 
 export function Footer() {
   const { data: session, isPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
   const { openReport } = useReportProblem();
   const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
+  const { themeId, openThemePicker } = useTheme();
   const { isMounted, isSeason, isEnabled } = useFestiveState();
+  const activeThemeName = getThemeDefinition(themeId).name;
 
   return (
     <footer className="mt-auto px-6 py-8 border-t border-slate-800/80 bg-[var(--surface-footer)]">
@@ -38,6 +42,13 @@ export function Footer() {
           <Link href="/play?mode=local" className="hover:text-amber-300 transition-colors">
             Local Board
           </Link>
+          <button
+            type="button"
+            onClick={openThemePicker}
+            className="min-h-[44px] px-2 hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            Theme: {activeThemeName}
+          </button>
           <button
             type="button"
             onClick={() => openReport()}
