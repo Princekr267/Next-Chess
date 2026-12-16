@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { mountThemeFx } from "@/lib/themes/fx";
 import { generateWinterSpecks } from "@/lib/winter-specks";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
+import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
 import { useFestiveState } from "./useFestiveState";
 
 /**
@@ -43,36 +44,43 @@ export function FestiveLayer() {
 
   const isCalmScreen = !pathname?.startsWith("/play");
 
-  if (!isMounted || !isActive || !isCalmScreen) {
+  if (!isCalmScreen) {
     return null;
   }
 
+  if (!isMounted || !isActive) {
+    return <SummerWaveBand />;
+  }
+
   return (
-    <div
-      aria-hidden="true"
-      data-testid="winter-specks-layer"
-      data-paused={isHidden ? "true" : "false"}
-      className="winter-specks-layer fixed inset-0 z-0 pointer-events-none overflow-hidden"
-    >
-      {specks.map((speck) => (
-        <span
-          key={speck.id}
-          className={`winter-speck ${speck.showOnMobile ? "block" : "hidden sm:block"}`}
-          style={
-            {
-              left: `${speck.leftPct}%`,
-              top: `${speck.topPct}%`,
-              width: `${speck.sizePx}px`,
-              height: `${speck.sizePx}px`,
-              "--speck-opacity": speck.opacity,
-              "--drift-x": `${speck.driftXPx}px`,
-              "--drift-y": `${speck.driftYPx}px`,
-              "--drift-dur": `${speck.durationSec}s`,
-              "--drift-delay": `${speck.delaySec}s`,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </div>
+    <>
+      <SummerWaveBand />
+      <div
+        aria-hidden="true"
+        data-testid="winter-specks-layer"
+        data-paused={isHidden ? "true" : "false"}
+        className="winter-specks-layer fixed inset-0 z-0 pointer-events-none overflow-hidden"
+      >
+        {specks.map((speck) => (
+          <span
+            key={speck.id}
+            className={`winter-speck ${speck.showOnMobile ? "block" : "hidden sm:block"}`}
+            style={
+              {
+                left: `${speck.leftPct}%`,
+                top: `${speck.topPct}%`,
+                width: `${speck.sizePx}px`,
+                height: `${speck.sizePx}px`,
+                "--speck-opacity": speck.opacity,
+                "--drift-x": `${speck.driftXPx}px`,
+                "--drift-y": `${speck.driftYPx}px`,
+                "--drift-dur": `${speck.durationSec}s`,
+                "--drift-delay": `${speck.delaySec}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+    </>
   );
 }

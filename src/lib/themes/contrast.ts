@@ -136,14 +136,19 @@ export function auditThemePalette(
 ): ContrastAuditReport {
   const failures: string[] = [];
 
-  const textOnBg = contrastRatio(p.inkLight, p.bg);
+  const bgIsLight = relativeLuminance(p.bg) > 0.5;
+  const textOnBg = contrastRatio(bgIsLight ? p.inkDark : p.inkLight, p.bg);
   const textOnDarkSurface = contrastRatio(p.inkLight, p.darkSurface);
   const textOnLightSurface = contrastRatio(p.inkDark, p.lightSurface);
   const boardContrast = contrastRatio(p.boardLight, p.boardDark);
   const whitePieceOnDarkSq = contrastRatio(p.pieceWhite, p.boardDark);
   const blackPieceOnLightSq = contrastRatio(p.pieceBlack, p.boardLight);
 
-  if (textOnBg < 4.5) failures.push(`${themeId}: inkLight/bg ${textOnBg.toFixed(2)} < 4.5`);
+  if (textOnBg < 4.5) {
+    failures.push(
+      `${themeId}: ${bgIsLight ? "inkDark" : "inkLight"}/bg ${textOnBg.toFixed(2)} < 4.5`,
+    );
+  }
   if (textOnDarkSurface < 4.5)
     failures.push(`${themeId}: inkLight/darkSurface ${textOnDarkSurface.toFixed(2)} < 4.5`);
   if (textOnLightSurface < 4.5)
