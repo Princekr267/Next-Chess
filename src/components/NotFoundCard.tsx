@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Crystal } from "@/components/festive/Crystal";
 import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
+import { SunTile } from "@/components/themes/SunTile";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 
@@ -34,6 +35,8 @@ export function NotFoundCard() {
               <Crystal seed="not-found" depth={2} size={34} />
             ) : activeId === "evergreen" ? (
               <EvergreenEmblem size={34} />
+            ) : activeId === "summer" ? (
+              <SunTile size={34} />
             ) : (
               <svg
                 width="30"
