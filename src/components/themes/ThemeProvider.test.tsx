@@ -320,6 +320,20 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       expect(screen.getByTestId("sun-chip")).toBeInTheDocument();
     });
 
+    // Q3 SLICE B atmosphere: <= 30 total DOM nodes, light shaft, frond shadows, 3 clouds, ground band + props, corner palms
+    const decor = screen.getByTestId("summer-decor");
+    expect(decor.querySelectorAll("*").length).toBeLessThanOrEqual(30);
+    expect(screen.getByTestId("summer-light-shaft")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-frond-shadows")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-cloud-a")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-cloud-b")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-cloud-c")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-ground-band")).toHaveAttribute("data-static", "false");
+    expect(screen.getByTestId("summer-prop-sandcastle")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-prop-knight-float")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-palm-corner-left")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-palm-corner-right")).toBeInTheDocument();
+
     // Classic copy & layout preserved verbatim on Summer
     expect(screen.getByText("Sit at the board.")).toBeInTheDocument();
     expect(screen.getByText("Calibrated AI Bots")).toBeInTheDocument();
@@ -348,7 +362,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     await user.click(screen.getByTestId("summer-sky-sun"));
     expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
 
-    // /play hides sky & sun disc while keeping clay shadow vars applied
+    // /play hides sky & sun disc while keeping static ground band & clay shadow vars applied
     mockPathname = "/play";
     rerender(
       <MotionProvider>
@@ -364,7 +378,9 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
         </ThemeProvider>
       </MotionProvider>,
     );
-    expect(screen.queryByTestId("summer-decor")).toBeNull();
+    expect(screen.queryByTestId("summer-sky-sun")).toBeNull();
+    expect(screen.queryByTestId("summer-light-shaft")).toBeNull();
+    expect(screen.getByTestId("summer-ground-band")).toHaveAttribute("data-static", "true");
     expect(document.documentElement.style.getPropertyValue("--sun-shadow-x")).not.toBe("");
     mockPathname = "/";
   });
