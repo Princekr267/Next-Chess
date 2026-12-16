@@ -342,6 +342,137 @@
   border-radius: 9999px;
 }
 
+/* ── P4 EXPANSION: Dialogs, Toasts, Badges, Inputs, Focus, Clocks, Routes, Footer ── */
+:root[data-theme="summer"] ::selection {
+  background: var(--selection-bg);
+  color: var(--selection-fg);
+}
+
+:root[data-theme="summer"] [role="dialog"] {
+  border-radius: 28px;
+  border: 2px solid #fcfefe;
+  background-color: var(--clay-bg-surface);
+  background-image: var(--summer-grain), linear-gradient(172deg, var(--surface-canvas-top) 0%, var(--surface-canvas-bottom) 100%);
+  box-shadow: var(--clay-shadow-board);
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] .clay-toast-surface {
+  border-radius: 28px;
+  border: 1px solid var(--surface-canvas-border);
+  box-shadow: var(--clay-shadow-card);
+}
+
+:root[data-theme="summer"] .camp-badge {
+  border-radius: 9999px;
+  border: 1px solid rgba(var(--shade-hue), 0.18);
+}
+
+:root[data-theme="summer"] main .animate-spin {
+  color: var(--accent-brand);
+}
+
+/* Focus Mode & Game Strips / Clocks */
+:root[data-theme="summer"] .summer-focus-wrapper {
+  background-color: var(--clay-bg);
+  background-image: linear-gradient(180deg, var(--sun-sky-top, #e7f5f6) 0%, var(--clay-bg) 52%, var(--sun-sky-bottom, #f7fbfb) 100%) !important;
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] .summer-player-card,
+:root[data-theme="summer"] .summer-turn-well {
+  border-radius: 28px;
+  background: var(--clay-bg-surface) !important;
+  border: 1px solid var(--surface-canvas-border);
+  box-shadow: var(--clay-shadow-card) !important;
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] .summer-player-card[data-turn="true"] {
+  border: 2px solid var(--accent-brand);
+}
+
+:root[data-theme="summer"] .summer-player-card :is(span, label),
+:root[data-theme="summer"] .summer-turn-well :is(div, span) {
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] .summer-clock {
+  border-radius: 9999px;
+  box-shadow: var(--clay-shadow-raised) !important;
+  border: 1px solid rgba(var(--shade-hue), 0.2);
+}
+
+:root[data-theme="summer"] .summer-clock[data-active="true"][data-side="white"] {
+  background: #ffffff;
+  color: #09282c;
+}
+:root[data-theme="summer"] .summer-clock[data-active="true"][data-side="black"] {
+  background: #0f3a40;
+  color: #f8fbfb;
+}
+:root[data-theme="summer"] .summer-clock[data-active="true"][data-critical="true"] {
+  background: #b93620;
+  color: #ffffff;
+}
+:root[data-theme="summer"] .summer-clock[data-active="false"] {
+  background: var(--surface-well);
+  color: var(--ink-muted);
+}
+
+/* High-Key Light Panels across History, Friends, Profile, Auth, Setup, Modes */
+:root[data-theme="summer"] :is(.camp-card-dark, .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) {
+  background-color: var(--clay-bg-surface) !important;
+  background-image: var(--summer-grain);
+  border-radius: 28px;
+  border: 1px solid var(--surface-canvas-border);
+  box-shadow: var(--clay-shadow-card) !important;
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] :is(.camp-card-dark, .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) :is(h1, h2, h3, p, span, strong, label, a):not(.camp-btn):not(.camp-btn *):not(.summer-clock *) {
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] main :is(.text-amber-300, .text-amber-200, .text-amber-100, .text-slate-300, .text-stone-300, .text-stone-400) {
+  color: var(--ink-dark);
+}
+
+:root[data-theme="summer"] main .bg-slate-800\/80 {
+  background-color: var(--surface-well);
+  color: var(--ink-dark);
+  border-radius: 9999px;
+}
+
+:root[data-theme="summer"] main .bg-amber-300 {
+  background-color: var(--accent-brand);
+  color: #ffffff;
+}
+
+/* Architectural Coping Footer */
+:root[data-theme="summer"] footer.theme-footer {
+  background-color: #0f3a40;
+  background-image: repeating-linear-gradient(90deg, transparent 0 48px, rgba(255, 255, 255, 0.08) 48px 49px);
+  border-top: 4px solid #fcfefe;
+  box-shadow: inset 0 1px 0 rgba(20, 109, 117, 0.65);
+  color: var(--base-text-light);
+}
+
+:root[data-theme="summer"] footer.theme-footer :is(p, span, button, a) {
+  color: var(--base-text-muted);
+}
+
+:root[data-theme="summer"] footer.theme-footer .text-\[var\(--ink-light\)\],
+:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger {
+  color: var(--base-text-light);
+}
+
+:root[data-theme="summer"] .theme-footer-emblem,
+:root[data-theme="summer"] .theme-footer-trigger {
+  border-radius: 9999px;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
 /* Bottom Wave Ground Band (translateX only, reserved height, pauses when hidden) */
 @keyframes summerWaveSlideA {
   0% { transform: translate3d(0, 0, 0); }

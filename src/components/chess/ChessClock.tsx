@@ -79,7 +79,11 @@ export function ChessClock({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl font-mono font-black tabular-nums transition-colors ${
+      data-active={isActive ? "true" : "false"}
+      data-low={isLow ? "true" : "false"}
+      data-critical={isCritical ? "true" : "false"}
+      data-side={color}
+      className={`summer-clock flex items-center gap-2 rounded-xl font-mono font-black tabular-nums transition-colors ${
         compact ? "px-2.5 py-1 text-sm" : "px-3.5 py-1.5 text-base sm:text-lg"
       } ${
         isActive

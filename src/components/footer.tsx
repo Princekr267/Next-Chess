@@ -7,6 +7,7 @@ import { Crystal } from "@/components/festive/Crystal";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
+import { SunTile } from "@/components/themes/SunTile";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import { THEME_VOICES } from "@/lib/themes/voice";
@@ -44,6 +45,8 @@ export function Footer() {
               <Crystal seed="footer-crest" depth={2} size={20} />
             ) : resolvedId === "evergreen" ? (
               <EvergreenEmblem size={20} />
+            ) : resolvedId === "summer" ? (
+              <SunTile size={20} />
             ) : (
               <svg
                 width="18"

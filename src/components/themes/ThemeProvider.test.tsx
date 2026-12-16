@@ -7,13 +7,17 @@ import { Footer } from "@/components/footer";
 import { NotFoundCard } from "@/components/NotFoundCard";
 import { FocusLayout } from "@/components/chess/FocusLayout";
 import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
+import { ChessClock } from "@/components/chess/ChessClock";
+import { PlayerCard } from "@/components/chess/PlayerCard";
 import { MoveHistory } from "@/components/chess/MoveHistory";
 import { GameResultCard } from "@/components/chess/GameResultCard";
 import { TacticianHero } from "@/components/TacticianHero";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 import { SunControl } from "@/components/themes/SunControl";
 import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
+import { useGameSunSync } from "@/components/themes/useGameSunSync";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
+import { SUN_STORAGE_KEY } from "@/lib/themes/sun";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
 
@@ -337,5 +341,73 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(checkOverlay).toHaveAttribute("data-king-square", "e1");
     expect(checkOverlay.querySelectorAll("circle")).toHaveLength(2);
     expect(screen.getByText("Clear win at high noon.")).toBeInTheDocument();
+  });
+
+  it("renders SUMMER P4 components (Footer crest, 404 SunTile, Clock, PlayerCard, Focus More menu SunControl, and game sun sync)", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
+    );
+    window.localStorage.setItem(
+      SUN_STORAGE_KEY,
+      JSON.stringify({ phase: 0.5, mode: "manual", gameFollows: true }),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    function GameSunHarness({ plies, over }: { plies: number; over: boolean }) {
+      useGameSunSync(plies, over);
+      return (
+        <FocusLayout
+          onExit={vi.fn()}
+          isMobile={false}
+          isLandscape={true}
+          boardSizePx={500}
+          topPlayer={<PlayerCard color="black" name="Ada" isTurn={false} accessorySlot={<ChessClock color="black" timeMs={45000} isActive={false} />} />}
+          board={<div>Board</div>}
+          bottomPlayer={<PlayerCard color="white" name="You" isYou isTurn accessorySlot={<ChessClock color="white" timeMs={8000} isActive />} />}
+          toolbarActions={[]}
+          menuActions={[]}
+          drawerOpen={false}
+          onToggleDrawer={vi.fn()}
+        />
+      );
+    }
+
+    const { rerender } = render(
+      <MotionProvider>
+        <ThemeProvider>
+          <GameSunHarness plies={0} over={false} />
+          <NotFoundCard />
+          <Footer />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("summer");
+      expect(screen.getByText("Closed for midday.")).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole("contentinfo")).toHaveAttribute("data-theme-footer", "summer");
+    expect(screen.getByRole("button", { name: "Theme: Summer" })).toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue("--sun-phase")).toBe("0.1");
+
+    // Open Focus More menu -> compact SunControl is present inside
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByTestId("sun-control-compact")).toBeInTheDocument();
+
+    // Advance plies -> game ends -> sun eases to sunset (1)
+    rerender(
+      <MotionProvider>
+        <ThemeProvider>
+          <GameSunHarness plies={40} over={true} />
+          <NotFoundCard />
+          <Footer />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+    await waitFor(() => {
+      expect(document.documentElement.style.getPropertyValue("--sun-phase")).toBe("1");
+    });
   });
 });
