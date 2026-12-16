@@ -32,9 +32,32 @@ export function Footer() {
   return (
     <footer
       data-theme-footer={resolvedId}
-      className="theme-footer mt-auto px-5 sm:px-8 py-5 bg-[var(--surface-footer)] border-t border-[var(--surface-panel-border)]"
+      className="theme-footer relative overflow-hidden mt-auto px-5 sm:px-8 py-5 bg-[var(--surface-footer)] border-t border-[var(--surface-panel-border)]"
     >
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {resolvedId === "summer" && (
+        <svg
+          data-testid="summer-footer-dunes"
+          viewBox="0 0 1200 40"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-30"
+        >
+          <path
+            d="M0 24 Q 240 6 520 22 T 1000 18 T 1200 24 L 1200 40 L 0 40 Z"
+            fill="var(--lagoon-aqua)"
+            className="summer-footer-wave"
+          />
+          <path
+            d="M0 30 Q 300 14 620 28 T 1200 26 L 1200 40 L 0 40 Z"
+            fill="var(--sand-dune)"
+          />
+          <path
+            d="M0 35 Q 340 24 680 34 T 1200 32 L 1200 40 L 0 40 Z"
+            fill="var(--sand-dune)"
+          />
+        </svg>
+      )}
+      <div className="relative z-10 max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         {/* Left: Theme-crafted architectural plate */}
         <div className="flex items-center gap-3 min-w-0">
           <span

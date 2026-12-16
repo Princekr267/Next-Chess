@@ -44,3 +44,49 @@ export function SunTile({ size = 24, className = "" }: SunTileProps) {
     </svg>
   );
 }
+
+/** Water drop + expanding concentric ripple ring loader for Summer states. */
+export function SunDropLoader({
+  size = 36,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      aria-hidden="true"
+      data-testid="summer-drop-loader"
+      className={`summer-drop-loader shrink-0 ${className}`}
+    >
+      <ellipse
+        cx="20"
+        cy="28"
+        rx="13"
+        ry="5.5"
+        fill="none"
+        stroke="var(--pool-teal)"
+        strokeWidth="1.5"
+        className="summer-drop-ring-a"
+      />
+      <ellipse
+        cx="20"
+        cy="28"
+        rx="8"
+        ry="3.4"
+        fill="none"
+        stroke="var(--lagoon-aqua)"
+        strokeWidth="1.5"
+        className="summer-drop-ring-b"
+      />
+      <path
+        d="M20 7 C23.5 13, 25.5 16.5, 25.5 19.5 A5.5 5.5 0 1 1 14.5 19.5 C14.5 16.5, 16.5 13, 20 7 Z"
+        fill="var(--coral-action)"
+        className="summer-drop-bead"
+      />
+    </svg>
+  );
+}
