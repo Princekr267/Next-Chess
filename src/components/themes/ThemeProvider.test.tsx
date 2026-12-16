@@ -9,6 +9,7 @@ import { FocusLayout } from "@/components/chess/FocusLayout";
 import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
 import { MoveHistory } from "@/components/chess/MoveHistory";
 import { GameResultCard } from "@/components/chess/GameResultCard";
+import { TacticianHero } from "@/components/TacticianHero";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 import { SunControl } from "@/components/themes/SunControl";
 import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
@@ -289,5 +290,52 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     );
     expect(screen.queryByTestId("summer-wave-band")).toBeNull();
     mockPathname = "/";
+  });
+
+  it("renders SUMMER P3 Hero Terrace props, leaf gobos, board caustics, and check/result/start moments cleanly", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
+    );
+    mockPathname = "/";
+
+    render(
+      <MotionProvider>
+        <ThemeProvider>
+          <TacticianHero />
+          <BoardWithCoordinates orientation="white">
+            <CheckCrackOverlay kingSquare="e1" triggerKey="chk-su" />
+          </BoardWithCoordinates>
+          <GameResultCard
+            result="win"
+            reason="Checkmate"
+            session={null}
+            saveStatus="idle"
+            onPlayAgain={vi.fn()}
+          />
+          <SummerWaveBand />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Long afternoon. One more game?")).toBeInTheDocument();
+      expect(screen.getByTestId("summer-hero-props")).toBeInTheDocument();
+    });
+
+    const heroProps = screen.getByTestId("summer-hero-props");
+    expect(heroProps.innerHTML.length).toBeLessThan(20_480);
+    expect(screen.getByText("Play a blitz")).toBeInTheDocument();
+    expect(screen.getAllByTestId("summer-board-caustics").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByTestId("summer-start-sweep").length).toBeGreaterThanOrEqual(1);
+
+    const waveBand = screen.getByTestId("summer-wave-band");
+    expect(screen.getByTestId("summer-leaf-gobos")).toBeInTheDocument();
+    expect(waveBand.querySelectorAll("*").length).toBeLessThanOrEqual(30);
+
+    const checkOverlay = screen.getByTestId("summer-check-overlay");
+    expect(checkOverlay).toHaveAttribute("data-king-square", "e1");
+    expect(checkOverlay.querySelectorAll("circle")).toHaveLength(2);
+    expect(screen.getByText("Clear win at high noon.")).toBeInTheDocument();
   });
 });
