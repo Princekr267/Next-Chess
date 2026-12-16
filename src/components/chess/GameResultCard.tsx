@@ -3,6 +3,7 @@ import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
+import { SunTile } from "@/components/themes/SunTile";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
@@ -41,11 +42,15 @@ export function GameResultCard({
   const { isMounted, isActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
   const isEvergreen = themeMounted && themeId === "evergreen";
-  const winterActive = isMounted && isActive && !isEvergreen;
+  const isSummer = themeMounted && themeId === "summer";
+  const winterActive = isMounted && isActive && !isEvergreen && !isSummer;
 
   if (!result) return null;
 
-  const voice = THEME_VOICES[isEvergreen ? "evergreen" : "classic"];
+  const voice =
+    THEME_VOICES[
+      isSummer ? "summer" : isEvergreen ? "evergreen" : "classic"
+    ];
 
   const resultText =
     result === "draw"
@@ -79,6 +84,12 @@ export function GameResultCard({
             <EvergreenEmblem
               size={26}
               className="text-[var(--ink-warm-accent)]"
+            />
+          )}
+          {isSummer && (
+            <SunTile
+              size={26}
+              className="text-[var(--accent-brand)] shrink-0"
             />
           )}
           <div className="text-lg font-black">{resultText}</div>
@@ -185,6 +196,12 @@ export function GameResultCard({
           <EvergreenEmblem
             size={28}
             className="text-[var(--ink-warm-accent)]"
+          />
+        )}
+        {isSummer && (
+          <SunTile
+            size={28}
+            className="text-[var(--accent-brand)] shrink-0"
           />
         )}
         <div className="text-base sm:text-lg font-black">{resultText}</div>

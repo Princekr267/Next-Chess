@@ -366,18 +366,166 @@
   animation-play-state: paused !important;
 }
 
+/* Calm Leaf Gobo Shadow Offset following Sun Azimuth */
+.summer-leaf-gobos {
+  opacity: 0.085;
+  transform: translate3d(calc(var(--sun-dx, 0) * 18px), calc(var(--sun-dy, 0.42) * 14px), 0);
+}
+
+/* Board Frame Caustics (<= 1 blend element, speed & brightness follow --sun-*) */
+@keyframes summerCausticDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-12px, 4px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.summer-caustic-net {
+  will-change: transform;
+  mix-blend-mode: soft-light;
+  opacity: calc(0.28 * var(--sun-caustic-bright, 1));
+  animation: summerCausticDrift var(--sun-caustic-dur, 46s) linear infinite;
+}
+
+/* Home Terrace Upright Piece Billboards + Gnomon Shadow + Lemonade Caustic */
+.summer-terrace-board .summer-grid span {
+  display: inline-block;
+  transform: rotateX(-16deg) translateY(-2px);
+  text-shadow:
+    0 1px 1px rgba(9, 40, 44, 0.72),
+    var(--sun-piece-dx, 0px) var(--sun-piece-dy, 2px) 2px rgba(var(--shade-hue), 0.42);
+}
+
+.summer-gnomon-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+  transform: rotate(calc(var(--sun-dx, 0) * -44deg)) scaleY(var(--sun-slen, 0.85));
+}
+
+.summer-lemonade-caustic {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: calc(0.24 * var(--sun-caustic-bright, 1));
+  transform: translate3d(calc(var(--sun-dx, 0) * 10px), calc(var(--sun-dy, 0.42) * 7px), 0) scaleX(var(--sun-slen, 0.85));
+}
+
+/* P3 Moments (<= 1.2s single-shot, compositor transform/opacity only) */
+@keyframes summerStartSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-90%, 0, 0);
+  }
+  35% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+.summer-start-sweep {
+  background: linear-gradient(
+    var(--light-angle, 172deg),
+    transparent 35%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 65%
+  );
+  animation: summerStartSweep 680ms var(--theme-motion-ease) both;
+}
+
+@keyframes summerRippleRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.65);
+  }
+  70% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+.summer-check-ripple-a,
+.summer-check-ripple-b {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.summer-check-ripple-a {
+  animation: summerRippleRing 520ms var(--theme-motion-ease) both;
+}
+.summer-check-ripple-b {
+  animation: summerRippleRing 700ms var(--theme-motion-ease) 110ms both;
+}
+
+@keyframes summerResultBloom {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+:root[data-theme="summer"] .theme-moment-result-win,
+:root[data-theme="summer"] .theme-moment-result-draw,
+:root[data-theme="summer"] .theme-moment-result-loss {
+  position: relative;
+}
+
+:root[data-theme="summer"] .theme-moment-result-win::after,
+:root[data-theme="summer"] .theme-moment-result-draw::after,
+:root[data-theme="summer"] .theme-moment-result-loss::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 32px;
+  pointer-events: none;
+  border: 3px solid var(--accent-brand);
+  animation: summerResultBloom 620ms var(--theme-motion-ease) both;
+}
+
+:root[data-theme="summer"] .theme-moment-result-draw::after {
+  border-color: var(--board-grid-border);
+  border-width: 2px;
+}
+
+:root[data-theme="summer"] .theme-moment-result-loss::after {
+  border-color: rgba(var(--shade-hue), 0.35);
+  border-width: 1.5px;
+  animation-duration: 420ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="summer"],
   :root[data-summer-theme="true"] {
     transition: none !important;
   }
   .summer-wave-layer-a,
-  .summer-wave-layer-b {
+  .summer-wave-layer-b,
+  .summer-caustic-net,
+  .summer-start-sweep,
+  .summer-check-ripple-a,
+  .summer-check-ripple-b,
+  :root[data-theme="summer"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
     animation: none !important;
+  }
+  .summer-start-sweep {
+    display: none !important;
   }
 }
 
-:root[data-reduce-motion="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b),
-:root[data-reduce-effects="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b) {
+:root[data-reduce-motion="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-caustic-net, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
+:root[data-reduce-effects="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-caustic-net, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
+:root[data-reduce-motion="true"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after,
+:root[data-reduce-effects="true"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
   animation: none !important;
+}
+:root[data-reduce-motion="true"] .summer-start-sweep,
+:root[data-reduce-effects="true"] .summer-start-sweep {
+  display: none !important;
 }

@@ -1,14 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { EvergreenBrassCorners } from "@/components/themes/EvergreenEmblem";
 import {
   EvergreenHeroPlacard,
   EvergreenLampOverlay,
 } from "@/components/themes/EvergreenHeroPlacard";
+import { SummerBoardCaustics } from "@/components/themes/SummerBoardCaustics";
 import { SunControl } from "@/components/themes/SunControl";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
+
+const SummerHeroProps = dynamic(
+  () =>
+    import("@/components/themes/SummerHeroProps").then(
+      (m) => m.SummerHeroProps,
+    ),
+  { ssr: false },
+);
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -28,14 +38,16 @@ export function TacticianHero() {
   return (
     <section className="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-center items-center py-2 sm:py-3 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       
-      {/* ── AMBIENT CANDLELIGHT GLOW ────────────────────────────────────────── */}
-      <div
-        className="absolute top-6 w-[300px] sm:w-[550px] lg:w-[750px] h-[300px] sm:h-[450px] lg:h-[600px] rounded-full pointer-events-none blur-3xl opacity-25"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(245, 228, 176, 0.35) 0%, rgba(245, 197, 160, 0.15) 50%, transparent 70%)",
-        }}
-      />
+      {/* ── AMBIENT CANDLELIGHT GLOW (classic / wood themes only) ───────────── */}
+      {!isSummer && (
+        <div
+          className="absolute top-6 w-[300px] sm:w-[550px] lg:w-[750px] h-[300px] sm:h-[450px] lg:h-[600px] rounded-full pointer-events-none blur-3xl opacity-25"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(245, 228, 176, 0.35) 0%, rgba(245, 197, 160, 0.15) 50%, transparent 70%)",
+          }}
+        />
+      )}
 
       {/* ── 1. HERO HEADER: CLEAN, PUNCHY COPY (REMOVED REDUNDANT BUTTONS) ── */}
       <div className="theme-moment-arrive text-center max-w-3xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 relative z-10">
@@ -61,10 +73,16 @@ export function TacticianHero() {
           style={{ animationDelay: "80ms" }}
           className="clay-hero-enter motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[var(--ink-light)] leading-[1.12] max-w-2xl"
         >
-          Sit at the board.{" "}
-          <span className="text-[var(--ink-gold)]">
-            Play right away.
-          </span>
+          {isSummer ? (
+            "Long afternoon. One more game?"
+          ) : (
+            <>
+              Sit at the board.{" "}
+              <span className="text-[var(--ink-gold)]">
+                Play right away.
+              </span>
+            </>
+          )}
         </h1>
 
         {/* Subtitle */}
@@ -72,8 +90,9 @@ export function TacticianHero() {
           style={{ animationDelay: "160ms" }}
           className="clay-hero-enter motion-reduce:animate-none text-xs sm:text-sm text-[var(--ink-dark-muted)] max-w-xl font-medium leading-snug px-2"
         >
-          Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D.
-          Play instantly as a guest or duel friends with private room codes.
+          {isSummer
+            ? "Clear pool stone across bots, local boards, and friend rooms."
+            : "Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D. Play instantly as a guest or duel friends with private room codes."}
         </p>
 
       </div>
@@ -110,7 +129,7 @@ export function TacticianHero() {
             mode="bot"
             className="clay-press w-full py-2 px-3.5 rounded-xl bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-gold)] text-xs font-black flex items-center justify-between border border-[var(--base-dark-border)]/40 transition-colors shadow-sm"
           >
-            <span>Spar vs Bot</span>
+            <span>{isSummer ? "Play a blitz" : "Spar vs Bot"}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </PlayModeLink>
         </div>
@@ -119,13 +138,15 @@ export function TacticianHero() {
         <div className="relative flex flex-col items-center order-1 lg:order-2 w-full max-w-[360px] sm:max-w-[430px] md:max-w-[480px] lg:max-w-[500px]">
           
           {/* Perspective 3D Board Frame */}
-          <div className="perspective-board w-full flex justify-center p-0.5 sm:p-1">
+          <div className={`perspective-board w-full flex justify-center p-0.5 sm:p-1 ${isSummer ? "summer-terrace-board" : ""}`}>
             <div className="board-angle snow-cap snow-cap-board frost-corners relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[var(--board-tray-bg)] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[var(--board-frame-border)] shadow-[8px_12px_20px_rgba(20,12,4,0.65),inset_2px_2px_5px_rgba(253,248,240,0.22),inset_-3px_-3px_6px_rgba(20,10,3,0.5)]">
               
-              {/* Candlelight / Evergreen Lamp Reflection & Brass Inlays */}
+              {/* Candlelight / Evergreen Lamp Reflection, Brass Inlays & Summer Props */}
               <div className="absolute inset-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-transparent via-[var(--ink-gold)]/8 to-transparent pointer-events-none z-30" />
               <EvergreenLampOverlay />
               <EvergreenBrassCorners />
+              <SummerBoardCaustics />
+              {isSummer && <SummerHeroProps />}
 
               {/* Ranks 8-1 on the left edge */}
               <div className="absolute left-1 sm:left-1.5 top-3.5 bottom-3.5 flex flex-col justify-around text-[9px] sm:text-[11px] font-black text-[var(--ink-gold)]/45 select-none z-10">
@@ -142,7 +163,7 @@ export function TacticianHero() {
               </div>
 
               {/* 8x8 Sculpted Ceramic Chess Grid */}
-              <div className="relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[var(--board-grid-border)] bg-[var(--board-grid-border)] [&_span]:[text-shadow:0_2px_3px_rgba(20,10,3,0.42)]">
+              <div className="summer-grid relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[var(--board-grid-border)] bg-[var(--board-grid-border)] [&_span]:[text-shadow:0_2px_3px_rgba(20,10,3,0.42)]">
                 
                 {/* ── ROW 8 (Black Pieces Backline) ── */}
                 <div className="bg-[var(--board-sq-light)] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♜</span></div>
