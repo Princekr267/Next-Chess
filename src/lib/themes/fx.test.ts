@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountThemeFx } from "./fx";
+import { SUN_STORAGE_KEY } from "./sun";
 import type { ThemeId } from "./types";
 
-describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
+describe("THEMES-v2 T2 / SUMMER effects registry leak & cleanup", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.winterTheme;
+    delete document.documentElement.dataset.summerTheme;
+    delete document.documentElement.dataset.evergreenTheme;
     delete document.documentElement.dataset.reduceEffects;
     document
       .querySelectorAll('meta[name="theme-color"]')
@@ -16,7 +20,7 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     vi.restoreAllMocks();
   });
 
-  it("switches themes 20 times with zero DOM node, listener, timer, or observer leaks", () => {
+  it("switches live themes 24 times with zero DOM node, listener, timer, or observer leaks", () => {
     const initialHeadNodes = document.head.childNodes.length;
     const initialBodyNodes = document.body.childNodes.length;
 
@@ -56,9 +60,17 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
       return origClearInterval(...args);
     }) as typeof clearInterval);
 
-    const sequence: ThemeId[] = ["classic", "frost"];
-    for (let i = 0; i < 20; i += 1) {
+    const sequence: ThemeId[] = ["classic", "frost", "summer", "evergreen"];
+    for (let i = 0; i < 24; i += 1) {
       const id = sequence[i % sequence.length];
+      window.localStorage.setItem(
+        SUN_STORAGE_KEY,
+        JSON.stringify({
+          phase: (i % 5) / 4,
+          mode: i % 2 === 0 ? "live" : "manual",
+          gameFollows: false,
+        }),
+      );
       const cleanup = mountThemeFx(id, { reduceEffects: i % 3 === 0 });
       expect(document.documentElement.dataset.theme).toBe(id);
       if (id === "frost") {
@@ -66,8 +78,17 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#1e2b36");
+      } else if (id === "summer") {
+        expect(document.documentElement.dataset.summerTheme).toBe("true");
+      } else if (id === "evergreen") {
+        expect(document.documentElement.dataset.evergreenTheme).toBe("true");
+        expect(
+          document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+        ).toBe("#14261c");
       } else {
         expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+        expect(document.documentElement.dataset.summerTheme).toBeUndefined();
+        expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#43341e");
@@ -82,6 +103,8 @@ describe("THEMES-v2 T2 effects registry leak & cleanup", () => {
     expect(activeIntervals).toBe(0);
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+    expect(document.documentElement.dataset.summerTheme).toBeUndefined();
+    expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
     expect(document.documentElement.dataset.reduceEffects).toBeUndefined();
   });
 });

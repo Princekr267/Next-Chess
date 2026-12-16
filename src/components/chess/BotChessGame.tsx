@@ -13,10 +13,12 @@ import {
   Lock,
   LogOut,
   Maximize2,
+  Palette,
   RotateCcw,
   Undo2,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useTheme } from "@/components/themes/ThemeProvider";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "@/lib/engine/difficulty";
@@ -183,6 +185,7 @@ export function BotChessGame({
 
   const playerName = session?.user?.name || "You";
   const { openReport } = useReportProblem();
+  const { openThemePicker } = useTheme();
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
 
@@ -797,6 +800,12 @@ export function BotChessGame({
         label: "Match Rules",
         icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
         onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "theme",
+        label: "Theme",
+        icon: <Palette className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: openThemePicker,
       },
       {
         key: "report",
