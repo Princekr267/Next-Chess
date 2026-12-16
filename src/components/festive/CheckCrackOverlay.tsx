@@ -65,7 +65,36 @@ export function CheckCrackOverlay({
   }
 
   if (!isFrost || segments.length === 0) {
-    return null;
+    return (
+      <svg
+        viewBox="0 0 800 800"
+        aria-hidden="true"
+        data-testid="summer-check-overlay"
+        data-king-square={kingSquare}
+        className="theme-check-ring-overlay pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
+      >
+        <g key={`${kingSquare}:${triggerKey}`}>
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={30}
+            fill="none"
+            stroke="var(--coral-action, currentColor)"
+            strokeWidth={5}
+            className="summer-check-ripple-a"
+          />
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={42}
+            fill="none"
+            stroke="var(--lagoon-aqua, currentColor)"
+            strokeWidth={4}
+            className="summer-check-ripple-b"
+          />
+        </g>
+      </svg>
+    );
   }
 
   return (

@@ -286,7 +286,7 @@
   box-shadow: 0 0 0 4px rgba(255, 252, 245, 0.9);
 }
 
-/* Nav Coping Pill + Sliding Lagoon Tab (one optional blur element max) */
+/* Nav Logo Mark + Coping Pill + Sliding Lagoon Tab (one optional blur element max) */
 :root[data-theme="summer"] .nav-bar-surface,
 :root[data-theme="summer"] .nav-bar-mobile {
   background: var(--surface-nav);
@@ -294,6 +294,13 @@
   border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow: var(--clay-shadow-card) !important;
 }
+:root[data-theme="summer"] header a[href="/"] > span:first-child {
+  background: var(--sand-dune);
+  color: var(--ink-dark);
+  box-shadow: var(--clay-shadow-raised) !important;
+}
+:root[data-theme="summer"] header a[href="/"] span.text-amber-300 { color: var(--ink-warm-accent) !important; }
+:root[data-theme="summer"] header a[href="/"] span.text-white { color: var(--ink-dark) !important; }
 :root[data-theme="summer"] .nav-bar-surface :is(a, button, span):not(.camp-btn) {
   color: var(--ink-dark);
 }
@@ -304,19 +311,28 @@
   color: var(--ink-warm-accent);
 }
 :root[data-theme="summer"] .summer-sun-popover {
-  box-shadow: var(--clay-shadow-frame, var(--clay-shadow-board));
+  box-shadow: var(--clay-shadow-board);
   border: 1px solid rgba(255, 255, 255, 0.9);
   color: var(--ink-dark);
 }
 
-/* High-Key Light Ink & Contrast Fix (Actions, section labels, board coords, hero headings) */
+/* High-Key Light Ink & Contrast Fix across Home, Setup, Play, History, Friends, Profile, Auth */
 :root[data-theme="summer"] :is(h1, h2, h3, .text-white, .clay-hero-enter):not(.camp-btn):not(.camp-btn *) {
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] main :is([class*="text-amber-"], [class*="text-slate-"], [class*="text-stone-"]):not(.camp-btn):not(.camp-btn *) {
+:root[data-theme="summer"] main :is([class*="text-amber-"], [class*="text-slate-"], [class*="text-stone-"]):not(.camp-btn):not(.camp-btn *):not([data-side] *) {
   color: var(--ink-dark);
 }
+:root[data-theme="summer"] main [class*="text-emerald-"] { color: #0a635c; }
+:root[data-theme="summer"] main :is([class*="text-rose-"], [class*="text-red-"]) { color: #9e2a1b; }
 :root[data-theme="summer"] main .blur-3xl { opacity: 0.08; }
+
+/* Dark surface cards reskinned cleanly to light ceramic glaze with contrast-safe children */
+:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-slate-800"], [class*="bg-stone-800"]):not(.camp-btn):not([data-side]) {
+  background-color: #fff8eb !important;
+  color: var(--ink-dark);
+  border-color: rgba(14, 124, 134, 0.28);
+}
 
 /* PLATEAU Cards (true 4-layer clay + soft <=22% corner specular, same Classic radii) */
 :root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) {
@@ -328,16 +344,35 @@
   box-shadow: var(--clay-shadow-card) !important;
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) :is(h1, h2, h3, p, span, strong, label, a, div):not(.camp-btn):not(.camp-btn *) {
+:root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) :is(h1, h2, h3, p, span, strong, label, a, div):not(.camp-btn):not(.camp-btn *):not([data-side]):not([data-side] *) {
   color: var(--ink-dark);
 }
 
-/* WELL Inputs & Basins (inset only) */
-:root[data-theme="summer"] .clay-inset {
+/* WELL Inputs, Waterline Rim & Single Aqua Focus Ripple + Raked-Sand Notation Log */
+:root[data-theme="summer"] :is(.clay-inset, main input:not([type="range"]), main textarea, main select) {
   background-color: var(--surface-well);
-  box-shadow: var(--clay-shadow-well);
+  box-shadow: var(--clay-shadow-well), inset 0 0 0 1px rgba(14, 124, 134, 0.36);
   color: var(--ink-dark);
   border: 1px solid rgba(255, 252, 245, 0.72);
+}
+@keyframes summerInputRipple {
+  0% { box-shadow: 0 0 0 6px rgba(92, 207, 208, 0.45), var(--clay-shadow-well); }
+  100% { box-shadow: 0 0 0 2px rgba(92, 207, 208, 0.25), var(--clay-shadow-well); }
+}
+:root[data-theme="summer"] :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--pool-teal);
+  animation: summerInputRipple 380ms var(--theme-motion-ease) both;
+}
+:root[data-theme="summer"] :is(main, [aria-label="Move history drawer"]) .overflow-y-auto.font-mono {
+  background-color: var(--sand-dune);
+  background-image: repeating-linear-gradient(176deg, rgba(192, 97, 58, 0.065) 0 1px, transparent 1px 11px);
+  box-shadow: var(--clay-shadow-well);
+  border-radius: 16px;
+}
+:root[data-theme="summer"] :is(main, [aria-label="Move history drawer"]) .overflow-y-auto.font-mono > .bg-\[var\(--clay-bg-surface\)\] {
+  background: var(--glaze-white) !important;
+  border-color: rgba(14, 124, 134, 0.48) !important;
+  color: var(--ink-dark) !important;
 }
 
 /* FRAME Board Coping & Static +-2% Per-Tile Ceramic Variation + Slow Coping Caustic Sheen */
@@ -395,9 +430,91 @@
   color: #fffcf5 !important;
 }
 
-/* Clocks & Footer baseline until Q4 */
+/* Dialogs (FRAME state) + Deep-Aqua 35% Scrim + Toasts + Clocks + YOUR TURN + Loaders + Scrollbar */
+:root[data-theme="summer"] :is([role="dialog"]:not(.summer-sun-popover), dialog) {
+  background-color: var(--glaze-white);
+  box-shadow: var(--clay-shadow-board);
+  border: 1.5px solid #ffffff;
+  color: var(--ink-dark);
+}
+:root[data-theme="summer"] :is(dialog::backdrop, .bg-black\/60, .bg-black\/70, .bg-slate-950\/75) {
+  background: rgba(11, 48, 64, 0.35) !important;
+}
+:root[data-theme="summer"] .clay-toast-surface {
+  background: var(--glaze-white) !important;
+  color: var(--ink-dark) !important;
+  box-shadow: var(--clay-shadow-raised) !important;
+  border-left: 4px solid var(--pool-teal);
+}
+:root[data-theme="summer"] .clay-toast-surface:has(.camp-badge-red) { border-left-color: #c0613a; }
+:root[data-theme="summer"] .clay-toast-surface:has(.camp-badge-orange) { border-left-color: var(--coral-action); }
+:root[data-theme="summer"] .clay-toast-surface:has(.camp-badge-yellow) { border-left-color: var(--lagoon-aqua); }
+
+:root[data-theme="summer"] [data-turn-pill="active"] {
+  background: var(--lagoon-aqua) !important;
+  color: var(--ink-dark) !important;
+  box-shadow: var(--clay-shadow-raised) !important;
+}
+:root[data-theme="summer"] [data-turn-pill="waiting"] { color: var(--ink-muted) !important; }
+
+:root[data-theme="summer"] [data-side][data-active] {
+  box-shadow: var(--clay-shadow-raised) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+:root[data-theme="summer"] [data-side][data-active="true"][data-side="white"] { background: var(--glaze-white); color: var(--ink-dark); }
+:root[data-theme="summer"] [data-side][data-active="true"][data-side="black"] { background: var(--pool-teal); color: #fffcf5; }
+:root[data-theme="summer"] [data-side][data-active="true"][data-low="true"] { background: #ffedd5; color: #8e3d1c; }
+:root[data-theme="summer"] [data-side][data-active="true"][data-critical="true"] { background: var(--coral-action); color: #0b3040; }
+:root[data-theme="summer"] [data-side][data-active="false"] { background: var(--sand-dune); color: var(--ink-dark); }
+
+:root[data-theme="summer"] main .animate-spin {
+  border-color: var(--pool-teal) var(--lagoon-aqua) var(--coral-action) transparent !important;
+  box-shadow: 0 0 0 4px rgba(92, 207, 208, 0.25);
+  border-radius: 9999px;
+}
+
+:root[data-theme="summer"] .camp-board-tray::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.22;
+  background: linear-gradient(125deg, transparent 32%, rgba(92, 207, 208, 0.45) 48%, rgba(255, 252, 245, 0.7) 52%, transparent 66%);
+}
+
+/* Check & Result Moments (<= 1.2s, once, compositor transform/opacity) */
+:root[data-theme="summer"] .theme-check-ring-overlay { display: block; }
+@keyframes summerCheckRipple {
+  0% { opacity: 0.92; transform: scale(0.68); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+.summer-check-ripple-a, .summer-check-ripple-b { transform-box: fill-box; transform-origin: center; }
+.summer-check-ripple-a { animation: summerCheckRipple 540ms var(--theme-motion-ease) both; }
+.summer-check-ripple-b { animation: summerCheckRipple 760ms var(--theme-motion-ease) 110ms both; }
+
+@keyframes summerResultBloom {
+  0% { opacity: 0.72; transform: scale(0.95); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+:root[data-theme="summer"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss) { position: relative; }
+:root[data-theme="summer"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 30px;
+  pointer-events: none;
+  border: 3px solid var(--coral-action);
+  animation: summerResultBloom 680ms var(--theme-motion-ease) both;
+}
+:root[data-theme="summer"] .theme-moment-result-draw::after { border-color: var(--pool-teal); }
+:root[data-theme="summer"] .theme-moment-result-loss::after { border-color: rgba(var(--shade-hue), 0.35); border-width: 2px; }
+
+/* Footer baseline anchored to bottom sand/water */
 :root[data-theme="summer"] footer.theme-footer {
   background-color: #0b3040;
+  border-top: 2px solid rgba(92, 207, 208, 0.38);
   color: #fffcf5;
 }
 :root[data-theme="summer"] footer.theme-footer :is(p, span, button, a) { color: #dff6f6; }
@@ -409,7 +526,9 @@
   :root[data-sun-drifting="true"], :root[data-sun-drifting="true"] .summer-sky-sun {
     transition: none !important;
   }
-  :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight) {
+  :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight, .summer-check-ripple-a, .summer-check-ripple-b),
+  :root[data-theme="summer"] :is(input, textarea, select):focus-visible,
+  :root[data-theme="summer"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
     animation: none !important;
   }
 }
@@ -417,7 +536,9 @@
 :root[data-reduce-effects="true"] :is(.summer-sky-sun) {
   transition: none !important;
 }
-:root[data-reduce-motion="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight),
-:root[data-reduce-effects="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight) {
+:root[data-reduce-motion="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight, .summer-check-ripple-a, .summer-check-ripple-b),
+:root[data-reduce-effects="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight, .summer-check-ripple-a, .summer-check-ripple-b),
+:root[data-reduce-motion="true"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after,
+:root[data-reduce-effects="true"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
   animation: none !important;
 }
