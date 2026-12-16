@@ -1,32 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { EvergreenBrassCorners } from "@/components/themes/EvergreenEmblem";
 import {
   EvergreenHeroPlacard,
   EvergreenLampOverlay,
 } from "@/components/themes/EvergreenHeroPlacard";
-import { SummerBoardCaustics } from "@/components/themes/SummerBoardCaustics";
-import { SunControl } from "@/components/themes/SunControl";
-import { useThemeOptional } from "@/components/themes/ThemeProvider";
-
-const SummerHeroIsland = dynamic(
-  () =>
-    import("@/components/themes/SummerHeroIsland").then(
-      (m) => m.SummerHeroIsland,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        aria-hidden="true"
-        className="w-full aspect-square max-w-[360px] sm:max-w-[440px] lg:max-w-[490px] mx-auto rounded-[36px] bg-[var(--clay-bg-surface)] opacity-80"
-      />
-    ),
-  },
-);
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -39,92 +19,19 @@ import {
 
 export function TacticianHero() {
   const { data: session } = authClient.useSession();
-  const theme = useThemeOptional();
   const [boardFlipped, setBoardFlipped] = useState<boolean>(false);
-  const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
-
-  if (isSummer) {
-    return (
-      <section className="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-center py-4 sm:py-6 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="w-full flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-10 z-10">
-          {/* Left column: Headline, sub-line, primary coral CTA + ceramic CTA, SunControl */}
-          <div className="theme-moment-arrive w-full lg:w-[46%] flex flex-col items-center lg:items-start text-center lg:text-left gap-3.5">
-            <div className="clay-fade-in motion-reduce:animate-none inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--clay-bg-surface)] text-[var(--ink-dark)] text-[11px] font-bold border border-[var(--base-dark-border)]/40">
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-[var(--accent-brand)]"
-                aria-hidden="true"
-              />
-              <span>Next-Chess · Free browser play</span>
-              {session?.user && (
-                <span className="hidden sm:inline-block border-l border-[var(--base-dark-border)]/35 pl-1.5 font-semibold">
-                  @{session.user.name || "player"}
-                </span>
-              )}
-            </div>
-
-            <h1
-              style={{ animationDelay: "80ms" }}
-              className="clay-hero-enter motion-reduce:animate-none text-3xl sm:text-4xl lg:text-[46px] font-black tracking-tight text-[var(--ink-dark)] leading-[1.08] max-w-xl"
-            >
-              Long afternoon. One more game?
-            </h1>
-
-            <p
-              style={{ animationDelay: "140ms" }}
-              className="clay-hero-enter motion-reduce:animate-none text-sm sm:text-base text-[var(--ink-dark-muted)] max-w-lg font-medium leading-relaxed"
-            >
-              Clear glazed tiles across Stockfish bots, local boards, and
-              private friend rooms.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
-              <PlayModeLink
-                href="/play?mode=bot"
-                mode="bot"
-                className="camp-btn camp-btn-ember px-5 py-2.5 text-sm font-black inline-flex items-center gap-2 min-h-[44px]"
-              >
-                <span>Play a blitz</span>
-                <ArrowRight className="w-4 h-4" />
-              </PlayModeLink>
-
-              <PlayModeLink
-                href="/play?mode=local"
-                mode="local"
-                className="camp-btn camp-btn-white px-5 py-2.5 text-sm font-black inline-flex items-center gap-2 min-h-[44px]"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Local board</span>
-              </PlayModeLink>
-            </div>
-
-            <SunControl
-              variant="hero"
-              className="mt-1 w-full max-w-[390px]"
-            />
-          </div>
-
-          {/* Right column: Floating Glazed Terracotta Poolside Island */}
-          <div className="w-full lg:w-[54%] flex justify-center">
-            <SummerHeroIsland />
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section className="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-center items-center py-2 sm:py-3 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       
-      {/* ── AMBIENT CANDLELIGHT GLOW (classic / wood themes only) ───────────── */}
-      {!isSummer && (
-        <div
-          className="absolute top-6 w-[300px] sm:w-[550px] lg:w-[750px] h-[300px] sm:h-[450px] lg:h-[600px] rounded-full pointer-events-none blur-3xl opacity-25"
-          style={{
-            background:
-              "radial-gradient(ellipse at center, rgba(245, 228, 176, 0.35) 0%, rgba(245, 197, 160, 0.15) 50%, transparent 70%)",
-          }}
-        />
-      )}
+      {/* ── AMBIENT CANDLELIGHT GLOW ────────────────────────────────────────── */}
+      <div
+        className="absolute top-6 w-[300px] sm:w-[550px] lg:w-[750px] h-[300px] sm:h-[450px] lg:h-[600px] rounded-full pointer-events-none blur-3xl opacity-25"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(245, 228, 176, 0.35) 0%, rgba(245, 197, 160, 0.15) 50%, transparent 70%)",
+        }}
+      />
 
       {/* ── 1. HERO HEADER: CLEAN, PUNCHY COPY (REMOVED REDUNDANT BUTTONS) ── */}
       <div className="theme-moment-arrive text-center max-w-3xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 relative z-10">
@@ -150,16 +57,10 @@ export function TacticianHero() {
           style={{ animationDelay: "80ms" }}
           className="clay-hero-enter motion-reduce:animate-none text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight text-[var(--ink-light)] leading-[1.12] max-w-2xl"
         >
-          {isSummer ? (
-            "Long afternoon. One more game?"
-          ) : (
-            <>
-              Sit at the board.{" "}
-              <span className="text-[var(--ink-gold)]">
-                Play right away.
-              </span>
-            </>
-          )}
+          Sit at the board.{" "}
+          <span className="text-[var(--ink-gold)]">
+            Play right away.
+          </span>
         </h1>
 
         {/* Subtitle */}
@@ -167,9 +68,8 @@ export function TacticianHero() {
           style={{ animationDelay: "160ms" }}
           className="clay-hero-enter motion-reduce:animate-none text-xs sm:text-sm text-[var(--ink-dark-muted)] max-w-xl font-medium leading-snug px-2"
         >
-          {isSummer
-            ? "Clear pool stone across bots, local boards, and friend rooms."
-            : "Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D. Play instantly as a guest or duel friends with private room codes."}
+          Fireside bot sparring, couch pass-and-play, and artisanal carved pieces in pure browser 3D.
+          Play instantly as a guest or duel friends with private room codes.
         </p>
 
       </div>
@@ -206,7 +106,7 @@ export function TacticianHero() {
             mode="bot"
             className="clay-press w-full py-2 px-3.5 rounded-xl bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-gold)] text-xs font-black flex items-center justify-between border border-[var(--base-dark-border)]/40 transition-colors shadow-sm"
           >
-            <span>{isSummer ? "Play a blitz" : "Spar vs Bot"}</span>
+            <span>Spar vs Bot</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </PlayModeLink>
         </div>
@@ -215,14 +115,13 @@ export function TacticianHero() {
         <div className="relative flex flex-col items-center order-1 lg:order-2 w-full max-w-[360px] sm:max-w-[430px] md:max-w-[480px] lg:max-w-[500px]">
           
           {/* Perspective 3D Board Frame */}
-          <div className={`perspective-board w-full flex justify-center p-0.5 sm:p-1 ${isSummer ? "summer-terrace-board" : ""}`}>
+          <div className="perspective-board w-full flex justify-center p-0.5 sm:p-1">
             <div className="board-angle snow-cap snow-cap-board frost-corners relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[var(--board-tray-bg)] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[var(--board-frame-border)] shadow-[8px_12px_20px_rgba(20,12,4,0.65),inset_2px_2px_5px_rgba(253,248,240,0.22),inset_-3px_-3px_6px_rgba(20,10,3,0.5)]">
               
-              {/* Candlelight / Evergreen Lamp Reflection, Brass Inlays & Summer Props */}
+              {/* Candlelight / Evergreen Lamp Reflection & Brass Inlays */}
               <div className="absolute inset-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-transparent via-[var(--ink-gold)]/8 to-transparent pointer-events-none z-30" />
               <EvergreenLampOverlay />
               <EvergreenBrassCorners />
-              <SummerBoardCaustics />
 
               {/* Ranks 8-1 on the left edge */}
               <div className="absolute left-1 sm:left-1.5 top-3.5 bottom-3.5 flex flex-col justify-around text-[9px] sm:text-[11px] font-black text-[var(--ink-gold)]/45 select-none z-10">
@@ -239,7 +138,7 @@ export function TacticianHero() {
               </div>
 
               {/* 8x8 Sculpted Ceramic Chess Grid */}
-              <div className="summer-grid relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[var(--board-grid-border)] bg-[var(--board-grid-border)] [&_span]:[text-shadow:0_2px_3px_rgba(20,10,3,0.42)]">
+              <div className="relative z-10 w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg sm:rounded-xl overflow-hidden border border-[var(--board-grid-border)] bg-[var(--board-grid-border)] [&_span]:[text-shadow:0_2px_3px_rgba(20,10,3,0.42)]">
                 
                 {/* ── ROW 8 (Black Pieces Backline) ── */}
                 <div className="bg-[var(--board-sq-light)] shadow-inner flex items-center justify-center"><span className="text-xl sm:text-2xl md:text-[26px] lg:text-[28px] select-none">♜</span></div>
@@ -312,13 +211,6 @@ export function TacticianHero() {
               <span>Play Board</span>
             </PlayModeLink>
           </div>
-
-          {isSummer && (
-            <SunControl
-              variant="hero"
-              className="mt-3 w-full max-w-[340px]"
-            />
-          )}
 
         </div>
 

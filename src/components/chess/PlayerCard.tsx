@@ -36,8 +36,7 @@ export function PlayerCard({
 
   return (
     <div
-      data-turn={isTurn ? "true" : "false"}
-      className={`summer-player-card w-full flex items-center justify-between rounded-2xl transition-all duration-200 ${
+      className={`w-full flex items-center justify-between rounded-2xl transition-all duration-200 ${
         isTurn
           ? "bg-[var(--clay-bg-surface)] border-2 border-amber-500/40 ring-2 ring-amber-500/20"
           : "bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60"
@@ -51,7 +50,7 @@ export function PlayerCard({
       <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
         {/* Piece Emblem */}
         <div
-          className={`summer-player-emblem w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-transform ${
+          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-transform ${
             isWhite
               ? "bg-amber-300 text-amber-950"
               : "bg-[var(--surface-well)] text-amber-100 border border-amber-900/40"

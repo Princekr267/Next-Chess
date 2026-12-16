@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useTheme } from "@/components/themes/ThemeProvider";
-import { useGameSunSync } from "@/components/themes/useGameSunSync";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "@/lib/engine/difficulty";
@@ -204,7 +203,6 @@ export function BotChessGame({
   const outcome = getBotGameOutcome(game, playerColor, resigned);
   const isCheck = game.inCheck() && !outcome;
   const checkedKingSquare = isCheck ? findCheckedKingSquare(game) : null;
-  useGameSunSync(moves.length, Boolean(outcome));
 
   // Initialize Stockfish Web Worker once (React Strict Mode safe)
   useEffect(() => {
@@ -1109,7 +1107,7 @@ export function BotChessGame({
             </span>
           </div>
 
-          <div className="summer-turn-well flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-well)] border border-amber-950">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-well)] border border-amber-950">
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${

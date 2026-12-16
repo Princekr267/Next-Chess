@@ -2,8 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Minimize2, MoreHorizontal, X } from "lucide-react";
-import { SunControl } from "@/components/themes/SunControl";
-import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { isTypingTarget } from "./useFocusMode";
 import { OVERLAY_Z_CLASSES, registerOpenModalOverlay } from "@/lib/overlay";
 
@@ -20,7 +18,7 @@ export interface FocusActionItem {
 }
 
 export const FOCUS_WRAPPER_CLASS =
-  `summer-focus-wrapper fixed inset-0 ${OVERLAY_Z_CLASSES.focus} w-full h-[100dvh] bg-[var(--surface-well)] overflow-hidden overscroll-none touch-manipulation select-none`;
+  `fixed inset-0 ${OVERLAY_Z_CLASSES.focus} w-full h-[100dvh] bg-[var(--surface-well)] overflow-hidden overscroll-none touch-manipulation select-none`;
 
 export const FOCUS_WRAPPER_STYLE: React.CSSProperties = {
   backgroundImage:
@@ -89,8 +87,6 @@ export function FocusLayout({
   onShortcutHint,
   onShortcutUndo,
 }: FocusLayoutProps) {
-  const theme = useThemeOptional();
-  const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
   const [menuOpen, setMenuOpen] = useState(false);
   const [railVisible, setRailVisible] = useState(true);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -254,7 +250,6 @@ export function FocusLayout({
               )}
             </button>
           ))}
-          {isSummer && <SunControl variant="compact" className="mt-1" />}
         </div>
       </>
     );

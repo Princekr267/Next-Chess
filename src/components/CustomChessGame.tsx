@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
 import { useTheme } from "./themes/ThemeProvider";
-import { useGameSunSync } from "./themes/useGameSunSync";
 import { OverlayDialog } from "./ui/OverlayPortal";
 
 import { buildSquareStyles } from "./chess/board-styles";
@@ -324,8 +323,6 @@ export function CustomChessGame({
       });
     }
   }, [session?.user?.name]);
-
-  useGameSunSync(moves.length, Boolean(manualResult || game.isGameOver()));
 
   // ---- Result detection ----
   // Returns result from the logged-in player's perspective, or null if game isn't over.
