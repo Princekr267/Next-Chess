@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useTheme } from "@/components/themes/ThemeProvider";
+import { useGameSunSync } from "@/components/themes/useGameSunSync";
 import Link from "next/link";
 import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
@@ -288,6 +289,7 @@ export function OnlineChessGame({
     () => initialRoom.resultReason ?? null,
   );
   const [isAbandoned, setIsAbandoned] = useState(() => initialRoom.status === "abandoned");
+  useGameSunSync(moves.length, Boolean(gameOverResult || isAbandoned));
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">(() =>
     initialRoom.status === "completed" ? "saved" : "idle",

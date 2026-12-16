@@ -81,6 +81,7 @@ const enableSummerCssAndAttrs: ThemeFxEnabler = ({ root, doc }) => {
 
   const syncFromPrefs = () => {
     const prefs = readSunPreferences();
+    if (prefs.gameFollows && root.dataset.summerGame === "1") return;
     const phase =
       prefs.mode === "live" ? sunPhaseFromDate().phase : prefs.phase;
     applySunCssVars(sunState(phase), { root, doc, throttleMs: 0 });
