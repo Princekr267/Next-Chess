@@ -8,6 +8,7 @@ import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { getThemeDefinition, THEME_LIST } from "@/lib/themes/registry";
 import type { ThemeId } from "@/lib/themes/types";
 import { useTheme, type ThemeSelectionValue } from "./ThemeProvider";
+import { SunControl } from "./SunControl";
 
 interface ThemePickerModalProps {
   isOpen: boolean;
@@ -113,6 +114,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     void import("@/styles/themes/frost.css");
+    void import("@/styles/themes/summer.css");
     void import("@/styles/themes/evergreen.css");
   }, [isOpen]);
 
@@ -221,6 +223,8 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               };
             })}
           />
+
+          {themeId === "summer" && <SunControl variant="compact" />}
 
           <button
             type="button"

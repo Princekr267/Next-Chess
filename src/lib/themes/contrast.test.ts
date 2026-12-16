@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { auditTheme, contrastRatio, simulateCvd } from "./contrast";
-import { THEME_LIST } from "./registry";
+import { auditTheme, auditThemePalette, contrastRatio, simulateCvd } from "./contrast";
+import { THEME_LIST, THEME_REGISTRY } from "./registry";
+import { sunState } from "./sun";
 
-describe("THEMES-v2 T3 contrast & colour-vision-deficiency gate", () => {
+describe("THEMES-v2 T3 / SUMMER 25-phase contrast & CVD gate", () => {
   it("passes AA text (>= 4.5:1), piece/square (>= 3:1), and CVD highlight separation for every live theme", () => {
     const liveThemes = THEME_LIST.filter((t) => t.status === "live");
     expect(liveThemes.length).toBeGreaterThanOrEqual(2);
@@ -27,6 +28,24 @@ describe("THEMES-v2 T3 contrast & colour-vision-deficiency gate", () => {
     expect(contrastRatio("#1f3544", frost.boardLight)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio("#dce8f0", frost.boardDark)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(frost.highlightLegalDot, frost.boardLight)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("passes text >= 4.5:1, pieces/squares >= 3:1, and CVD highlights across all 25 sampled sun phases", () => {
+    const base = THEME_REGISTRY.summer.palette;
+    for (let i = 0; i < 25; i += 1) {
+      const s = sunState(i / 24);
+      const report = auditThemePalette(`summer@${i}`, {
+        ...base,
+        bg: s.canvasTint,
+        boardLight: s.lightTileTint,
+        boardDark: s.darkTileTint,
+      });
+      expect(report.failures).toEqual([]);
+      expect(report.metrics.textOnBg).toBeGreaterThanOrEqual(4.5);
+      expect(report.metrics.boardContrast).toBeGreaterThanOrEqual(3);
+      expect(report.metrics.whitePieceOnDarkSq).toBeGreaterThanOrEqual(3);
+      expect(report.metrics.blackPieceOnLightSq).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("shifts red-green pairs noticeably under protanopia/deuteranopia simulation", () => {

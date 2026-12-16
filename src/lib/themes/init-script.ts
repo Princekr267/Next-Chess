@@ -1,6 +1,7 @@
 import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { THEME_LIST, THEME_STORAGE_KEY } from "./registry";
+import { SUN_STORAGE_KEY, sunState } from "./sun";
 
 export const THEME_SWITCHING_ATTR = "themeSwitching";
 export const THEME_SWITCH_DURATION_MS = 240;
@@ -36,6 +37,27 @@ export function buildThemeInitScript(): string {
   }
 
   const fallbackColor = liveMap.classic?.c ?? "#43341e";
+  const summerStopColors = [0, 0.22, 0.5, 0.78, 1].map((p) => {
+    const s = sunState(p);
+    return {
+      p,
+      c: s.canvasTint,
+      top: s.skyStops[0],
+      bot: s.skyStops[1],
+      dx: s.dx,
+      dy: s.dy,
+      sl: s.shadowLength,
+      sh: s.shadeHue.join(", "),
+      gx: s.glazeX,
+      gy: s.glazeY,
+      go: s.glazeOpacity,
+      la: s.lightAngleDeg,
+      lt: s.lightTileTint,
+      dt: s.darkTileTint,
+      pdx: (s.dx * 2.2).toFixed(2),
+      pdy: (s.dy * 2.2).toFixed(2),
+    };
+  });
 
   return [
     "(function(){try{",
@@ -60,8 +82,34 @@ export function buildThemeInitScript(): string {
     "}",
     "r.dataset.theme=id;",
     'if(id==="frost"){r.dataset.winterTheme="true";}else{delete r.dataset.winterTheme;}',
+    'if(id==="summer"){r.dataset.summerTheme="true";}else{delete r.dataset.summerTheme;}',
     'if(prefs&&prefs.reduceEffects){r.dataset.reduceEffects="true";}else{delete r.dataset.reduceEffects;}',
     `var col=(live[id]&&live[id].c)||${JSON.stringify(fallbackColor)};`,
+    'if(id==="summer"){',
+    `var sr=window.localStorage.getItem(${JSON.stringify(SUN_STORAGE_KEY)}),sp=null;`,
+    "if(sr){try{sp=JSON.parse(sr);}catch(se){sp=null;}}",
+    "var sph=0.5;",
+    'if(sp&&sp.mode==="live"){var dn=new Date(),mins=dn.getHours()*60+dn.getMinutes();sph=mins>=1110?1:(mins<360?(mins<180?1:0):(mins-360)/750);}',
+    'else if(sp&&typeof sp.phase==="number"&&isFinite(sp.phase)){sph=Math.max(0,Math.min(1,sp.phase));}',
+    `var kfs=${JSON.stringify(summerStopColors)},best=kfs[2],bd=9;`,
+    "for(var i=0;i<kfs.length;i++){var dd=Math.abs(sph-kfs[i].p);if(dd<bd){bd=dd;best=kfs[i];}}",
+    "col=best.c;",
+    'r.style.setProperty("--sun-phase",String(sph));',
+    'r.style.setProperty("--sun-dx",String(best.dx));',
+    'r.style.setProperty("--sun-dy",String(best.dy));',
+    'r.style.setProperty("--sun-slen",String(best.sl));',
+    'r.style.setProperty("--shade-hue",best.sh);',
+    'r.style.setProperty("--sun-glaze-x",best.gx+"%");',
+    'r.style.setProperty("--sun-glaze-y",best.gy+"%");',
+    'r.style.setProperty("--sun-glaze-op",String(best.go));',
+    'r.style.setProperty("--light-angle",best.la+"deg");',
+    'r.style.setProperty("--sun-sky-top",best.top);',
+    'r.style.setProperty("--sun-sky-bottom",best.bot);',
+    'r.style.setProperty("--board-sq-light",best.lt);',
+    'r.style.setProperty("--board-sq-dark",best.dt);',
+    'r.style.setProperty("--sun-piece-dx",best.pdx+"px");',
+    'r.style.setProperty("--sun-piece-dy",best.pdy+"px");',
+    "}",
     "r.style.backgroundColor=col;",
     'var m=d.querySelector(\'meta[name="theme-color"]\');',
     'if(!m){m=d.createElement("meta");m.setAttribute("name","theme-color");if(d.head)d.head.appendChild(m);}',

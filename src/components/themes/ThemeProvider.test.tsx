@@ -7,11 +7,20 @@ import { Footer } from "@/components/footer";
 import { NotFoundCard } from "@/components/NotFoundCard";
 import { FocusLayout } from "@/components/chess/FocusLayout";
 import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
+import { MoveHistory } from "@/components/chess/MoveHistory";
 import { GameResultCard } from "@/components/chess/GameResultCard";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
+import { SunControl } from "@/components/themes/SunControl";
+import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
+
+let mockPathname = "/";
+vi.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
 
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
@@ -25,7 +34,9 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     const root = document.documentElement;
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
+    delete root.dataset.summerTheme;
     delete root.dataset.evergreenTheme;
+    mockPathname = "/";
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     delete root.dataset.themeSwitching;
@@ -38,7 +49,9 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     const root = document.documentElement;
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
+    delete root.dataset.summerTheme;
     delete root.dataset.evergreenTheme;
+    mockPathname = "/";
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     delete root.dataset.themeSwitching;
@@ -68,11 +81,12 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(dialog).toBeInTheDocument();
     expect(screen.getByText("Auto: Frost until Feb 28")).toBeInTheDocument();
 
-    // Only live themes are visible; planned seasons remain hidden
+    // Only live themes are visible; paused/planned seasons remain hidden
     expect(screen.getAllByTestId("theme-mini-board-frost").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByTestId("theme-mini-board-classic")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-mini-board-summer")).toBeInTheDocument();
     expect(screen.getByTestId("theme-mini-board-evergreen")).toBeInTheDocument();
-    expect(screen.queryByText(/Summer|Monsoon|Autumn|Coming soon/i)).toBeNull();
+    expect(screen.queryByText(/Monsoon|Autumn|Coming soon/i)).toBeNull();
 
     // Keyboard arrow navigation switches Auto -> Classic
     const autoRadio = screen.getByTestId("theme-option-auto");
@@ -214,5 +228,66 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       "d5",
     );
     expect(screen.getByText("Clean sweep on felt.")).toBeInTheDocument();
+  });
+
+  it("renders SUMMER P2 Vertical Slice: SunControl keyboard/Live/timelapse, MoveHistory well empty state, and calm SummerWaveBand", async () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 21, 0, 0)); // 21:00 evening (inside May Summer window, after sunset)
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
+    );
+    mockPathname = "/";
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    const { rerender } = render(
+      <MotionProvider>
+        <ThemeProvider>
+          <SunControl variant="hero" />
+          <MoveHistory moves={[]} />
+          <SummerWaveBand />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("summer");
+      expect(document.documentElement.dataset.summerTheme).toBe("true");
+    });
+
+    const slider = screen.getByRole("slider", { name: "Sun position" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Midday, 12:15");
+    expect(screen.getByText("Moves will show up here.")).toBeInTheDocument();
+    expect(document.querySelector(".summer-notation-panel svg")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-wave-band")).toBeInTheDocument();
+
+    slider.focus();
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Sunrise, 06:00");
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Sunset, 18:30");
+
+    // Live mode outside daylight shows sunset fallback notice
+    await user.click(screen.getByRole("button", { name: "Live" }));
+    expect(screen.getByText("The sun is down: showing sunset")).toBeInTheDocument();
+
+    // Play the day starts timelapse and Esc cancels cleanly
+    await user.click(screen.getByRole("button", { name: "Play the day" }));
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Play the day" })).toBeInTheDocument();
+
+    // /play hides calm wave band
+    mockPathname = "/play";
+    rerender(
+      <MotionProvider>
+        <ThemeProvider>
+          <SunControl variant="hero" />
+          <MoveHistory moves={[]} />
+          <SummerWaveBand />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+    expect(screen.queryByTestId("summer-wave-band")).toBeNull();
+    mockPathname = "/";
   });
 });

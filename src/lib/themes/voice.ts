@@ -26,13 +26,13 @@ export const THEME_VOICES: Record<ThemeId, ThemeVoiceSlots> = {
     notFoundHeadline: "This room has frozen over.",
   },
   summer: {
-    greeting: "Bright stone tiles, clear noon light across the board.",
+    greeting: "Long afternoon. One more game?",
     resultWin: "Clear win at high noon.",
     resultDraw: "Even draw in the heat.",
     resultLoss: "Lost in open water.",
-    loadingHistory: "Checking summer match sheet…",
+    loadingHistory: "Setting up the board",
     emptyFriends: "No players in your circle yet. Share your code for a match.",
-    emptyHistory: "No games logged yet. Start a match to record your first result.",
+    emptyHistory: "Moves will show up here.",
     notFoundHeadline: "Closed for midday.",
   },
   monsoon: {

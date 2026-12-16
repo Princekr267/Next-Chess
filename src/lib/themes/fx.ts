@@ -1,4 +1,12 @@
 import { getThemeDefinition } from "./registry";
+import {
+  applySunCssVars,
+  clearSunCssVars,
+  readSunPreferences,
+  SUN_CHANGE_EVENT,
+  sunPhaseFromDate,
+  sunState,
+} from "./sun";
 import type { ThemeId } from "./types";
 
 export interface ThemeFxOptions {
@@ -68,10 +76,70 @@ const enableEvergreenCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   };
 };
 
+const enableSummerCssAndAttrs: ThemeFxEnabler = ({ root, doc }) => {
+  root.dataset.summerTheme = "true";
+
+  const syncFromPrefs = () => {
+    const prefs = readSunPreferences();
+    const phase =
+      prefs.mode === "live" ? sunPhaseFromDate().phase : prefs.phase;
+    applySunCssVars(sunState(phase), { root, doc, throttleMs: 0 });
+  };
+
+  syncFromPrefs();
+
+  if (typeof window !== "undefined") {
+    void import("@/styles/themes/summer.css").then(() => {
+      if (root.dataset.theme === "summer") {
+        root.style.removeProperty("background-color");
+      }
+    });
+  }
+
+  let liveTimer: ReturnType<typeof setInterval> | null = null;
+  const clearTimer = () => {
+    if (liveTimer !== null) {
+      clearInterval(liveTimer);
+      liveTimer = null;
+    }
+  };
+
+  const syncTimerState = () => {
+    clearTimer();
+    if (typeof document === "undefined" || document.hidden) return;
+    const prefs = readSunPreferences();
+    if (prefs.mode !== "live") return;
+    liveTimer = setInterval(syncFromPrefs, 60_000);
+  };
+
+  const onVisibilityOrPrefChange = () => {
+    syncFromPrefs();
+    syncTimerState();
+  };
+
+  if (typeof window !== "undefined") {
+    syncTimerState();
+    doc.addEventListener("visibilitychange", onVisibilityOrPrefChange);
+    window.addEventListener(SUN_CHANGE_EVENT, onVisibilityOrPrefChange);
+  }
+
+  return () => {
+    clearTimer();
+    if (typeof window !== "undefined") {
+      doc.removeEventListener("visibilitychange", onVisibilityOrPrefChange);
+      window.removeEventListener(SUN_CHANGE_EVENT, onVisibilityOrPrefChange);
+    }
+    clearSunCssVars(root);
+    delete root.dataset.summerTheme;
+  };
+};
+
 const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "classic-meta": enableMetaThemeColor,
   "frost-meta": enableMetaThemeColor,
   "frost-specks": enableFrostCssAndAttrs,
+  "summer-meta": enableMetaThemeColor,
+  "summer-clay": enableSummerCssAndAttrs,
   "evergreen-meta": enableMetaThemeColor,
   "evergreen-baize": enableEvergreenCssAndAttrs,
 };
