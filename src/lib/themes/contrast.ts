@@ -57,6 +57,27 @@ export function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** Converts `#rrggbb` sRGB hex to OKLCH `{ l, c, h }` for cross-theme distinctness checks. */
+export function hexToOklch(hex: string): { l: number; c: number; h: number } {
+  const { r, g, b } = parseHex(hex);
+  const rl = srgbChannelToLinear(r);
+  const gl = srgbChannelToLinear(g);
+  const bl = srgbChannelToLinear(b);
+
+  const l_ = Math.cbrt(0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl);
+  const m_ = Math.cbrt(0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl);
+  const s_ = Math.cbrt(0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl);
+
+  const l = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+  const bVal = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+
+  const c = Math.sqrt(a * a + bVal * bVal);
+  const rawHue = (Math.atan2(bVal, a) * 180) / Math.PI;
+  const h = ((rawHue % 360) + 360) % 360;
+  return { l, c, h };
+}
+
 /**
  * Vienot, Brettel & Mollon (1999) linearized-RGB dichromatic simulation matrices
  * for protanopia, deuteranopia, and tritanopia.
