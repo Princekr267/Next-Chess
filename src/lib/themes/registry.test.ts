@@ -18,14 +18,15 @@ describe("SEASONS S1 registry & resolveTheme", () => {
     const mar1NonLeap = new Date(2027, 2, 1, 0, 0, 0);
     const mar1Leap = new Date(2028, 2, 1, 0, 0, 0);
 
-    // Winter window: Dec 1 - Feb 28/29
+    // Winter window: Dec 1 - Feb 28/29; Summer window: Mar 1 - Jun 14 (live); Autumn/Monsoon paused
     expect(resolveTheme({ mode: "auto" }, nov30)).toBe("classic");
     expect(resolveTheme({ mode: "auto" }, dec1)).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, jan8)).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, feb28NonLeap)).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, feb29Leap)).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, mar1NonLeap)).toBe("classic");
-    expect(resolveTheme({ mode: "auto" }, mar1Leap)).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, mar1NonLeap)).toBe("summer");
+    expect(resolveTheme({ mode: "auto" }, mar1Leap)).toBe("summer");
+    expect(resolveTheme({ mode: "auto" }, new Date(2026, 6, 15))).toBe("classic");
 
     // Seasonal windows for upcoming planned seasons: exact boundaries
     const summerWin = THEME_REGISTRY.summer.window!;
@@ -66,16 +67,18 @@ describe("SEASONS S1 registry & resolveTheme", () => {
       "evergreen",
     );
 
-    // Planned themes must never resolve
-    expect(resolveTheme({ mode: "manual", themeId: "summer" }, dec15)).toBe("classic");
+    expect(resolveTheme({ mode: "manual", themeId: "summer" }, dec15)).toBe("summer");
+
+    // Paused / planned themes must never resolve
     expect(resolveTheme({ mode: "manual", themeId: "monsoon" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "autumn" }, dec15)).toBe("classic");
   });
 
-  it("formats Auto label accurately for winter (including leap years) and Classic outside winter", () => {
+  it("formats Auto label accurately for winter (including leap years), summer, and Classic outside live seasons", () => {
     expect(formatAutoThemeLabel(new Date(2026, 11, 15))).toBe("Auto: Frost until Feb 28");
     expect(formatAutoThemeLabel(new Date(2027, 11, 15))).toBe("Auto: Frost until Feb 29");
     expect(formatAutoThemeLabel(new Date(2028, 1, 10))).toBe("Auto: Frost until Feb 29");
+    expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Summer until Jun 14");
     expect(formatAutoThemeLabel(new Date(2026, 6, 15))).toBe("Auto: Classic");
   });
 

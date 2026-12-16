@@ -3,6 +3,7 @@ import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { buildThemeInitScript } from "./init-script";
 import { THEME_STORAGE_KEY } from "./registry";
+import { sunState } from "./sun";
 
 describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
   beforeEach(() => {
@@ -10,6 +11,8 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     const root = document.documentElement;
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
+    delete root.dataset.summerTheme;
+    delete root.dataset.evergreenTheme;
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     root.style.removeProperty("background-color");
@@ -24,6 +27,8 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     const root = document.documentElement;
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
+    delete root.dataset.summerTheme;
+    delete root.dataset.evergreenTheme;
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     root.style.removeProperty("background-color");
@@ -70,6 +75,23 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     expect(document.documentElement.dataset.reduceMotion).toBe("true");
   });
 
+  it("applies Summer and sun variables before first paint during Mar 1 .. Jun 14", () => {
+    vi.setSystemTime(new Date(2026, 3, 15, 12, 0, 0));
+    window.localStorage.setItem(
+      "next_chess_summer_sun_v1",
+      JSON.stringify({ phase: 0, mode: "manual", gameFollows: false }),
+    );
+    runInitScript();
+
+    expect(document.documentElement.dataset.theme).toBe("summer");
+    expect(document.documentElement.dataset.summerTheme).toBe("true");
+    expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+    expect(document.documentElement.style.getPropertyValue("--sun-phase")).toBe("0");
+    expect(
+      document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+    ).toBe(sunState(0).themeColor);
+  });
+
   it("ignores planned themes, allows live standalone Evergreen, and handles legacy opt-out + bad JSON", () => {
     vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
 
@@ -82,7 +104,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
 
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "summer" }),
+      JSON.stringify({ mode: "manual", themeId: "monsoon" }),
     );
     runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");

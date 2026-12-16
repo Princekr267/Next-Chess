@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { History, X } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { SunTile } from "@/components/themes/SunTile";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
@@ -25,7 +27,9 @@ export const MoveHistory = React.memo(function MoveHistory({
 }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { isMounted, isActive } = useFestiveState();
+  const themeCtx = useThemeOptional();
   const winterActive = isMounted && isActive;
+  const summerActive = Boolean(themeCtx?.isMounted && themeCtx.themeId === "summer");
 
   const movePairs: { num: number; white: string; black?: string }[] = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -116,7 +120,7 @@ export const MoveHistory = React.memo(function MoveHistory({
 
   return (
     <div
-      className={`w-full rounded-2xl bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
+      className={`summer-notation-panel w-full rounded-2xl bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
       style={{
         boxShadow:
           "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -131,15 +135,19 @@ export const MoveHistory = React.memo(function MoveHistory({
           {moves.length} {moves.length === 1 ? "move" : "moves"}
         </span>
       </div>
-      <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1 font-mono text-xs">
+      <div ref={scrollRef} className="summer-notation-well flex-1 overflow-y-auto p-1.5 space-y-1 font-mono text-xs">
         {movePairs.length === 0 ? (
           <div className="text-stone-400 text-xs italic py-8 text-center flex flex-col items-center gap-1.5">
-            {winterActive ? (
+            {summerActive ? (
+              <SunTile size={24} className="text-[var(--accent-brand)]" />
+            ) : winterActive ? (
               <Crystal seed="empty-moves" depth={1} size={24} className="text-[var(--ink-gold)]/80" />
             ) : (
               <span>♟</span>
             )}
-            <span>Moves will appear as pieces move</span>
+            <span>
+              {summerActive ? "Moves will show up here." : "Moves will appear as pieces move"}
+            </span>
           </div>
         ) : (
           movePairs.map((pair, idx) => {

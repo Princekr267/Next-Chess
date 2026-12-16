@@ -7,6 +7,8 @@ import {
   EvergreenHeroPlacard,
   EvergreenLampOverlay,
 } from "@/components/themes/EvergreenHeroPlacard";
+import { SunControl } from "@/components/themes/SunControl";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -19,7 +21,9 @@ import {
 
 export function TacticianHero() {
   const { data: session } = authClient.useSession();
+  const theme = useThemeOptional();
   const [boardFlipped, setBoardFlipped] = useState<boolean>(false);
+  const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
 
   return (
     <section className="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-center items-center py-2 sm:py-3 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -211,6 +215,13 @@ export function TacticianHero() {
               <span>Play Board</span>
             </PlayModeLink>
           </div>
+
+          {isSummer && (
+            <SunControl
+              variant="hero"
+              className="mt-3 w-full max-w-[340px]"
+            />
+          )}
 
         </div>
 
