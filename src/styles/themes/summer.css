@@ -36,6 +36,7 @@
   --sand-dune: #ebd3a4;
   --pool-teal: #0e7c86;
   --lagoon-aqua: #5ccfd0;
+  --bisque-clay: #c0613a;
   --coral-action: #ff6f59;
 
   --clay-bg: #fffcf5;
@@ -203,6 +204,75 @@
   transition: none !important;
 }
 
+/* b) Soft solar light shaft (<= 6% opacity) angled toward center */
+.summer-light-shaft {
+  position: fixed;
+  top: -12vh;
+  left: 0;
+  width: 36vw;
+  height: 115vh;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 250, 224, 0.065) 0%, rgba(255, 250, 224, 0.025) 58%, transparent 82%);
+  transform-origin: top center;
+  transform: translate3d(calc(var(--sun-vx, 50vw) - 50%), 0, 0) rotate(calc(var(--sun-dx, 0) * -28deg));
+}
+
+/* c) Procedural opposite-corner palm frond multiply shadows (2deg / 9s sway) */
+.summer-frond-shadows {
+  position: fixed;
+  top: -24px;
+  left: 0;
+  width: 260px;
+  height: 220px;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  filter: blur(8px);
+  transform: translate3d(calc((100vw - var(--sun-vx, 50vw)) * 0.8), 0, 0) skewX(calc(var(--sun-dx, 0) * -14deg));
+}
+@keyframes summerFrondSway {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+.summer-frond-sway-a { transform-origin: 0 0; animation: summerFrondSway 9s ease-in-out infinite; }
+.summer-frond-sway-b { transform-origin: 0 0; animation: summerFrondSway 11s ease-in-out reverse infinite; }
+
+/* d) Clay clouds (stacked radial gradients, >= 100s slow drift, upper margins only) */
+.summer-cloud {
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 45%, rgba(255, 252, 245, 0.92) 0 36%, transparent 38%),
+    radial-gradient(circle at 55% 36%, rgba(255, 252, 245, 0.94) 0 42%, transparent 44%),
+    radial-gradient(circle at 75% 52%, rgba(255, 252, 245, 0.86) 0 30%, transparent 32%);
+  filter: drop-shadow(0 8px 14px rgba(var(--shade-hue), 0.08));
+}
+@keyframes summerCloudPass {
+  0% { transform: translate3d(-10vw, 0, 0); }
+  50% { transform: translate3d(18vw, 0, 0); }
+  100% { transform: translate3d(-10vw, 0, 0); }
+}
+.summer-cloud-a { top: 8dvh; left: 6vw; width: 150px; height: 54px; opacity: 0.85; animation: summerCloudPass 112s linear infinite; }
+.summer-cloud-b { top: 14dvh; right: 12vw; width: 120px; height: 44px; opacity: 0.72; animation: summerCloudPass 136s linear reverse infinite; }
+.summer-cloud-c { top: 6dvh; left: 42vw; width: 100px; height: 38px; opacity: 0.65; animation: summerCloudPass 160s linear infinite; }
+
+/* e) Ground band caustic + +-1.2deg bobbing Inflatable Knight Float (static on /play) */
+@keyframes summerWaterDrift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-18px, 0, 0); }
+}
+@keyframes summerKnightBob {
+  0%, 100% { transform: rotate(-1.2deg) translateY(0); }
+  50% { transform: rotate(1.2deg) translateY(-2px); }
+}
+.summer-water-caustic { animation: summerWaterDrift 18s ease-in-out infinite; }
+.summer-prop-knight { transform-origin: 50% 72%; animation: summerKnightBob 6.5s ease-in-out infinite; }
+.summer-ground-band[data-static="true"] :is(.summer-water-caustic, .summer-prop-knight),
+.summer-decor[data-paused="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight) {
+  animation: none !important;
+}
+
 /* Disable Frost caps & frost corners */
 :root[data-theme="summer"] :is(.snow-cap, .camp-card-dark, .camp-card-canvas)::before,
 :root[data-theme="summer"] :is(.frost-corners, .camp-card-dark, .camp-card-canvas)::after {
@@ -339,8 +409,15 @@
   :root[data-sun-drifting="true"], :root[data-sun-drifting="true"] .summer-sky-sun {
     transition: none !important;
   }
+  :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight) {
+    animation: none !important;
+  }
 }
 :root[data-reduce-motion="true"] :is(.summer-sky-sun),
 :root[data-reduce-effects="true"] :is(.summer-sky-sun) {
   transition: none !important;
+}
+:root[data-reduce-motion="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight),
+:root[data-reduce-effects="true"] :is(.summer-frond-sway-a, .summer-frond-sway-b, .summer-cloud, .summer-water-caustic, .summer-prop-knight) {
+  animation: none !important;
 }
