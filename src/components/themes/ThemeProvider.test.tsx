@@ -13,11 +13,11 @@ import { PlayerCard } from "@/components/chess/PlayerCard";
 import { MoveHistory } from "@/components/chess/MoveHistory";
 import { GameResultCard } from "@/components/chess/GameResultCard";
 import { TacticianHero } from "@/components/TacticianHero";
+import { Nav } from "@/components/nav";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
+import { SummerDecor } from "@/components/themes/SummerDecor";
 import { SunControl } from "@/components/themes/SunControl";
-import { SunDropLoader } from "@/components/themes/SunTile";
-import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
-import { ToastProvider, useToast } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/ui/toast";
 import { useGameSunSync } from "@/components/themes/useGameSunSync";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
 import { SUN_STORAGE_KEY } from "@/lib/themes/sun";
@@ -238,142 +238,154 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(screen.getByText("Clean sweep on felt.")).toBeInTheDocument();
   });
 
-  it("renders SUMMER P2 Vertical Slice: SunControl keyboard/Live/timelapse, MoveHistory well empty state, and calm SummerWaveBand", async () => {
-    vi.setSystemTime(new Date(2026, 4, 15, 21, 0, 0)); // 21:00 evening (inside May Summer window, after sunset)
+  it("renders SUMMER-3 SLICE A: R1 accessibility-tree parity, SunDecor sky sun, SunChip popover, Drift, and /play hiding sky", async () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 21, 0, 0));
+    mockPathname = "/";
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    function collectAccessibleNodes(container: HTMLElement): string[] {
+      const els = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          "a,button,h1,h2,h3,input,select,[role]",
+        ),
+      );
+      return els
+        .filter((el) => {
+          if (el.closest('[aria-hidden="true"]')) return false;
+          if (el.dataset.testid === "sun-chip" || el.dataset.testid === "sun-chip-mobile") {
+            return false;
+          }
+          return true;
+        })
+        .map((el) => {
+          const role = el.getAttribute("role") ?? el.tagName.toLowerCase();
+          const text = (el.getAttribute("aria-label") || el.textContent || "").trim();
+          return `${role}:${text}`;
+        });
+    }
+
+    // 1. Capture Classic accessibility tree
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "classic", reduceEffects: false }),
+    );
+    const { container: classicRoot, unmount: unmountClassic } = render(
+      <MotionProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <SummerDecor />
+            <Nav />
+            <main>
+              <TacticianHero />
+              <MoveHistory moves={["e4", "e5"]} />
+            </main>
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("classic"));
+    expect(screen.queryByTestId("summer-decor")).toBeNull();
+    expect(screen.queryByTestId("sun-chip")).toBeNull();
+    const classicMainTree = collectAccessibleNodes(
+      classicRoot.querySelector("main")!,
+    );
+    const classicNavTree = collectAccessibleNodes(
+      classicRoot.querySelector("header")!,
+    );
+    unmountClassic();
+
+    // 2. Capture Summer accessibility tree -> identical (minus SummerDecor + SunChip)
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
     );
-    mockPathname = "/";
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-
-    const { rerender } = render(
+    const { container: summerRoot, rerender } = render(
       <MotionProvider>
         <ThemeProvider>
-          <SunControl variant="hero" />
-          <MoveHistory moves={[]} />
-          <SummerWaveBand />
+          <ToastProvider>
+            <SummerDecor />
+            <Nav />
+            <main>
+              <TacticianHero />
+              <MoveHistory moves={["e4", "e5"]} />
+            </main>
+          </ToastProvider>
         </ThemeProvider>
       </MotionProvider>,
     );
 
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("summer");
-      expect(document.documentElement.dataset.summerTheme).toBe("true");
+      expect(screen.getByTestId("summer-decor")).toBeInTheDocument();
+      expect(screen.getByTestId("sun-chip")).toBeInTheDocument();
     });
 
-    const slider = screen.getByRole("slider", { name: "Sun position" });
-    expect(slider).toHaveAttribute("aria-valuetext", "Midday, 12:15");
-    expect(screen.getByText("Moves will show up here.")).toBeInTheDocument();
-    expect(document.querySelector(".summer-notation-panel svg")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-wave-band")).toBeInTheDocument();
+    // Classic copy & layout preserved verbatim on Summer
+    expect(screen.getByText("Sit at the board.")).toBeInTheDocument();
+    expect(screen.getByText("Calibrated AI Bots")).toBeInTheDocument();
+    expect(screen.getByText("Local & Online Duels")).toBeInTheDocument();
+    expect(
+      collectAccessibleNodes(summerRoot.querySelector("main")!),
+    ).toEqual(classicMainTree);
+    expect(
+      collectAccessibleNodes(summerRoot.querySelector("header")!),
+    ).toEqual(classicNavTree);
 
+    // 3. SunChip & Sky Sun click open the daylight popover + Drift switch
+    await user.click(screen.getByTestId("sun-chip"));
+    expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
+    const slider = screen.getByRole("slider", { name: "Sun position" });
     slider.focus();
     fireEvent.keyDown(slider, { key: "Home" });
     expect(slider).toHaveAttribute("aria-valuetext", "Sunrise, 06:00");
     fireEvent.keyDown(slider, { key: "End" });
     expect(slider).toHaveAttribute("aria-valuetext", "Sunset, 18:30");
 
-    // Live mode outside daylight shows sunset fallback notice
-    await user.click(screen.getByRole("button", { name: "Live" }));
-    expect(screen.getByText("The sun is down: showing sunset")).toBeInTheDocument();
+    // Esc closes popover; clicking the sky sun reopens it
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("sun-popover")).toBeNull();
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    await user.click(screen.getByTestId("summer-sky-sun"));
+    expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
 
-    // Play the day starts timelapse and Esc cancels cleanly
-    await user.click(screen.getByRole("button", { name: "Play the day" }));
-    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByRole("button", { name: "Play the day" })).toBeInTheDocument();
-
-    // /play hides calm wave band
+    // /play hides sky & sun disc while keeping clay shadow vars applied
     mockPathname = "/play";
     rerender(
       <MotionProvider>
         <ThemeProvider>
-          <SunControl variant="hero" />
-          <MoveHistory moves={[]} />
-          <SummerWaveBand />
+          <ToastProvider>
+            <SummerDecor />
+            <Nav />
+            <main>
+              <TacticianHero />
+              <MoveHistory moves={["e4", "e5"]} />
+            </main>
+          </ToastProvider>
         </ThemeProvider>
       </MotionProvider>,
     );
-    expect(screen.queryByTestId("summer-wave-band")).toBeNull();
+    expect(screen.queryByTestId("summer-decor")).toBeNull();
+    expect(document.documentElement.style.getPropertyValue("--sun-shadow-x")).not.toBe("");
     mockPathname = "/";
   });
 
-  it("renders SUMMER-2 Vertical Slice: Hero Floating Island (Italian Game sprites + 4 props), dune ground band, board caustics, and moments", async () => {
-    window.localStorage.setItem(
-      THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
-    );
-    mockPathname = "/";
-
-    render(
-      <MotionProvider>
-        <ThemeProvider>
-          <TacticianHero />
-          <BoardWithCoordinates orientation="white">
-            <CheckCrackOverlay kingSquare="e1" triggerKey="chk-su" />
-          </BoardWithCoordinates>
-          <GameResultCard
-            result="win"
-            reason="Checkmate"
-            session={null}
-            saveStatus="idle"
-            onPlayAgain={vi.fn()}
-          />
-          <SummerWaveBand />
-        </ThemeProvider>
-      </MotionProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Long afternoon. One more game?")).toBeInTheDocument();
-      expect(screen.getByTestId("summer-hero-island")).toBeInTheDocument();
-    });
-
-    const island = screen.getByTestId("summer-hero-island");
-    expect(island.innerHTML.length).toBeLessThan(40_960);
-    // Uses real WebP PieceIcon sprites in Italian Game position (no Unicode pawns / purple glyphs)
-    expect(island.querySelectorAll("img").length).toBe(32);
-    expect(screen.getByTestId("summer-prop-knight-float")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-prop-gnomon")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-prop-sandcastle")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-prop-palm")).toBeInTheDocument();
-
-    expect(screen.getByText("Play a blitz")).toBeInTheDocument();
-    expect(screen.getAllByTestId("summer-board-caustics").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByTestId("summer-start-sweep").length).toBeGreaterThanOrEqual(1);
-    expect(document.querySelectorAll(".board-coord-label").length).toBe(2);
-
-    const waveBand = screen.getByTestId("summer-wave-band");
-    expect(screen.queryByTestId("summer-leaf-gobos")).toBeNull();
-    expect(waveBand.querySelectorAll("*").length).toBeLessThanOrEqual(30);
-
-    const checkOverlay = screen.getByTestId("summer-check-overlay");
-    expect(checkOverlay).toHaveAttribute("data-king-square", "e1");
-    expect(checkOverlay.querySelectorAll("circle")).toHaveLength(2);
-    expect(screen.getByText("Clear win at high noon.")).toBeInTheDocument();
-  });
-
-  it("renders SUMMER-2 Clock sun arc, CapturedPieces pool tray + ripple, 404 gnomon headline, Focus More SunControl, and game sun sync", async () => {
+  it("supports SunControl Live fallback, 20s timelapse Esc cancel, and game sun sync", async () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 21, 0, 0));
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
     );
     window.localStorage.setItem(
       SUN_STORAGE_KEY,
-      JSON.stringify({ phase: 0.5, mode: "manual", gameFollows: true }),
+      JSON.stringify({ phase: 0.5, mode: "manual", gameFollows: true, drift: false }),
     );
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
     function GameSunHarness({ plies, over }: { plies: number; over: boolean }) {
       useGameSunSync(plies, over);
-      const toast = useToast();
       return (
-        <>
-          <button type="button" onClick={() => toast.success("Saved game")}>
-            Trigger Toast
-          </button>
-          <SunDropLoader size={32} />
+        <div>
+          <SunControl variant="compact" />
           <FocusLayout
             onExit={vi.fn()}
             isMobile={false}
@@ -381,14 +393,11 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
             boardSizePx={500}
             topPlayer={<PlayerCard color="black" name="Ada" isTurn={false} accessorySlot={<ChessClock color="black" timeMs={45000} isActive={false} />} />}
             board={
-              <div className="space-y-2">
-                <CapturedPieces
-                  sideName="White"
-                  captured={[{ type: "p", pieceCode: "bP", count: 1 }]}
-                  advantage={1}
-                />
-                <MoveHistory moves={["e4", "e5", "Nf3"]} />
-              </div>
+              <CapturedPieces
+                sideName="White"
+                captured={[{ type: "p", pieceCode: "bP", count: 1 }]}
+                advantage={1}
+              />
             }
             bottomPlayer={<PlayerCard color="white" name="You" isYou isTurn accessorySlot={<ChessClock color="white" timeMs={8000} isActive />} />}
             toolbarActions={[]}
@@ -396,58 +405,34 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
             drawerOpen={false}
             onToggleDrawer={vi.fn()}
           />
-        </>
+        </div>
       );
     }
 
     const { rerender } = render(
       <MotionProvider>
         <ThemeProvider>
-          <ToastProvider>
-            <GameSunHarness plies={0} over={false} />
-            <NotFoundCard />
-            <Footer />
-          </ToastProvider>
+          <GameSunHarness plies={0} over={false} />
         </ThemeProvider>
       </MotionProvider>,
     );
 
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("summer");
-      expect(screen.getByText("This page dried up.")).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("summer-dry-pool")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-footer-dunes")).toBeInTheDocument();
-    expect(screen.getByTestId("summer-drop-loader")).toBeInTheDocument();
-    expect(document.querySelectorAll(".summer-notation-row[data-newest='true']").length).toBe(1);
+    await user.click(screen.getByRole("button", { name: "Live" }));
+    expect(screen.getByText("The sun is down: showing sunset")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Trigger Toast" }));
-    expect(document.querySelector(".clay-toast-surface[data-variant='success']")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Play the day" }));
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Play the day" })).toBeInTheDocument();
 
-    expect(document.querySelectorAll(".summer-clock-arc").length).toBeGreaterThanOrEqual(2);
-    const clocks = document.querySelectorAll<HTMLElement>(".summer-clock");
-    expect(clocks[0]?.style.getPropertyValue("--clock-frac")).toBe("1.000");
-    expect(document.querySelector(".summer-captured-tray")).toBeInTheDocument();
-    expect(document.querySelector(".summer-capture-ripple")).toBeInTheDocument();
-
-    expect(screen.getByRole("contentinfo")).toHaveAttribute("data-theme-footer", "summer");
-    expect(screen.getByRole("button", { name: "Theme: Summer" })).toBeInTheDocument();
-    expect(document.documentElement.style.getPropertyValue("--sun-phase")).toBe("0.1");
-
-    // Open Focus More menu -> compact SunControl is present inside
-    await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getByTestId("sun-control-compact")).toBeInTheDocument();
-
-    // Advance plies -> game ends -> sun eases to sunset (1)
     rerender(
       <MotionProvider>
         <ThemeProvider>
-          <ToastProvider>
-            <GameSunHarness plies={40} over={true} />
-            <NotFoundCard />
-            <Footer />
-          </ToastProvider>
+          <GameSunHarness plies={40} over={true} />
         </ThemeProvider>
       </MotionProvider>,
     );

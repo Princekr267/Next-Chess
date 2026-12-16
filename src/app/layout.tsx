@@ -8,6 +8,7 @@ import { UserChallengeListener } from "@/components/friends/UserChallengeListene
 import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import { ReportProblemProvider } from "@/components/report/ReportProblemProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { SummerDecor } from "@/components/themes/SummerDecor";
 import { ThemeProvider } from "@/components/themes/ThemeProvider";
 import { buildThemeInitScript } from "@/lib/themes/init-script";
 import "./globals.css";
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ToastProvider>
               <ReportProblemProvider>
                 <FestiveLayer />
+                <SummerDecor />
                 <Nav />
                 <UserChallengeListener />
                 <main className="flex-1 pt-20">{children}</main>
