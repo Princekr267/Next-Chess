@@ -79,24 +79,32 @@ export const MoveHistory = React.memo(function MoveHistory({
           )}
         </div>
         {openingSlot && <div className="mb-2.5">{openingSlot}</div>}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1.5 font-mono text-xs max-h-48">
+        <div ref={scrollRef} className="summer-notation-well flex-1 overflow-y-auto pr-1 space-y-1.5 font-mono text-xs max-h-48">
           {movePairs.length === 0 ? (
             <div className="text-amber-200/40 text-xs italic py-6 text-center">
               No moves played yet
             </div>
           ) : (
-            movePairs.map((pair) => (
-              <div
-                key={pair.num}
-                className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--surface-well-deep)]/80 border border-amber-950 text-stone-300"
-              >
-                <span className="text-amber-500/70 w-8 font-bold">{pair.num}.</span>
-                <span className="text-amber-300 font-semibold flex-1">{pair.white}</span>
-                <span className="text-stone-200 font-semibold flex-1 text-right">
-                  {pair.black || "—"}
-                </span>
-              </div>
-            ))
+            movePairs.map((pair, idx) => {
+              const isLatest = idx === movePairs.length - 1;
+              return (
+                <div
+                  key={pair.num}
+                  data-newest={isLatest ? "true" : "false"}
+                  className={`summer-notation-row flex items-center justify-between px-3 py-1.5 rounded-xl border ${
+                    isLatest
+                      ? "bg-[var(--clay-bg-surface)] border-amber-500/40 text-amber-100"
+                      : "bg-[var(--surface-well-deep)]/80 border-amber-950 text-stone-300"
+                  }`}
+                >
+                  <span className="text-amber-500/70 w-8 font-bold">{pair.num}.</span>
+                  <span className="text-amber-300 font-semibold flex-1">{pair.white}</span>
+                  <span className="text-stone-200 font-semibold flex-1 text-right">
+                    {pair.black || "—"}
+                  </span>
+                </div>
+              );
+            })
           )}
         </div>
       </div>
@@ -155,7 +163,8 @@ export const MoveHistory = React.memo(function MoveHistory({
             return (
               <div
                 key={pair.num}
-                className={`flex items-center justify-between px-3 py-1.5 rounded-xl border transition-colors ${
+                data-newest={isLatest ? "true" : "false"}
+                className={`summer-notation-row flex items-center justify-between px-3 py-1.5 rounded-xl border transition-colors ${
                   isLatest
                     ? "bg-[var(--clay-bg-surface)] border-amber-500/40 text-amber-100"
                     : "bg-[var(--surface-well-deep)]/70 border-amber-950/40 text-stone-300 hover:bg-[var(--surface-well)]"

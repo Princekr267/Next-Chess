@@ -15,7 +15,9 @@ import { GameResultCard } from "@/components/chess/GameResultCard";
 import { TacticianHero } from "@/components/TacticianHero";
 import { CheckCrackOverlay } from "@/components/festive/CheckCrackOverlay";
 import { SunControl } from "@/components/themes/SunControl";
+import { SunDropLoader } from "@/components/themes/SunTile";
 import { SummerWaveBand } from "@/components/themes/SummerWaveBand";
+import { ToastProvider, useToast } from "@/components/ui/toast";
 import { useGameSunSync } from "@/components/themes/useGameSunSync";
 import { THEME_STORAGE_KEY } from "@/lib/themes/registry";
 import { SUN_STORAGE_KEY } from "@/lib/themes/sun";
@@ -365,35 +367,47 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
 
     function GameSunHarness({ plies, over }: { plies: number; over: boolean }) {
       useGameSunSync(plies, over);
+      const toast = useToast();
       return (
-        <FocusLayout
-          onExit={vi.fn()}
-          isMobile={false}
-          isLandscape={true}
-          boardSizePx={500}
-          topPlayer={<PlayerCard color="black" name="Ada" isTurn={false} accessorySlot={<ChessClock color="black" timeMs={45000} isActive={false} />} />}
-          board={
-            <CapturedPieces
-              sideName="White"
-              captured={[{ type: "p", pieceCode: "bP", count: 1 }]}
-              advantage={1}
-            />
-          }
-          bottomPlayer={<PlayerCard color="white" name="You" isYou isTurn accessorySlot={<ChessClock color="white" timeMs={8000} isActive />} />}
-          toolbarActions={[]}
-          menuActions={[]}
-          drawerOpen={false}
-          onToggleDrawer={vi.fn()}
-        />
+        <>
+          <button type="button" onClick={() => toast.success("Saved game")}>
+            Trigger Toast
+          </button>
+          <SunDropLoader size={32} />
+          <FocusLayout
+            onExit={vi.fn()}
+            isMobile={false}
+            isLandscape={true}
+            boardSizePx={500}
+            topPlayer={<PlayerCard color="black" name="Ada" isTurn={false} accessorySlot={<ChessClock color="black" timeMs={45000} isActive={false} />} />}
+            board={
+              <div className="space-y-2">
+                <CapturedPieces
+                  sideName="White"
+                  captured={[{ type: "p", pieceCode: "bP", count: 1 }]}
+                  advantage={1}
+                />
+                <MoveHistory moves={["e4", "e5", "Nf3"]} />
+              </div>
+            }
+            bottomPlayer={<PlayerCard color="white" name="You" isYou isTurn accessorySlot={<ChessClock color="white" timeMs={8000} isActive />} />}
+            toolbarActions={[]}
+            menuActions={[]}
+            drawerOpen={false}
+            onToggleDrawer={vi.fn()}
+          />
+        </>
       );
     }
 
     const { rerender } = render(
       <MotionProvider>
         <ThemeProvider>
-          <GameSunHarness plies={0} over={false} />
-          <NotFoundCard />
-          <Footer />
+          <ToastProvider>
+            <GameSunHarness plies={0} over={false} />
+            <NotFoundCard />
+            <Footer />
+          </ToastProvider>
         </ThemeProvider>
       </MotionProvider>,
     );
@@ -402,6 +416,14 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       expect(document.documentElement.dataset.theme).toBe("summer");
       expect(screen.getByText("This page dried up.")).toBeInTheDocument();
     });
+
+    expect(screen.getByTestId("summer-dry-pool")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-footer-dunes")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-drop-loader")).toBeInTheDocument();
+    expect(document.querySelectorAll(".summer-notation-row[data-newest='true']").length).toBe(1);
+
+    await user.click(screen.getByRole("button", { name: "Trigger Toast" }));
+    expect(document.querySelector(".clay-toast-surface[data-variant='success']")).toBeInTheDocument();
 
     expect(document.querySelectorAll(".summer-clock-arc").length).toBeGreaterThanOrEqual(2);
     const clocks = document.querySelectorAll<HTMLElement>(".summer-clock");
@@ -421,9 +443,11 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     rerender(
       <MotionProvider>
         <ThemeProvider>
-          <GameSunHarness plies={40} over={true} />
-          <NotFoundCard />
-          <Footer />
+          <ToastProvider>
+            <GameSunHarness plies={40} over={true} />
+            <NotFoundCard />
+            <Footer />
+          </ToastProvider>
         </ThemeProvider>
       </MotionProvider>,
     );

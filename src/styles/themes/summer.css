@@ -237,13 +237,30 @@
   color: var(--ink-dark);
 }
 
-/* WELL Inputs & Basins (18px, sand ground, waterline rim) */
+/* WELL Inputs, Aqua Focus Ripple & Raked-Sand Notation Basin */
 :root[data-theme="summer"] :is(.clay-inset, .summer-notation-well) {
   border-radius: 18px;
   background-color: var(--sand-dune);
   box-shadow: var(--clay-shadow-well);
   color: var(--ink-dark);
   border: 1px solid rgba(255, 252, 245, 0.72);
+}
+:root[data-theme="summer"] .summer-notation-well {
+  background-image: repeating-linear-gradient(176deg, rgba(192, 97, 58, 0.065) 0 1px, transparent 1px 11px);
+}
+:root[data-theme="summer"] .summer-notation-row {
+  background: rgba(255, 252, 245, 0.56);
+  border-color: rgba(192, 97, 58, 0.25);
+  color: var(--ink-dark);
+}
+:root[data-theme="summer"] .summer-notation-row[data-newest="true"] {
+  background: var(--glaze-white);
+  border-color: var(--pool-teal);
+  box-shadow: 0 2px 0 var(--pool-teal);
+}
+:root[data-theme="summer"] :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--pool-teal);
+  box-shadow: 0 0 0 4px rgba(92, 207, 208, 0.35);
 }
 
 /* FRAME Board Coping & Static +-2% Per-Tile Ceramic Variation */
@@ -377,6 +394,34 @@
   box-shadow: var(--clay-shadow-board);
   color: var(--ink-dark);
 }
+:root[data-theme="summer"] .clay-toast-surface {
+  border-radius: 20px;
+  border: 1.5px solid #ffffff;
+  background: var(--glaze-white) !important;
+  color: var(--ink-dark) !important;
+}
+:root[data-theme="summer"] .clay-toast-surface[data-variant="success"] { --bisque-edge: #0e7c86; }
+:root[data-theme="summer"] .clay-toast-surface[data-variant="error"] { --bisque-edge: #b93620; }
+:root[data-theme="summer"] .clay-toast-surface[data-variant="warning"] { --bisque-edge: #ff6f59; }
+:root[data-theme="summer"] .clay-toast-surface[data-variant="info"] { --bisque-edge: #5ccfd0; }
+:root[data-theme="summer"] .camp-badge {
+  border-radius: 9999px;
+  border: 1px solid rgba(var(--shade-hue), 0.2);
+}
+
+/* Drop + Expanding Ripple Ring Loader + Footer Shoreline Wave */
+@keyframes summerDropBead {
+  0%, 100% { transform: translateY(-3px) scale(0.96); opacity: 0.95; }
+  55% { transform: translateY(3px) scale(1); opacity: 1; }
+}
+@keyframes summerDropRingExpand {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+.summer-drop-bead { transform-box: fill-box; transform-origin: center; animation: summerDropBead 1.1s ease-in-out infinite; }
+.summer-drop-ring-a { transform-box: fill-box; transform-origin: center; animation: summerDropRingExpand 1.2s ease-out infinite; }
+.summer-drop-ring-b { transform-box: fill-box; transform-origin: center; animation: summerDropRingExpand 1.2s ease-out 0.45s infinite; }
+.summer-footer-wave { animation: summerWaveSlideA 24s ease-in-out infinite; }
 
 /* Hero Floating Terracotta Island Artifact */
 .summer-hero-sky {
@@ -543,12 +588,12 @@
 /* Reduced Motion & Reduce Effects */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="summer"], :root[data-summer-theme="true"] { transition: none !important; }
-  :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
+  :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-footer-wave, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-drop-bead, .summer-drop-ring-a, .summer-drop-ring-b, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
   :root[data-theme="summer"] :is(.theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss)::after {
     animation: none !important;
   }
 }
-:root[data-reduce-motion="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
-:root[data-reduce-effects="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b) {
+:root[data-reduce-motion="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-footer-wave, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-drop-bead, .summer-drop-ring-a, .summer-drop-ring-b, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b),
+:root[data-reduce-effects="true"] :is(.summer-wave-layer-a, .summer-wave-layer-b, .summer-footer-wave, .summer-caustic-net, .summer-hero-cloud-a, .summer-hero-cloud-b, .summer-island-arrival, .summer-float-bob, .summer-capture-ripple, .summer-drop-bead, .summer-drop-ring-a, .summer-drop-ring-b, .summer-start-sweep, .summer-check-ripple-a, .summer-check-ripple-b) {
   animation: none !important;
 }
