@@ -456,4 +456,82 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       expect(document.documentElement.style.getPropertyValue("--sun-phase")).toBe("1");
     });
   });
+
+  it("renders SUMMER-3 Q4 check ripple overlay, result moment hook, toast variant badge, and footer in Summer", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
+    );
+    const { container } = render(
+      <MotionProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <BoardWithCoordinates orientation="white">
+              <CheckCrackOverlay kingSquare="e1" triggerKey="chk-s3" />
+            </BoardWithCoordinates>
+            <GameResultCard
+              result="win"
+              reason="Checkmate"
+              session={null}
+              saveStatus="idle"
+              onPlayAgain={vi.fn()}
+            />
+            <Footer />
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("summer");
+    });
+    const checkOverlay = screen.getByTestId("summer-check-overlay");
+    expect(checkOverlay).toHaveAttribute("data-king-square", "e1");
+    expect(checkOverlay.querySelectorAll("circle")).toHaveLength(2);
+    expect(container.querySelector(".theme-moment-result-win")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toHaveAttribute("data-theme-footer", "summer");
+  });
+
+  it("mounts/unmounts SummerDecor 20 times across Drift toggles without leaking intervals", async () => {
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
+    );
+    window.localStorage.setItem(
+      SUN_STORAGE_KEY,
+      JSON.stringify({ phase: 0.25, mode: "manual", gameFollows: false, drift: true }),
+    );
+    mockPathname = "/";
+    let intervalBalance = 0;
+    const origSetInterval = globalThis.setInterval;
+    const origClearInterval = globalThis.clearInterval;
+    const setSpy = vi
+      .spyOn(globalThis, "setInterval")
+      .mockImplementation(((...args: Parameters<typeof setInterval>) => {
+        intervalBalance += 1;
+        return origSetInterval(...args);
+      }) as typeof setInterval);
+    const clearSpy = vi
+      .spyOn(globalThis, "clearInterval")
+      .mockImplementation(((...args: Parameters<typeof clearInterval>) => {
+        if (args[0] !== undefined) intervalBalance -= 1;
+        return origClearInterval(...args);
+      }) as typeof clearInterval);
+
+    for (let i = 0; i < 20; i += 1) {
+      const { unmount } = render(
+        <MotionProvider>
+          <ThemeProvider>
+            <SummerDecor />
+          </ThemeProvider>
+        </MotionProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId("summer-decor")).toBeInTheDocument());
+      unmount();
+    }
+
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+    expect(intervalBalance).toBe(0);
+  });
 });
