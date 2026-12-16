@@ -225,10 +225,18 @@ Next-Chess includes a seasonal material theme system resolved in the viewer's lo
 
 - **Seasonal Auto Windows:**
   - **Frost (Winter, Live):** **December 1 through February 28/29** (`src/lib/festive.ts`, `src/styles/themes/frost.css`)
-  - **Planned Seasons:** Summer (`Mar 1 – Jun 14`), Monsoon (`Jun 15 – Sep 15`), and Autumn (`Sep 16 – Nov 30`) remain hidden from the picker until built.
+  - **Summer (Spring/Summer, Live):** **March 1 through June 14** (`src/lib/themes/sun.ts`, `src/styles/themes/summer.css`)
+  - **Paused / Planned Seasons:** Monsoon (`Jun 15 – Sep 15`) and Autumn (`Sep 16 – Nov 30`) remain paused/hidden from the picker.
 - **Standalone Themes:** **Classic** and **Evergreen** (`window: null`, selectable manually in the picker without auto-activating).
 - **Ice Material, Snow Caps & Frost Corners (Frost):** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`), corner rime grain (`public/frost-grain.webp`, `.frost-corners`), pale frost & glacier board squares (`src/components/chess/board-styles.ts`), 6-fold `<Crystal />` SVG glyphs, and sparse lower-screen drift specks on calm screens (`FestiveLayer`).
-- **Unified Picker & No-Flash Init:** One `>= 44 px` footer control (**Theme: \<active\>**) and the in-game Focus **More** menu open the keyboard-accessible **Theme Picker** (`Auto`, live themes, **Reduce effects** switch, and **Reduce motion** switch). A `beforeInteractive` head script (`src/lib/themes/init-script.ts`) applies `[data-theme]` and `<meta name="theme-color">` before first paint. Everything disables winter chrome automatically on **March 1**.
+- **Glazed-Ceramic Clay & Sun System (Summer):**
+  - High-key light bleached pool-stone (`#e7f3f2`) & pool aqua (`#146d75`) claymorphism driven by `sunState(phase)` across five shortest-hue OKLCH keyframes (`Sunrise`, `Morning`, `Midday`, `Golden hour`, `Sunset`), updating directional outer shadows, corner glaze streaks, `--shade-hue` shifts, board light/dark tile tints, `<meta name="theme-color">` (`<= 1 Hz`), Hero brass gnomon + lemonade caustic props (`SummerHeroProps`), calm-screen sun-offset leaf gobos + bottom wave ground bands (`SummerWaveBand`), board frame caustics (`SummerBoardCaustics`), and single-shot Start/Check/Result moments.
+  - **`<SunControl />`** (Home Hero, Theme Picker, and in-game Focus **More** menu): keyboard/pointer arc slider (`role="slider"`), **Live** local clock (`06:00`–`18:30`, night clamp), **Sun follows the game** (`useGameSunSync`), and cancellable 20 s **Play the day** timelapse.
+- **Unified Picker & No-Flash Init:** One `>= 44 px` footer control (**Theme: \<active\>**) and the in-game Focus **More** menu open the keyboard-accessible **Theme Picker** (`Auto`, live themes, **Reduce effects** switch, and **Reduce motion** switch). A `beforeInteractive` head script (`src/lib/themes/init-script.ts`) applies `[data-theme]`, `--sun-*` variables, and `<meta name="theme-color">` before first paint.
+
+### Visual Review Captures (GIF / Screenshot Slots)
+
+- *Record & attach desktop (`1440x900`) and mobile (`390x844`) captures at Sunrise, Midday, and Sunset (`/` Hero Sundial Terrace, `/play` Board & Focus More menu, `/history`, `/friends`, `/profile`) plus 240 px grayscale/squint comparison sheets before merging.*
 ## Bug & Idea Reports
 
 Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { auditTheme, auditThemePalette, contrastRatio, simulateCvd } from "./contrast";
+import {
+  auditTheme,
+  auditThemePalette,
+  contrastRatio,
+  hexToOklch,
+  simulateCvd,
+} from "./contrast";
 import { THEME_LIST, THEME_REGISTRY } from "./registry";
 import { sunState } from "./sun";
 
@@ -46,6 +52,26 @@ describe("THEMES-v2 T3 / SUMMER 25-phase contrast & CVD gate", () => {
       expect(report.metrics.whitePieceOnDarkSq).toBeGreaterThanOrEqual(3);
       expect(report.metrics.blackPieceOnLightSq).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("passes OKLCH distinctness thresholds for Summer vs Classic and Frost", () => {
+    const summerBg = hexToOklch(THEME_REGISTRY.summer.palette.bg);
+    const classicBg = hexToOklch(THEME_REGISTRY.classic.palette.bg);
+    const frostBg = hexToOklch(THEME_REGISTRY.frost.palette.bg);
+
+    expect(Math.abs(summerBg.l - classicBg.l)).toBeGreaterThanOrEqual(0.3);
+    expect(Math.abs(summerBg.l - frostBg.l)).toBeGreaterThanOrEqual(0.3);
+
+    const summerCta = hexToOklch(THEME_REGISTRY.summer.palette.accent);
+    const classicCta = hexToOklch(THEME_REGISTRY.classic.palette.accent);
+    const frostCta = hexToOklch(THEME_REGISTRY.frost.palette.accent);
+    const hueDiff = (h1: number, h2: number) => {
+      const d = Math.abs(h1 - h2) % 360;
+      return d > 180 ? 360 - d : d;
+    };
+
+    expect(hueDiff(summerCta.h, classicCta.h)).toBeGreaterThanOrEqual(25);
+    expect(hueDiff(summerCta.h, frostCta.h)).toBeGreaterThanOrEqual(25);
   });
 
   it("shifts red-green pairs noticeably under protanopia/deuteranopia simulation", () => {
