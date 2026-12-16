@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   auditTheme,
   auditThemePalette,
+  buildSummerContrastManifest,
   contrastRatio,
   hexToOklch,
   simulateCvd,
@@ -36,21 +37,26 @@ describe("THEMES-v2 T3 / SUMMER 25-phase contrast & CVD gate", () => {
     expect(contrastRatio(frost.highlightLegalDot, frost.boardLight)).toBeGreaterThanOrEqual(3);
   });
 
-  it("passes text >= 4.5:1, pieces/squares >= 3:1, and CVD highlights across all 25 sampled sun phases", () => {
+  it("passes text >= 4.5:1, pieces/squares >= 3:1, and full surface manifest across all 25 sampled sun phases", () => {
     const base = THEME_REGISTRY.summer.palette;
     for (let i = 0; i < 25; i += 1) {
       const s = sunState(i / 24);
       const report = auditThemePalette(`summer@${i}`, {
         ...base,
         bg: s.canvasTint,
+        lightSurface: s.glazeTint,
         boardLight: s.lightTileTint,
         boardDark: s.darkTileTint,
       });
       expect(report.failures).toEqual([]);
-      expect(report.metrics.textOnBg).toBeGreaterThanOrEqual(4.5);
-      expect(report.metrics.boardContrast).toBeGreaterThanOrEqual(3);
-      expect(report.metrics.whitePieceOnDarkSq).toBeGreaterThanOrEqual(3);
-      expect(report.metrics.blackPieceOnLightSq).toBeGreaterThanOrEqual(3);
+      const manifest = buildSummerContrastManifest(s);
+      for (const pair of manifest) {
+        const ratio = contrastRatio(pair.fg, pair.bg);
+        expect(
+          ratio,
+          `phase=${i}/24 ${pair.label} (${pair.fg} on ${pair.bg}) ratio=${ratio.toFixed(2)}`,
+        ).toBeGreaterThanOrEqual(pair.minRatio);
+      }
     }
   });
 
