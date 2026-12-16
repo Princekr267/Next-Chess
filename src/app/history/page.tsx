@@ -6,7 +6,10 @@ import { http } from "@/lib/http";
 import { Play } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
+import { SunDropLoader, SunTile } from "@/components/themes/SunTile";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
+import { THEME_VOICES } from "@/lib/themes/voice";
 
 interface Match {
   id: number;
@@ -92,6 +95,8 @@ export default function HistoryPage() {
   const requestIdRef = useRef(0);
   const { isMounted, isActive } = useFestiveState();
   const winterActive = isMounted && isActive;
+  const themeCtx = useThemeOptional();
+  const summerActive = Boolean(themeCtx?.isMounted && themeCtx.themeId === "summer");
 
   const fetchHistory = useCallback(async (signal?: AbortSignal) => {
     const reqId = ++requestIdRef.current;
@@ -189,7 +194,11 @@ export default function HistoryPage() {
       {/* ── Loading ── */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          {winterActive ? (
+          {summerActive ? (
+            <div className="w-12 h-12 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--surface-panel-border)] flex items-center justify-center">
+              <SunDropLoader size={34} />
+            </div>
+          ) : winterActive ? (
             <div className="w-12 h-12 rounded-2xl bg-[#2F3A42] border border-[#DCE8F0]/30 flex items-center justify-center text-[#DCE8F0]">
               <Crystal seed="history-loading" spin size={32} />
             </div>
@@ -202,7 +211,7 @@ export default function HistoryPage() {
             </div>
           )}
           <span className="text-slate-300 text-sm font-bold uppercase tracking-wider">
-            Loading matches…
+            {summerActive ? THEME_VOICES.summer.loadingHistory : "Loading matches…"}
           </span>
         </div>
       )}
@@ -287,7 +296,11 @@ export default function HistoryPage() {
           {/* Empty state */}
           {matches.length === 0 && (
             <div className="camp-card-canvas p-10 text-center max-w-md mx-auto">
-              {winterActive ? (
+              {summerActive ? (
+                <div className="w-14 h-14 rounded-2xl bg-[var(--surface-well)] flex items-center justify-center mx-auto mb-3 text-[var(--ink-warm-accent)]">
+                  <SunTile size={34} />
+                </div>
+              ) : winterActive ? (
                 <Crystal
                   seed="history-empty"
                   depth={2}
@@ -297,7 +310,9 @@ export default function HistoryPage() {
               ) : (
                 <div className="text-5xl mb-4">♟</div>
               )}
-              <h2 className="text-xl font-black text-gray-900 mb-2">No Matches Yet</h2>
+              <h2 className="text-xl font-black text-gray-900 mb-2">
+                {summerActive ? THEME_VOICES.summer.emptyHistory : "No Matches Yet"}
+              </h2>
               <p className="text-gray-600 text-sm mb-5 font-medium leading-relaxed">
                 Play your first game to start building your match record.
               </p>

@@ -53,6 +53,30 @@ export function NotFoundCard() {
           <h1 className="text-2xl sm:text-3xl font-black text-[var(--ink-dark)] mb-2">
             {headline}
           </h1>
+          {activeId === "summer" && (
+            <svg
+              data-testid="summer-dry-pool"
+              viewBox="0 0 220 34"
+              width="220"
+              height="34"
+              aria-hidden="true"
+              className="mx-auto mb-3 opacity-85"
+            >
+              <rect
+                x="6"
+                y="4"
+                width="208"
+                height="26"
+                rx="10"
+                fill="var(--sand-dune)"
+                stroke="var(--glaze-white)"
+                strokeWidth="3"
+              />
+              <line x1="18" y1="13" x2="202" y2="13" stroke="var(--pool-teal)" strokeOpacity="0.24" strokeWidth="1" />
+              <line x1="18" y1="21" x2="202" y2="21" stroke="var(--pool-teal)" strokeOpacity="0.24" strokeWidth="1" />
+              <circle cx="110" cy="24" r="3" fill="var(--bisque-edge)" fillOpacity="0.65" />
+            </svg>
+          )}
           <p className="text-[var(--ink-muted)] text-xs sm:text-sm font-medium leading-relaxed mb-6">
             That page is not on the board. It may have moved or the link might be outdated.
           </p>
