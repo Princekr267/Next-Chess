@@ -71,8 +71,6 @@ import { useRoomEntry } from "@/components/chess/useRoomEntry";
 import { http } from "@/lib/http";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
-import { SunDropLoader } from "@/components/themes/SunTile";
-import { useThemeOptional } from "@/components/themes/ThemeProvider";
 
 const loadBotChessGame = () =>
   import("@/components/chess/BotChessGame").then((m) => m.BotChessGame);
@@ -147,8 +145,6 @@ function PlayContent() {
 
   const { isMounted: winterMounted, isActive: winterOn } = useFestiveState();
   const winterActive = winterMounted && winterOn;
-  const themeCtx = useThemeOptional();
-  const summerActive = Boolean(themeCtx?.isMounted && themeCtx.themeId === "summer");
 
   // Bot & Local pre-game setup vs active board state
   const {
@@ -338,9 +334,7 @@ function PlayContent() {
         {/* Loading direct link */}
         {roomEntry.status === "loading" && (
           <div className="flex flex-col items-center justify-center p-12 text-center text-amber-300">
-            {summerActive ? (
-              <SunDropLoader size={38} className="mb-3" />
-            ) : winterActive ? (
+            {winterActive ? (
               <Crystal seed="friend-room-loading" spin size={36} className="text-[#DCE8F0] mb-3" />
             ) : (
               <div className="w-8 h-8 border-4 border-amber-300 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mb-3" />

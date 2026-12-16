@@ -33,8 +33,6 @@ import { FieldError } from "@/components/ui/field-error";
 import { useToast } from "@/components/ui/toast";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
-import { SunDropLoader } from "@/components/themes/SunTile";
-import { useThemeOptional } from "@/components/themes/ThemeProvider";
 
 const DynamicChallengeFriendModal = dynamic(
   () =>
@@ -107,8 +105,6 @@ function FriendsContent() {
   const handleCloseChallengeModal = useCallback(() => setChallengingFriend(null), []);
   const { isMounted, isActive } = useFestiveState();
   const winterActive = isMounted && isActive;
-  const themeCtx = useThemeOptional();
-  const summerActive = Boolean(themeCtx?.isMounted && themeCtx.themeId === "summer");
 
   const prefilledParamRef = useRef(addParam);
   useEffect(() => {
@@ -275,9 +271,7 @@ function FriendsContent() {
   if (sessionLoading) {
     return (
       <div className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center gap-3 px-4 py-12">
-        {summerActive ? (
-          <SunDropLoader size={36} />
-        ) : winterActive ? (
+        {winterActive ? (
           <Crystal seed="friends-loading" spin size={34} className="text-[#DCE8F0]" />
         ) : (
           <Loader2 className="w-8 h-8 animate-spin text-amber-300" />
