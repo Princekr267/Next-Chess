@@ -40,13 +40,13 @@ export function BoardWithCoordinates({
       <SummerBoardCaustics />
       <div className="relative z-[2] flex w-full items-stretch flex-1">
         {/* Left rank labels outside the chess grid */}
-        <div className="flex flex-col justify-around pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono font-black text-amber-300/80 select-none">
+        <div className="board-coord-label flex flex-col justify-around pr-1.5 sm:pr-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono font-black text-amber-300/80 select-none">
           {ranks.map((rank) => (
             <div
               key={rank}
               className="flex-1 flex items-center justify-center min-h-0"
               style={{
-                textShadow: "1px 1px 2px rgba(0,0,0,0.8)",
+                textShadow: "var(--board-coord-shadow, 1px 1px 2px rgba(0,0,0,0.8))",
               }}
             >
               {rank}
@@ -61,13 +61,13 @@ export function BoardWithCoordinates({
       </div>
 
       {/* Bottom file labels outside the chess grid */}
-      <div className="relative z-[2] flex w-full pl-5 sm:pl-7 pt-1 sm:pt-1.5 text-[10px] sm:text-xs font-mono font-black text-amber-300/80 select-none">
+      <div className="board-coord-label relative z-[2] flex w-full pl-5 sm:pl-7 pt-1 sm:pt-1.5 text-[10px] sm:text-xs font-mono font-black text-amber-300/80 select-none">
         {files.map((file) => (
           <div
             key={file}
             className="flex-1 flex items-center justify-center"
             style={{
-              textShadow: "1px 1px 2px rgba(0,0,0,0.8)",
+              textShadow: "var(--board-coord-shadow, 1px 1px 2px rgba(0,0,0,0.8))",
             }}
           >
             {file}

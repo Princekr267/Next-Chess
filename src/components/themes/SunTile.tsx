@@ -7,7 +7,7 @@ interface SunTileProps {
   className?: string;
 }
 
-/** Minimal geometric glazed-ceramic tile medallion for Summer empty states. */
+/** Minimal geometric brass sundial gnomon glyph for Summer empty states (D8 fix). */
 export function SunTile({ size = 24, className = "" }: SunTileProps) {
   return (
     <svg
@@ -17,21 +17,29 @@ export function SunTile({ size = 24, className = "" }: SunTileProps) {
       aria-hidden="true"
       className={`shrink-0 ${className}`}
     >
-      <rect
-        x="3"
-        y="3"
-        width="30"
-        height="30"
-        rx="6"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.45"
-        strokeWidth="1.6"
-      />
-      <path
-        d="M18 7 L21 15 L29 18 L21 21 L18 29 L15 21 L7 18 L15 15 Z"
+      {/* Dial base plate */}
+      <ellipse
+        cx="18"
+        cy="25"
+        rx="13"
+        ry="5.5"
         fill="currentColor"
-        fillOpacity="0.85"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeOpacity="0.5"
+        strokeWidth="1.5"
+      />
+      {/* Sun-angled gnomon cast shadow */}
+      <path
+        d="M15 24 L22 24 L9 27.5 Z"
+        fill="currentColor"
+        fillOpacity="0.34"
+      />
+      {/* Brass triangular gnomon */}
+      <path
+        d="M19 6 L24 24 L14.5 24 Z"
+        fill="currentColor"
+        fillOpacity="0.88"
       />
     </svg>
   );
