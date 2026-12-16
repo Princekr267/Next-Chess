@@ -30,10 +30,10 @@ export const THEME_VOICES: Record<ThemeId, ThemeVoiceSlots> = {
     resultWin: "Clear win at high noon.",
     resultDraw: "Even draw in the heat.",
     resultLoss: "Lost in open water.",
-    loadingHistory: "Setting up the board",
+    loadingHistory: "Filling the pool",
     emptyFriends: "No players in your circle yet. Share your code for a match.",
-    emptyHistory: "Moves will show up here.",
-    notFoundHeadline: "Closed for midday.",
+    emptyHistory: "No matches recorded yet.",
+    notFoundHeadline: "This page dried up.",
   },
   monsoon: {
     greeting: "Rain on the glass, steady lamp across the board.",

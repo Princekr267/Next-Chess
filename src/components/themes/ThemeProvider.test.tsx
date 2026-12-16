@@ -8,6 +8,7 @@ import { NotFoundCard } from "@/components/NotFoundCard";
 import { FocusLayout } from "@/components/chess/FocusLayout";
 import { BoardWithCoordinates } from "@/components/chess/BoardWithCoordinates";
 import { ChessClock } from "@/components/chess/ChessClock";
+import { CapturedPieces } from "@/components/chess/CapturedPieces";
 import { PlayerCard } from "@/components/chess/PlayerCard";
 import { MoveHistory } from "@/components/chess/MoveHistory";
 import { GameResultCard } from "@/components/chess/GameResultCard";
@@ -296,7 +297,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     mockPathname = "/";
   });
 
-  it("renders SUMMER P3 Hero Terrace props, leaf gobos, board caustics, and check/result/start moments cleanly", async () => {
+  it("renders SUMMER-2 Vertical Slice: Hero Floating Island (Italian Game sprites + 4 props), dune ground band, board caustics, and moments", async () => {
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
@@ -324,17 +325,25 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
 
     await waitFor(() => {
       expect(screen.getByText("Long afternoon. One more game?")).toBeInTheDocument();
-      expect(screen.getByTestId("summer-hero-props")).toBeInTheDocument();
+      expect(screen.getByTestId("summer-hero-island")).toBeInTheDocument();
     });
 
-    const heroProps = screen.getByTestId("summer-hero-props");
-    expect(heroProps.innerHTML.length).toBeLessThan(20_480);
+    const island = screen.getByTestId("summer-hero-island");
+    expect(island.innerHTML.length).toBeLessThan(40_960);
+    // Uses real WebP PieceIcon sprites in Italian Game position (no Unicode pawns / purple glyphs)
+    expect(island.querySelectorAll("img").length).toBe(32);
+    expect(screen.getByTestId("summer-prop-knight-float")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-prop-gnomon")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-prop-sandcastle")).toBeInTheDocument();
+    expect(screen.getByTestId("summer-prop-palm")).toBeInTheDocument();
+
     expect(screen.getByText("Play a blitz")).toBeInTheDocument();
     expect(screen.getAllByTestId("summer-board-caustics").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByTestId("summer-start-sweep").length).toBeGreaterThanOrEqual(1);
+    expect(document.querySelectorAll(".board-coord-label").length).toBe(2);
 
     const waveBand = screen.getByTestId("summer-wave-band");
-    expect(screen.getByTestId("summer-leaf-gobos")).toBeInTheDocument();
+    expect(screen.queryByTestId("summer-leaf-gobos")).toBeNull();
     expect(waveBand.querySelectorAll("*").length).toBeLessThanOrEqual(30);
 
     const checkOverlay = screen.getByTestId("summer-check-overlay");
@@ -343,7 +352,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(screen.getByText("Clear win at high noon.")).toBeInTheDocument();
   });
 
-  it("renders SUMMER P4 components (Footer crest, 404 SunTile, Clock, PlayerCard, Focus More menu SunControl, and game sun sync)", async () => {
+  it("renders SUMMER-2 Clock sun arc, CapturedPieces pool tray + ripple, 404 gnomon headline, Focus More SunControl, and game sun sync", async () => {
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
@@ -363,7 +372,13 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
           isLandscape={true}
           boardSizePx={500}
           topPlayer={<PlayerCard color="black" name="Ada" isTurn={false} accessorySlot={<ChessClock color="black" timeMs={45000} isActive={false} />} />}
-          board={<div>Board</div>}
+          board={
+            <CapturedPieces
+              sideName="White"
+              captured={[{ type: "p", pieceCode: "bP", count: 1 }]}
+              advantage={1}
+            />
+          }
           bottomPlayer={<PlayerCard color="white" name="You" isYou isTurn accessorySlot={<ChessClock color="white" timeMs={8000} isActive />} />}
           toolbarActions={[]}
           menuActions={[]}
@@ -385,8 +400,14 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
 
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("summer");
-      expect(screen.getByText("Closed for midday.")).toBeInTheDocument();
+      expect(screen.getByText("This page dried up.")).toBeInTheDocument();
     });
+
+    expect(document.querySelectorAll(".summer-clock-arc").length).toBeGreaterThanOrEqual(2);
+    const clocks = document.querySelectorAll<HTMLElement>(".summer-clock");
+    expect(clocks[0]?.style.getPropertyValue("--clock-frac")).toBe("1.000");
+    expect(document.querySelector(".summer-captured-tray")).toBeInTheDocument();
+    expect(document.querySelector(".summer-capture-ripple")).toBeInTheDocument();
 
     expect(screen.getByRole("contentinfo")).toHaveAttribute("data-theme-footer", "summer");
     expect(screen.getByRole("button", { name: "Theme: Summer" })).toBeInTheDocument();

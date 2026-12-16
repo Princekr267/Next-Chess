@@ -77,14 +77,14 @@ describe("SUMMER sunState & sun progression engine", () => {
   it("applies CSS variables and throttles runtime theme-color updates to <= 1/sec", () => {
     const root = document.documentElement;
     applySunCssVars(sunState(0), { nowMs: 1000, throttleMs: 1000 });
-    expect(root.style.getPropertyValue("--shade-hue")).toBe("72, 44, 82");
+    expect(root.style.getPropertyValue("--shade-hue")).toBe("78, 42, 88");
     const firstMeta = document
       .querySelector('meta[name="theme-color"]')
       ?.getAttribute("content");
 
     // 200ms later: CSS vars update, theme-color meta throttled
     applySunCssVars(sunState(0.5), { nowMs: 1200, throttleMs: 1000 });
-    expect(root.style.getPropertyValue("--shade-hue")).toBe("12, 74, 82");
+    expect(root.style.getPropertyValue("--shade-hue")).toBe("11, 92, 108");
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
     ).toBe(firstMeta);

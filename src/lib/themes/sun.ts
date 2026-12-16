@@ -1,8 +1,8 @@
 /**
- * Pure sun simulation for SUMMER ("Glazed-Ceramic Clay & Sundial").
+ * Pure sun simulation for SUMMER-2 ("Glazed Terracotta, Poolside Island").
  * Five named OKLCH keyframes interpolated along the shortest hue arc:
  * Sunrise (0) -> Morning (0.22) -> Midday (0.50) -> Golden hour (0.78) -> Sunset (1).
- * Zero DOM assumptions in pure helpers; DOM applicator throttles theme-color <= 1 Hz.
+ * Stops strictly at sunset (no night phase, ever).
  */
 
 export type SunMode = "manual" | "live" | "game";
@@ -31,8 +31,11 @@ export interface SunState {
   shadeHue: readonly [number, number, number];
   skyStops: readonly [string, string];
   canvasTint: string;
+  glazeTint: string;
+  sandTint: string;
   lightTileTint: string;
   darkTileTint: string;
+  clockArcColor: string;
   causticSpeed: number;
   causticBrightness: number;
   themeColor: string;
@@ -63,85 +66,97 @@ interface SunKeyframe {
   tintMix: number;
   shadeHue: readonly [number, number, number];
   skyTop: OklchColor;
-  skyBottom: OklchColor;
-  canvas: OklchColor;
+  skyHorizon: OklchColor;
+  glaze: OklchColor;
+  sand: OklchColor;
   lightTile: OklchColor;
   darkTile: OklchColor;
+  clockArc: OklchColor;
   causticSpeed: number;
   causticBrightness: number;
 }
 
-/** Named keyframes matching the P1 OKLCH plan (warm horizon tint <= 12% over aqua/white). */
+/** Named OKLCH keyframes: aqua-top sky to warm horizon + glazed terracotta material warmth. */
 export const SUN_KEYFRAMES: readonly SunKeyframe[] = [
   {
     phase: 0,
     name: "Sunrise",
-    lightHue: 24,
+    lightHue: 34,
     tintMix: 0.11,
-    shadeHue: [72, 44, 82],
-    skyTop: { l: 0.918, c: 0.018, h: 215 },
-    skyBottom: { l: 0.935, c: 0.018, h: 24 },
-    canvas: { l: 0.94, c: 0.014, h: 210 },
-    lightTile: { l: 0.87, c: 0.018, h: 182 },
-    darkTile: { l: 0.485, c: 0.078, h: 204 },
+    shadeHue: [78, 42, 88],
+    skyTop: { l: 0.875, c: 0.068, h: 198 },
+    skyHorizon: { l: 0.945, c: 0.045, h: 58 },
+    glaze: { l: 0.986, c: 0.014, h: 78 },
+    sand: { l: 0.868, c: 0.068, h: 76 },
+    lightTile: { l: 0.896, c: 0.056, h: 78 },
+    darkTile: { l: 0.544, c: 0.09, h: 204 },
+    clockArc: { l: 0.585, c: 0.135, h: 38 },
     causticSpeed: 58,
-    causticBrightness: 0.55,
+    causticBrightness: 0.58,
   },
   {
     phase: 0.22,
     name: "Morning",
-    lightHue: 192,
+    lightHue: 185,
     tintMix: 0.05,
-    shadeHue: [28, 62, 82],
-    skyTop: { l: 0.94, c: 0.02, h: 200 },
-    skyBottom: { l: 0.965, c: 0.012, h: 192 },
-    canvas: { l: 0.95, c: 0.015, h: 194 },
-    lightTile: { l: 0.875, c: 0.022, h: 186 },
-    darkTile: { l: 0.492, c: 0.084, h: 198 },
+    shadeHue: [24, 78, 96],
+    skyTop: { l: 0.895, c: 0.072, h: 194 },
+    skyHorizon: { l: 0.968, c: 0.028, h: 86 },
+    glaze: { l: 0.99, c: 0.011, h: 88 },
+    sand: { l: 0.874, c: 0.068, h: 82 },
+    lightTile: { l: 0.903, c: 0.055, h: 82 },
+    darkTile: { l: 0.548, c: 0.092, h: 199 },
+    clockArc: { l: 0.545, c: 0.096, h: 200 },
     causticSpeed: 50,
-    causticBrightness: 0.78,
+    causticBrightness: 0.8,
   },
   {
     phase: 0.5,
     name: "Midday",
     lightHue: 190,
     tintMix: 0,
-    shadeHue: [12, 74, 82],
-    skyTop: { l: 0.956, c: 0.018, h: 194 },
-    skyBottom: { l: 0.985, c: 0.006, h: 190 },
-    canvas: { l: 0.955, c: 0.014, h: 190 },
-    lightTile: { l: 0.875, c: 0.025, h: 186 },
-    darkTile: { l: 0.495, c: 0.085, h: 196 },
+    shadeHue: [11, 92, 108],
+    skyTop: { l: 0.905, c: 0.074, h: 192 },
+    skyHorizon: { l: 0.978, c: 0.02, h: 92 },
+    glaze: { l: 0.992, c: 0.01, h: 88 },
+    sand: { l: 0.876, c: 0.068, h: 82 },
+    lightTile: { l: 0.906, c: 0.055, h: 82 },
+    darkTile: { l: 0.550, c: 0.092, h: 198 },
+    clockArc: { l: 0.525, c: 0.094, h: 202 },
     causticSpeed: 42,
     causticBrightness: 1,
   },
   {
     phase: 0.78,
     name: "Golden hour",
-    lightHue: 28,
+    lightHue: 40,
     tintMix: 0.09,
-    shadeHue: [60, 50, 78],
-    skyTop: { l: 0.934, c: 0.018, h: 210 },
-    skyBottom: { l: 0.946, c: 0.015, h: 28 },
-    canvas: { l: 0.944, c: 0.013, h: 196 },
-    lightTile: { l: 0.872, c: 0.02, h: 182 },
-    darkTile: { l: 0.488, c: 0.08, h: 202 },
+    shadeHue: [58, 56, 86],
+    skyTop: { l: 0.885, c: 0.068, h: 200 },
+    skyHorizon: { l: 0.955, c: 0.044, h: 66 },
+    glaze: { l: 0.988, c: 0.013, h: 80 },
+    sand: { l: 0.87, c: 0.068, h: 76 },
+    lightTile: { l: 0.898, c: 0.056, h: 78 },
+    darkTile: { l: 0.546, c: 0.09, h: 202 },
+    clockArc: { l: 0.568, c: 0.132, h: 39 },
     causticSpeed: 52,
     causticBrightness: 0.82,
   },
   {
     phase: 1,
     name: "Sunset",
-    lightHue: 20,
+    lightHue: 28,
     tintMix: 0.12,
-    shadeHue: [76, 42, 80],
-    skyTop: { l: 0.902, c: 0.022, h: 228 },
-    skyBottom: { l: 0.922, c: 0.022, h: 20 },
-    canvas: { l: 0.932, c: 0.014, h: 220 },
-    lightTile: { l: 0.865, c: 0.018, h: 190 },
-    darkTile: { l: 0.478, c: 0.078, h: 208 },
+    shadeHue: [82, 42, 92],
+    skyTop: { l: 0.86, c: 0.07, h: 206 },
+    skyHorizon: { l: 0.938, c: 0.05, h: 48 },
+    glaze: { l: 0.984, c: 0.015, h: 72 },
+    sand: { l: 0.866, c: 0.066, h: 72 },
+    lightTile: { l: 0.892, c: 0.056, h: 74 },
+    darkTile: { l: 0.542, c: 0.088, h: 206 },
+    clockArc: { l: 0.625, c: 0.175, h: 30 },
     causticSpeed: 60,
-    causticBrightness: 0.5,
+    causticBrightness: 0.54,
   },
 ] as const;
 
@@ -222,7 +237,7 @@ function getSunPeriodName(phase: number): string {
   return closest.name;
 }
 
-/** Computes complete sun geometry, OKLCH-interpolated sky/tiles, and clay shadow tokens. */
+/** Computes complete sun geometry, OKLCH sky/tiles/glaze, clock arc color, and clay shadow tokens. */
 export function sunState(phaseInput: number): SunState {
   const phase = clampPhase(phaseInput);
 
@@ -249,7 +264,7 @@ export function sunState(phaseInput: number): SunState {
   const lightAngleDeg = Number((98 + phase * 164).toFixed(1));
   const glazeX = Math.round(x * 100);
   const glazeY = Math.round(Math.max(8, (y - 0.1) * 42));
-  const glazeOpacity = Number((0.18 + 0.14 * Math.sin(theta)).toFixed(3));
+  const glazeOpacity = Number((0.18 + 0.12 * Math.sin(theta)).toFixed(3));
 
   const shadeHue: [number, number, number] = [
     Math.round(lerp(k0.shadeHue[0], k1.shadeHue[0], t)),
@@ -257,11 +272,13 @@ export function sunState(phaseInput: number): SunState {
     Math.round(lerp(k0.shadeHue[2], k1.shadeHue[2], t)),
   ];
 
-  const canvasHex = oklchToHex(mixOklch(k0.canvas, k1.canvas, t));
   const skyTopHex = oklchToHex(mixOklch(k0.skyTop, k1.skyTop, t));
-  const skyBottomHex = oklchToHex(mixOklch(k0.skyBottom, k1.skyBottom, t));
+  const skyHorizonHex = oklchToHex(mixOklch(k0.skyHorizon, k1.skyHorizon, t));
+  const glazeHex = oklchToHex(mixOklch(k0.glaze, k1.glaze, t));
+  const sandHex = oklchToHex(mixOklch(k0.sand, k1.sand, t));
   const lightTileTint = oklchToHex(mixOklch(k0.lightTile, k1.lightTile, t));
   const darkTileTint = oklchToHex(mixOklch(k0.darkTile, k1.darkTile, t));
+  const clockArcColor = oklchToHex(mixOklch(k0.clockArc, k1.clockArc, t));
 
   return {
     phase,
@@ -279,19 +296,22 @@ export function sunState(phaseInput: number): SunState {
     lightHue: Math.round(shortestHueLerp(k0.lightHue, k1.lightHue, t)),
     tintMix: Number(lerp(k0.tintMix, k1.tintMix, t).toFixed(3)),
     shadeHue,
-    skyStops: [skyTopHex, skyBottomHex],
-    canvasTint: canvasHex,
+    skyStops: [skyTopHex, skyHorizonHex],
+    canvasTint: glazeHex,
+    glazeTint: glazeHex,
+    sandTint: sandHex,
     lightTileTint,
     darkTileTint,
+    clockArcColor,
     causticSpeed: Number(lerp(k0.causticSpeed, k1.causticSpeed, t).toFixed(1)),
     causticBrightness: Number(
       lerp(k0.causticBrightness, k1.causticBrightness, t).toFixed(2),
     ),
-    themeColor: canvasHex,
+    themeColor: skyTopHex,
   };
 }
 
-/** Resolves live sun phase from local clock (06:00 sunrise -> 18:30 sunset, no geolocation). */
+/** Resolves live sun phase from local clock (06:00 sunrise -> 18:30 sunset, no night phase). */
 export function sunPhaseFromDate(now: Date = new Date()): {
   phase: number;
   isSunDown: boolean;
@@ -375,6 +395,8 @@ const SUN_CSS_VAR_NAMES = [
   "--light-angle",
   "--shade-hue",
   "--clay-bg",
+  "--clay-bg-surface",
+  "--surface-well",
   "--theme-color",
   "--board-sq-light",
   "--board-sq-dark",
@@ -382,9 +404,11 @@ const SUN_CSS_VAR_NAMES = [
   "--sun-sky-bottom",
   "--sun-caustic-dur",
   "--sun-caustic-bright",
+  "--sun-clock-arc",
   "--sun-tint-mix",
   "--sun-piece-dx",
   "--sun-piece-dy",
+  "--sun-skew-x",
 ] as const;
 
 let lastMetaUpdateAt = 0;
@@ -418,7 +442,9 @@ export function applySunCssVars(
   root.style.setProperty("--sun-glaze-op", String(state.glazeOpacity));
   root.style.setProperty("--light-angle", `${state.lightAngleDeg}deg`);
   root.style.setProperty("--shade-hue", state.shadeHue.join(", "));
-  root.style.setProperty("--clay-bg", state.canvasTint);
+  root.style.setProperty("--clay-bg", state.glazeTint);
+  root.style.setProperty("--clay-bg-surface", state.glazeTint);
+  root.style.setProperty("--surface-well", state.sandTint);
   root.style.setProperty("--theme-color", state.themeColor);
   root.style.setProperty("--board-sq-light", state.lightTileTint);
   root.style.setProperty("--board-sq-dark", state.darkTileTint);
@@ -426,9 +452,11 @@ export function applySunCssVars(
   root.style.setProperty("--sun-sky-bottom", state.skyStops[1]);
   root.style.setProperty("--sun-caustic-dur", `${state.causticSpeed}s`);
   root.style.setProperty("--sun-caustic-bright", String(state.causticBrightness));
+  root.style.setProperty("--sun-clock-arc", state.clockArcColor);
   root.style.setProperty("--sun-tint-mix", String(state.tintMix));
   root.style.setProperty("--sun-piece-dx", `${(state.dx * 2.2).toFixed(2)}px`);
   root.style.setProperty("--sun-piece-dy", `${(state.dy * 2.2).toFixed(2)}px`);
+  root.style.setProperty("--sun-skew-x", `${(state.dx * 26).toFixed(1)}deg`);
 
   const now = options.nowMs ?? Date.now();
   const minInterval = options.throttleMs ?? 1000;

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter, Barlow } from "next/font/google";
+import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter, Fraunces } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -33,7 +33,7 @@ const evergreenDisplayFont = Bitter({
   display: "swap",
 });
 
-const summerDisplayFont = Barlow({
+const summerDisplayFont = Fraunces({
   subsets: ["latin"],
   weight: ["600", "700"],
   variable: "--font-summer-display",

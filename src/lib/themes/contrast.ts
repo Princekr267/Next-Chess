@@ -228,3 +228,61 @@ export function auditThemePalette(
 export function auditTheme(theme: ThemeDefinition): ContrastAuditReport {
   return auditThemePalette(theme.id, theme.palette);
 }
+
+export interface SurfaceTextPair {
+  label: string;
+  fg: string;
+  bg: string;
+  minRatio: number;
+}
+
+/**
+ * Exhaustive manifest of every Summer-2 text/piece/highlight token against every
+ * surface it sits on, evaluated for any dynamic sunState snapshot.
+ */
+export function buildSummerContrastManifest(state: {
+  glazeTint: string;
+  sandTint: string;
+  lightTileTint: string;
+  darkTileTint: string;
+  skyStops: readonly [string, string];
+  clockArcColor: string;
+}): SurfaceTextPair[] {
+  const ink = "#0B3040";
+  const muted = "#1B4E5C";
+  const labelInk = "#1B4E5C";
+  const bisqueInk = "#8E3D1C";
+  const whiteGlaze = "#FFFCF5";
+  const poolTeal = "#0E7C86";
+  const lagoonAqua = "#5CCFD0";
+  const coral = "#FF6F59";
+  const blackPiece = "#082430";
+  const pieceShadowRim = "#8E3D1C";
+
+  return [
+    // Text on surfaces (>= 4.5:1)
+    { label: "ink on glaze", fg: ink, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "muted on glaze", fg: muted, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "section label on glaze", fg: labelInk, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "bisque ink on glaze", fg: bisqueInk, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "ink on sand basin", fg: ink, bg: state.sandTint, minRatio: 4.5 },
+    { label: "muted on sand basin", fg: muted, bg: state.sandTint, minRatio: 4.5 },
+    { label: "bisque ink on sand basin", fg: bisqueInk, bg: state.sandTint, minRatio: 4.5 },
+    { label: "ink on sky top", fg: ink, bg: state.skyStops[0], minRatio: 4.5 },
+    { label: "ink on sky horizon", fg: ink, bg: state.skyStops[1], minRatio: 4.5 },
+    { label: "ink on coral action", fg: ink, bg: coral, minRatio: 4.5 },
+    { label: "ink on lagoon active tab", fg: ink, bg: lagoonAqua, minRatio: 4.5 },
+    { label: "white glaze on deep pool", fg: whiteGlaze, bg: poolTeal, minRatio: 4.5 },
+    { label: "coord ink on coping frame", fg: ink, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "coord on light tile", fg: ink, bg: state.lightTileTint, minRatio: 4.5 },
+    { label: "coord on dark tile", fg: whiteGlaze, bg: state.darkTileTint, minRatio: 4.5 },
+    { label: "clock arc on glaze", fg: state.clockArcColor, bg: state.glazeTint, minRatio: 2.5 },
+    // Board & piece pairs (>= 3.0:1)
+    { label: "light tile vs dark tile", fg: state.lightTileTint, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "white piece on dark tile", fg: whiteGlaze, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "black piece on dark tile", fg: blackPiece, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "black piece on light tile", fg: blackPiece, bg: state.lightTileTint, minRatio: 3.0 },
+    { label: "white piece halo on light tile", fg: pieceShadowRim, bg: state.lightTileTint, minRatio: 3.0 },
+    { label: "legal dot on light tile", fg: ink, bg: state.lightTileTint, minRatio: 3.0 },
+  ];
+}
