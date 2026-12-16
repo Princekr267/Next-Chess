@@ -32,7 +32,6 @@ export function ChessClock({
 }: ChessClockProps) {
   const [displayMs, setDisplayMs] = useState(timeMs);
   const [prevTimeMs, setPrevTimeMs] = useState(timeMs);
-  const [maxMs, setMaxMs] = useState(() => Math.max(timeMs, 1));
   const lastTickRef = useRef<number | null>(null);
   const timedOutRef = useRef(false);
 
@@ -40,9 +39,6 @@ export function ChessClock({
   if (timeMs !== prevTimeMs) {
     setPrevTimeMs(timeMs);
     setDisplayMs(timeMs);
-    if (timeMs > maxMs) {
-      setMaxMs(timeMs);
-    }
   }
 
   useEffect(() => {
@@ -78,19 +74,12 @@ export function ChessClock({
 
   const isLow = displayMs < 30_000; // under 30 seconds
   const isCritical = displayMs < 10_000; // under 10 seconds
-  const remainingSec = Math.max(0, Math.ceil(displayMs / 1000));
-  const maxSec = Math.max(1, Math.ceil(maxMs / 1000));
-  const clockFrac = Math.max(0, Math.min(1, remainingSec / maxSec));
 
   const isWhite = color === "white";
 
   return (
     <div
-      data-active={isActive ? "true" : "false"}
-      data-low={isLow ? "true" : "false"}
-      data-critical={isCritical ? "true" : "false"}
-      data-side={color}
-      className={`summer-clock flex items-center gap-2 rounded-xl font-mono font-black tabular-nums transition-colors ${
+      className={`flex items-center gap-2 rounded-xl font-mono font-black tabular-nums transition-colors ${
         compact ? "px-2.5 py-1 text-sm" : "px-3.5 py-1.5 text-base sm:text-lg"
       } ${
         isActive
@@ -106,58 +95,12 @@ export function ChessClock({
             : "bg-slate-800/60 text-slate-400"
       }`}
       style={{
-        "--clock-frac": clockFrac.toFixed(3),
         boxShadow: isActive
           ? "2px 3px 8px rgba(0,0,0,0.35), inset -1px -1px 3px rgba(0,0,0,0.2), inset 1px 1px 3px rgba(255,255,255,0.3)"
           : "1px 2px 4px rgba(0,0,0,0.2)",
-      } as React.CSSProperties}
+      }}
     >
-      <span className="summer-clock-glyph text-xs opacity-60">⏱</span>
-      <svg
-        viewBox="0 0 28 14"
-        width={compact ? 20 : 24}
-        height={compact ? 10 : 12}
-        aria-hidden="true"
-        className="summer-clock-arc hidden shrink-0"
-      >
-        <path
-          d="M3 12 H25"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.28"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5 12 A9 9 0 0 1 23 12"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.2"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5 12 A9 9 0 0 1 23 12"
-          fill="none"
-          stroke="var(--sun-clock-arc, currentColor)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeDasharray="28.3"
-          style={{
-            strokeDashoffset: "calc(28.3 * (1 - var(--clock-frac, 1)))",
-          }}
-        />
-        <circle
-          cx="14"
-          cy="12"
-          r="2.2"
-          fill="var(--sun-clock-arc, currentColor)"
-          style={{
-            transformOrigin: "14px 12px",
-            transform: "rotate(calc((var(--clock-frac, 1) - 0.5) * 160deg)) translateY(-9px)",
-          }}
-        />
-      </svg>
+      <span className="text-xs opacity-60">⏱</span>
       <span className="min-w-[4.5ch] text-right">{formatTime(displayMs)}</span>
     </div>
   );

@@ -36,15 +36,8 @@ export function CapturedPieces({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`summer-captured-tray relative mt-0.5 inline-flex items-center gap-1.5 max-w-full flex-nowrap overflow-hidden min-w-0 leading-none ${className}`}
+      className={`mt-0.5 inline-flex items-center gap-1.5 max-w-full flex-nowrap overflow-hidden min-w-0 leading-none ${className}`}
     >
-      {totalIcons > 0 && (
-        <span
-          key={totalIcons}
-          aria-hidden="true"
-          className="summer-capture-ripple"
-        />
-      )}
       {captured.length > 0 && (
         <div className="inline-flex items-center gap-1 min-w-0 overflow-hidden flex-nowrap">
           {captured.map((group) => {

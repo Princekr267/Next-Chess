@@ -2,8 +2,6 @@ import React, { useEffect, useRef } from "react";
 import { History, X } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
-import { SunTile } from "@/components/themes/SunTile";
-import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
 
@@ -27,9 +25,7 @@ export const MoveHistory = React.memo(function MoveHistory({
 }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { isMounted, isActive } = useFestiveState();
-  const themeCtx = useThemeOptional();
   const winterActive = isMounted && isActive;
-  const summerActive = Boolean(themeCtx?.isMounted && themeCtx.themeId === "summer");
 
   const movePairs: { num: number; white: string; black?: string }[] = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -79,32 +75,24 @@ export const MoveHistory = React.memo(function MoveHistory({
           )}
         </div>
         {openingSlot && <div className="mb-2.5">{openingSlot}</div>}
-        <div ref={scrollRef} className="summer-notation-well flex-1 overflow-y-auto pr-1 space-y-1.5 font-mono text-xs max-h-48">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1.5 font-mono text-xs max-h-48">
           {movePairs.length === 0 ? (
             <div className="text-amber-200/40 text-xs italic py-6 text-center">
               No moves played yet
             </div>
           ) : (
-            movePairs.map((pair, idx) => {
-              const isLatest = idx === movePairs.length - 1;
-              return (
-                <div
-                  key={pair.num}
-                  data-newest={isLatest ? "true" : "false"}
-                  className={`summer-notation-row flex items-center justify-between px-3 py-1.5 rounded-xl border ${
-                    isLatest
-                      ? "bg-[var(--clay-bg-surface)] border-amber-500/40 text-amber-100"
-                      : "bg-[var(--surface-well-deep)]/80 border-amber-950 text-stone-300"
-                  }`}
-                >
-                  <span className="text-amber-500/70 w-8 font-bold">{pair.num}.</span>
-                  <span className="text-amber-300 font-semibold flex-1">{pair.white}</span>
-                  <span className="text-stone-200 font-semibold flex-1 text-right">
-                    {pair.black || "—"}
-                  </span>
-                </div>
-              );
-            })
+            movePairs.map((pair) => (
+              <div
+                key={pair.num}
+                className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--surface-well-deep)]/80 border border-amber-950 text-stone-300"
+              >
+                <span className="text-amber-500/70 w-8 font-bold">{pair.num}.</span>
+                <span className="text-amber-300 font-semibold flex-1">{pair.white}</span>
+                <span className="text-stone-200 font-semibold flex-1 text-right">
+                  {pair.black || "—"}
+                </span>
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -128,7 +116,7 @@ export const MoveHistory = React.memo(function MoveHistory({
 
   return (
     <div
-      className={`summer-notation-panel w-full rounded-2xl bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
+      className={`w-full rounded-2xl bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
       style={{
         boxShadow:
           "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -143,19 +131,15 @@ export const MoveHistory = React.memo(function MoveHistory({
           {moves.length} {moves.length === 1 ? "move" : "moves"}
         </span>
       </div>
-      <div ref={scrollRef} className="summer-notation-well flex-1 overflow-y-auto p-1.5 space-y-1 font-mono text-xs">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 space-y-1 font-mono text-xs">
         {movePairs.length === 0 ? (
           <div className="text-stone-400 text-xs italic py-8 text-center flex flex-col items-center gap-1.5">
-            {summerActive ? (
-              <SunTile size={24} className="text-[var(--accent-brand)]" />
-            ) : winterActive ? (
+            {winterActive ? (
               <Crystal seed="empty-moves" depth={1} size={24} className="text-[var(--ink-gold)]/80" />
             ) : (
               <span>♟</span>
             )}
-            <span>
-              {summerActive ? "Moves will show up here." : "Moves will appear as pieces move"}
-            </span>
+            <span>Moves will appear as pieces move</span>
           </div>
         ) : (
           movePairs.map((pair, idx) => {
@@ -163,8 +147,7 @@ export const MoveHistory = React.memo(function MoveHistory({
             return (
               <div
                 key={pair.num}
-                data-newest={isLatest ? "true" : "false"}
-                className={`summer-notation-row flex items-center justify-between px-3 py-1.5 rounded-xl border transition-colors ${
+                className={`flex items-center justify-between px-3 py-1.5 rounded-xl border transition-colors ${
                   isLatest
                     ? "bg-[var(--clay-bg-surface)] border-amber-500/40 text-amber-100"
                     : "bg-[var(--surface-well-deep)]/70 border-amber-950/40 text-stone-300 hover:bg-[var(--surface-well)]"
