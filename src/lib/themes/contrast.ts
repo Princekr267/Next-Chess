@@ -57,6 +57,27 @@ export function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** Converts `#rrggbb` sRGB hex to OKLCH `{ l, c, h }` for cross-theme distinctness checks. */
+export function hexToOklch(hex: string): { l: number; c: number; h: number } {
+  const { r, g, b } = parseHex(hex);
+  const rl = srgbChannelToLinear(r);
+  const gl = srgbChannelToLinear(g);
+  const bl = srgbChannelToLinear(b);
+
+  const l_ = Math.cbrt(0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl);
+  const m_ = Math.cbrt(0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl);
+  const s_ = Math.cbrt(0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl);
+
+  const l = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+  const bVal = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+
+  const c = Math.sqrt(a * a + bVal * bVal);
+  const rawHue = (Math.atan2(bVal, a) * 180) / Math.PI;
+  const h = ((rawHue % 360) + 360) % 360;
+  return { l, c, h };
+}
+
 /**
  * Vienot, Brettel & Mollon (1999) linearized-RGB dichromatic simulation matrices
  * for protanopia, deuteranopia, and tritanopia.
@@ -136,14 +157,19 @@ export function auditThemePalette(
 ): ContrastAuditReport {
   const failures: string[] = [];
 
-  const textOnBg = contrastRatio(p.inkLight, p.bg);
+  const bgIsLight = relativeLuminance(p.bg) > 0.5;
+  const textOnBg = contrastRatio(bgIsLight ? p.inkDark : p.inkLight, p.bg);
   const textOnDarkSurface = contrastRatio(p.inkLight, p.darkSurface);
   const textOnLightSurface = contrastRatio(p.inkDark, p.lightSurface);
   const boardContrast = contrastRatio(p.boardLight, p.boardDark);
   const whitePieceOnDarkSq = contrastRatio(p.pieceWhite, p.boardDark);
   const blackPieceOnLightSq = contrastRatio(p.pieceBlack, p.boardLight);
 
-  if (textOnBg < 4.5) failures.push(`${themeId}: inkLight/bg ${textOnBg.toFixed(2)} < 4.5`);
+  if (textOnBg < 4.5) {
+    failures.push(
+      `${themeId}: ${bgIsLight ? "inkDark" : "inkLight"}/bg ${textOnBg.toFixed(2)} < 4.5`,
+    );
+  }
   if (textOnDarkSurface < 4.5)
     failures.push(`${themeId}: inkLight/darkSurface ${textOnDarkSurface.toFixed(2)} < 4.5`);
   if (textOnLightSurface < 4.5)
@@ -201,4 +227,65 @@ export function auditThemePalette(
 
 export function auditTheme(theme: ThemeDefinition): ContrastAuditReport {
   return auditThemePalette(theme.id, theme.palette);
+}
+
+export interface SurfaceTextPair {
+  label: string;
+  fg: string;
+  bg: string;
+  minRatio: number;
+}
+
+/**
+ * Exhaustive manifest of every Summer-2 text/piece/highlight token against every
+ * surface it sits on, evaluated for any dynamic sunState snapshot.
+ */
+export function buildSummerContrastManifest(state: {
+  glazeTint: string;
+  sandTint: string;
+  lightTileTint: string;
+  darkTileTint: string;
+  skyStops: readonly [string, string];
+  clockArcColor: string;
+}): SurfaceTextPair[] {
+  const ink = "#0B3040";
+  const muted = "#1B4E5C";
+  const labelInk = "#1B4E5C";
+  const bisqueInk = "#8E3D1C";
+  const whiteGlaze = "#FFFCF5";
+  const poolTeal = "#0E7C86";
+  const lagoonAqua = "#5CCFD0";
+  const coral = "#FF6F59";
+  const blackPiece = "#082430";
+  const pieceShadowRim = "#8E3D1C";
+
+  return [
+    // Text on surfaces (>= 4.5:1)
+    { label: "ink on glaze", fg: ink, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "muted on glaze", fg: muted, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "section label on glaze", fg: labelInk, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "bisque ink on glaze", fg: bisqueInk, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "ink on sand basin", fg: ink, bg: state.sandTint, minRatio: 4.5 },
+    { label: "muted on sand basin", fg: muted, bg: state.sandTint, minRatio: 4.5 },
+    { label: "bisque ink on sand basin", fg: bisqueInk, bg: state.sandTint, minRatio: 4.5 },
+    { label: "ink on sky top", fg: ink, bg: state.skyStops[0], minRatio: 4.5 },
+    { label: "ink on sky horizon", fg: ink, bg: state.skyStops[1], minRatio: 4.5 },
+    { label: "ink on coral action", fg: ink, bg: coral, minRatio: 4.5 },
+    { label: "ink on lagoon active tab", fg: ink, bg: lagoonAqua, minRatio: 4.5 },
+    { label: "white glaze on deep pool", fg: whiteGlaze, bg: poolTeal, minRatio: 4.5 },
+    { label: "footer ink on abyssal slate", fg: "#DFF6F6", bg: "#0B3040", minRatio: 4.5 },
+    { label: "win stat on glaze", fg: "#0A635C", bg: state.glazeTint, minRatio: 4.5 },
+    { label: "loss stat on glaze", fg: "#9E2A1B", bg: state.glazeTint, minRatio: 4.5 },
+    { label: "coord ink on coping frame", fg: ink, bg: state.glazeTint, minRatio: 4.5 },
+    { label: "coord on light tile", fg: ink, bg: state.lightTileTint, minRatio: 4.5 },
+    { label: "coord on dark tile", fg: whiteGlaze, bg: state.darkTileTint, minRatio: 4.5 },
+    { label: "clock arc on glaze", fg: state.clockArcColor, bg: state.glazeTint, minRatio: 2.5 },
+    // Board & piece pairs (>= 3.0:1)
+    { label: "light tile vs dark tile", fg: state.lightTileTint, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "white piece on dark tile", fg: whiteGlaze, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "black piece on dark tile", fg: blackPiece, bg: state.darkTileTint, minRatio: 3.0 },
+    { label: "black piece on light tile", fg: blackPiece, bg: state.lightTileTint, minRatio: 3.0 },
+    { label: "white piece halo on light tile", fg: pieceShadowRim, bg: state.lightTileTint, minRatio: 3.0 },
+    { label: "legal dot on light tile", fg: ink, bg: state.lightTileTint, minRatio: 3.0 },
+  ];
 }

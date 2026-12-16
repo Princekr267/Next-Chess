@@ -190,7 +190,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={item.id}
               role={item.variant === "error" ? "alert" : "status"}
               style={meta.surfaceStyle}
-              className={`clay-toast-enter pointer-events-auto rounded-[20px] px-4 py-3 flex items-start gap-3 ${meta.textClass}`}
+              className={`clay-toast-enter clay-toast-surface pointer-events-auto rounded-[20px] px-4 py-3 flex items-start gap-3 ${meta.textClass}`}
             >
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBgClass}`}

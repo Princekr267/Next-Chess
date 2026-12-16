@@ -28,8 +28,10 @@ import {
   EyeOff,
   Search,
   Bug,
+  Palette,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useTheme } from "@/components/themes/ThemeProvider";
 import Link from "next/link";
 import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
@@ -232,6 +234,7 @@ export function OnlineChessGame({
     return null;
   });
   const { openReport } = useReportProblem();
+  const { openThemePicker } = useTheme();
   const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(() => {
     if ((initialRoom.takebackCooldownRemainingMs ?? 0) > 0) {
       return Date.now() + (initialRoom.takebackCooldownRemainingMs ?? 0);
@@ -2309,6 +2312,13 @@ export function OnlineChessGame({
         icon: <Lock className="w-4 h-4" />,
         onClick: () => setShowRulesSheet(true),
         tooltip: "View match rules",
+      },
+      {
+        key: "theme",
+        label: "Theme",
+        icon: <Palette className="w-4 h-4" />,
+        onClick: openThemePicker,
+        tooltip: "Choose board and page theme",
       },
       {
         key: "report",

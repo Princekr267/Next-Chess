@@ -5,8 +5,9 @@ import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock } from "lucide-react";
+import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
+import { useTheme } from "./themes/ThemeProvider";
 import { OverlayDialog } from "./ui/OverlayPortal";
 
 import { buildSquareStyles } from "./chess/board-styles";
@@ -104,6 +105,7 @@ export function CustomChessGame({
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const isRestoredRef = useRef(false);
   const { openReport } = useReportProblem();
+  const { openThemePicker } = useTheme();
 
   const moves = useMemo(() => {
     void fen;
@@ -901,6 +903,12 @@ export function CustomChessGame({
         label: "Match Rules",
         icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
         onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "theme",
+        label: "Theme",
+        icon: <Palette className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: openThemePicker,
       },
       {
         key: "report",

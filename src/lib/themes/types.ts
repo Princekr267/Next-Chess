@@ -1,4 +1,12 @@
-export type ThemeId = "classic" | "frost" | "midnight" | "hearth" | "evergreen";
+export type ThemeId =
+  | "classic"
+  | "frost"
+  | "summer"
+  | "monsoon"
+  | "autumn"
+  | "evergreen";
+
+export type ThemeCategory = "season" | "standalone";
 
 export type ThemeStatus = "live" | "planned";
 
@@ -23,7 +31,7 @@ export interface ThemeVoiceSlots {
 }
 
 export interface ThemeMotionProfile {
-  /** Display label describing motion feel (e.g. "crisp-and-settled"). */
+  /** Display label describing motion feel (e.g. "crisp-then-settled"). */
   character: string;
   ease: string;
   durationScale: number;
@@ -78,6 +86,7 @@ export interface ThemeDefinition {
   id: ThemeId;
   name: string;
   blurb: string;
+  category: ThemeCategory;
   status: ThemeStatus;
   themeColor: string;
   window: ThemeDateWindow | null;

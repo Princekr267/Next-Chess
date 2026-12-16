@@ -44,6 +44,26 @@ const THEME_BUDGET_SPECS = [
       "src/lib/crystal.ts",
     ],
   },
+  {
+    id: "evergreen",
+    css: ["src/styles/themes/evergreen.css"],
+    assets: [],
+    js: [
+      "src/lib/themes/fx.ts",
+    ],
+  },
+  {
+    id: "summer",
+    css: ["src/styles/themes/summer.css"],
+    assets: [],
+    js: [
+      "src/lib/themes/fx.ts",
+      "src/lib/themes/sun.ts",
+      "src/components/themes/SunControl.tsx",
+    ],
+    cssBudget: 8 * 1024,
+    jsBudget: 8 * 1024,
+  },
 ];
 
 function stripTsCommentsAndWhitespace(text) {
@@ -75,8 +95,10 @@ for (const spec of THEME_BUDGET_SPECS) {
   const jsGz = gzipMinifiedJsSize(spec.js);
 
   // Measure inline SVG data URI inside globals.css / frost.css for Frost asset budget
+  const scanCss =
+    spec.id === "frost" ? [...existingCss, "src/app/globals.css"] : existingCss;
   let inlineSvgBytes = 0;
-  for (const cssRel of [...existingCss, "src/app/globals.css"]) {
+  for (const cssRel of scanCss) {
     const cssPath = path.join(ROOT, cssRel);
     if (!fs.existsSync(cssPath)) continue;
     const text = fs.readFileSync(cssPath, "utf8");
@@ -88,9 +110,9 @@ for (const spec of THEME_BUDGET_SPECS) {
   const totalAssetBytes = assetsBytes + inlineSvgBytes;
 
   const checks = [
-    ["CSS gzip", cssGz, BUDGETS.cssGzipBytes],
+    ["CSS gzip", cssGz, spec.cssBudget ?? BUDGETS.cssGzipBytes],
     ["Textures + inline SVG", totalAssetBytes, BUDGETS.assetsRawBytes],
-    ["Theme JS gzip", jsGz, BUDGETS.jsGzipBytes],
+    ["Theme JS gzip", jsGz, spec.jsBudget ?? BUDGETS.jsGzipBytes],
   ];
 
   for (const [label, actual, limit] of checks) {
