@@ -11,7 +11,10 @@ export interface SunPreferences {
   phase: number;
   mode: "manual" | "live";
   gameFollows: boolean;
+  drift?: boolean;
 }
+
+export const SUN_POPOVER_OPEN_EVENT = "next-chess:sun-popover-open";
 
 export interface SunState {
   phase: number;
@@ -51,6 +54,7 @@ export const DEFAULT_SUN_PREFS: SunPreferences = {
   phase: DEFAULT_SUN_PHASE,
   mode: "manual",
   gameFollows: false,
+  drift: true,
 };
 
 interface OklchColor {
@@ -359,6 +363,7 @@ export function readSunPreferences(): SunPreferences {
       ),
       mode: parsed.mode === "live" ? "live" : "manual",
       gameFollows: Boolean(parsed.gameFollows),
+      drift: parsed.drift !== false,
     };
   } catch {
     return DEFAULT_SUN_PREFS;
@@ -374,6 +379,7 @@ export function writeSunPreferences(prefs: SunPreferences): void {
         phase: clampPhase(prefs.phase),
         mode: prefs.mode === "live" ? "live" : "manual",
         gameFollows: Boolean(prefs.gameFollows),
+        drift: prefs.drift !== false,
       }),
     );
     window.dispatchEvent(new CustomEvent(SUN_CHANGE_EVENT));
@@ -386,9 +392,13 @@ const SUN_CSS_VAR_NAMES = [
   "--sun-phase",
   "--sun-x",
   "--sun-y",
+  "--sun-vx",
+  "--sun-vy",
   "--sun-dx",
   "--sun-dy",
   "--sun-slen",
+  "--sun-shadow-x",
+  "--sun-shadow-y",
   "--sun-glaze-x",
   "--sun-glaze-y",
   "--sun-glaze-op",
@@ -413,6 +423,16 @@ const SUN_CSS_VAR_NAMES = [
 
 let lastMetaUpdateAt = 0;
 
+/** Updates transform-only sky sun coordinates (used every 1s by slow drift). */
+export function applySunSkyVars(state: SunState, root?: HTMLElement): void {
+  const el =
+    root ??
+    (typeof document !== "undefined" ? document.documentElement : undefined);
+  if (!el) return;
+  el.style.setProperty("--sun-vx", `${(state.x * 100).toFixed(2)}vw`);
+  el.style.setProperty("--sun-vy", `${(state.y * 100).toFixed(2)}dvh`);
+}
+
 /**
  * Applies `--sun-*` variables directly on `:root` without React re-renders.
  * Throttles runtime `<meta name="theme-color">` writes to at most once per second.
@@ -434,9 +454,12 @@ export function applySunCssVars(
   root.style.setProperty("--sun-phase", String(state.phase));
   root.style.setProperty("--sun-x", `${(state.x * 100).toFixed(2)}%`);
   root.style.setProperty("--sun-y", `${(state.y * 100).toFixed(2)}%`);
+  applySunSkyVars(state, root);
   root.style.setProperty("--sun-dx", String(state.dx));
   root.style.setProperty("--sun-dy", String(state.dy));
   root.style.setProperty("--sun-slen", String(state.shadowLength));
+  root.style.setProperty("--sun-shadow-x", (state.dx * state.shadowLength).toFixed(2));
+  root.style.setProperty("--sun-shadow-y", (state.dy * state.shadowLength).toFixed(2));
   root.style.setProperty("--sun-glaze-x", `${state.glazeX}%`);
   root.style.setProperty("--sun-glaze-y", `${state.glazeY}%`);
   root.style.setProperty("--sun-glaze-op", String(state.glazeOpacity));

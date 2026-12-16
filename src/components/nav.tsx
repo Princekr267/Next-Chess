@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { parseAvatar } from "@/lib/avatar";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
+import { SunChip } from "@/components/themes/SunChip";
 import { NAV_OPTIMISTIC_REVERT_MS } from "@/lib/sliding-indicator";
 
 const navLinks = [
@@ -162,15 +163,16 @@ export function Nav() {
 
   // ── Desktop (md+): always-visible inline pill ──────────────────────────────
   const renderDesktopNav = () => (
-    <div
-      data-scrolled={isScrolled ? "true" : "false"}
-      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
-      style={{
-        boxShadow:
-          "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
-        transition: "background-color 0.25s ease",
-      }}
-    >
+    <div className="hidden md:flex relative items-center">
+      <div
+        data-scrolled={isScrolled ? "true" : "false"}
+        className="flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
+        style={{
+          boxShadow:
+            "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
+          transition: "background-color 0.25s ease",
+        }}
+      >
       <BrandLogo />
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 
@@ -262,6 +264,8 @@ export function Nav() {
           </Link>
         </div>
       )}
+      </div>
+      <SunChip variant="desktop" />
     </div>
   );
 
@@ -429,6 +433,9 @@ export function Nav() {
                       </Link>
                     )}
                   </div>
+
+                  {/* Mobile Daylight Control (renders only when Summer is active) */}
+                  <SunChip variant="mobile" />
 
                   {/* Divider */}
                   <div className="h-px bg-slate-700/60 my-1" />
