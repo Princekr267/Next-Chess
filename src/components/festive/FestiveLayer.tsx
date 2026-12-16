@@ -4,24 +4,26 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { mountThemeFx } from "@/lib/themes/fx";
 import { generateWinterSpecks } from "@/lib/winter-specks";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { useFestiveState } from "./useFestiveState";
 
 /**
- * Hydration-safe root synchronizer for active theme attributes & registered effects.
- * Updates documentElement `[data-theme]`, `<meta name="theme-color">`, and Frost
- * calm-screen CSS specks cleanly without leaks across theme switches.
+ * Hydration-safe calm-screen FX layer for Frost specks, pausing on hidden tabs.
+ * When rendered standalone without `ThemeProvider` (e.g. unit tests), it also
+ * delegates `mountThemeFx`; inside the app root `ThemeProvider` owns `mountThemeFx`.
  */
 export function FestiveLayer() {
   const pathname = usePathname();
+  const themeCtx = useThemeOptional();
   const { isMounted, isActive } = useFestiveState();
   const [isHidden, setIsHidden] = useState(false);
 
   const specks = useMemo(() => generateWinterSpecks("next-chess-specks"), []);
 
   useEffect(() => {
-    if (!isMounted) return;
+    if (themeCtx || !isMounted) return;
     return mountThemeFx(isActive ? "frost" : "classic");
-  }, [isMounted, isActive]);
+  }, [themeCtx, isMounted, isActive]);
 
   useEffect(() => {
     if (!isMounted || !isActive) return;
