@@ -984,6 +984,15 @@ a:focus-visible {
   background: var(--surface-nav-scrolled);
 }
 
+/* Focus & Fullscreen stage + controls theme parity via theme CSS tokens */
+.focus-stage::backdrop {
+  background: var(--surface-well);
+}
+
+.focus-panel {
+  box-shadow: var(--clay-shadow-card-dark);
+}
+
 /* ==========================================================================
    W2 CRYSTAL LOADING SPINNER
    ========================================================================== */
