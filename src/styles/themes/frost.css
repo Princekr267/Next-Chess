@@ -403,58 +403,65 @@
 
 :root[data-theme="frost"] .winter-frost-corner-rime-top,
 :root[data-winter-theme="true"] .winter-frost-corner-rime-top {
-  background-color: rgba(226, 236, 245, 0.14);
+  background-color: transparent;
   background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
-  background-size: 310px 250px, 240px 210px, 96px 96px;
+  background-size: 270px 215px, 215px 185px, 96px 96px;
   background-position: 0% 0%, 100% 0%, 17px 29px;
   background-repeat: no-repeat, no-repeat, repeat;
-  opacity: 0.88;
+  opacity: 0.42;
   -webkit-mask-image:
-    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
-    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+    radial-gradient(ellipse 230px 170px at 0% 0%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.26) 28%, transparent 66%),
+    radial-gradient(ellipse 185px 145px at 100% 0%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.18) 26%, transparent 62%);
   mask-image:
-    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
-    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+    radial-gradient(ellipse 230px 170px at 0% 0%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.26) 28%, transparent 66%),
+    radial-gradient(ellipse 185px 145px at 100% 0%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.18) 26%, transparent 62%);
 }
 
 :root[data-theme="frost"] .winter-frost-corner-rime-bottom,
 :root[data-winter-theme="true"] .winter-frost-corner-rime-bottom {
-  background-color: rgba(226, 236, 245, 0.14);
+  background-color: transparent;
   background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
-  background-size: 260px 220px, 340px 250px, 96px 96px;
+  background-size: 230px 195px, 295px 220px, 96px 96px;
   background-position: 0% 100%, 100% 100%, 17px 29px;
   background-repeat: no-repeat, no-repeat, repeat;
-  opacity: calc(0.88 * (1 - var(--frost-scroll, 0)));
+  opacity: calc(0.46 * (1 - var(--frost-scroll, 0)));
   transition: opacity 260ms ease-out;
   will-change: opacity;
   -webkit-mask-image:
-    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
-    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+    radial-gradient(ellipse 200px 155px at 0% 100%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.22) 28%, transparent 64%),
+    radial-gradient(ellipse 260px 180px at 100% 100%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.28) 30%, transparent 68%);
   mask-image:
-    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
-    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+    radial-gradient(ellipse 200px 155px at 0% 100%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.22) 28%, transparent 64%),
+    radial-gradient(ellipse 260px 180px at 100% 100%, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.28) 30%, transparent 68%);
+}
+
+:root[data-theme="frost"] .winter-frost-corner[data-corner="topLeft"],
+:root[data-theme="frost"] .winter-frost-corner[data-corner="topRight"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="topLeft"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="topRight"] {
+  opacity: 0.48;
 }
 
 :root[data-theme="frost"] .winter-frost-corner[data-corner="bottomLeft"],
 :root[data-theme="frost"] .winter-frost-corner[data-corner="bottomRight"],
 :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
 :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
-  opacity: calc(1 - var(--frost-scroll, 0));
+  opacity: calc(0.54 * (1 - var(--frost-scroll, 0)));
   transition: opacity 260ms ease-out;
   will-change: opacity;
 }
 
 :root[data-theme="frost"] [data-frost-role="shear"],
 :root[data-winter-theme="true"] [data-frost-role="shear"] {
-  opacity: 0.65;
+  opacity: 0.32;
 }
 :root[data-theme="frost"] [data-frost-role="crack"],
 :root[data-winter-theme="true"] [data-frost-role="crack"] {
-  opacity: 0.85;
+  opacity: 0.52;
 }
 :root[data-theme="frost"] [data-frost-role="twig"],
 :root[data-winter-theme="true"] [data-frost-role="twig"] {
-  opacity: 0.45;
+  opacity: 0.28;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -464,7 +471,7 @@
   :root[data-winter-theme="true"] .winter-frost-corner-rime-bottom,
   :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
   :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
-    opacity: 0.75;
+    opacity: 0.42;
     transition: none !important;
   }
 }
@@ -472,6 +479,6 @@
 :root[data-reduce-motion="true"] .winter-frost-corner-rime-bottom,
 :root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomLeft"],
 :root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomRight"] {
-  opacity: 0.75;
+  opacity: 0.42;
   transition: none !important;
 }
