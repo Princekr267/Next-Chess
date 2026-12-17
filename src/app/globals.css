@@ -936,6 +936,144 @@ a:focus-visible {
   color: var(--ice-rime) !important;
 }
 
+/* Deeper cold obsidian-slate dark canvas + persistent top crystal rime & scroll-fading bottom rime */
+:root[data-winter-theme="true"] body {
+  background-color: #0e141a;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 50% 38%, rgba(28, 39, 49, 0.42) 0%, transparent 72%),
+    linear-gradient(175deg, #141c23 0%, #0e151b 55%, #090d11 100%);
+}
+
+:root[data-winter-theme="true"] .winter-frost-corner-rime-top {
+  background-color: rgba(226, 236, 245, 0.14);
+  background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 310px 250px, 240px 210px, 96px 96px;
+  background-position: 0% 0%, 100% 0%, 17px 29px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  opacity: 0.88;
+  -webkit-mask-image:
+    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
+    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+  mask-image:
+    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
+    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+}
+
+:root[data-winter-theme="true"] .winter-frost-corner-rime-bottom {
+  background-color: rgba(226, 236, 245, 0.14);
+  background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 260px 220px, 340px 250px, 96px 96px;
+  background-position: 0% 100%, 100% 100%, 17px 29px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  opacity: calc(0.88 * (1 - var(--frost-scroll, 0)));
+  transition: opacity 260ms ease-out;
+  will-change: opacity;
+  -webkit-mask-image:
+    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
+    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+  mask-image:
+    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
+    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+}
+
+/* Top cracking ice stays visible all the time; bottom cracking ice stays stationary & fades slowly on scroll */
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="topLeft"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="topRight"] {
+  opacity: 1;
+}
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
+  opacity: calc(1 - var(--frost-scroll, 0));
+  transition: opacity 260ms ease-out;
+  will-change: opacity;
+}
+:root[data-winter-theme="true"] [data-frost-role="shear"] {
+  opacity: 0.65;
+}
+:root[data-winter-theme="true"] [data-frost-role="crack"] {
+  opacity: 0.85;
+}
+:root[data-winter-theme="true"] [data-frost-role="twig"] {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-winter-theme="true"] .winter-frost-corner-rime-bottom,
+  :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
+  :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
+    opacity: 0.75;
+    transition: none !important;
+  }
+}
+:root[data-reduce-motion="true"] .winter-frost-corner-rime-bottom,
+:root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomLeft"],
+:root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomRight"] {
+  opacity: 0.75;
+  transition: none !important;
+}
+
+:root[data-winter-theme="true"] main .blur-3xl {
+  opacity: 0.05;
+}
+
+/* Focus & Fullscreen stage + controls theme parity (Classic warm wood default vs Winter obsidian glacier) */
+.focus-stage {
+  background-color: #1c1208;
+  background-image: radial-gradient(
+    ellipse at center,
+    rgba(67, 52, 30, 0.44) 0%,
+    rgba(20, 12, 5, 0.97) 100%
+  );
+}
+.focus-backdrop {
+  background-color: rgba(28, 18, 8, 0.55);
+}
+.focus-panel {
+  background-color: rgba(38, 26, 14, 0.95);
+  border-color: rgba(107, 82, 52, 0.5);
+  box-shadow: 0 14px 32px rgba(14, 8, 2, 0.75), inset 1px 1px 3px rgba(255, 215, 140, 0.12);
+}
+.focus-panel-header {
+  border-color: rgba(120, 53, 15, 0.4);
+}
+.focus-panel-title {
+  color: rgba(253, 230, 138, 0.8);
+}
+.focus-tooltip {
+  background-color: #2a1d10;
+  color: #fef3c7;
+  border-color: rgba(107, 82, 52, 0.5);
+}
+
+:root[data-winter-theme="true"] .focus-stage {
+  background-color: #0e141a;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 50% 42%, rgba(28, 39, 49, 0.46) 0%, transparent 72%),
+    linear-gradient(175deg, #141c23 0%, #0e151b 55%, #090d11 100%);
+}
+:root[data-winter-theme="true"] .focus-stage::backdrop {
+  background: #090d11;
+}
+:root[data-winter-theme="true"] .focus-backdrop {
+  background-color: rgba(9, 14, 19, 0.68);
+}
+:root[data-winter-theme="true"] .focus-panel {
+  background: linear-gradient(160deg, rgba(35, 50, 62, 0.96) 0%, rgba(23, 34, 43, 0.98) 100%);
+  border-color: rgba(205, 224, 238, 0.28);
+  box-shadow: 0 14px 32px rgba(4, 9, 14, 0.72), inset 1px 1px 0 rgba(232, 244, 255, 0.16);
+}
+:root[data-winter-theme="true"] .focus-panel-header {
+  border-color: rgba(205, 224, 238, 0.18);
+}
+:root[data-winter-theme="true"] .focus-panel-title {
+  color: #dce9f4;
+}
+:root[data-winter-theme="true"] .focus-tooltip {
+  background-color: #1b2833;
+  color: #e6f0f8;
+  border-color: rgba(205, 224, 238, 0.28);
+}
+
 /* Unified Winter theme board token overrides (Dec 1 .. Jan 7) */
 :root[data-winter-theme="true"] {
   --board-tray-bg: #1B2731;
