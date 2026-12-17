@@ -1,0 +1,218 @@
+/* ==========================================================================
+   EVERGREEN THEME — "Card Room" (<= 6 KB gzip)
+   L1 Baize Felt Weave & Mitred Brass Inlay · L2 Overhead Lamp Cone (180deg) ·
+   L3 Deep Pine / Boxwood / Aged Brass Palette · L4 Bitter Club Display ·
+   L5 Felt Squares & Inline Brass Corners · L6 Brass-Trimmed Chrome ·
+   L7 Grounded Steady Settle · L8 Overhead Cone, Check Bracket, Seal
+   ========================================================================== */
+
+:root[data-theme="evergreen"] {
+  /* L2 Light model: centered overhead card-room lamp cone */
+  --light-angle: 180deg;
+  --light-color: rgba(238, 245, 239, 0.16);
+  --shadow-hue: 8, 20, 14;
+  --cs-dark: rgba(var(--shadow-hue), 0.6);
+  --cs-mid: rgba(var(--shadow-hue), 0.34);
+  --cs-light: rgba(197, 155, 56, 0.24);
+  --cs-light-sm: rgba(238, 245, 239, 0.16);
+
+  /* L3 Palette */
+  --clay-bg: #14261c;
+  --clay-bg-surface: #1d3528;
+  --clay-bg-raised: #244332;
+  --base-dark-bg: var(--clay-bg);
+  --base-dark-surface: var(--clay-bg-surface);
+  --base-dark-border: #c59b38;
+  --base-text-light: #eef5ef;
+  --base-text-muted: #c6d8ca;
+
+  --surface-well: #0f1d15;
+  --surface-well-deep: #0b150f;
+  --surface-panel-dark: #1d3528;
+  --surface-panel-dark-elevated: #244132;
+  --surface-panel-border: rgba(197, 155, 56, 0.38);
+  --surface-canvas-top: #f2f6f2;
+  --surface-canvas-bottom: #e3ece4;
+  --surface-canvas-border: #b6cab8;
+  --surface-backdrop: rgba(8, 20, 14, 0.78);
+  --surface-nav: rgba(25, 46, 34, 0.96);
+  --surface-nav-scrolled: rgba(19, 36, 27, 0.99);
+  --surface-footer: #101e16;
+
+  --ink-dark: #102117;
+  --ink-muted: #3f5a49;
+  --ink-warm-accent: #78520b;
+  --ink-label: #324b3c;
+  --ink-sub: #1c3627;
+  --ink-dark-muted: #c6d8ca;
+  --ink-light: #eef5ef;
+  --ink-gold: #e4bc5b;
+  --ink-placeholder: #5c7866;
+
+  --accent-brand: #c59b38;
+  --accent-brand-hover: #a68027;
+  --theme-color: #14261c;
+
+  /* L4 Traditional Club Slab Display */
+  --font-display: var(--font-evergreen-display), var(--font-display-base), Georgia, serif;
+
+  /* L5 Board, Felt Weave & Brass Trim */
+  --board-tray-bg: #162b1f;
+  --board-tray-start: #1f3a2b;
+  --board-tray-end: #112118;
+  --board-tray-trim: rgba(197, 155, 56, 0.48);
+  --board-frame-border: #c59b38;
+  --board-grid-border: #102017;
+  --board-sq-light: #dce6d9;
+  --board-sq-dark: #24543b;
+  --board-sq-light-accent: repeating-linear-gradient(45deg, transparent 0 6px, rgba(16, 33, 23, 0.03) 6px 7px);
+  --board-sq-dark-accent:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgba(16, 32, 23, 0.14) 5px 6px),
+    repeating-linear-gradient(-45deg, transparent 0 5px, rgba(238, 245, 239, 0.03) 5px 6px);
+  --board-sq-light-edge: rgba(247, 250, 246, 0.3);
+  --board-sq-dark-edge: rgba(12, 26, 18, 0.28);
+  --board-notation-light: #1e422e;
+  --board-notation-dark: #dce6d9;
+  --board-last-move: rgba(217, 155, 38, 0.28);
+  --board-last-move-ring: inset 0 0 0 2px #78520b, inset 0 0 0 4px #e4bc5b;
+  --board-selected: rgba(37, 99, 235, 0.34);
+  --board-selected-ring: inset 0 0 0 2px #102017, inset 0 0 0 4px #60a5fa;
+  --board-drop-ring: #c59b38;
+  --board-legal-dot: radial-gradient(circle, #102017 22%, #f7faf6 23%, #f7faf6 31%, transparent 32%);
+  --board-legal-capture: radial-gradient(circle, transparent 52%, #dc3545 53%, #f7faf6 66%, transparent 68%);
+  --piece-filter: drop-shadow(0 2px 3px rgba(8, 20, 14, 0.48)) contrast(1.04);
+
+  /* L6 Chrome */
+  --clay-radius-md: 16px;
+  --clay-radius-sm: 11px;
+  --clay-radius-xs: 8px;
+  --selection-bg: #c59b38;
+  --selection-fg: #102117;
+  --focus-ring-color: #c59b38;
+  --caret-color: #c59b38;
+  --slide-pill-bg: linear-gradient(145deg, #e8cc7c 0%, #c59b38 100%);
+  --slide-pill-nav-bg: linear-gradient(145deg, #e8cc7c 0%, #b38928 100%);
+  scrollbar-color: #c59b38 #0f1d15;
+  caret-color: var(--caret-color);
+
+  /* L7 Motion Character: grounded baize settle */
+  --theme-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --theme-duration-scale: 0.96;
+}
+
+/* Woven card-room dark surfaces with inner brass trim (zero blur, zero frost caps) */
+:root[data-theme="evergreen"] .camp-card-dark {
+  position: relative;
+  background-color: #1d3528;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 7px, rgba(11, 21, 15, 0.14) 7px 8px),
+    linear-gradient(180deg, rgba(36, 65, 50, 0.96) 0%, rgba(22, 42, 31, 0.99) 100%);
+  color: var(--ink-light);
+  border: 1px solid rgba(197, 155, 56, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(197, 155, 56, 0.22),
+    0 12px 24px rgba(8, 20, 14, 0.56);
+}
+
+:root[data-theme="evergreen"] :is(.snow-cap, .camp-card-dark)::before,
+:root[data-theme="evergreen"] :is(.frost-corners, .camp-card-dark)::after {
+  display: none !important;
+}
+
+:root[data-theme="evergreen"] .camp-board-inlay {
+  border: 1px solid rgba(197, 155, 56, 0.42);
+}
+
+:root[data-theme="evergreen"] .camp-board-tray {
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 8px, rgba(11, 21, 15, 0.12) 8px 9px),
+    linear-gradient(180deg, var(--board-tray-start) 0%, var(--board-tray-end) 100%);
+}
+
+:root[data-theme="evergreen"] .nav-bar-surface,
+:root[data-theme="evergreen"] .nav-bar-mobile {
+  background: var(--surface-nav);
+  border-color: rgba(197, 155, 56, 0.4);
+}
+
+.evergreen-lamp-cone {
+  background: radial-gradient(
+    ellipse 68% 60% at 50% 18%,
+    rgba(238, 245, 239, 0.16) 0%,
+    rgba(197, 155, 56, 0.06) 44%,
+    transparent 74%
+  );
+}
+
+/* L8 Moments (<= 1.2s single-shot, transform/opacity only) */
+@keyframes evergreenArrive {
+  from {
+    opacity: 0.88;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes evergreenStartSettle {
+  from {
+    opacity: 0.9;
+    transform: scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes evergreenBracketPing {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  32% {
+    opacity: 0.95;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+:root[data-theme="evergreen"] .theme-moment-arrive {
+  animation: evergreenArrive 320ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="evergreen"] .theme-moment-start,
+:root[data-theme="evergreen"] .theme-moment-result-win,
+:root[data-theme="evergreen"] .theme-moment-result-draw,
+:root[data-theme="evergreen"] .theme-moment-result-loss {
+  animation: evergreenStartSettle 260ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="evergreen"] .evergreen-check-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: evergreenBracketPing 500ms var(--theme-motion-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="evergreen"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .evergreen-check-ring) {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .evergreen-check-ring),
+:root[data-reduce-effects="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .evergreen-check-ring) {
+  animation: none !important;
+}
+
+:root[data-theme="evergreen"] footer.theme-footer {
+  background-color: #101e16;
+  background-image: repeating-linear-gradient(45deg, transparent 0 7px, rgba(8, 20, 14, 0.16) 7px 8px);
+  border-top: 1px solid rgba(197, 155, 56, 0.48);
+  box-shadow: inset 0 1px 0 rgba(238, 245, 239, 0.14);
+}

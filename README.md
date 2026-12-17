@@ -219,15 +219,26 @@ docker compose up --build
 
 ---
 
-## Winter theme
+## Seasons & Theme Picker
 
-Next-Chess includes an automatic winter material theme active from **December 1 through January 7** in the viewer's local time (`src/lib/festive.ts`):
+Next-Chess includes a seasonal material theme system resolved in the viewer's local time (`src/lib/themes/registry.ts`):
 
-- **Ice Material, Snow Caps & Frost Corners:** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`) resting cleanly along the top edges of navigation, board frames, dialogs, and cards, and corner rime grain (`public/frost-grain.webp`, `.frost-corners`) kept outside text, buttons, and the 64 squares.
-- **Ice Board Theme:** Pale frost (`#B8CDD9`) and deep glacier (`#2B4657`) board squares with high-contrast brass/ice move indicators across `/play` and match replays (`src/components/chess/board-styles.ts`), without re-rendering `MemoizedChessboard`.
-- **Procedural 6-Fold Crystals & Action Moments:** Deterministic hexagonal crystal paths (`src/lib/crystal.ts`, `<Crystal />`) appear sparingly on empty states, deadline-guarded loading spinners, the result card draw-in (`GameResultCard`), and king-square fracture lines (`CheckCrackOverlay`, CSS-animated without re-rendering `<Chessboard>`).
-- **Calm-Screen Sparse Drift & Accessibility:** Up to 22 (`<= 10` on mobile) `1–3 px` CSS-only specks drift slowly on calm screens (`FestiveLayer`), never on `/play` or in Focus mode, pausing when `document.hidden` and disabling animations under `prefers-reduced-motion: reduce`.
-- **Unified Control & Auto-Off:** One `>= 44 px` footer toggle (**Winter theme: On/Off**, saved in `localStorage`) controls the seasonal chrome, frost, snow caps, and ice board together. Everything turns off automatically starting **January 8**.
+- **Seasonal Auto Windows:**
+  - **Frost (Winter, Live):** **December 1 through February 28/29** (`src/lib/festive.ts`, `src/styles/themes/frost.css`)
+  - **Summer (Spring/Summer, Live):** **March 1 through June 14** (`src/lib/themes/sun.ts`, `src/styles/themes/summer.css`)
+  - **Paused Seasons:** Monsoon (`Jun 15 – Sep 15`) and Autumn (`Sep 16 – Nov 30`) remain paused/hidden from the picker.
+- **Standalone Themes:** **Classic** and **Evergreen** (`window: null`, selectable manually in the picker without auto-activating).
+- **Ice Material, Snow Caps & Frost Corners (Frost):** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`), corner rime grain (`public/frost-grain.webp`, `.frost-corners`), pale frost & glacier board squares (`src/components/chess/board-styles.ts`), 6-fold `<Crystal />` SVG glyphs, and sparse lower-screen drift specks on calm screens (`FestiveLayer`).
+- **True Directional Clay & Revolving Sun (Summer / SUMMER-3):**
+  - **Structure Parity (R1/R2/R3):** Keeps 100% of Classic's components, layout geometry, fonts, and copy verbatim (zero non-theme branching); adds only `<SummerDecor />` (`<= 30` DOM nodes, `aria-hidden="true"`, outside `<main>`) and the 44 px `<SunChip />` popover trigger in `Nav`.
+  - **4-Layer Sun-Driven Clay Recipe:** `sunState(phase)` interpolates five OKLCH keyframes (`Sunrise`, `Morning`, `Midday`, `Golden hour`, `Sunset`), updating `--sun-shadow-x/y`, `--shade-hue` (Deep Teal → Dusk Violet), `RAISED` (`k=6`), `PLATEAU` (`k=12`), `FRAME` (`k=18`), inset-only `WELL` (`18px` / raked-sand notation log), `120 ms` press collapse, coral primary actions (`#FF6F59` on `#0B3040` ink), glazed sand/teal board tiles with static `±2%` variation, and the 25-phase Surface × Text Contrast Manifest (`>= 4.5:1` text, `>= 3:1` tiles & pieces).
+  - **Revolving Elliptical Sun & Atmosphere:** On calm routes (`/`..`/profile`), the golden clay sun disc (`110 px` mobile / `200 px` desktop) travels an elliptical arc with gentle 10-minute ping-pong Drift (`1 s` sky transform, `30 s` eased shadows), flanked by a soft solar light shaft, procedural `frond()` opposite-corner shadows (`2° / 9 s` sway), three slow clay clouds, bottom dune + caustic water ground band (Sandcastle Rook & bobbing Inflatable Knight float), and cropped corner palm leaves. `/play` hides the sky & sun disc and freezes the ground band and lighting phase.
+  - **`<SunControl />` Daylight Popover:** Open from the 44 px nav `<SunChip />`, by clicking the sky sun, via the Theme Picker, or via Focus More → Theme (keyboard slider, **Live** `06:00–18:30` mode, **Drift** switch, **Sun follows the game**, and 20 s **Play the day** timelapse).
+- **Unified Picker & No-Flash Init:** One `>= 44 px` footer control (**Theme: \<active\>**) and the in-game Focus **More** menu open the keyboard-accessible **Theme Picker** (`Auto`, live themes, **Reduce effects** switch, and **Reduce motion** switch). A `beforeInteractive` head script (`src/lib/themes/init-script.ts`) applies `[data-theme]`, `--sun-*` variables, and `<meta name="theme-color">` before first paint. Everything restores cleanly outside active windows.
+
+### Visual Review Matrix (Manual Chromium Checklist)
+
+- Capture and compare side-by-side **Classic vs Summer** (`1440×900` & `390×844` plus `240 px` grayscale/squint sheet) at **Sunrise (`06:00`)**, **Midday (`12:15`)**, and **Sunset (`18:30`)** across `/`, `/play` Setup, `/play` Bot game (including Check ripple & Result ring), `/friends`, `/history`, `/profile`, and `/sign-in` (plus verifying `<= ±2 px` box delta with the Console R5 script and `4×` CPU drag FPS).
 ## Bug & Idea Reports
 
 Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).

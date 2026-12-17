@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
@@ -34,17 +34,33 @@ export function useDialogA11y({
   canClose = true,
   restoreFocus = true,
 }: UseDialogA11yOptions): void {
+  // Keep mutable callback/flag refs outside the open-lifecycle effect so
+  // parent re-renders with inline `onClose` or changing `canClose` never
+  // re-run initial focus (which steals focus and snaps scroll back to top).
+  const onCloseRef = useRef(onClose);
+  const canCloseRef = useRef(canClose);
+  const initialFocusRefLatest = useRef(initialFocusRef);
+  const restoreFocusRef = useRef(restoreFocus);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    canCloseRef.current = canClose;
+    initialFocusRefLatest.current = initialFocusRef;
+    restoreFocusRef.current = restoreFocus;
+  }, [onClose, canClose, initialFocusRef, restoreFocus]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const previousFocused =
-      restoreFocus && typeof document !== "undefined"
+      restoreFocusRef.current && typeof document !== "undefined"
         ? (document.activeElement as HTMLElement | null)
         : null;
 
     const focusTimer = setTimeout(() => {
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
+      const target = initialFocusRefLatest.current?.current;
+      if (target) {
+        target.focus();
       } else {
         const focusables = getFocusableElements(dialogRef.current);
         focusables[0]?.focus();
@@ -53,9 +69,9 @@ export function useDialogA11y({
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        if (!canClose) return;
+        if (!canCloseRef.current) return;
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -84,9 +100,13 @@ export function useDialogA11y({
     return () => {
       clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
-      if (restoreFocus && previousFocused && typeof previousFocused.focus === "function") {
+      if (
+        restoreFocusRef.current &&
+        previousFocused &&
+        typeof previousFocused.focus === "function"
+      ) {
         previousFocused.focus();
       }
     };
-  }, [isOpen, onClose, dialogRef, initialFocusRef, canClose, restoreFocus]);
+  }, [isOpen, dialogRef]);
 }

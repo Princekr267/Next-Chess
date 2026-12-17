@@ -28,8 +28,10 @@ import {
   EyeOff,
   Search,
   Bug,
+  Palette,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useTheme } from "@/components/themes/ThemeProvider";
 import Link from "next/link";
 import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
@@ -232,6 +234,7 @@ export function OnlineChessGame({
     return null;
   });
   const { openReport } = useReportProblem();
+  const { openThemePicker } = useTheme();
   const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(() => {
     if ((initialRoom.takebackCooldownRemainingMs ?? 0) > 0) {
       return Date.now() + (initialRoom.takebackCooldownRemainingMs ?? 0);
@@ -1704,7 +1707,7 @@ export function OnlineChessGame({
           <span
             className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
               darkTheme
-                ? "bg-[#181008] border border-amber-900/50 text-amber-200/90"
+                ? "bg-[var(--surface-well)] border border-amber-900/50 text-amber-200/90"
                 : "bg-amber-950/15 text-amber-950"
             }`}
           >
@@ -1716,7 +1719,7 @@ export function OnlineChessGame({
           <div
             className={`grid grid-cols-2 gap-1.5 text-[11px] font-bold rounded-xl px-2.5 py-1.5 ${
               darkTheme
-                ? "bg-[#160e07] border border-amber-900/40 text-amber-100/90"
+                ? "bg-[var(--surface-well)] border border-amber-900/40 text-amber-100/90"
                 : "bg-white/75 border border-amber-950/15 text-gray-900"
             }`}
             aria-label="Assist counters for both players"
@@ -1747,7 +1750,7 @@ export function OnlineChessGame({
           role="alertdialog"
           aria-live="assertive"
           aria-label="Opponent takeback request"
-          className="w-full p-3.5 bg-sky-100 border-2 border-sky-800 rounded-xl space-y-2.5 shadow-[3px_3px_0px_#000] transition-opacity motion-reduce:transition-none"
+          className="w-full p-3.5 bg-sky-100 border-2 border-sky-800 rounded-xl space-y-2.5 shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] transition-opacity motion-reduce:transition-none"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs sm:text-sm font-black text-sky-950 flex items-center gap-2">
@@ -1773,7 +1776,7 @@ export function OnlineChessGame({
               type="button"
               disabled={isRespondingTakeback}
               onClick={() => handleRespondTakeback(true)}
-              className="camp-btn camp-btn-yellow min-h-[44px] py-2 px-3 text-xs font-black shadow-[1px_1px_0px_#000] disabled:opacity-50"
+              className="camp-btn camp-btn-yellow min-h-[44px] py-2 px-3 text-xs font-black shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)] disabled:opacity-50"
             >
               Accept
             </button>
@@ -1781,7 +1784,7 @@ export function OnlineChessGame({
               type="button"
               disabled={isRespondingTakeback}
               onClick={() => handleRespondTakeback(false)}
-              className="camp-btn camp-btn-slate min-h-[44px] py-2 px-3 text-xs font-bold shadow-[1px_1px_0px_#000] disabled:opacity-50"
+              className="camp-btn camp-btn-slate min-h-[44px] py-2 px-3 text-xs font-bold shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)] disabled:opacity-50"
             >
               Decline
             </button>
@@ -1804,7 +1807,7 @@ export function OnlineChessGame({
   // Draw Offer Banner
   const renderDrawOfferBanner = () =>
     drawOfferReceived ? (
-      <div className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_#000] animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] animate-in fade-in zoom-in-95 duration-150">
         <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
           <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
         </span>
@@ -1812,14 +1815,14 @@ export function OnlineChessGame({
           <button
             type="button"
             onClick={handleAcceptDraw}
-            className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_#000]"
+            className="camp-btn camp-btn-yellow min-h-[44px] py-1.5 px-3 text-xs font-black shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)]"
           >
             Accept
           </button>
           <button
             type="button"
             onClick={handleDeclineDraw}
-            className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_#000]"
+            className="camp-btn camp-btn-slate min-h-[44px] py-1.5 px-3 text-xs font-bold shadow-[1px_1px_0px_rgba(var(--shadow-hue),0.75)]"
           >
             Decline
           </button>
@@ -1837,7 +1840,7 @@ export function OnlineChessGame({
       {renderTakebackDialog()}
 
       {!opponentOnline && room.status === "in_progress" && !gameOverResult && !isAbandoned && (
-        <div className="w-full p-3 bg-amber-500/95 text-amber-950 border border-amber-900 rounded-xl text-xs font-bold space-y-2 shadow-[2px_2px_0px_#000]">
+        <div className="w-full p-3 bg-amber-500/95 text-amber-950 border border-amber-900 rounded-xl text-xs font-bold space-y-2 shadow-[2px_2px_0px_rgba(var(--shadow-hue),0.75)]">
           <div className="flex items-start gap-2">
             <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
@@ -1959,7 +1962,7 @@ export function OnlineChessGame({
               {roomCode.split("").map((char, i) => (
                 <div
                   key={i}
-                  className="h-11 sm:h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-lg sm:text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_#000]"
+                  className="h-11 sm:h-14 bg-amber-100 border-2 border-amber-950/40 rounded-xl flex items-center justify-center text-lg sm:text-2xl font-mono font-black text-amber-950 shadow-[2px_2px_0px_rgba(var(--shadow-hue),0.75)]"
                 >
                   {showRoomCode ? char : "•"}
                 </div>
@@ -2095,7 +2098,7 @@ export function OnlineChessGame({
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-amber-950/85 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-[#c97d10]" /> Invite a Friend Directly
+                  <Users className="w-4 h-4 text-[var(--accent-brand)]" /> Invite a Friend Directly
                 </h3>
                 <Link
                   href="/friends"
@@ -2108,7 +2111,7 @@ export function OnlineChessGame({
               {!loadingWaitingFriends && waitingFriends.length > 4 && (
                 <div className="relative">
                   <Search
-                    className="w-4 h-4 text-[#8a6d4b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[var(--ink-placeholder)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -2117,7 +2120,7 @@ export function OnlineChessGame({
                     onChange={(e) => setWaitingFriendSearch(e.target.value)}
                     placeholder="Filter friends..."
                     aria-label="Filter friends"
-                    className="clay-inset min-h-[44px] w-full pl-9 pr-3 py-2 text-xs font-bold text-[#2e2010] placeholder:text-[#8a6d4b] focus:outline-2 focus:outline-[#c97d10]"
+                    className="clay-inset min-h-[44px] w-full pl-9 pr-3 py-2 text-xs font-bold text-[var(--ink-dark)] placeholder:text-[var(--ink-placeholder)] focus:outline-2 focus:outline-[var(--focus-ring-color)]"
                   />
                 </div>
               )}
@@ -2309,6 +2312,13 @@ export function OnlineChessGame({
         icon: <Lock className="w-4 h-4" />,
         onClick: () => setShowRulesSheet(true),
         tooltip: "View match rules",
+      },
+      {
+        key: "theme",
+        label: "Theme",
+        icon: <Palette className="w-4 h-4" />,
+        onClick: openThemePicker,
+        tooltip: "Choose board and page theme",
       },
       {
         key: "report",
@@ -2694,7 +2704,7 @@ export function OnlineChessGame({
       <div className="hidden lg:flex flex-col gap-3.5 w-80 xl:w-96 shrink-0">
         {/* 1. Turn & Match Status Card */}
         <div
-          className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
+          className="rounded-2xl p-4 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-3"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -2709,7 +2719,7 @@ export function OnlineChessGame({
                 ⚔️ Friend Duel
               </span>
               <div
-                className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[#160d05] border border-amber-900/40 px-2 py-0.5 rounded-lg cursor-pointer hover:border-amber-400 transition-colors"
+                className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[var(--surface-well)] border border-amber-900/40 px-2 py-0.5 rounded-lg cursor-pointer hover:border-amber-400 transition-colors"
                 onClick={() => handleCopy(roomCode, false)}
                 title="Click to copy room code"
               >
@@ -2721,7 +2731,7 @@ export function OnlineChessGame({
                 )}
                 <span
                   className={`w-2 h-2 rounded-full ml-0.5 ${
-                    isConnected ? "bg-emerald-400 shadow-[0_0_6px_#34d399]" : "bg-rose-500"
+                    isConnected ? "bg-emerald-400 shadow-[0_0_6px_var(--accent-emerald-soft)]" : "bg-rose-500"
                   }`}
                   title={isConnected ? "Real-time socket active" : "Reconnecting..."}
                 />
@@ -2730,13 +2740,13 @@ export function OnlineChessGame({
           </div>
 
           {/* Active Turn Banner */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#181008] border border-amber-950">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-well)] border border-amber-950">
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${
                   currentTurnLabel === "White"
                     ? "bg-amber-300 text-amber-950"
-                    : "bg-[#100a05] text-amber-100 border border-amber-900/50"
+                    : "bg-[var(--surface-well-deep)] text-amber-100 border border-amber-900/50"
                 }`}
                 style={{
                   boxShadow:
@@ -2775,7 +2785,7 @@ export function OnlineChessGame({
 
         {/* 3. Action Buttons Panel */}
         <div
-          className="rounded-2xl p-3.5 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-2.5"
+          className="rounded-2xl p-3.5 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-2.5"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",

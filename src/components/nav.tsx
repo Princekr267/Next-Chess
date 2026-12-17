@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { parseAvatar } from "@/lib/avatar";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
+import { SunChip } from "@/components/themes/SunChip";
 import { NAV_OPTIMISTIC_REVERT_MS } from "@/lib/sliding-indicator";
 
 const navLinks = [
@@ -162,15 +163,16 @@ export function Nav() {
 
   // ── Desktop (md+): always-visible inline pill ──────────────────────────────
   const renderDesktopNav = () => (
-    <div
-      data-scrolled={isScrolled ? "true" : "false"}
-      className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
-      style={{
-        boxShadow:
-          "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
-        transition: "background-color 0.25s ease",
-      }}
-    >
+    <div className="hidden md:flex relative items-center">
+      <div
+        data-scrolled={isScrolled ? "true" : "false"}
+        className="flex items-center gap-3 px-4 py-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav"
+        style={{
+          boxShadow:
+            "8px 8px 24px rgba(0,0,0,0.35), inset -5px -5px 12px rgba(0,0,0,0.25), inset 5px 5px 12px rgba(255,255,255,0.06)",
+          transition: "background-color 0.25s ease",
+        }}
+      >
       <BrandLogo />
       <div className="w-px h-5 bg-slate-700/80 mx-1" />
 
@@ -189,9 +191,8 @@ export function Nav() {
           activeClassName: "text-amber-950 font-black",
           inactiveClassName: "text-slate-300 hover:text-white hover:bg-white/10",
           activeStyle: {
-            background: "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-            boxShadow:
-              "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+            background: "var(--slide-pill-nav-bg)",
+            boxShadow: "var(--slide-pill-nav-shadow)",
           },
           label: (
             <>
@@ -216,7 +217,7 @@ export function Nav() {
                 href="/profile"
                 className="flex items-center gap-2 px-2.5 py-1 rounded-full hover:brightness-110 active:scale-95 transition-[filter,transform]"
                 style={{
-                  background: "linear-gradient(145deg, #334155 0%, #1e293b 100%)",
+                  background: "var(--surface-nav)",
                   boxShadow:
                     "4px 4px 10px rgba(0,0,0,0.25), inset -3px -3px 7px rgba(0,0,0,0.2), inset 3px 3px 7px rgba(255,255,255,0.05)",
                 }}
@@ -263,6 +264,8 @@ export function Nav() {
           </Link>
         </div>
       )}
+      </div>
+      <SunChip variant="desktop" />
     </div>
   );
 
@@ -314,12 +317,12 @@ export function Nav() {
                 className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-200 hover:brightness-110 active:scale-95 transition-[filter,transform] duration-150"
                 style={{
                   background: isOpen
-                    ? "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)"
+                    ? "var(--slide-pill-nav-bg)"
                     : "rgba(255,255,255,0.09)",
                   boxShadow: isOpen
-                    ? "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.5)"
+                    ? "var(--slide-pill-nav-shadow)"
                     : "2px 2px 6px rgba(0,0,0,0.15)",
-                  color: isOpen ? "#78350f" : undefined,
+                  color: isOpen ? "var(--ink-warm-accent)" : undefined,
                 }}
               >
                 <svg
@@ -371,10 +374,8 @@ export function Nav() {
                         style={
                           isActive(link.href)
                             ? {
-                                background:
-                                  "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                                boxShadow:
-                                  "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+                                background: "var(--slide-pill-nav-bg)",
+                                boxShadow: "var(--slide-pill-nav-shadow)",
                               }
                             : {
                                 background: "rgba(255,255,255,0.04)",
@@ -409,10 +410,8 @@ export function Nav() {
                         style={
                           isActive("/profile")
                             ? {
-                                background:
-                                  "linear-gradient(145deg, #fde68a 0%, #fcd34d 100%)",
-                                boxShadow:
-                                  "3px 3px 8px rgba(0,0,0,0.2), inset -2px -2px 5px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,0.6)",
+                                background: "var(--slide-pill-nav-bg)",
+                                boxShadow: "var(--slide-pill-nav-shadow)",
                               }
                             : {
                                 background: "rgba(255,255,255,0.04)",
@@ -434,6 +433,9 @@ export function Nav() {
                       </Link>
                     )}
                   </div>
+
+                  {/* Mobile Daylight Control (renders only when Summer is active) */}
+                  <SunChip variant="mobile" />
 
                   {/* Divider */}
                   <div className="h-px bg-slate-700/60 my-1" />
