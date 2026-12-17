@@ -53,7 +53,7 @@ export const MoveHistory = React.memo(function MoveHistory({
           asBottomSheet
             ? "w-full max-w-lg rounded-t-2xl rounded-b-2xl max-h-[58dvh]"
             : `fixed inset-x-3 bottom-16 sm:static sm:inset-auto ${OVERLAY_Z_CLASSES.overlay} sm:z-auto rounded-2xl max-h-[55vh]`
-        } bg-[#20150a]/95 p-4 flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none`}
+        } bg-[var(--surface-panel-dark)]/95 p-4 flex flex-col border border-amber-900/40 clay-fade-in motion-reduce:animate-none`}
         style={{
           boxShadow:
             "0 12px 35px rgba(20,10,3,0.75), inset -4px -4px 10px rgba(28,18,6,0.5), inset 4px 4px 10px rgba(255,210,130,0.1)",
@@ -84,7 +84,7 @@ export const MoveHistory = React.memo(function MoveHistory({
             movePairs.map((pair) => (
               <div
                 key={pair.num}
-                className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#140c05]/80 border border-amber-950 text-stone-300"
+                className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--surface-well-deep)]/80 border border-amber-950 text-stone-300"
               >
                 <span className="text-amber-500/70 w-8 font-bold">{pair.num}.</span>
                 <span className="text-amber-300 font-semibold flex-1">{pair.white}</span>
@@ -104,7 +104,7 @@ export const MoveHistory = React.memo(function MoveHistory({
           isOpen
           onClose={() => onCloseDrawer?.()}
           ariaLabel="Move history bottom sheet"
-          layoutClassName="open:flex items-end justify-center bg-[#1c1208]/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          layoutClassName="open:flex items-end justify-center bg-[var(--surface-backdrop)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           {drawerCard}
         </OverlayDialog>
@@ -116,7 +116,7 @@ export const MoveHistory = React.memo(function MoveHistory({
 
   return (
     <div
-      className={`w-full rounded-2xl bg-[#24190c]/95 border border-[#48331d]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
+      className={`w-full rounded-2xl bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 p-3.5 flex flex-col flex-1 min-h-[160px] max-h-[300px] ${className}`}
       style={{
         boxShadow:
           "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -135,7 +135,7 @@ export const MoveHistory = React.memo(function MoveHistory({
         {movePairs.length === 0 ? (
           <div className="text-stone-400 text-xs italic py-8 text-center flex flex-col items-center gap-1.5">
             {winterActive ? (
-              <Crystal seed="empty-moves" depth={1} size={24} className="text-[#DCE8F0]/80" />
+              <Crystal seed="empty-moves" depth={1} size={24} className="text-[var(--ink-gold)]/80" />
             ) : (
               <span>♟</span>
             )}
@@ -149,8 +149,8 @@ export const MoveHistory = React.memo(function MoveHistory({
                 key={pair.num}
                 className={`flex items-center justify-between px-3 py-1.5 rounded-xl border transition-colors ${
                   isLatest
-                    ? "bg-[#332312] border-amber-500/40 text-amber-100"
-                    : "bg-[#160d06]/70 border-amber-950/40 text-stone-300 hover:bg-[#1a1007]"
+                    ? "bg-[var(--clay-bg-surface)] border-amber-500/40 text-amber-100"
+                    : "bg-[var(--surface-well-deep)]/70 border-amber-950/40 text-stone-300 hover:bg-[var(--surface-well)]"
                 }`}
               >
                 <span className="text-amber-500/60 w-8 font-bold">{pair.num}.</span>

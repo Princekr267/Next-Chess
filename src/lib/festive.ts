@@ -2,15 +2,12 @@ export const FESTIVE_STORAGE_KEY = "next_chess_festive_enabled_v1";
 export const FESTIVE_CHANGE_EVENT = "next-chess:festive-change";
 
 /**
- * Returns true during the winter season: Dec 1 through Jan 7 (inclusive)
- * in the viewer's local time. Switches off automatically on Jan 8.
+ * Returns true during the winter season: Dec 1 through Feb 28/29 (inclusive)
+ * in the viewer's local time. Switches off automatically on Mar 1.
  */
 export function isWinterSeason(now: Date = new Date()): boolean {
-  const month = now.getMonth(); // 0 = Jan, 11 = Dec
-  const day = now.getDate();
-  if (month === 11) return day >= 1 && day <= 31;
-  if (month === 0) return day >= 1 && day <= 7;
-  return false;
+  const month = now.getMonth(); // 0 = Jan, 1 = Feb, 11 = Dec
+  return month === 11 || month === 0 || month === 1;
 }
 
 /** Backwards-compatible alias while seasonal helpers share this module. */
@@ -48,4 +45,19 @@ export function readFestivePreference(): boolean {
  */
 export function writeFestivePreference(enabled: boolean): void {
   writeStoredBoolean(FESTIVE_STORAGE_KEY, enabled);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem("next_chess_theme_prefs_v1");
+    const parsed = raw ? (JSON.parse(raw) as { reduceEffects?: boolean }) : {};
+    window.localStorage.setItem(
+      "next_chess_theme_prefs_v1",
+      JSON.stringify({
+        mode: enabled ? "auto" : "off",
+        reduceEffects: Boolean(parsed.reduceEffects),
+      }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent("next-chess:theme-change"));
 }

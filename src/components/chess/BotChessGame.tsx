@@ -13,10 +13,12 @@ import {
   Lock,
   LogOut,
   Maximize2,
+  Palette,
   RotateCcw,
   Undo2,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useTheme } from "@/components/themes/ThemeProvider";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "@/lib/engine/difficulty";
@@ -183,6 +185,7 @@ export function BotChessGame({
 
   const playerName = session?.user?.name || "You";
   const { openReport } = useReportProblem();
+  const { openThemePicker } = useTheme();
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
 
@@ -699,7 +702,7 @@ export function BotChessGame({
       type="button"
       onClick={() => setShowRulesSheet(true)}
       aria-label="View active match rules"
-      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#181008] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--surface-well)] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
     >
       <span className="flex items-center gap-1.5 truncate">
         <Lock className="w-3 h-3 text-amber-400 shrink-0" />
@@ -742,7 +745,7 @@ export function BotChessGame({
     <div className="flex items-center gap-2">
       {settings.showEngineEval && evalScore && (
         <span
-          className="text-[11px] font-mono font-black px-2 py-0.5 rounded-md bg-[#181008] border border-amber-900/50 text-amber-200"
+          className="text-[11px] font-mono font-black px-2 py-0.5 rounded-md bg-[var(--surface-well)] border border-amber-900/50 text-amber-200"
           title="Bot evaluation (White perspective)"
         >
           Eval {formatEvalLabel(evalScore)}
@@ -797,6 +800,12 @@ export function BotChessGame({
         label: "Match Rules",
         icon: <Lock className="w-3.5 h-3.5 text-amber-300" />,
         onClick: () => setShowRulesSheet(true),
+      },
+      {
+        key: "theme",
+        label: "Theme",
+        icon: <Palette className="w-3.5 h-3.5 text-amber-300" />,
+        onClick: openThemePicker,
       },
       {
         key: "report",
@@ -1083,7 +1092,7 @@ export function BotChessGame({
       <div className="hidden lg:flex flex-col gap-3.5 w-80 xl:w-96 shrink-0">
         {/* 1. Bot Console & Setup */}
         <div
-          className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-3"
+          className="rounded-2xl p-4 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-3"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",
@@ -1098,13 +1107,13 @@ export function BotChessGame({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#181008] border border-amber-950">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-well)] border border-amber-950">
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center text-base font-black ${
                   turnColor === "white"
                     ? "bg-amber-300 text-amber-950"
-                    : "bg-[#100a05] text-amber-100 border border-amber-900/50"
+                    : "bg-[var(--surface-well-deep)] text-amber-100 border border-amber-900/50"
                 }`}
               >
                 {turnColor === "white" ? "♙" : "♟"}
@@ -1149,7 +1158,7 @@ export function BotChessGame({
 
         {/* 3. Actions */}
         <div
-          className="rounded-2xl p-4 bg-[#261a0e]/95 border border-[#48331d]/60 flex flex-col gap-2.5"
+          className="rounded-2xl p-4 bg-[var(--surface-panel-dark)]/95 border border-[var(--surface-panel-border)]/60 flex flex-col gap-2.5"
           style={{
             boxShadow:
               "4px 4px 14px rgba(24,14,5,0.4), inset -3px -3px 8px rgba(24,14,5,0.3), inset 3px 3px 8px rgba(255,215,130,0.06)",

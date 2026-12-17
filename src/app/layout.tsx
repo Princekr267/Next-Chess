@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import { Rubik, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -7,12 +8,29 @@ import { UserChallengeListener } from "@/components/friends/UserChallengeListene
 import { FestiveLayer } from "@/components/festive/FestiveLayer";
 import { ReportProblemProvider } from "@/components/report/ReportProblemProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { SummerDecor } from "@/components/themes/SummerDecor";
+import { ThemeProvider } from "@/components/themes/ThemeProvider";
+import { buildThemeInitScript } from "@/lib/themes/init-script";
 import "./globals.css";
 
 const displayFont = Rubik({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
-  variable: "--font-display",
+  variable: "--font-display-base",
+  display: "swap",
+});
+
+const frostDisplayFont = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-frost-display",
+  display: "swap",
+});
+
+const evergreenDisplayFont = Bitter({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-evergreen-display",
   display: "swap",
 });
 
@@ -53,20 +71,34 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#43341e",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-amber-400 selection:text-black">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${displayFont.variable} ${frostDisplayFont.variable} ${evergreenDisplayFont.variable} ${bodyFont.variable}`}
+    >
+      <body className="min-h-screen flex flex-col antialiased">
+        <Script id="next-chess-theme-init" strategy="beforeInteractive">
+          {buildThemeInitScript()}
+        </Script>
         <MotionProvider>
-          <ToastProvider>
-            <ReportProblemProvider>
-              <FestiveLayer />
-              <Nav />
-              <UserChallengeListener />
-              <main className="flex-1 pt-20">{children}</main>
-              <Footer />
-            </ReportProblemProvider>
-          </ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <ReportProblemProvider>
+                <FestiveLayer />
+                <SummerDecor />
+                <Nav />
+                <UserChallengeListener />
+                <main className="flex-1 pt-20">{children}</main>
+                <Footer />
+              </ReportProblemProvider>
+            </ToastProvider>
+          </ThemeProvider>
         </MotionProvider>
       </body>
     </html>
