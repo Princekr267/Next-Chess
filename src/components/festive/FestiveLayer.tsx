@@ -62,7 +62,7 @@ export function WinterCornerFrostOverlay({
             width={scene.width}
             height={scene.height}
             viewBox={`0 0 ${scene.width} ${scene.height}`}
-            className={`${CORNER_FLIP_CLASSES[scene.id]} w-[190px] sm:w-auto h-auto max-w-[42vw] block`}
+            className={`${CORNER_FLIP_CLASSES[scene.id]} w-[225px] sm:w-[330px] lg:w-auto h-auto max-w-[54vw] block`}
           >
             <defs>
               <linearGradient
