@@ -74,6 +74,32 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
     expect(layer.className).toContain("pointer-events-none");
     expect(layer).toHaveAttribute("data-paused", "false");
 
+    const frostBackdrop = screen.getByTestId("winter-frost-backdrop");
+    expect(frostBackdrop).toHaveAttribute("aria-hidden", "true");
+    expect(frostBackdrop.className).toContain("pointer-events-none");
+    expect(frostBackdrop.querySelector(".winter-frost-corner-rime-top")).toBeInTheDocument();
+    expect(frostBackdrop.querySelector(".winter-frost-corner-rime-bottom")).toBeInTheDocument();
+    const corners = Array.from(frostBackdrop.querySelectorAll(".winter-frost-corner"));
+    expect(corners.length).toBe(4);
+    expect(corners.map((el) => el.getAttribute("data-corner"))).toEqual([
+      "topLeft",
+      "topRight",
+      "bottomLeft",
+      "bottomRight",
+    ]);
+    expect(frostBackdrop.querySelectorAll("svg").length).toBe(4);
+    expect(frostBackdrop.querySelectorAll("path").length).toBeGreaterThanOrEqual(16);
+    expect(frostBackdrop.querySelectorAll("animate").length).toBe(0);
+
+    // Passive scroll drives --frost-scroll to slowly fade bottom cracks while keeping top ice fixed
+    Object.defineProperty(window, "scrollY", { value: 250, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 1800, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    fireEvent(window, new Event("scroll"));
+    vi.advanceTimersByTime(32);
+    expect(parseFloat(frostBackdrop.style.getPropertyValue("--frost-scroll"))).toBeGreaterThan(0);
+    expect(frostBackdrop.style.getPropertyValue("--frost-px")).toBe("");
+
     const dots = layer.querySelectorAll(".winter-speck");
     expect(dots.length).toBeLessThanOrEqual(24);
     const mobileVisible = layer.querySelectorAll(".winter-speck.block");
@@ -112,6 +138,7 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
       expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
       expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
+      expect(screen.queryByTestId("winter-frost-backdrop")).toBeNull();
     });
   });
 

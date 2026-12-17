@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FocusLayout, FOCUS_WRAPPER_CLASS } from "./FocusLayout";
+import { FocusLayout, FOCUS_WRAPPER_CLASS, FOCUS_WRAPPER_STYLE } from "./FocusLayout";
 import { useFocusMode } from "./useFocusMode";
+import { FESTIVE_CHANGE_EVENT } from "@/lib/festive";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/play",
@@ -220,6 +221,57 @@ describe("FocusLayout", () => {
       vi.advanceTimersByTime(4000);
     });
     expect(rail).toHaveAttribute("data-rail-visible", "true");
+  });
+
+  it("uses themed .focus-stage class without inline brown gradient and renders winter corner frost when active", () => {
+    expect(FOCUS_WRAPPER_CLASS).toContain("focus-stage");
+    expect(FOCUS_WRAPPER_STYLE.backgroundImage).toBeUndefined();
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 20, 12, 0, 0));
+
+    const { rerender, unmount } = render(
+      <FocusLayout
+        onExit={vi.fn()}
+        isMobile={false}
+        isLandscape={false}
+        boardSizePx={520}
+        topPlayer={<div>Top</div>}
+        board={<div>Board</div>}
+        bottomPlayer={<div>Bottom</div>}
+        toolbarActions={[]}
+        menuActions={[]}
+        drawerOpen={false}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+
+    const frostLayer = screen.getByTestId("focus-winter-frost-backdrop");
+    expect(frostLayer).toHaveAttribute("aria-hidden", "true");
+    expect(frostLayer.className).toContain("pointer-events-none");
+    expect(frostLayer.querySelectorAll(".winter-frost-corner").length).toBe(4);
+
+    vi.setSystemTime(new Date(2027, 3, 15, 12, 0, 0));
+    act(() => {
+      window.dispatchEvent(new Event(FESTIVE_CHANGE_EVENT));
+    });
+    rerender(
+      <FocusLayout
+        onExit={vi.fn()}
+        isMobile={false}
+        isLandscape={false}
+        boardSizePx={520}
+        topPlayer={<div>Top</div>}
+        board={<div>Board</div>}
+        bottomPlayer={<div>Bottom</div>}
+        toolbarActions={[]}
+        menuActions={[]}
+        drawerOpen={false}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("focus-winter-frost-backdrop")).toBeNull();
+    unmount();
   });
 });
 

@@ -384,3 +384,94 @@
 :root[data-theme="frost"] .theme-footer-trigger {
   border-color: rgba(220, 232, 240, 0.38);
 }
+
+/* Deeper obsidian-slate canvas, persistent top crystal rime, stationary scroll-fading bottom rime, & fullscreen stage */
+:root[data-theme="frost"] body,
+:root[data-winter-theme="true"] body,
+:root[data-theme="frost"] .focus-stage,
+:root[data-winter-theme="true"] .focus-stage {
+  background-color: #0e141a;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 50% 40%, rgba(28, 39, 49, 0.44) 0%, transparent 72%),
+    linear-gradient(175deg, #141c23 0%, #0e151b 55%, #090d11 100%);
+}
+
+:root[data-theme="frost"] .focus-stage::backdrop,
+:root[data-winter-theme="true"] .focus-stage::backdrop {
+  background: #090d11;
+}
+
+:root[data-theme="frost"] .winter-frost-corner-rime-top,
+:root[data-winter-theme="true"] .winter-frost-corner-rime-top {
+  background-color: rgba(226, 236, 245, 0.14);
+  background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 310px 250px, 240px 210px, 96px 96px;
+  background-position: 0% 0%, 100% 0%, 17px 29px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  opacity: 0.88;
+  -webkit-mask-image:
+    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
+    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+  mask-image:
+    radial-gradient(ellipse 280px 210px at 0% 0%, #000 0%, rgba(0, 0, 0, 0.45) 36%, transparent 78%),
+    radial-gradient(ellipse 220px 180px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.28) 34%, transparent 74%);
+}
+
+:root[data-theme="frost"] .winter-frost-corner-rime-bottom,
+:root[data-winter-theme="true"] .winter-frost-corner-rime-bottom {
+  background-color: rgba(226, 236, 245, 0.14);
+  background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 260px 220px, 340px 250px, 96px 96px;
+  background-position: 0% 100%, 100% 100%, 17px 29px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  opacity: calc(0.88 * (1 - var(--frost-scroll, 0)));
+  transition: opacity 260ms ease-out;
+  will-change: opacity;
+  -webkit-mask-image:
+    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
+    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+  mask-image:
+    radial-gradient(ellipse 240px 185px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 36%, transparent 76%),
+    radial-gradient(ellipse 315px 215px at 100% 100%, #000 0%, rgba(0, 0, 0, 0.48) 38%, transparent 80%);
+}
+
+:root[data-theme="frost"] .winter-frost-corner[data-corner="bottomLeft"],
+:root[data-theme="frost"] .winter-frost-corner[data-corner="bottomRight"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
+:root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
+  opacity: calc(1 - var(--frost-scroll, 0));
+  transition: opacity 260ms ease-out;
+  will-change: opacity;
+}
+
+:root[data-theme="frost"] [data-frost-role="shear"],
+:root[data-winter-theme="true"] [data-frost-role="shear"] {
+  opacity: 0.65;
+}
+:root[data-theme="frost"] [data-frost-role="crack"],
+:root[data-winter-theme="true"] [data-frost-role="crack"] {
+  opacity: 0.85;
+}
+:root[data-theme="frost"] [data-frost-role="twig"],
+:root[data-winter-theme="true"] [data-frost-role="twig"] {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="frost"] .winter-frost-corner-rime-bottom,
+  :root[data-theme="frost"] .winter-frost-corner[data-corner="bottomLeft"],
+  :root[data-theme="frost"] .winter-frost-corner[data-corner="bottomRight"],
+  :root[data-winter-theme="true"] .winter-frost-corner-rime-bottom,
+  :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomLeft"],
+  :root[data-winter-theme="true"] .winter-frost-corner[data-corner="bottomRight"] {
+    opacity: 0.75;
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .winter-frost-corner-rime-bottom,
+:root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomLeft"],
+:root[data-reduce-motion="true"] .winter-frost-corner[data-corner="bottomRight"] {
+  opacity: 0.75;
+  transition: none !important;
+}
