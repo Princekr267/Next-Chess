@@ -488,7 +488,7 @@ export function MatchReplayBoard({
                     className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${
                       whiteActive
                         ? "bg-amber-300 text-amber-950 font-black"
-                        : "bg-[#1a1109]/80 text-amber-100 hover:bg-[#2a1c10]"
+                        : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
                     }`}
                   >
                     {pair.white.san}
@@ -506,7 +506,7 @@ export function MatchReplayBoard({
                       className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${
                         blackActive
                           ? "bg-amber-300 text-amber-950 font-black"
-                          : "bg-[#1a1109]/80 text-amber-100 hover:bg-[#2a1c10]"
+                          : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
                       }`}
                     >
                       {pair.black.san}

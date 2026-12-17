@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import fs from "node:fs";
 import path from "node:path";
 import React, { useState } from "react";
-import { OverlayPortal } from "./OverlayPortal";
+import { OverlayDialog, OverlayPortal } from "./OverlayPortal";
 import { ToastProvider, useToast } from "./toast";
 import { ReportProblemProvider, useReportProblem } from "@/components/report/ReportProblemProvider";
 import { FocusLayout, FOCUS_WRAPPER_CLASS } from "@/components/chess/FocusLayout";
@@ -198,5 +198,54 @@ describe("OverlayPortal, z-index scale, and Focus fullscreen integration (F1)", 
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it("does not re-focus the top close button when parent re-renders with a new inline onClose", async () => {
+    const firstOnClose = vi.fn();
+    const secondOnClose = vi.fn();
+
+    function ReRenderingDialogHost() {
+      const [count, setCount] = useState(0);
+      return (
+        <OverlayDialog
+          isOpen={true}
+          onClose={count === 0 ? firstOnClose : secondOnClose}
+          ariaLabel="Sample modal"
+        >
+          <div>
+            <button type="button">Top Close</button>
+            <button type="button" onClick={() => setCount((c) => c + 1)}>
+              Hints Limited ({count})
+            </button>
+          </div>
+        </OverlayDialog>
+      );
+    }
+
+    render(<ReRenderingDialogHost />);
+
+    const topBtn = await screen.findByRole("button", { name: "Top Close" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(topBtn);
+    });
+
+    const hintsBtn = screen.getByRole("button", { name: /Hints Limited/i });
+    hintsBtn.focus();
+    expect(document.activeElement).toBe(hintsBtn);
+
+    fireEvent.click(hintsBtn);
+    expect(screen.getByRole("button", { name: "Hints Limited (1)" })).toBeInTheDocument();
+
+    // Flush any setTimeout(..., 0) focus timers scheduled by useDialogA11y
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(document.activeElement).toBe(hintsBtn);
+
+    // Latest onClose must still be invoked on Escape
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(firstOnClose).not.toHaveBeenCalled();
+    expect(secondOnClose).toHaveBeenCalledTimes(1);
   });
 });

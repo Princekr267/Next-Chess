@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
+import { mountThemeFx } from "@/lib/themes/fx";
 import { generateWinterSpecks } from "@/lib/winter-specks";
 import { generateCornerFrostScenes, type FrostCornerScene } from "@/lib/frost-bg";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { useFestiveState } from "./useFestiveState";
 
 const CORNER_ANCHOR_CLASSES: Record<FrostCornerScene["id"], string> = {
@@ -70,9 +72,9 @@ export function WinterCornerFrostOverlay({
                 x2="85%"
                 y2="85%"
               >
-                <stop offset="0%" stopColor="#EFF5FA" stopOpacity="0.95" />
-                <stop offset="55%" stopColor="#DCE7F0" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#CFDCE7" stopOpacity="0" />
+                <stop offset="0%" stopColor="var(--ice-glacier, white)" stopOpacity="0.95" />
+                <stop offset="55%" stopColor="var(--ice-rime, currentColor)" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="var(--ice-frost, currentColor)" stopOpacity="0" />
               </linearGradient>
               {scene.cracks.map((cr, idx) => (
                 <linearGradient
@@ -83,10 +85,10 @@ export function WinterCornerFrostOverlay({
                   x2={`${cr.x2Pct}%`}
                   y2={`${cr.y2Pct}%`}
                 >
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity={cr.peakOpacity} />
-                  <stop offset="48%" stopColor="#F2F7FB" stopOpacity={cr.peakOpacity * 0.48} />
-                  <stop offset="82%" stopColor="#DCE6EE" stopOpacity={cr.peakOpacity * 0.14} />
-                  <stop offset="100%" stopColor="#DCE6EE" stopOpacity="0" />
+                  <stop offset="0%" stopColor="white" stopOpacity={cr.peakOpacity} />
+                  <stop offset="48%" stopColor="var(--base-text-light, white)" stopOpacity={cr.peakOpacity * 0.48} />
+                  <stop offset="82%" stopColor="var(--ice-rime, currentColor)" stopOpacity={cr.peakOpacity * 0.14} />
+                  <stop offset="100%" stopColor="var(--ice-rime, currentColor)" stopOpacity="0" />
                 </linearGradient>
               ))}
             </defs>
@@ -95,7 +97,7 @@ export function WinterCornerFrostOverlay({
               <path
                 key={`crust-${idx}`}
                 d={c.d}
-                fill="#F0F5F9"
+                fill="var(--base-text-light, white)"
                 fillOpacity={c.opacity}
               />
             ))}
@@ -128,7 +130,7 @@ export function WinterCornerFrostOverlay({
                 cx={pt.cx}
                 cy={pt.cy}
                 r={pt.r}
-                fill="#F4F8FB"
+                fill="var(--ice-glacier, white)"
                 fillOpacity={pt.opacity}
               />
             ))}
@@ -140,15 +142,13 @@ export function WinterCornerFrostOverlay({
 }
 
 /**
- * Hydration-safe root synchronizer for the winter theme (Dec 1 .. Jan 7).
- * Updates documentElement dataset attributes only after mount so seasonal CSS tokens
- * (ice surfaces, snow caps, frost corners, ice board) apply with CLS 0.
- *
- * Also renders subtle, sparse CSS-only lower-area drift specks strictly on calm screens
- * (never on /play or during active games/focus mode), paused when document.hidden.
+ * Hydration-safe calm-screen FX layer for Frost specks, pausing on hidden tabs.
+ * When rendered standalone without `ThemeProvider` (e.g. unit tests), it also
+ * delegates `mountThemeFx`; inside the app root `ThemeProvider` owns `mountThemeFx`.
  */
 export function FestiveLayer() {
   const pathname = usePathname();
+  const themeCtx = useThemeOptional();
   const { isMounted, isActive } = useFestiveState();
   const [isHidden, setIsHidden] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -190,19 +190,9 @@ export function FestiveLayer() {
   }, [isMounted, isActive, isCalmScreen]);
 
   useEffect(() => {
-    if (!isMounted) return;
-    const root = document.documentElement;
-
-    if (isActive) {
-      root.dataset.winterTheme = "true";
-    } else {
-      delete root.dataset.winterTheme;
-    }
-
-    return () => {
-      delete root.dataset.winterTheme;
-    };
-  }, [isMounted, isActive]);
+    if (themeCtx || !isMounted) return;
+    return mountThemeFx(isActive ? "frost" : "classic");
+  }, [themeCtx, isMounted, isActive]);
 
   useEffect(() => {
     if (!isMounted || !isActive) return;

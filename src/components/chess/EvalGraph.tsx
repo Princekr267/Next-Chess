@@ -116,7 +116,7 @@ export const EvalGraph = React.memo(function EvalGraph({
 
   if (positions.length === 0) {
     return (
-      <div className="rounded-2xl p-4 bg-[#1a1109] text-center text-xs font-bold text-slate-400">
+      <div className="rounded-2xl p-4 bg-[var(--surface-panel-dark)] text-center text-xs font-bold text-slate-400">
         Waiting for first evaluation…
       </div>
     );
@@ -207,9 +207,9 @@ export const EvalGraph = React.memo(function EvalGraph({
         >
           <defs>
             <linearGradient id="evalAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f5e4b0" stopOpacity="0.38" />
-              <stop offset="55%" stopColor="#e8c96a" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#c97d10" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="var(--chart-stroke)" stopOpacity="0.38" />
+              <stop offset="55%" stopColor="var(--chart-mid)" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--chart-end)" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -243,7 +243,7 @@ export const EvalGraph = React.memo(function EvalGraph({
             <path
               d={linePath}
               fill="none"
-              stroke="#f5e4b0"
+              stroke="var(--chart-stroke)"
               strokeWidth="2.75"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -272,8 +272,8 @@ export const EvalGraph = React.memo(function EvalGraph({
                 cx={pt.x}
                 cy={pt.y}
                 r={pt.ply === selectedPly ? "6.5" : "4.5"}
-                fill={isBlunder ? "#f87171" : "#fb923c"}
-                stroke="#2b1a0a"
+                fill={isBlunder ? "var(--chart-blunder)" : "var(--chart-mistake)"}
+                stroke="var(--chart-node-stroke)"
                 strokeWidth="2"
               />
             );
@@ -285,8 +285,8 @@ export const EvalGraph = React.memo(function EvalGraph({
               cx={selectedPoint.x}
               cy={selectedPoint.y}
               r="5.5"
-              fill="#fbbf24"
-              stroke="#2b1a0a"
+              fill="var(--chart-warn)"
+              stroke="var(--chart-node-stroke)"
               strokeWidth="2"
             />
           )}

@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run lint && npm run typecheck && npm test",
+    "check": "node scripts/check-theme-budgets.mjs && npm run lint && npm run typecheck && npm test",
     "copy-engine": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('public/engine',{recursive:true});for(const f of ['stockfish-19-lite-single.js','stockfish-19-lite-single.wasm'])fs.copyFileSync(p.join('node_modules/stockfish/bin',f),p.join('public/engine',f));\"",
     "postinstall": "npm run copy-engine"
   },

@@ -90,12 +90,12 @@ function AccordionSection({
         onClick={onToggle}
         className={`clay-section-header w-full min-h-[44px] px-4 py-3 flex items-center justify-between gap-2 text-left rounded-2xl ${FOCUS_RING}`}
       >
-        <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#2e2010] min-w-0">
+        <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[var(--ink-dark)] min-w-0">
           {icon}
           <span className="truncate">{title}</span>
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-[#5c3800] shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+          className={`w-4 h-4 text-[var(--ink-warm-accent)] shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}
         />
@@ -318,7 +318,7 @@ export function GameSetupScreen({
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-setup-title"
-        className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[#43341e] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent clay-fade-in motion-reduce:animate-none snow-cap snow-cap-dialog snow-cap-dialog-fullscreen frost-corners sm:rounded-3xl"
+        className="fixed inset-0 z-[90] h-[100dvh] w-full flex flex-col bg-[var(--clay-bg)] sm:static sm:z-auto sm:h-auto sm:w-full sm:max-w-[640px] sm:mx-auto sm:bg-transparent clay-fade-in motion-reduce:animate-none snow-cap snow-cap-dialog snow-cap-dialog-fullscreen frost-corners sm:rounded-3xl"
       >
         <div className="relative z-[2] flex flex-col flex-1 min-h-0 h-full w-full min-w-0 sm:flex-none sm:h-auto camp-card-canvas rounded-none sm:rounded-3xl max-sm:overflow-hidden sm:overflow-visible">
           {/* Sticky Header */}
@@ -327,7 +327,7 @@ export function GameSetupScreen({
               <div className="flex items-center gap-2 flex-wrap">
                 <h2
                   id="game-setup-title"
-                  className="text-lg sm:text-xl font-black text-[#2e2010] tracking-tight"
+                  className="text-lg sm:text-xl font-black text-[var(--ink-dark)] tracking-tight"
                 >
                   {titleText}
                 </h2>
@@ -336,7 +336,7 @@ export function GameSetupScreen({
               <p
                 role="status"
                 aria-live="polite"
-                className="text-xs font-bold text-[#5c4630] truncate mt-0.5"
+                className="text-xs font-bold text-[var(--ink-muted)] truncate mt-0.5"
               >
                 {summaryLine}
               </p>
@@ -365,9 +365,9 @@ export function GameSetupScreen({
                 <div className="flex items-center gap-2 min-w-0">
                   <label
                     htmlFor={presetSliderId}
-                    className="text-xs font-bold tracking-wide text-[#5c3800] flex items-center gap-1.5"
+                    className="text-xs font-bold tracking-wide text-[var(--ink-warm-accent)] flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-4 h-4 text-[#c97d10] shrink-0" aria-hidden="true" />
+                    <Sparkles className="w-4 h-4 text-[var(--accent-brand)] shrink-0" aria-hidden="true" />
                     <span>Quick Presets</span>
                   </label>
                   <span
@@ -388,7 +388,7 @@ export function GameSetupScreen({
                 <button
                   type="button"
                   onClick={handleResetToDefaults}
-                  className={`text-xs font-black underline underline-offset-4 text-[#5c3800] hover:text-[#2e2010] min-h-[44px] sm:min-h-0 px-2 ${FOCUS_RING}`}
+                  className={`text-xs font-black underline underline-offset-4 text-[var(--ink-warm-accent)] hover:text-[var(--ink-dark)] min-h-[44px] sm:min-h-0 px-2 ${FOCUS_RING}`}
                 >
                   Reset to defaults
                 </button>
@@ -437,17 +437,17 @@ export function GameSetupScreen({
                           >
                             <div
                               className={`w-0.5 h-1.5 rounded-full mx-auto mb-0.5 transition-colors ${
-                                isMatch ? "bg-[#8a5600]" : "bg-[#5c4630]/35"
+                                isMatch ? "bg-[var(--ink-warm-accent)]" : "bg-[var(--ink-muted)]/35"
                               }`}
                             />
                             <div
                               className={`transition-colors ${
-                                isMatch ? "font-black text-[#5c3800]" : "font-bold text-[#5c4630]"
+                                isMatch ? "font-black text-[var(--ink-warm-accent)]" : "font-bold text-[var(--ink-muted)]"
                               }`}
                             >
                               {stop.label}
                             </div>
-                            <div className="text-[10px] font-medium text-[#6e553b]">
+                            <div className="text-[10px] font-medium text-[var(--ink-label)]">
                               {stop.subtitle}
                             </div>
                           </div>
@@ -482,7 +482,7 @@ export function GameSetupScreen({
                           type="button"
                           onClick={() => onDeletePreset(preset.id)}
                           aria-label={`Delete saved preset ${preset.name}`}
-                          className={`min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5c1010] hover:text-[#2e2010] shrink-0 ${FOCUS_RING}`}
+                          className={`min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--ink-error)] hover:text-[var(--ink-dark)] shrink-0 ${FOCUS_RING}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -536,7 +536,7 @@ export function GameSetupScreen({
                 <p
                   role="status"
                   className={`text-xs font-black ${
-                    presetFeedback.type === "err" ? "text-[#5c1010]" : "text-[#053d2a]"
+                    presetFeedback.type === "err" ? "text-[var(--ink-error)]" : "text-[var(--ink-success)]"
                   }`}
                 >
                   {presetFeedback.text}
@@ -547,7 +547,7 @@ export function GameSetupScreen({
             {/* Accordion 1: Game (open by default) */}
             <AccordionSection
               title="Game"
-              icon={<Gamepad2 className="w-4 h-4 text-[#c97d10]" />}
+              icon={<Gamepad2 className="w-4 h-4 text-[var(--accent-brand)]" />}
               isOpen={openGame}
               onToggle={() => setOpenGame((prev) => !prev)}
             >
@@ -555,14 +555,14 @@ export function GameSetupScreen({
                 <div className="space-y-4 min-w-0">
                   <div className="min-w-0">
                     <div className="flex items-baseline justify-between gap-2">
-                      <label htmlFor={botSliderId} className="text-sm font-black text-[#2e2010]">
+                      <label htmlFor={botSliderId} className="text-sm font-black text-[var(--ink-dark)]">
                         Bot Strength
                       </label>
-                      <span className="clay-inset px-2.5 py-0.5 text-xs font-black text-[#5c3800] tabular-nums">
+                      <span className="clay-inset px-2.5 py-0.5 text-xs font-black text-[var(--ink-warm-accent)] tabular-nums">
                         {DIFFICULTY_CONFIGS[difficulty].label} · ~{DIFFICULTY_CONFIGS[difficulty].uciElo} Elo
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-[#5c4630] mb-2 mt-0.5">
+                    <p className="text-xs font-medium text-[var(--ink-muted)] mb-2 mt-0.5">
                       Slide or tap a tier on the strength meter.
                     </p>
                     <div className="clay-inset px-3.5 pt-2 pb-2.5 space-y-2 min-w-0">
@@ -602,7 +602,7 @@ export function GameSetupScreen({
                               aria-pressed={selected}
                               onClick={() => setDifficulty(id)}
                               className={`min-h-[44px] min-w-0 flex flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 transition-colors ${
-                                selected ? "bg-[#f5e4b0]/75" : "hover:bg-[#fdf8f0]/60"
+                                selected ? "bg-[var(--ink-gold)]/75" : "hover:bg-[var(--surface-canvas-top)]/60"
                               } ${FOCUS_RING}`}
                             >
                               <span
@@ -612,7 +612,7 @@ export function GameSetupScreen({
                               />
                               <span
                                 className={`text-[10px] sm:text-[11px] leading-none truncate max-w-full ${
-                                  selected ? "font-black text-[#4a2c00]" : "font-bold text-[#5c4630]"
+                                  selected ? "font-black text-[var(--ink-sub)]" : "font-bold text-[var(--ink-muted)]"
                                 }`}
                               >
                                 {DIFFICULTY_CONFIGS[id].label}
@@ -625,8 +625,8 @@ export function GameSetupScreen({
                   </div>
 
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-[#2e2010]">Your Side</div>
-                    <p className="text-xs font-medium text-[#5c4630] mb-2.5 mt-0.5">
+                    <div className="text-sm font-black text-[var(--ink-dark)]">Your Side</div>
+                    <p className="text-xs font-medium text-[var(--ink-muted)] mb-2.5 mt-0.5">
                       White moves first; Black lets the bot make the opening move.
                     </p>
                     <SlidingSelector
@@ -654,11 +654,11 @@ export function GameSetupScreen({
                     <div className="min-w-0">
                       <label
                         htmlFor="local-player-one"
-                        className="block text-sm font-black text-[#2e2010]"
+                        className="block text-sm font-black text-[var(--ink-dark)]"
                       >
                         Player 1 Name
                       </label>
-                      <p className="text-xs font-medium text-[#5c4630] mb-1.5 mt-0.5">
+                      <p className="text-xs font-medium text-[var(--ink-muted)] mb-1.5 mt-0.5">
                         Shown on the bottom side of the board.
                       </p>
                       <input
@@ -673,11 +673,11 @@ export function GameSetupScreen({
                     <div className="min-w-0">
                       <label
                         htmlFor="local-player-two"
-                        className="block text-sm font-black text-[#2e2010]"
+                        className="block text-sm font-black text-[var(--ink-dark)]"
                       >
                         Player 2 Name
                       </label>
-                      <p className="text-xs font-medium text-[#5c4630] mb-1.5 mt-0.5">
+                      <p className="text-xs font-medium text-[var(--ink-muted)] mb-1.5 mt-0.5">
                         Shown across the top of the board.
                       </p>
                       <input
@@ -692,8 +692,8 @@ export function GameSetupScreen({
                   </div>
 
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-[#2e2010]">Player 1 Side</div>
-                    <p className="text-xs font-medium text-[#5c4630] mb-2.5 mt-0.5">
+                    <div className="text-sm font-black text-[var(--ink-dark)]">Player 1 Side</div>
+                    <p className="text-xs font-medium text-[var(--ink-muted)] mb-2.5 mt-0.5">
                       Choose which pieces sit closest to Player 1.
                     </p>
                     <SlidingSelector
@@ -716,8 +716,8 @@ export function GameSetupScreen({
               )}
 
               {variant === "online" && (
-                <div className="clay-raised-sm p-3.5 text-xs font-bold text-[#2e2010] flex items-center gap-2.5 min-w-0">
-                  <ShieldCheck className="w-4 h-4 text-[#057a55] shrink-0" />
+                <div className="clay-raised-sm p-3.5 text-xs font-bold text-[var(--ink-dark)] flex items-center gap-2.5 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-[var(--accent-emerald)] shrink-0" />
                   <span>
                     Shared rules apply identically to both players. Enabling hints or takeback marks the duel Unrated.
                   </span>
@@ -728,7 +728,7 @@ export function GameSetupScreen({
             {/* Accordion 2: Help (open by default) */}
             <AccordionSection
               title="Help"
-              icon={<HelpCircle className="w-4 h-4 text-[#c97d10]" />}
+              icon={<HelpCircle className="w-4 h-4 text-[var(--accent-brand)]" />}
               isOpen={openHelp}
               onToggle={() => setOpenHelp((prev) => !prev)}
             >
@@ -749,7 +749,7 @@ export function GameSetupScreen({
             {!isOnlineVariant && (
               <AccordionSection
                 title="Assists"
-                icon={<SlidersHorizontal className="w-4 h-4 text-[#c97d10]" />}
+                icon={<SlidersHorizontal className="w-4 h-4 text-[var(--accent-brand)]" />}
                 isOpen={openAssists}
                 onToggle={() => setOpenAssists((prev) => !prev)}
               >

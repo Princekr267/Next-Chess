@@ -222,21 +222,21 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
         <div className="clay-raised-sm p-3.5 flex items-center justify-between gap-3 mb-5 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center text-[#250d54] shrink-0"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--ink-violet)] shrink-0"
               style={{
-                background: "linear-gradient(145deg, var(--base-violet) 0%, #c0b0f0 100%)",
+                background: "linear-gradient(145deg, var(--base-violet) 0%, var(--surface-violet-end) 100%)",
                 boxShadow: "var(--clay-shadow-badge)",
               }}
             >
               <Swords className="w-6 h-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xl sm:text-2xl font-black text-[#2e2010] tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-black text-[var(--ink-dark)] tracking-tight">
                 Friend Duel Lobby
               </h2>
-              <p className="text-xs font-bold text-[#5c4630] flex flex-wrap items-center gap-1.5 mt-0.5">
+              <p className="text-xs font-bold text-[var(--ink-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
                 <span>
-                  Playing as <span className="text-[#2e2010] font-black">{session.user.name}</span>
+                  Playing as <span className="text-[var(--ink-dark)] font-black">{session.user.name}</span>
                 </span>
                 {session.user.rating && (
                   <span className="camp-badge camp-badge-yellow !text-xs !py-0.5 !px-2.5">
@@ -264,13 +264,13 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
               value: "create" as const,
               label: "Create New Room",
               className:
-                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
             },
             {
               value: "join" as const,
               label: "Join with Code",
               className:
-                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#c97d10] focus-visible:outline-offset-2",
+                "clay-segment min-h-[44px] min-w-0 px-2 text-xs sm:text-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
             },
           ]}
         />
@@ -341,7 +341,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                   <div className="min-w-0">
                     <label
                       htmlFor="roomCodeInput"
-                      className="block text-xs font-black uppercase tracking-wider text-[#5c3800] mb-2"
+                      className="block text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)] mb-2"
                     >
                       Enter 6-Character Room Code
                     </label>
@@ -354,9 +354,9 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
                         setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
                       }
                       placeholder="e.g. 7X8K2M"
-                      className="clay-inset min-h-[44px] w-full text-center tracking-[0.35em] text-2xl font-mono font-black py-3.5 px-4 focus:outline-2 focus:outline-[#c97d10]"
+                      className="clay-inset min-h-[44px] w-full text-center tracking-[0.35em] text-2xl font-mono font-black py-3.5 px-4 focus:outline-2 focus:outline-[var(--focus-ring-color)]"
                     />
-                    <p className="text-xs font-bold text-[#5c4630] mt-2 text-center">
+                    <p className="text-xs font-bold text-[var(--ink-muted)] mt-2 text-center">
                       You will review the host&apos;s rules before joining.
                     </p>
                   </div>
