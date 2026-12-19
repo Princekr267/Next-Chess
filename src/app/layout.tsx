@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
@@ -12,6 +11,9 @@ import { SummerDecor } from "@/components/themes/SummerDecor";
 import { ThemeProvider } from "@/components/themes/ThemeProvider";
 import { buildThemeInitScript } from "@/lib/themes/init-script";
 import "./globals.css";
+import "../styles/themes/frost.css";
+import "../styles/themes/summer.css";
+import "../styles/themes/evergreen.css";
 
 const displayFont = Rubik({
   subsets: ["latin"],
@@ -82,10 +84,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${displayFont.variable} ${frostDisplayFont.variable} ${evergreenDisplayFont.variable} ${bodyFont.variable}`}
     >
+      <head>
+        <script
+          id="next-chess-theme-init"
+          dangerouslySetInnerHTML={{ __html: buildThemeInitScript() }}
+        />
+      </head>
       <body className="min-h-screen flex flex-col antialiased">
-        <Script id="next-chess-theme-init" strategy="beforeInteractive">
-          {buildThemeInitScript()}
-        </Script>
         <MotionProvider>
           <ThemeProvider>
             <ToastProvider>
