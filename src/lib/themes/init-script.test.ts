@@ -101,6 +101,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     );
     runInitScript();
     expect(document.documentElement.dataset.theme).toBe("evergreen");
+    expect(document.documentElement.dataset.evergreenTheme).toBe("true");
 
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
