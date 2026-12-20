@@ -1,0 +1,351 @@
+/* ==========================================================================
+   Shared Full-Bleed 3D Spatial Chess Hero (Hearth, Frost, Monsoon)
+   Matches Solstice's box-free spatial DNA: zero outer frame boxes, open
+   editorial type above & below the centered 3D Staunton board, right-edge
+   dots (>= 44px targets). Zero filter: blur() transitions.
+   ========================================================================== */
+
+:root:is([data-theme="classic"], [data-theme="frost"], [data-theme="monsoon"], :not([data-theme])) main:has(.spatial-home-root) {
+  padding-top: 0;
+}
+
+.spatial-home-root {
+  width: 100%;
+  overflow-x: clip;
+  background: var(--clay-bg);
+  color: var(--ink-light);
+}
+
+.spatial-story {
+  position: relative;
+  height: 310vh;
+}
+
+.spatial-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.spatial-stage-bg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(
+    168deg,
+    var(--sp-bg0, var(--clay-bg-raised)) 0%,
+    var(--sp-bg1, var(--clay-bg)) 52%,
+    var(--sp-bg2, var(--surface-well-deep)) 100%
+  );
+}
+
+.spatial-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.spatial-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.spatial-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Editorial overlay split freely ABOVE & BELOW the 3D chessboard */
+.spatial-overlay {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5.5rem 24px 3.25rem;
+  pointer-events: none;
+}
+
+.spatial-overlay-top {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  max-width: 760px;
+  width: 100%;
+}
+
+.spatial-overlay-bottom {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 520px;
+  pointer-events: auto;
+}
+
+.spatial-chapter,
+.spatial-chapter-ctrl {
+  grid-area: 1 / 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.4s;
+}
+
+.spatial-chapter.is-active,
+.spatial-chapter-ctrl.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.05s, 0.05s, 0s;
+}
+
+.spatial-h1,
+.spatial-h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--ink-light);
+  text-wrap: balance;
+}
+
+.spatial-h1 {
+  font-size: clamp(32px, 4.4vw, 54px);
+}
+
+.spatial-h2 {
+  font-size: clamp(28px, 4vw, 50px);
+}
+
+.spatial-h1 strong {
+  font-weight: 800;
+  color: var(--ink-gold);
+}
+
+.spatial-lead {
+  max-width: 560px;
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-dark-muted);
+}
+
+.spatial-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.spatial-cta-primary,
+.spatial-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.spatial-cta-primary {
+  background: var(--ink-gold);
+  color: var(--ink-dark);
+  border: 1px solid rgba(255, 252, 245, 0.4);
+  box-shadow: 0 14px 28px -12px rgba(var(--shadow-hue), 0.72);
+}
+
+.spatial-cta-primary:hover {
+  background: var(--ink-light);
+}
+
+.spatial-cta-ghost {
+  background: rgba(var(--shadow-hue), 0.45);
+  color: var(--ink-light);
+  border: 1px solid var(--surface-panel-border);
+}
+
+.spatial-cta-ghost:hover {
+  border-color: var(--ink-gold);
+  color: var(--ink-gold);
+}
+
+.spatial-cta-primary:focus-visible,
+.spatial-cta-ghost:focus-visible,
+.spatial-dot-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Right-edge chapter indicator pills (>= 44px hit areas) */
+.spatial-dots {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spatial-dot-btn {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 9999px;
+}
+
+.spatial-dot-pill {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: rgba(255, 252, 245, 0.28);
+  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+
+.spatial-dot-btn[aria-selected="true"] .spatial-dot-pill {
+  height: 28px;
+  background: var(--ink-gold);
+}
+
+/* Quiet bottom edge scroll cue */
+.spatial-meta {
+  position: absolute;
+  z-index: 3;
+  left: 28px;
+  right: 28px;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-light);
+  text-shadow: 0 1px 8px rgba(var(--shadow-hue), 0.92), 0 0 2px rgba(var(--shadow-hue), 0.95);
+  pointer-events: none;
+}
+
+/* Open, borderless playable-board handoff band below the 3D world */
+.spatial-board-band {
+  position: relative;
+  width: 100%;
+  scroll-margin-top: 5.5rem;
+  padding: 72px 24px 56px;
+  background: var(--clay-bg);
+  border-top: 1px solid var(--surface-panel-border);
+}
+
+.spatial-board-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 40px;
+  align-items: center;
+}
+
+.spatial-board-copy {
+  grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.spatial-board-slot {
+  grid-column: span 6;
+  display: flex;
+  justify-content: center;
+}
+
+/* Open typographic band (zero card boxes) for post-stage features/ledger */
+.spatial-open-band {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 88px;
+}
+
+.spatial-open-row {
+  border-top: 1px solid var(--surface-panel-border);
+  padding: 28px 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: baseline;
+}
+
+.spatial-open-row:last-child {
+  border-bottom: 1px solid var(--surface-panel-border);
+}
+
+/* Huge subtle atmospheric watermark for Monsoon behind the 3D board */
+.spatial-watermark {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(72px, 18vw, 240px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--ink-gold);
+  opacity: 0.06;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (max-width: 900px) {
+  .spatial-overlay { padding: 5rem 16px 3rem; }
+  .spatial-dots { right: 2px; }
+  .spatial-meta { left: 16px; right: 16px; bottom: 10px; font-size: 11.5px; }
+  .spatial-board-copy, .spatial-board-slot { grid-column: span 12; }
+  .spatial-open-row > * { grid-column: span 12 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spatial-story { height: auto !important; }
+  .spatial-pin { position: relative !important; height: 82svh !important; }
+  .spatial-chapter, .spatial-chapter-ctrl, .spatial-dot-pill { transition: none !important; }
+}
+
+:root[data-reduce-motion="true"] .spatial-story,
+:root[data-reduce-effects="true"] .spatial-story {
+  height: auto !important;
+}
+
+:root[data-reduce-motion="true"] .spatial-pin,
+:root[data-reduce-effects="true"] .spatial-pin {
+  position: relative !important;
+  height: 82svh !important;
+}

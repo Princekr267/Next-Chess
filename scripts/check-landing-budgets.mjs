@@ -11,6 +11,7 @@ const LANDING_CSS_FILES = [
   { id: "frost", file: "src/components/themes/landing/frost/frost.css" },
   { id: "monsoon", file: "src/components/themes/landing/monsoon/monsoon.css" },
   { id: "solstice", file: "src/components/season/summer/summer.css" },
+  { id: "spatial-hero", file: "src/components/themes/landing/shared/spatial-hero.css" },
   { id: "scroll-primitives", file: "src/lib/scroll/primitives.css" },
 ];
 
