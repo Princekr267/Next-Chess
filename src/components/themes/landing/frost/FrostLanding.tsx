@@ -1,49 +1,91 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, Cpu, History, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import { chapterIndex } from "@/lib/scroll/math";
-import { usePointerVars } from "@/lib/scroll/usePointerVars";
 import {
-  FROST_EXAMPLE_CODE,
-  frostActiveTierIndex,
-  frostGaugeFill,
-  frostTileOpacity,
-  frostVeilOpacity,
+  crackDrawProgress,
+  EVAL_SWING_THRESHOLD,
+  frostLadderLevel,
+  frostLayerDriftPx,
+  frostLayerOpacity,
+  isJoinedLightOn,
+  isMajorEvalSwing,
+  SAMPLE_EVAL_POINTS,
+  sampleEvalDrawProgress,
+  veinJoinProgress,
 } from "@/lib/themes/frost-story";
 import "@/lib/scroll/primitives.css";
 import "./frost.css";
-import { Chapter } from "../shared/Chapter";
 import { ChapterRail, type ChapterRailItem } from "../shared/ChapterRail";
 import { LandingBoard } from "../shared/LandingBoard";
-import { Reveal } from "../shared/Reveal";
 
 const FROST_RAIL: readonly ChapterRailItem[] = [
   { id: "frost-stage", num: "01", label: "Window" },
-  { id: "frost-modes", num: "02", label: "Formats" },
+  { id: "frost-analysis", num: "02", label: "Analysis" },
 ];
+
+const ICE_HEIGHTS = [26, 30, 36, 42, 50] as const;
+
+function buildEvalPolyline() {
+  const w = 640;
+  const h = 190;
+  const padX = 28;
+  const padY = 22;
+  const chartW = w - padX * 2;
+  const chartH = h - padY * 2;
+  const coords = SAMPLE_EVAL_POINTS.map((pt, i) => {
+    const x = padX + (i / (SAMPLE_EVAL_POINTS.length - 1)) * chartW;
+    const clamped = Math.max(-6, Math.min(6, pt.evalPawns));
+    const y = padY + chartH / 2 - (clamped / 6) * (chartH / 2);
+    return { ...pt, x, y, swing: isMajorEvalSwing(i) };
+  });
+  const path = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
+  return { w, h, midY: padY + chartH / 2, path, coords };
+}
 
 /**
  * Frost (`frost`) — "Winter Window" scroll-driven experience.
- * - Sticky stage (~280vh desktop, static flow on mobile / reduced motion):
- *   1. P < 0.30: Clearing frost pane (`opacity` + fine-pointer cutout) with `LandingBoard`.
- *   2. 0.30 <= P < 0.70: Etched ice gauge sweeping across real `DIFFICULTY_CONFIGS` tiers.
- *   3. P >= 0.70: Example private room-code tiles (`F4W8N2`, explicitly labelled).
- * - Post-stage: Asymmetric formats spread & `LANDING_FEATURES` ledger (incl. disabled puzzles).
+ * - Sticky stage (~300vh desktop, static flow on mobile / reduced motion):
+ *   1. P < 0.30: Pre-masked corner/edge frost layers clear in staggered order;
+ *      3 snow-speck depth layers move at distinct transform speeds; board sits in
+ *      the one warm clear amber spot.
+ *   2. 0.30 <= P < 0.70: Ice-thickness ladder from real `DIFFICULTY_CONFIGS` with a
+ *      propagating hairline SVG crack (`stroke-dashoffset`).
+ *   3. P >= 0.70: Two window panes (Host & Guest) joined by a frost vein; warm amber
+ *      light switches on inside the Guest pane once joined.
+ * - Post-stage: Precomputed sample-game evaluation line drawing as a frost crack
+ *   with diamond swing marks (no runtime engine).
  */
+const NOOP_SUB = () => () => {};
+function getDomReduced(): boolean {
+  if (typeof window === "undefined") return false;
+  const root = document.documentElement;
+  return (
+    root.dataset.reduceMotion === "true" ||
+    root.dataset.reduceEffects === "true" ||
+    (typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  );
+}
+
 export function FrostLanding() {
   const trackRef = useRef<HTMLElement | null>(null);
-  const stageRef = usePointerVars<HTMLDivElement>(true);
+  const analysisRef = useRef<HTMLElement | null>(null);
   const { reduceMotion } = useReduceMotionPreference();
   const theme = useThemeOptional();
-  const reduced = Boolean(reduceMotion || theme?.reduceEffects);
+  const domReduced = useSyncExternalStore(NOOP_SUB, getDomReduced, () => false);
+  const reduced = Boolean(reduceMotion || theme?.reduceEffects || domReduced);
 
   const [progress, setProgress] = useState(0);
+  const [evalProgress, setEvalProgress] = useState(0);
+
+  const evalChart = useMemo(() => buildEvalPolyline(), []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -60,6 +102,7 @@ export function FrostLanding() {
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
         setProgress(1);
+        setEvalProgress(1);
       });
       return () => {
         if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -69,11 +112,21 @@ export function FrostLanding() {
     const flush = () => {
       rafId = null;
       const track = trackRef.current;
-      if (!track) return;
-      const total = Math.max(1, track.offsetHeight - window.innerHeight);
-      const rect = track.getBoundingClientRect();
-      const nextP = Math.max(0, Math.min(1, -rect.top / total));
-      setProgress((prev) => (Math.abs(prev - nextP) > 0.002 ? nextP : prev));
+      if (track) {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        const rect = track.getBoundingClientRect();
+        const nextP = Math.max(0, Math.min(1, -rect.top / total));
+        setProgress((prev) => (Math.abs(prev - nextP) > 0.002 ? nextP : prev));
+      }
+
+      const analysis = analysisRef.current;
+      if (analysis) {
+        const rect = analysis.getBoundingClientRect();
+        const travel = Math.max(1, analysis.offsetHeight + window.innerHeight * 0.35);
+        const raw = (window.innerHeight * 0.85 - rect.top) / travel;
+        const nextEval = sampleEvalDrawProgress(raw);
+        setEvalProgress((prev) => (Math.abs(prev - nextEval) > 0.004 ? nextEval : prev));
+      }
     };
 
     const schedule = () => {
@@ -92,16 +145,16 @@ export function FrostLanding() {
   }, [reduced]);
 
   const activeChapter = reduced ? 0 : chapterIndex(progress);
-  const veilOp = reduced ? 0.2 : frostVeilOpacity(progress);
-  const gauge = reduced ? 0.65 : frostGaugeFill(progress);
-  const activeTier = LANDING_BOT_TIERS[reduced ? 2 : frostActiveTierIndex(progress)]!;
-  const snowFarY = reduced ? 0 : progress * 34;
-  const snowNearY = reduced ? 0 : progress * 72;
-
+  const ladderIdx = reduced ? 2 : frostLadderLevel(progress);
+  const crackProg = reduced ? 1 : crackDrawProgress(progress);
+  const veinProg = reduced ? 1 : veinJoinProgress(progress);
+  const joinedLit = reduced || isJoinedLightOn(progress);
+  const effectiveEvalProg = reduced ? 1 : evalProgress;
+  const activeTier = LANDING_BOT_TIERS[ladderIdx]!;
   const puzzlesFeature = LANDING_FEATURES.find((f) => f.disabled);
 
   const handleSkip = () => {
-    const el = document.getElementById("frost-modes");
+    const el = document.getElementById("frost-analysis");
     if (!el) return;
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   };
@@ -110,7 +163,7 @@ export function FrostLanding() {
     <div className="frost-landing">
       <ChapterRail items={FROST_RAIL} />
 
-      {/* 01 · STICKY WINTER WINDOW STAGE */}
+      {/* 01 · STICKY WINTER WINDOW STAGE (~300vh desktop) */}
       <section
         id="frost-stage"
         ref={trackRef}
@@ -118,47 +171,65 @@ export function FrostLanding() {
         aria-labelledby="frost-hero-heading"
         className="frost-story-track"
       >
-        <div ref={stageRef} className="frost-stage">
+        <div className="frost-stage">
           <div className="frost-mullions" aria-hidden="true" />
+
+          {/* 3-depth snow specks moving at distinct transform speeds */}
           <div
-            className="frost-snow-far"
+            className="frost-snow-1"
             aria-hidden="true"
-            style={{ transform: `translate3d(0, ${snowFarY.toFixed(1)}px, 0)` }}
+            style={{ transform: reduced ? undefined : `translate3d(0, ${(progress * 26).toFixed(1)}px, 0)` }}
           />
           <div
-            className="frost-snow-near"
+            className="frost-snow-2"
             aria-hidden="true"
-            style={{ transform: `translate3d(0, ${snowNearY.toFixed(1)}px, 0)` }}
+            style={{ transform: reduced ? undefined : `translate3d(0, ${(progress * 54).toFixed(1)}px, 0)` }}
           />
           <div
-            className="frost-pane-veil"
+            className="frost-snow-3"
             aria-hidden="true"
-            style={{ opacity: veilOp.toFixed(3) }}
+            style={{ transform: reduced ? undefined : `translate3d(0, ${(progress * 88).toFixed(1)}px, 0)` }}
           />
+
+          {/* 4 pre-masked frost corner/edge texture layers (fully cleared under reduced motion) */}
+          {(["tl", "tr", "bl", "br"] as const).map((corner, idx) => (
+            <div
+              key={corner}
+              aria-hidden="true"
+              className={`frost-edge-mask frost-edge-${corner}`}
+              style={{
+                opacity: reduced ? 0 : frostLayerOpacity(progress, idx).toFixed(3),
+                transform: reduced
+                  ? undefined
+                  : `translate3d(${frostLayerDriftPx(progress, idx).toFixed(1)}px, 0, 0)`,
+              }}
+            />
+          ))}
+
           <div className="frost-sill" aria-hidden="true" />
 
           <button type="button" onClick={handleSkip} className="frost-stage-skip">
-            Skip to formats
+            Skip to analysis
           </button>
 
-          <div className="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center pt-10 lg:pt-0">
+          <div className="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-10 lg:pt-0">
             <div className="lg:col-span-6 space-y-5 text-left">
               <p className="frost-eyebrow">
                 <span className="frost-eyebrow-rule" aria-hidden="true" />
                 <span>
                   {reduced
-                    ? "Frost · Winter Window"
+                    ? "Frost · Clear Winter Window"
                     : activeChapter === 0
-                      ? "01 · Clearing glass"
+                      ? "01 · Clearing the pane"
                       : activeChapter === 1
-                        ? "02 · Etched frost gauge"
-                        : "03 · Private room invite"}
+                        ? "02 · Ice-thickness ladder"
+                        : "03 · Joined window panes"}
                 </span>
               </p>
 
               <h1
                 id="frost-hero-heading"
-                className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.05] text-[var(--ink-light)]"
+                className="text-4xl sm:text-5xl lg:text-[52px] font-black tracking-tight leading-[1.05] text-[var(--ink-light)]"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Quiet glass.
@@ -166,56 +237,73 @@ export function FrostLanding() {
                 Clear position.
               </h1>
 
-              <p className="text-base font-medium leading-relaxed text-[var(--ink-dark-muted)] max-w-prose">
+              <p className="text-sm sm:text-base font-medium leading-relaxed text-[var(--ink-dark-muted)] max-w-prose">
                 {reduced || activeChapter === 0
-                  ? "Open a clean winter board directly in your browser. Move a piece against local Stockfish with no account and crisp ice contrast."
+                  ? "Warm light on one carved clear spot inside a cold slate window. Move a piece against local Stockfish with no sign-up."
                   : activeChapter === 1
-                    ? `Calibrated across five browser Stockfish strengths — currently reading ${activeTier.label} (${activeTier.ratingLabel}).`
-                    : "Share a private six-character room code for live-synced clocks, takeback requests, and Elo tracking."}
+                    ? `Each ice layer matches a real Stockfish tier — currently reading ${activeTier.label} (${activeTier.ratingLabel}).`
+                    : "Two private window panes linked by a six-character room code until both players join."}
               </p>
 
-              {/* Chapter 2: Etched Frost Gauge */}
+              {/* Chapter 2: Ice-thickness ladder + propagating hairline crack */}
               {(reduced || activeChapter === 1) && (
-                <div className="frost-pane-frame p-5 max-w-md space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="uppercase tracking-wider text-[var(--ink-gold)]">
-                      Engine thermometer
-                    </span>
-                    <span className="font-mono text-[var(--ink-light)]">
-                      {activeTier.label} · {activeTier.ratingLabel}
-                    </span>
-                  </div>
-                  <div className="frost-gauge-track" aria-hidden="true">
-                    <div
-                      className="frost-gauge-fill"
-                      style={{ transform: `scaleX(${Math.max(0.08, gauge).toFixed(3)})` }}
+                <div className="frost-ladder max-w-md space-y-2 relative">
+                  <svg
+                    viewBox="0 0 16 200"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2 top-3 bottom-3 w-4 h-[calc(100%-24px)]"
+                  >
+                    <path
+                      d="M8 0 L5 42 L11 86 L4 134 L10 176 L7 200"
+                      pathLength={1}
+                      fill="none"
+                      stroke="var(--fw-rime)"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeDasharray="1"
+                      strokeDashoffset={(1 - crackProg).toFixed(3)}
                     />
-                  </div>
-                  <div className="flex justify-between text-[10px] font-mono text-[var(--ink-dark-muted)]">
-                    {LANDING_BOT_TIERS.map((tier) => (
-                      <span key={tier.id}>{tier.label.slice(0, 3).toUpperCase()}</span>
-                    ))}
-                  </div>
+                  </svg>
+                  {LANDING_BOT_TIERS.map((tier, idx) => (
+                    <div
+                      key={tier.id}
+                      data-active={idx === ladderIdx ? "true" : "false"}
+                      className="frost-ice-layer pr-6"
+                      style={{ height: `${ICE_HEIGHTS[idx]}px` }}
+                    >
+                      <span className="text-xs font-black text-[var(--ink-light)]">{tier.label}</span>
+                      <span className="text-[11px] font-mono text-[var(--ink-gold)]">{tier.ratingLabel}</span>
+                    </div>
+                  ))}
                 </div>
               )}
 
-              {/* Chapter 3: Example Frost Room-Code Tiles */}
+              {/* Chapter 3: Host & Guest panes joined by frost vein */}
               {(reduced || activeChapter === 2) && (
-                <div className="space-y-2 pt-1">
-                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
-                    Example room code (not a live room)
-                  </p>
-                  <div className="flex items-center gap-2" aria-label={`Example room code ${FROST_EXAMPLE_CODE}`}>
-                    {FROST_EXAMPLE_CODE.split("").map((ch, idx) => (
-                      <span
-                        key={`${ch}-${idx}`}
-                        aria-hidden="true"
-                        className="frost-tile"
-                        style={{ opacity: reduced ? 1 : frostTileOpacity(progress, idx) }}
-                      >
-                        {ch}
-                      </span>
-                    ))}
+                <div className="grid grid-cols-[1fr_56px_1fr] items-center max-w-md pt-1">
+                  <div className="frost-pair-pane text-center space-y-1" data-lit="true">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">Host</span>
+                    <p className="text-xs font-bold text-[var(--ink-light)]">Warm room</p>
+                  </div>
+                  <svg viewBox="0 0 56 24" className="w-full h-6" aria-hidden="true">
+                    <path
+                      d="M0 12 L16 8 L32 16 L46 10 L56 12"
+                      pathLength={1}
+                      fill="none"
+                      stroke="var(--fw-rime)"
+                      strokeWidth="2"
+                      strokeDasharray="1"
+                      strokeDashoffset={(1 - veinProg).toFixed(3)}
+                    />
+                  </svg>
+                  <div
+                    className="frost-pair-pane text-center space-y-1"
+                    data-lit={joinedLit ? "true" : "false"}
+                  >
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">Guest</span>
+                    <p className="text-xs font-bold text-[var(--ink-light)]">
+                      {joinedLit ? "Joined" : "Waiting…"}
+                    </p>
                   </div>
                 </div>
               )}
@@ -238,139 +326,104 @@ export function FrostLanding() {
         </div>
       </section>
 
-      {/* 02 · FORMATS & FEATURE LEDGER */}
-      <Chapter
-        id="frost-modes"
-        className="px-4 sm:px-6 py-16 sm:py-24"
-        ariaLabelledBy="frost-modes-heading"
+      {/* 02 · POST-STAGE: SAMPLE GAME EVALUATION CRACK LINE */}
+      <section
+        id="frost-analysis"
+        ref={analysisRef}
+        aria-labelledby="frost-analysis-heading"
+        className="px-4 sm:px-6 py-16 sm:py-24 max-w-6xl mx-auto space-y-10"
       >
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-2xl mb-12 space-y-3">
-            <p className="frost-eyebrow">
-              <span className="frost-eyebrow-rule" aria-hidden="true" />
-              <span>02 · Formats &amp; archive</span>
-            </p>
-            <h2
-              id="frost-modes-heading"
-              className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Built for quiet play
-            </h2>
-          </Reveal>
+        <div className="max-w-2xl space-y-3">
+          <p className="frost-eyebrow">
+            <span className="frost-eyebrow-rule" aria-hidden="true" />
+            <span>02 · Sample evaluation crack</span>
+          </p>
+          <h2
+            id="frost-analysis-heading"
+            className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            See every turning point
+          </h2>
+          <p className="text-sm sm:text-base text-[var(--ink-dark-muted)] max-w-prose">
+            Post-game analysis traces swings in History. Below is a static precomputed sample game (no runtime engine); diamonds mark swings of {EVAL_SWING_THRESHOLD}+ pawns.
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <Reveal className="lg:col-span-7">
-              <article className="frost-pane-frame p-7 sm:p-10 space-y-6">
-                <div className="flex items-center justify-between gap-4 border-b border-[var(--surface-panel-border)] pb-4">
-                  <span className="inline-flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
-                    <Compass className="w-4 h-4" aria-hidden="true" />
-                    <span>Over the board</span>
-                  </span>
-                  <span className="text-xs font-mono text-[var(--ink-dark-muted)]">Guest</span>
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--ink-light)]">
-                  Pass-and-play on a single screen
-                </h3>
-                <p className="text-sm sm:text-base text-[var(--ink-dark-muted)] leading-relaxed max-w-prose">
-                  Share one phone or laptop across the table with optional face-to-face rotation, undo limits, hints, and automatic local save recovery.
-                </p>
-                <PlayModeLink href="/play?mode=local" mode="local" className="frost-btn-secondary">
-                  <span>Open local board</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </PlayModeLink>
-              </article>
-            </Reveal>
-
-            <Reveal className="lg:col-span-5">
-              <div className="frost-ledger">
-                <article className="frost-ledger-row space-y-2.5">
-                  <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
-                    <Users className="w-4 h-4" aria-hidden="true" />
-                    <span>Private rooms</span>
-                  </span>
-                  <h3 className="text-xl font-black text-[var(--ink-light)]">
-                    Six-character friend duels
-                  </h3>
-                  <p className="text-sm text-[var(--ink-dark-muted)]">
-                    Live-synced clocks, takeback requests, draw offers, and Elo tracking.
-                  </p>
-                  <PlayModeLink
-                    href="/play?mode=friend"
-                    mode="friend"
-                    className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-extrabold text-[var(--ink-gold)] hover:text-[var(--ink-light)]"
-                  >
-                    <span>Create a private room</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </PlayModeLink>
-                </article>
-
-                <article className="frost-ledger-row space-y-2.5">
-                  <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
-                    <History className="w-4 h-4" aria-hidden="true" />
-                    <span>Match archive</span>
-                  </span>
-                  <h3 className="text-xl font-black text-[var(--ink-light)]">
-                    Replay &amp; Stockfish analysis
-                  </h3>
-                  <p className="text-sm text-[var(--ink-dark-muted)]">
-                    Step through saved PGNs and review critical moments inside History.
-                  </p>
-                  <Link
-                    href="/history"
-                    className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-extrabold text-[var(--ink-gold)] hover:text-[var(--ink-light)]"
-                  >
-                    <span>Open history</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </article>
-
-                {puzzlesFeature && (
-                  <article className="frost-ledger-row space-y-2 opacity-75">
-                    <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[var(--ink-dark-muted)]">
-                      <Cpu className="w-4 h-4" aria-hidden="true" />
-                      <span>{puzzlesFeature.badge}</span>
-                    </span>
-                    <h3 className="text-lg font-black text-[var(--ink-light)]">
-                      {puzzlesFeature.title}
-                    </h3>
-                    <p className="text-sm text-[var(--ink-dark-muted)]">
-                      {puzzlesFeature.description}
-                    </p>
-                    <button
-                      type="button"
-                      disabled
-                      className="frost-btn-secondary opacity-60 cursor-not-allowed"
-                    >
-                      {puzzlesFeature.ctaLabel}
-                    </button>
-                  </article>
-                )}
-              </div>
-            </Reveal>
+        <div className="frost-analysis-card p-5 sm:p-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--ink-gold)]">
+            <span>Sample game · White perspective (+6 to -6)</span>
+            <span>Precomputed trace</span>
           </div>
 
-          <Reveal className="mt-16">
-            <div className="frost-cta-band p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="space-y-2 max-w-xl">
-                <h2
-                  className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--ink-light)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  Ready for a clear board?
-                </h2>
-                <p className="text-sm sm:text-base text-[var(--ink-dark-muted)]">
-                  Pick a bot strength, open pass-and-play, or invite a friend with a room code.
-                </p>
-              </div>
-              <Link href="/modes" className="frost-btn-primary shrink-0">
-                <span>Choose a mode</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </Reveal>
+          <svg
+            viewBox={`0 0 ${evalChart.w} ${evalChart.h}`}
+            role="img"
+            aria-label="Sample game evaluation curve showing swing markers"
+            className="w-full h-auto"
+          >
+            <line
+              x1="28"
+              y1={evalChart.midY}
+              x2={evalChart.w - 28}
+              y2={evalChart.midY}
+              stroke="var(--fw-sash-strong)"
+              strokeDasharray="4 4"
+            />
+            <path
+              d={evalChart.path}
+              pathLength={1}
+              className="frost-crack-line"
+              fill="none"
+              stroke="var(--fw-rime)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDashoffset={(1 - effectiveEvalProg).toFixed(3)}
+            />
+            {evalChart.coords.map((pt, i) =>
+              pt.swing ? (
+                <g key={pt.ply} opacity={effectiveEvalProg >= i / evalChart.coords.length ? 1 : 0.2}>
+                  <polygon
+                    points={`${pt.x},${pt.y - 7} ${pt.x + 6},${pt.y} ${pt.x},${pt.y + 7} ${pt.x - 6},${pt.y}`}
+                    fill="var(--fw-lamp)"
+                    stroke="var(--fw-night)"
+                    strokeWidth="1.5"
+                  />
+                  {pt.label && (
+                    <text
+                      x={pt.x}
+                      y={pt.y - 12}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontWeight="700"
+                      fill="var(--fw-lamp)"
+                    >
+                      {pt.label}
+                    </text>
+                  )}
+                </g>
+              ) : null,
+            )}
+          </svg>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--surface-panel-border)]">
+            <Link href="/history" className="frost-btn-secondary">
+              <span>Open match history</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            {puzzlesFeature && (
+              <button
+                type="button"
+                disabled
+                className="frost-btn-secondary opacity-65 cursor-not-allowed"
+              >
+                {puzzlesFeature.title} · {puzzlesFeature.badge}
+              </button>
+            )}
+          </div>
         </div>
-      </Chapter>
+      </section>
     </div>
   );
 }

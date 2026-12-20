@@ -1553,3 +1553,94 @@ a:focus-visible {
     animation: hearthClockTick 1s steps(1, end) infinite;
   }
 }
+
+/* ==========================================================================
+   FROST (`frost`) — Global Winter Window Chrome (zero data URIs; asset budget untouched)
+   ========================================================================== */
+@media (min-width: 768px) {
+  :root[data-theme="frost"] .mode-object-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  :root[data-theme="frost"] [data-mode-object="bot"] {
+    grid-column: span 5;
+    border-radius: 14px;
+    border: 2px solid rgba(220, 232, 240, 0.34);
+  }
+  :root[data-theme="frost"] [data-mode-object="local"] {
+    grid-column: span 7;
+    border-radius: 10px;
+    border: 1px solid rgba(220, 232, 240, 0.46);
+  }
+  :root[data-theme="frost"] [data-mode-object="friend"] {
+    grid-column: span 12;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 228, 176, 0.32);
+  }
+}
+
+:root[data-theme="frost"] [data-mode-object] {
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+:root[data-theme="frost"] [data-mode-object]:hover {
+  border-color: rgba(245, 228, 176, 0.68);
+  background-image: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(245, 228, 176, 0.14), transparent 72%);
+}
+
+/* Pressed-ice buttons with warm amber hover text accent */
+:root[data-theme="frost"] .camp-btn-yellow:hover {
+  color: #13202a;
+  background: linear-gradient(155deg, #f5e4b0 0%, #dce8f0 100%);
+}
+
+/* Edge-only frosted frame on /play game screen */
+:root[data-theme="frost"] main:has(.camp-board-tray) {
+  box-shadow: inset 0 0 0 6px rgba(220, 232, 240, 0.08);
+}
+
+/* /play setup ice-thickness dial rim */
+:root[data-theme="frost"] .hearth-setup-dial {
+  border-top: 3px solid rgba(158, 194, 216, 0.65);
+  border-radius: 10px;
+}
+
+/* /history small frosted panes + empty bare branch border */
+:root[data-theme="frost"] .hearth-scorebook-row {
+  border-radius: 8px;
+  border: 1px solid rgba(220, 232, 240, 0.22);
+}
+
+:root[data-theme="frost"] .hearth-empty-shelf {
+  border-top: 3px solid rgba(220, 232, 240, 0.42);
+}
+
+/* /profile frost crack rating line draw once */
+:root[data-theme="frost"] .hearth-rating-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="frost"]:not([data-reduce-motion="true"]) .hearth-rating-line {
+    animation: hearthPencilDraw 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Auth fogged window card: inputs clear crisply on focus */
+:root[data-theme="frost"] .hearth-auth-card {
+  border: 1px solid rgba(220, 232, 240, 0.38);
+  box-shadow: 0 18px 38px rgba(14, 22, 29, 0.56);
+}
+
+:root[data-theme="frost"] .hearth-auth-card input:focus {
+  background: #ffffff;
+  border-color: #f5e4b0;
+}
+
+/* Ice-chip toasts */
+:root[data-theme="frost"] .clay-toast-surface {
+  background: linear-gradient(155deg, #273845 0%, #1d2b36 100%);
+  color: #f2f7fa;
+  border: 1px solid rgba(220, 232, 240, 0.42);
+}

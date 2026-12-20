@@ -1,23 +1,25 @@
 /* ==========================================================================
    FROST LANDING — "Winter Window" (<= 6 KB gzip)
-   Restrained architectural slate + frosted sash window, clearing veil
-   (opacity only, zero blur animation), etched ice gauge, ruled mode ledger.
-   Zero raster assets; static complete view under reduced motion.
+   Texture-driven frost (grain/crystal masks, zero backdrop-filter blur,
+   zero neon cyan glow), one warm amber light where the board sits,
+   3-depth snow specks, ice-thickness ladder + crack, Host/Guest vein join,
+   and sample evaluation crack chart. Zero new raster assets.
    ========================================================================== */
 
 .frost-landing {
-  --ptr-x: 66%;
-  --ptr-y: 34%;
-  --fw-pane-top: #182530;
-  --fw-pane-bottom: #0f1820;
+  --fw-night: #0e161d;
+  --fw-slate: #1a2630;
+  --fw-pane: #22313d;
+  --fw-ice: #4c829e;
+  --fw-rime: #dce8f0;
+  --fw-lamp: #f5e4b0;
   --fw-sash: rgba(220, 232, 240, 0.16);
   --fw-sash-strong: rgba(220, 232, 240, 0.34);
-  --fw-amber: #f5e4b0;
 
   position: relative;
   width: 100%;
   overflow-x: clip;
-  background: var(--fw-pane-bottom);
+  background: var(--fw-night);
   color: var(--ink-light);
 }
 
@@ -33,21 +35,21 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 5rem 1rem 4rem;
+  padding: 5rem 1rem 3.5rem;
   background:
-    radial-gradient(ellipse 70% 55% at 72% 28%, rgba(76, 130, 158, 0.2) 0%, transparent 68%),
-    linear-gradient(180deg, var(--fw-pane-top) 0%, #131e27 62%, var(--fw-pane-bottom) 100%);
+    radial-gradient(ellipse 52% 48% at 70% 52%, rgba(245, 228, 176, 0.14) 0%, rgba(76, 130, 158, 0.08) 44%, transparent 72%),
+    linear-gradient(180deg, #16222c 0%, #101920 62%, var(--fw-night) 100%);
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-story-track {
-    height: 280vh;
+    height: 300vh;
   }
   :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-stage {
     position: sticky;
     top: 0;
     height: 100svh;
-    padding: 4.5rem 1.5rem 3rem;
+    padding: 4.5rem 1.5rem 2.5rem;
   }
 }
 
@@ -58,59 +60,86 @@
   background-image:
     linear-gradient(90deg, transparent calc(33.33% - 1px), var(--fw-sash) 33.33%, transparent calc(33.33% + 1px)),
     linear-gradient(90deg, transparent calc(66.66% - 1px), var(--fw-sash) 66.66%, transparent calc(66.66% + 1px)),
-    linear-gradient(180deg, transparent calc(52% - 1px), var(--fw-sash) 52%, transparent calc(52% + 1px));
-  opacity: 0.42;
+    linear-gradient(180deg, transparent calc(54% - 1px), var(--fw-sash) 54%, transparent calc(54% + 1px));
+  opacity: 0.4;
 }
 
-.frost-pane-veil {
+/* Pre-masked frost corner/edge texture layers reusing existing Frost textures */
+.frost-edge-mask {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    340px 260px at var(--ptr-x) var(--ptr-y),
-    rgba(220, 232, 240, 0) 0%,
-    rgba(220, 232, 240, 0.08) 46%,
-    rgba(199, 218, 230, 0.24) 100%
-  );
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.52) 60%, transparent 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.52) 60%, transparent 100%);
+  background-image: var(--ice-crystal-texture), var(--ice-frost-texture);
+  background-size: 260px 260px, 112px 112px;
+  background-repeat: no-repeat, repeat;
+  will-change: opacity, transform;
 }
 
-.frost-snow-far,
-.frost-snow-near {
+.frost-edge-tl {
+  background-position: 0 0, 0 0;
+  -webkit-mask-image: radial-gradient(ellipse 46% 42% at 0% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse 46% 42% at 0% 0%, #000 0%, transparent 72%);
+}
+
+.frost-edge-tr {
+  background-position: 100% 0, 17px 29px;
+  -webkit-mask-image: radial-gradient(ellipse 44% 40% at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse 44% 40% at 100% 0%, #000 0%, transparent 72%);
+}
+
+.frost-edge-bl {
+  background-position: 0 100%, 41px 13px;
+  -webkit-mask-image: radial-gradient(ellipse 48% 36% at 0% 100%, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse 48% 36% at 0% 100%, #000 0%, transparent 70%);
+}
+
+.frost-edge-br {
+  background-position: 100% 100%, 23px 51px;
+  -webkit-mask-image: radial-gradient(ellipse 46% 36% at 100% 100%, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse 46% 36% at 100% 100%, #000 0%, transparent 70%);
+}
+
+/* 3-depth snow specks moving at distinct transform speeds */
+.frost-snow-1,
+.frost-snow-2,
+.frost-snow-3 {
   position: absolute;
-  inset: -48px 0;
+  inset: -60px 0;
   pointer-events: none;
   background-repeat: repeat;
 }
 
-.frost-snow-far {
-  opacity: 0.22;
-  background-size: 220px 220px;
+.frost-snow-1 {
+  opacity: 0.16;
+  background-size: 200px 200px;
   background-image:
-    radial-gradient(circle 1.5px at 28px 42px, #dce8f0 99%, transparent),
-    radial-gradient(circle 1px at 142px 96px, #c7dae6 99%, transparent),
-    radial-gradient(circle 1.5px at 88px 184px, #dce8f0 99%, transparent),
-    radial-gradient(circle 1px at 196px 158px, #f2f7fa 99%, transparent);
+    radial-gradient(circle 1px at 26px 40px, var(--fw-rime) 99%, transparent),
+    radial-gradient(circle 1px at 142px 118px, var(--fw-rime) 99%, transparent);
 }
 
-.frost-snow-near {
-  opacity: 0.3;
-  background-size: 280px 260px;
+.frost-snow-2 {
+  opacity: 0.24;
+  background-size: 260px 240px;
   background-image:
-    radial-gradient(circle 2.2px at 54px 72px, #f2f7fa 99%, transparent),
-    radial-gradient(circle 1.8px at 214px 48px, #dce8f0 99%, transparent),
-    radial-gradient(circle 2px at 164px 206px, #f2f7fa 99%, transparent);
+    radial-gradient(circle 1.6px at 64px 72px, var(--fw-rime) 99%, transparent),
+    radial-gradient(circle 1.4px at 208px 186px, #c7dae6 99%, transparent);
+}
+
+.frost-snow-3 {
+  opacity: 0.3;
+  background-size: 320px 280px;
+  background-image:
+    radial-gradient(circle 2.2px at 112px 62px, #f2f7fa 99%, transparent),
+    radial-gradient(circle 1.8px at 246px 218px, var(--fw-rime) 99%, transparent);
 }
 
 .frost-sill {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 28px;
+  height: 24px;
   background: linear-gradient(180deg, #273744 0%, #152028 100%);
   border-top: 1px solid var(--fw-sash-strong);
-  box-shadow: 0 -6px 20px rgba(var(--shadow-hue), 0.36);
   pointer-events: none;
 }
 
@@ -126,8 +155,8 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: rgba(20, 31, 40, 0.92);
-  color: var(--ink-gold);
+  background: rgba(20, 31, 40, 0.94);
+  color: var(--fw-rime);
   border: 1px solid var(--fw-sash-strong);
   cursor: pointer;
 }
@@ -145,16 +174,17 @@
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--fw-amber);
+  color: var(--fw-lamp);
 }
 
 .frost-eyebrow-rule {
   width: 24px;
   height: 1px;
   background: currentColor;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
+/* Pressed-ice buttons with warm amber hover label state */
 .frost-btn-primary,
 .frost-btn-secondary {
   display: inline-flex;
@@ -162,7 +192,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.7rem 1.35rem;
+  padding: 0.7rem 1.3rem;
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 800;
@@ -171,121 +201,94 @@
 }
 
 .frost-btn-primary {
-  background: var(--ink-gold);
-  color: var(--ink-dark);
+  background: linear-gradient(160deg, #e5eff5 0%, #c1d6e3 100%);
+  color: #13202a;
   border: 1px solid #f2f7fa;
-  box-shadow: 0 6px 18px rgba(var(--shadow-hue), 0.36);
+  box-shadow: 0 3px 0 #446579, 0 8px 18px rgba(14, 22, 29, 0.42);
 }
 
 .frost-btn-primary:hover {
-  background: #f2f7fa;
+  background: linear-gradient(160deg, #f5e4b0 0%, #e5eff5 100%);
+}
+
+.frost-btn-primary:active {
+  transform: translate3d(0, 2px, 0);
+  box-shadow: 0 1px 0 #446579;
 }
 
 .frost-btn-secondary {
-  background: #1f2e3a;
+  background: #1e2c37;
   color: var(--ink-light);
   border: 1px solid var(--fw-sash-strong);
 }
 
 .frost-btn-secondary:hover {
-  background: #293c4b;
-  border-color: rgba(220, 232, 240, 0.56);
+  border-color: rgba(245, 228, 176, 0.55);
+  color: var(--fw-lamp);
 }
 
-.frost-btn-primary:focus-visible,
-.frost-btn-secondary:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-
-.frost-pane-frame {
+/* Ice-thickness ladder rows */
+.frost-ladder {
   position: relative;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #243440 0%, #1a2731 100%);
-  border: 1px solid var(--fw-sash-strong);
-  box-shadow: 0 12px 28px rgba(var(--shadow-hue), 0.42), inset 0 1px 0 rgba(242, 247, 250, 0.14);
-  transition: border-color 150ms ease;
-}
-
-.frost-pane-frame:hover {
-  border-color: rgba(220, 232, 240, 0.5);
-}
-
-.frost-pane-frame::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 22px;
-  height: 22px;
-  border-top: 2px solid rgba(245, 228, 176, 0.48);
-  border-right: 2px solid rgba(245, 228, 176, 0.48);
-  border-top-right-radius: 10px;
-  pointer-events: none;
-}
-
-/* Etched frost gauge track (scaleX driven purely by P) */
-.frost-gauge-track {
-  position: relative;
-  height: 10px;
-  border-radius: 5px;
-  background: rgba(15, 24, 32, 0.9);
-  border: 1px solid var(--fw-sash-strong);
-  overflow: hidden;
-}
-
-.frost-gauge-fill {
-  height: 100%;
-  width: 100%;
-  transform-origin: left center;
-  background: linear-gradient(90deg, #4c829e 0%, #dce8f0 78%, var(--fw-amber) 100%);
-}
-
-/* Frosted glass example room-code tiles */
-.frost-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 54px;
-  border-radius: 8px;
-  background: linear-gradient(160deg, #2d3f4e 0%, #1d2b36 100%);
-  color: var(--ink-light);
-  border: 1px solid var(--fw-sash-strong);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1.3rem;
-  font-weight: 900;
-  box-shadow: 0 6px 14px rgba(var(--shadow-hue), 0.4);
-}
-
-.frost-ledger {
-  border-top: 1px solid var(--fw-sash-strong);
-}
-
-.frost-ledger-row {
-  border-bottom: 1px solid var(--fw-sash);
-  padding: 1.5rem 0;
-  transition: border-color 150ms ease;
-}
-
-.frost-ledger-row:hover {
-  border-bottom-color: rgba(220, 232, 240, 0.42);
-}
-
-.frost-cta-band {
   border-radius: 12px;
-  background: linear-gradient(160deg, #21303c 0%, #141f28 100%);
+  background: linear-gradient(165deg, #21303c 0%, #152029 100%);
   border: 1px solid var(--fw-sash-strong);
-  box-shadow: 0 14px 32px rgba(var(--shadow-hue), 0.46);
+  padding: 1rem 1.1rem;
+  box-shadow: 0 14px 30px rgba(14, 22, 29, 0.46);
+}
+
+.frost-ice-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 6px;
+  padding-inline: 0.75rem;
+  background: linear-gradient(90deg, rgba(76, 130, 158, 0.2) 0%, rgba(220, 232, 240, 0.08) 100%);
+  border: 1px solid rgba(220, 232, 240, 0.16);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.frost-ice-layer[data-active="true"] {
+  border-color: rgba(245, 228, 176, 0.65);
+  background: linear-gradient(90deg, rgba(76, 130, 158, 0.36) 0%, rgba(245, 228, 176, 0.12) 100%);
+}
+
+/* Host & Guest window panes joined by frost vein */
+.frost-pair-pane {
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid var(--fw-sash-strong);
+  background: linear-gradient(160deg, #22313d 0%, #16212a 100%);
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+
+.frost-pair-pane[data-lit="true"] {
+  border-color: rgba(245, 228, 176, 0.78);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(245, 228, 176, 0.28) 0%, transparent 72%),
+    linear-gradient(160deg, #293843 0%, #19242d 100%);
+}
+
+/* Post-stage sample analysis pane */
+.frost-analysis-card {
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1d2b36 0%, #131d25 100%);
+  border: 1px solid var(--fw-sash-strong);
+  box-shadow: 0 16px 32px rgba(14, 22, 29, 0.48);
+}
+
+.frost-crack-line {
+  stroke-dasharray: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .frost-story-track { height: auto !important; }
   .frost-stage { position: relative !important; height: auto !important; }
-  .frost-hero { --ptr-x: 66% !important; --ptr-y: 34% !important; }
-  .frost-pane-veil { opacity: 0.2 !important; }
-  .frost-snow-far, .frost-snow-near { transform: none !important; }
-  .frost-btn-primary, .frost-btn-secondary, .frost-pane-frame, .frost-ledger-row { transition: none !important; }
+  .frost-edge-mask { opacity: 0 !important; transform: none !important; }
+  .frost-snow-1, .frost-snow-2, .frost-snow-3 { transform: none !important; }
+  .frost-crack-line { stroke-dashoffset: 0 !important; }
+  .frost-btn-primary, .frost-btn-secondary, .frost-ice-layer, .frost-pair-pane { transition: none !important; }
 }
 
 :root[data-reduce-motion="true"] :is(.frost-story-track, .frost-stage),
@@ -294,7 +297,13 @@
   position: relative !important;
 }
 
-:root[data-reduce-motion="true"] .frost-pane-veil,
-:root[data-reduce-effects="true"] .frost-pane-veil {
-  opacity: 0.2 !important;
+:root[data-reduce-motion="true"] .frost-edge-mask,
+:root[data-reduce-effects="true"] .frost-edge-mask {
+  opacity: 0 !important;
+  transform: none !important;
+}
+
+:root[data-reduce-motion="true"] .frost-crack-line,
+:root[data-reduce-effects="true"] .frost-crack-line {
+  stroke-dashoffset: 0 !important;
 }
