@@ -142,17 +142,17 @@ export function Nav() {
       href="/"
       onClick={() => setIsOpen(false)}
       aria-label="Next-Chess home"
-      className="flex items-center gap-1.5 pl-1 pr-1 shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-full"
+      className="flex items-center gap-2 group hover:brightness-105 active:scale-95 transition-[filter,transform] shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-full"
     >
       <span
         aria-hidden="true"
-        className="w-7 h-7 rounded-xl bg-[var(--accent-brand)] text-[var(--ink-dark)] flex items-center justify-center shrink-0"
+        className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-[var(--accent-brand)] text-[var(--ink-dark)] flex items-center justify-center shrink-0 group-hover:rotate-[-6deg] transition-transform duration-200 motion-reduce:transform-none"
       >
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3a2.75 2.75 0 0 0-2.75 2.75c0 1 .55 1.88 1.36 2.35-.72.42-1.26 1.07-1.45 1.85h5.68c-.19-.78-.73-1.43-1.45-1.85A2.74 2.74 0 0 0 14.75 5.75 2.75 2.75 0 0 0 12 3Zm-2.5 8.5-.9 4.5h6.8l-.9-4.5h-5Zm-2.5 6v2.25A1.25 1.25 0 0 0 8.25 21h7.5A1.25 1.25 0 0 0 17 19.75V17.5H7Z" />
         </svg>
       </span>
-      <span className="text-sm font-black tracking-tight text-[var(--ink-light)] whitespace-nowrap">
+      <span className="text-base sm:text-lg font-black tracking-tight leading-none text-[var(--ink-light)] whitespace-nowrap">
         <span className="text-[var(--ink-gold)]">NEXT-</span>CHESS
       </span>
     </Link>
@@ -179,23 +179,23 @@ export function Nav() {
   );
 
   const renderDesktopNav = () => (
-    <div className="hidden md:flex relative items-center gap-1.5">
+    <div className="hidden md:flex relative items-center">
       <div
         data-scrolled={isScrolled ? "true" : "false"}
         data-nav-bar="desktop"
-        className="h-[52px] flex items-center gap-1 px-2.5 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav border border-[var(--surface-panel-border)]"
+        className="flex items-center gap-3 px-4 py-2 rounded-full nav-bar-surface ice-surface snow-cap snow-cap-nav border border-[var(--surface-panel-border)]"
         style={{
           boxShadow: "0 8px 22px rgba(var(--shadow-hue), 0.36)",
         }}
       >
         <BrandLogo />
-        <div className="w-px h-4 bg-[var(--surface-panel-border)] mx-1" aria-hidden="true" />
+        <div className="w-px h-5 bg-[var(--surface-panel-border)] mx-1" aria-hidden="true" />
 
         <SlidingSelector
           variant="nav"
           ariaLabel="Primary navigation"
           value={activeNavValue}
-          className="flex items-center gap-0.5"
+          className="flex items-center gap-1.5"
           options={visibleNavLinks.map((link) => {
             const Icon = link.Icon;
             return {
@@ -203,7 +203,7 @@ export function Nav() {
               href: link.href,
               onPointerDown: () => handleNavPointerDown(link.href),
               className:
-                "flex items-center gap-1.5 min-h-[36px] px-3 rounded-full text-xs font-black uppercase tracking-wider transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)]",
+                "flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full text-xs font-black uppercase tracking-wider transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)]",
               activeClassName: "text-[var(--ink-warm-accent)] font-black",
               inactiveClassName: "text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]",
               activeStyle: {
@@ -220,10 +220,10 @@ export function Nav() {
           })}
         />
 
-        <div className="w-px h-4 bg-[var(--surface-panel-border)] mx-1" aria-hidden="true" />
+        <div className="w-px h-5 bg-[var(--surface-panel-border)] mx-1" aria-hidden="true" />
 
         {/* Right-hand compact icon cluster */}
-        <div className="flex items-center -space-x-0.5" role="group" aria-label="Controls and account">
+        <div className="flex items-center gap-0.5" role="group" aria-label="Controls and account">
           <ThemeIconButton />
           <AudioControl variant="desktop" />
 
@@ -273,24 +273,26 @@ export function Nav() {
         </div>
       </div>
 
-      <SunChip variant="desktop" />
+      <div className="ml-2">
+        <SunChip variant="desktop" />
+      </div>
     </div>
   );
 
   const renderMobileNav = () => (
-    <div className="md:hidden w-full max-w-md px-2" ref={containerRef}>
+    <div className="md:hidden w-full max-w-md px-3" ref={containerRef}>
       <div
         data-scrolled={isScrolled ? "true" : "false"}
         data-nav-bar="mobile"
-        className={`${isOpen ? "rounded-[20px]" : "rounded-full"} nav-bar-surface nav-bar-mobile ice-surface snow-cap snow-cap-nav border border-[var(--surface-panel-border)]`}
+        className={`${isOpen ? "rounded-[22px]" : "rounded-[28px]"} nav-bar-surface nav-bar-mobile ice-surface snow-cap snow-cap-nav border border-[var(--surface-panel-border)]`}
         style={{
           boxShadow: "0 8px 22px rgba(var(--shadow-hue), 0.38)",
         }}
       >
-        <div className="h-[48px] flex items-center justify-between px-2">
+        <div className="flex items-center justify-between px-3.5 py-2.5">
           <BrandLogo />
 
-          <div className="flex items-center -space-x-1">
+          <div className="flex items-center gap-0.5">
             <ThemeIconButton />
             <button
               type="button"
@@ -402,7 +404,7 @@ export function Nav() {
       )}
 
       <header
-        className={`fixed top-0 left-0 right-0 ${OVERLAY_Z_CLASSES.nav} px-2 py-1.5 sm:py-2 flex items-start justify-center pointer-events-none`}
+        className={`fixed top-0 left-0 right-0 ${OVERLAY_Z_CLASSES.nav} px-3 py-2.5 sm:py-3 flex items-start justify-center pointer-events-none`}
       >
         <div className="pointer-events-auto w-full flex justify-center">
           {renderDesktopNav()}
