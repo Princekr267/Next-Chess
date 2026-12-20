@@ -1,22 +1,13 @@
 /* ==========================================================================
    FROST LANDING — "Winter Window" (<= 6 KB gzip)
-   Restrained architectural slate + frosted sash window, crisp ice edges,
-   pointer-clearing frost veil, 2-layer sparse snow drift, ruled mode ledger.
-   Zero blur/box-shadow animation; zero raster assets.
+   Restrained architectural slate + frosted sash window, clearing veil
+   (opacity only, zero blur animation), etched ice gauge, ruled mode ledger.
+   Zero raster assets; static complete view under reduced motion.
    ========================================================================== */
 
 .frost-landing {
-  /* Scroll-driven animation tuning knobs (edit freely later) */
   --ptr-x: 66%;
   --ptr-y: 34%;
-  --frost-clear-start: 0%;
-  --frost-clear-end: 58%;
-  --frost-snow-near-y: 72px;
-  --frost-snow-far-y: 34px;
-  --frost-crystallize-y: 16px;
-  --frost-veil-base-opacity: 0.42;
-
-  /* Local surface tokens derived from Frost theme palette */
   --fw-pane-top: #182530;
   --fw-pane-bottom: #0f1820;
   --fw-sash: rgba(220, 232, 240, 0.16);
@@ -30,24 +21,36 @@
   color: var(--ink-light);
 }
 
-/* ── 01 · Hero: The Winter Window ──────────────────────────────────────── */
-.frost-hero {
+.frost-story-track {
   position: relative;
-  min-height: calc(100svh - 5rem);
-  display: flex;
-  align-items: center;
-  padding: 3rem 1rem 5.5rem;
+  height: auto;
+}
+
+.frost-stage {
+  position: relative;
+  min-height: calc(100svh - 4rem);
   overflow: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 5rem 1rem 4rem;
   background:
-    radial-gradient(
-      ellipse 70% 55% at 72% 28%,
-      rgba(76, 130, 158, 0.2) 0%,
-      transparent 68%
-    ),
+    radial-gradient(ellipse 70% 55% at 72% 28%, rgba(76, 130, 158, 0.2) 0%, transparent 68%),
     linear-gradient(180deg, var(--fw-pane-top) 0%, #131e27 62%, var(--fw-pane-bottom) 100%);
 }
 
-/* Architectural window sash mullions (subtle structural grid, not glassmorphism) */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-story-track {
+    height: 280vh;
+  }
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: 4.5rem 1.5rem 3rem;
+  }
+}
+
 .frost-mullions {
   position: absolute;
   inset: 0;
@@ -59,34 +62,20 @@
   opacity: 0.42;
 }
 
-/* Frost veil over the glass pane: clears around pointer + fades out along scroll */
 .frost-pane-veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: var(--frost-veil-base-opacity);
-  background:
-    radial-gradient(
-      340px 260px at var(--ptr-x) var(--ptr-y),
-      rgba(220, 232, 240, 0) 0%,
-      rgba(220, 232, 240, 0.08) 46%,
-      rgba(199, 218, 230, 0.24) 100%
-    );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.9) 0%,
-    rgba(0, 0, 0, 0.52) 60%,
-    transparent 100%
+  background: radial-gradient(
+    340px 260px at var(--ptr-x) var(--ptr-y),
+    rgba(220, 232, 240, 0) 0%,
+    rgba(220, 232, 240, 0.08) 46%,
+    rgba(199, 218, 230, 0.24) 100%
   );
-  mask-image: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.9) 0%,
-    rgba(0, 0, 0, 0.52) 60%,
-    transparent 100%
-  );
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.52) 60%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.52) 60%, transparent 100%);
 }
 
-/* Two sparse geometric snow layers (pure CSS gradients — 2 DOM nodes total) */
 .frost-snow-far,
 .frost-snow-near {
   position: absolute;
@@ -114,7 +103,6 @@
     radial-gradient(circle 2px at 164px 206px, #f2f7fa 99%, transparent);
 }
 
-/* Solid wooden/slate window sill anchoring the hero bottom */
 .frost-sill {
   position: absolute;
   inset-inline: 0;
@@ -126,7 +114,29 @@
   pointer-events: none;
 }
 
-/* Crisp eyebrow tag (small-caps structural label, not puffy pill spam) */
+.frost-stage-skip {
+  position: absolute;
+  top: 5rem;
+  left: 1rem;
+  z-index: 20;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(20, 31, 40, 0.92);
+  color: var(--ink-gold);
+  border: 1px solid var(--fw-sash-strong);
+  cursor: pointer;
+}
+
+.frost-stage-skip:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
 .frost-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -145,7 +155,6 @@
   opacity: 0.7;
 }
 
-/* Architectural rectangular buttons (rounded-lg, 150ms color/border hover, zero scale) */
 .frost-btn-primary,
 .frost-btn-secondary {
   display: inline-flex;
@@ -157,7 +166,6 @@
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
@@ -190,7 +198,6 @@
   outline-offset: 2px;
 }
 
-/* Subtle chamfered window-pane feature frame (no backdrop-blur glassmorphism) */
 .frost-pane-frame {
   position: relative;
   border-radius: 10px;
@@ -204,7 +211,6 @@
   border-color: rgba(220, 232, 240, 0.5);
 }
 
-/* Subtle corner crystal notch (CSS borders only, zero SVG clutter) */
 .frost-pane-frame::before {
   content: "";
   position: absolute;
@@ -218,7 +224,40 @@
   pointer-events: none;
 }
 
-/* Ruled index ledger rows (replaces repetitive boxed card grids) */
+/* Etched frost gauge track (scaleX driven purely by P) */
+.frost-gauge-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(15, 24, 32, 0.9);
+  border: 1px solid var(--fw-sash-strong);
+  overflow: hidden;
+}
+
+.frost-gauge-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #4c829e 0%, #dce8f0 78%, var(--fw-amber) 100%);
+}
+
+/* Frosted glass example room-code tiles */
+.frost-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 54px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #2d3f4e 0%, #1d2b36 100%);
+  color: var(--ink-light);
+  border: 1px solid var(--fw-sash-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.3rem;
+  font-weight: 900;
+  box-shadow: 0 6px 14px rgba(var(--shadow-hue), 0.4);
+}
+
 .frost-ledger {
   border-top: 1px solid var(--fw-sash-strong);
 }
@@ -233,38 +272,6 @@
   border-bottom-color: rgba(220, 232, 240, 0.42);
 }
 
-/* Full-bleed tonal shift band for Engine chapter */
-.frost-band-muted {
-  background: linear-gradient(180deg, #141f28 0%, #182530 50%, #111a22 100%);
-  border-block: 1px solid var(--fw-sash);
-}
-
-/* Horizontal Stockfish calibration track */
-.frost-scale-track {
-  position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(20, 31, 40, 0.9);
-  border: 1px solid var(--fw-sash);
-  overflow: hidden;
-}
-
-.frost-scale-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #4c829e 0%, #b8cdd9 100%);
-}
-
-.frost-scale-fill-top {
-  background: linear-gradient(90deg, #7fb3cf 0%, var(--fw-amber) 100%);
-}
-
-/* Sash rule divider */
-.frost-rule {
-  color: rgba(220, 232, 240, 0.28);
-}
-
-/* Closing architectural band */
 .frost-cta-band {
   border-radius: 12px;
   background: linear-gradient(160deg, #21303c 0%, #141f28 100%);
@@ -272,106 +279,22 @@
   box-shadow: 0 14px 32px rgba(var(--shadow-hue), 0.46);
 }
 
-/* ── Scroll-Driven Animations (easy to adjust via :root/vars above) ────── */
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
-    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-pane-veil {
-      animation: frostClearPane linear both;
-      animation-timeline: scroll(root block);
-      animation-range: var(--frost-clear-start) var(--frost-clear-end);
-    }
-
-    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-snow-far {
-      animation: frostDriftFar linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0% 100%;
-    }
-
-    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-snow-near {
-      animation: frostDriftNear linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0% 100%;
-    }
-  }
-
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .frost-crystallize {
-      animation: frostCrystallizeIn linear both;
-      animation-timeline: view();
-      animation-range: entry 6% cover 30%;
-    }
-  }
-}
-
-@keyframes frostClearPane {
-  from { opacity: var(--frost-veil-base-opacity); }
-  to { opacity: 0.04; }
-}
-
-@keyframes frostDriftFar {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, var(--frost-snow-far-y), 0); }
-}
-
-@keyframes frostDriftNear {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, var(--frost-snow-near-y), 0); }
-}
-
-@keyframes frostCrystallizeIn {
-  from {
-    opacity: 0.88;
-    transform: translate3d(0, var(--frost-crystallize-y), 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Reduced motion & reduced effects: complete static visibility */
 @media (prefers-reduced-motion: reduce) {
-  .frost-hero {
-    --ptr-x: 66% !important;
-    --ptr-y: 34% !important;
-  }
-  .frost-pane-veil,
-  .frost-snow-far,
-  .frost-snow-near,
-  .frost-crystallize {
-    animation: none !important;
-    transform: none !important;
-  }
-  .frost-pane-veil {
-    opacity: 0.22;
-  }
-  .frost-btn-primary,
-  .frost-btn-secondary,
-  .frost-pane-frame,
-  .frost-ledger-row {
-    transition: none !important;
-  }
+  .frost-story-track { height: auto !important; }
+  .frost-stage { position: relative !important; height: auto !important; }
+  .frost-hero { --ptr-x: 66% !important; --ptr-y: 34% !important; }
+  .frost-pane-veil { opacity: 0.2 !important; }
+  .frost-snow-far, .frost-snow-near { transform: none !important; }
+  .frost-btn-primary, .frost-btn-secondary, .frost-pane-frame, .frost-ledger-row { transition: none !important; }
 }
 
-:root[data-reduce-motion="true"] :is(.frost-pane-veil, .frost-snow-far, .frost-snow-near, .frost-crystallize),
-:root[data-reduce-effects="true"] :is(.frost-pane-veil, .frost-snow-far, .frost-snow-near, .frost-crystallize) {
-  animation: none !important;
-  transform: none !important;
+:root[data-reduce-motion="true"] :is(.frost-story-track, .frost-stage),
+:root[data-reduce-effects="true"] :is(.frost-story-track, .frost-stage) {
+  height: auto !important;
+  position: relative !important;
 }
 
 :root[data-reduce-motion="true"] .frost-pane-veil,
 :root[data-reduce-effects="true"] .frost-pane-veil {
-  opacity: 0.22;
-}
-
-:root[data-reduce-motion="true"] .frost-hero,
-:root[data-reduce-effects="true"] .frost-hero {
-  --ptr-x: 66% !important;
-  --ptr-y: 34% !important;
-}
-
-@media (min-width: 640px) {
-  .frost-hero {
-    padding: 4rem 1.5rem 6rem;
-  }
+  opacity: 0.2 !important;
 }
