@@ -29,11 +29,41 @@
 }
 
 :root[data-theme="summer"][data-sun-night="true"] .summer-home-root {
+  --sh-teal: #dceef7;
   --sh-ink: #f2f6fa;
   --sh-muted: #b8cbd9;
   --sh-sand: #0d1b26;
   --sh-sunwash: #132635;
   --sh-dune: #0a1722;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-card {
+  background: linear-gradient(160deg, #172e40 0%, #10212e 100%);
+  border-color: rgba(158, 195, 220, 0.22);
+  box-shadow: 0 18px 36px -18px rgba(2, 8, 14, 0.72), inset 0 1px 0 rgba(158, 195, 220, 0.14);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-card p {
+  color: #b8cbd9;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find {
+  background: rgba(19, 37, 51, 0.94);
+  border-color: rgba(158, 195, 220, 0.28);
+  box-shadow: 0 14px 28px -16px rgba(2, 8, 14, 0.72), inset 0 1px 0 rgba(158, 195, 220, 0.12);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-btn {
+  background: var(--accent-brand);
+  color: #0d1b26;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-input {
+  color: #f2f6fa;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-input::placeholder {
+  color: #8ca8bd;
 }
 
 .summer-story {
@@ -312,19 +342,19 @@
   color: var(--sh-muted);
 }
 
-/* Centered search pill */
+/* Centered search pill — integrated rounded capsule with circular clay search medallion */
 .summer-find {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   max-width: 460px;
-  padding: 6px;
-  border-radius: 20px;
-  background: rgba(255, 252, 245, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  padding: 5px 14px 5px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 252, 245, 0.95);
+  border: 1px solid rgba(15, 76, 92, 0.16);
   box-shadow:
-    0 18px 36px -18px rgba(15, 76, 92, 0.34),
+    0 16px 32px -18px rgba(15, 76, 92, 0.34),
     inset 0 1px 0 #ffffff,
     inset 0 -2px 6px rgba(15, 76, 92, 0.06);
 }
@@ -332,43 +362,50 @@
 .summer-find:focus-within {
   box-shadow:
     0 18px 36px -18px rgba(15, 76, 92, 0.38),
-    0 0 0 3px rgba(15, 76, 92, 0.32);
+    0 0 0 3px rgba(15, 76, 92, 0.28);
 }
 
 .summer-find-btn {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   border: 0;
-  border-radius: 14px;
-  background: var(--sh-teal);
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #1b6d80 0%, #0f4c5c 100%);
   color: #fffcf5;
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow:
-    0 10px 20px -10px rgba(15, 76, 92, 0.55),
-    inset 0 2px 0 rgba(255, 255, 255, 0.22);
-  transition: background-color 150ms ease, transform 150ms ease;
+    0 6px 14px -6px rgba(15, 76, 92, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: filter 150ms ease, transform 150ms ease;
 }
 
 .summer-find-btn:hover {
-  background: #146377;
+  filter: brightness(1.08);
 }
 
 .summer-find-btn:active {
-  transform: translate3d(0, 1px, 0);
+  transform: scale(0.95);
 }
 
 .summer-find-input {
   flex: 1;
   min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: 400 16px var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font: 500 15px var(--font-summer-display), var(--font-body), system-ui, sans-serif;
   color: var(--sh-ink);
-  min-height: 44px;
+  min-height: 42px;
+}
+
+.summer-find-input:focus-visible {
+  outline: 0 !important;
+  animation: none !important;
+  box-shadow: none !important;
 }
 
 .summer-find-input::placeholder {
