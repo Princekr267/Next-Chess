@@ -136,3 +136,14 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/app/globals.css`: added `overflow-x: clip` on `html, body` to prevent horizontal scroll on narrow screens.
 - `src/components/nav.test.tsx`, `src/lib/themes/sun-cycle.test.ts`, `src/components/themes/ThemeProvider.test.tsx`: updated placement assertions for the moved Theme button & headless sky sun popover and added manual night + live-night microtask tests.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1167`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 498/498 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Cross-Page Sky & Time Sync
+
+### Changes
+- `src/styles/themes/summer.css` (`7.39 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): registered `@property --sun-cycle-sky-mid` and aligned both `:root[data-theme="summer"] body` and `.summer-sky-backdrop` to Home's exact 4-stop `168deg` gradient (`sky-top`, `sky-mid`, `sky-bottom`, `wash`); bound `.summer-ground-band` dune fill to `--sun-cycle-dune-bottom` (no more yellow sand under blue mornings).
+- `src/lib/themes/init-script.ts`: emitted `--sun-cycle-sky-top/mid/bottom/wash` and `--sun-cycle-dune-top/bottom` pre-paint (including night palette) so hard reloads on sub-pages match Home from pixel 0.
+- `src/lib/themes/sun-cycle.ts`: reference-counted `mountSunCycleSync()` via `WeakMap` per root so `/` ↔ `/profile` / `/history` / `/friends` transitions never clear `--sun-cycle-*` back to yellow midday defaults; added cross-tab `storage` listener so time/night/manual changes sync across open tabs.
+- `src/lib/themes/sun-cycle.test.ts`: added ref-counted page-transition sync test.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1187`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 499/499 tests passed.
