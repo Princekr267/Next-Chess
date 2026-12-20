@@ -469,9 +469,9 @@
 :root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) {
   background-color: var(--glaze-white) !important;
   background-image:
-    radial-gradient(circle at var(--sun-glaze-x, 50%) var(--sun-glaze-y, 14%), rgba(255, 255, 255, var(--sun-glaze-op, 0.22)) 0%, transparent 55%),
-    linear-gradient(var(--light-angle, 172deg), #ffffff 0%, #fff8eb 100%) !important;
-  border-color: rgba(14, 124, 134, 0.22);
+    radial-gradient(circle at var(--sun-glaze-x, 50%) var(--sun-glaze-y, 14%), var(--sc-card-spec, rgba(255, 255, 255, var(--sun-glaze-op, 0.22))) 0%, transparent 55%),
+    linear-gradient(var(--light-angle, 172deg), var(--sc-card-top, #ffffff) 0%, var(--sc-card-bot, #fff8eb) 100%) !important;
+  border-color: var(--sc-card-border, rgba(14, 124, 134, 0.22));
   box-shadow: var(--clay-shadow-card) !important;
   color: var(--ink-dark);
 }
@@ -515,9 +515,9 @@
 
 /* FRAME Board Coping & Static +-2% Per-Tile Ceramic Variation + Slow Coping Caustic Sheen */
 :root[data-theme="summer"] :is(.camp-board-tray, .board-angle) {
-  border-color: rgba(255, 255, 255, 0.92);
+  border-color: var(--sc-card-border, rgba(255, 255, 255, 0.92));
   box-shadow: var(--clay-shadow-board) !important;
-  background: linear-gradient(var(--light-angle, 172deg), #ffffff 0%, #fff6e8 100%) !important;
+  background: linear-gradient(var(--light-angle, 172deg), var(--sc-card-top, #ffffff) 0%, var(--sc-card-bot, #fff6e8) 100%) !important;
 }
 :root[data-theme="summer"] :is(.camp-board-tray, .board-angle) [class*="text-"] {
   color: var(--ink-dark) !important;
@@ -717,6 +717,10 @@
   --ink-warm-accent: #7ecae0;
   --ink-placeholder: #8ca8bd;
   --glaze-white: #132533;
+  --sc-card-top: #183042;
+  --sc-card-bot: #10212e;
+  --sc-card-spec: rgba(158, 195, 220, 0.08);
+  --sc-card-border: rgba(158, 195, 220, 0.24);
   --sand-dune: #0f202d;
   --summer-sand: #0d1b26;
   --summer-ink: #f2f6fa;
@@ -725,10 +729,9 @@
 :root[data-theme="summer"][data-sun-night="true"] :is(.focus-stage, .focus-stage::backdrop) {
   background: linear-gradient(168deg, #09131c 0%, #0d1b26 55%, #132533 100%) !important;
 }
-:root[data-theme="summer"][data-sun-night="true"] :is(.camp-card-canvas, .camp-card-dark, .camp-board-tray, .board-angle, .focus-panel, [role="dialog"]:not(dialog):not(.summer-sun-popover), dialog > div) {
-  background-color: #132533 !important;
-  background-image: linear-gradient(160deg, #183042 0%, #10212e 100%) !important;
-  border-color: rgba(158, 195, 220, 0.24) !important;
+:root[data-theme="summer"][data-sun-night="true"] :is(.focus-panel, [role="dialog"]:not(dialog):not(.summer-sun-popover), dialog > div) {
+  background: linear-gradient(160deg, var(--sc-card-top) 0%, var(--sc-card-bot) 100%) !important;
+  border-color: var(--sc-card-border) !important;
   color: #f2f6fa !important;
 }
 :root[data-theme="summer"][data-sun-night="true"] :is(.clay-inset, input:not([type="range"]), textarea, select, [class*="bg-white/"], .bg-amber-50, .bg-amber-100, [class*="bg-amber-950"], [class*="bg-slate-800"], [class*="bg-black/2"], [class*="bg-black/3"], [class*="bg-black/4"], .hearth-graph-paper) {

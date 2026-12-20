@@ -192,3 +192,11 @@ Append-only engineering log. Never rewrite or remove prior entries.
   - Excluded `[data-slide-active="true"]` from the night `.clay-chip` / `.clay-segment` solid background override and re-exposed `.sliding-selector[data-slide-positioned="true"] [data-slide-item="true"][data-slide-active="true"]` with transparent bg so the sliding selection pill on `Your Side` (`White` vs `Black`) is clearly visible with dark/light contrast.
 - `src/components/nav.tsx` & `src/components/nav.test.tsx`: highlighted `Play` when on `/play` (while keeping `/` completely unhighlighted); added unit test for `/play`.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1291`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Parameterize Card & Board Tray Gradients for Night Mode
+
+### Changes
+- `src/styles/themes/summer.css` (`7.97 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): parameterized `.camp-card-canvas`, `.camp-card-dark`, `.bg-[var(--clay-bg-surface)]`, `.bg-[var(--surface-panel-dark)]/95`, `.bg-[var(--surface-panel-dark-elevated)]`, `.camp-board-tray`, and `.board-angle` via `--sc-card-top`, `--sc-card-bot`, `--sc-card-spec`, and `--sc-card-border` — turning all `/play` side cards (`BOT ARENA`, `NOTATION LOG`, `0 MOVES`, `ACTIONS`) and Focus player strips (`BLACK`, `WHITE`) matte night navy with sharp ivory text.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1308`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.
