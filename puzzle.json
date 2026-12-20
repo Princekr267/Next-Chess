@@ -1,0 +1,2327 @@
+{
+    "features": [
+        {
+            "feature_idx": 0,
+            "name": "PuzzleId",
+            "type": {
+                "dtype": "large_string",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 1,
+            "name": "GameId",
+            "type": {
+                "dtype": "string",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 2,
+            "name": "FEN",
+            "type": {
+                "dtype": "large_string",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 3,
+            "name": "Moves",
+            "type": {
+                "dtype": "large_string",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 4,
+            "name": "Rating",
+            "type": {
+                "dtype": "uint16",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 5,
+            "name": "RatingDeviation",
+            "type": {
+                "dtype": "uint16",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 6,
+            "name": "Popularity",
+            "type": {
+                "dtype": "int8",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 7,
+            "name": "NbPlays",
+            "type": {
+                "dtype": "uint32",
+                "_type": "Value"
+            }
+        },
+        {
+            "feature_idx": 8,
+            "name": "Themes",
+            "type": {
+                "feature": {
+                    "dtype": "string",
+                    "_type": "Value"
+                },
+                "_type": "List"
+            }
+        },
+        {
+            "feature_idx": 9,
+            "name": "OpeningTags",
+            "type": {
+                "feature": {
+                    "dtype": "string",
+                    "_type": "Value"
+                },
+                "_type": "List"
+            }
+        }
+    ],
+    "rows": [
+        {
+            "row_idx": 0,
+            "row": {
+                "PuzzleId": "00008",
+                "GameId": "787zsVup/black#48",
+                "FEN": "r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2R1/PqP2bPP/7K b - - 0 24",
+                "Moves": "f2g3 e6e7 b2b1 b3c1 b1c1 h6c1",
+                "Rating": 1811,
+                "RatingDeviation": 76,
+                "Popularity": 95,
+                "NbPlays": 10282,
+                "Themes": [
+                    "crushing",
+                    "hangingPiece",
+                    "long",
+                    "middlegame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 1,
+            "row": {
+                "PuzzleId": "0000D",
+                "GameId": "F8M8OS71#53",
+                "FEN": "5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27",
+                "Moves": "d3d6 f8d8 d6d8 f6d8",
+                "Rating": 1529,
+                "RatingDeviation": 74,
+                "Popularity": 96,
+                "NbPlays": 37506,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 2,
+            "row": {
+                "PuzzleId": "0000H",
+                "GameId": "EwHRkfas#29",
+                "FEN": "r4rk1/pp3ppp/8/2bqp2b/3N4/P2Bn2P/1PPN1P2/R1BQ1RK1 w - - 1 15",
+                "Moves": "d1h5 d5g2",
+                "Rating": 1554,
+                "RatingDeviation": 223,
+                "Popularity": 100,
+                "NbPlays": 11,
+                "Themes": [
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": [
+                    "French_Defense",
+                    "French_Defense_Tarrasch_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 3,
+            "row": {
+                "PuzzleId": "0008Q",
+                "GameId": "MQSyb3KW#127",
+                "FEN": "8/4R3/1p2P3/p4r2/P6p/1P3Pk1/4K3/8 w - - 1 64",
+                "Moves": "e7f7 f5e5 e2f1 e5e6",
+                "Rating": 1383,
+                "RatingDeviation": 81,
+                "Popularity": 92,
+                "NbPlays": 771,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "rookEndgame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 4,
+            "row": {
+                "PuzzleId": "0009B",
+                "GameId": "4MWQCxQ6/black#32",
+                "FEN": "r2qr1k1/b1p2ppp/pp4n1/P1P1p3/4P1n1/B2P2Pb/3NBP1P/RN1QR1K1 b - - 1 16",
+                "Moves": "b6c5 e2g4 h3g4 d1g4",
+                "Rating": 1084,
+                "RatingDeviation": 74,
+                "Popularity": 88,
+                "NbPlays": 611,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Kings_Pawn_Game",
+                    "Kings_Pawn_Game_Leonardis_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 5,
+            "row": {
+                "PuzzleId": "000Pw",
+                "GameId": "au2lCK5o#73",
+                "FEN": "6k1/5p1p/4p3/4q3/3nN3/2Q3P1/PP3P1P/6K1 w - - 2 37",
+                "Moves": "e4d2 d4e2 g1f1 e2c3",
+                "Rating": 1530,
+                "RatingDeviation": 76,
+                "Popularity": 92,
+                "NbPlays": 630,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "fork",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 6,
+            "row": {
+                "PuzzleId": "000Sa",
+                "GameId": "lTTa9lwd/black#64",
+                "FEN": "2Q2bk1/5p1p/p5p1/2p3P1/2r1B3/7P/qPQ2P2/2K4R b - - 0 32",
+                "Moves": "c4c2 e4c2 a2a1 c2b1",
+                "Rating": 1476,
+                "RatingDeviation": 76,
+                "Popularity": 97,
+                "NbPlays": 2827,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 7,
+            "row": {
+                "PuzzleId": "000VW",
+                "GameId": "e9AY2m5j/black#50",
+                "FEN": "r4r2/1p3pkp/p5p1/3R1N1Q/3P4/8/P1q2P2/3R2K1 b - - 3 25",
+                "Moves": "g6f5 d5c5 c2e4 h5g5 g7h8 g5f6",
+                "Rating": 2873,
+                "RatingDeviation": 109,
+                "Popularity": 85,
+                "NbPlays": 323,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 8,
+            "row": {
+                "PuzzleId": "000Vc",
+                "GameId": "l6AejDMO#105",
+                "FEN": "8/8/4k1p1/2KpP2p/5PP1/8/8/8 w - - 0 53",
+                "Moves": "g4h5 g6h5 f4f5 e6e5 f5f6 e5f6",
+                "Rating": 1569,
+                "RatingDeviation": 79,
+                "Popularity": 75,
+                "NbPlays": 115,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "long",
+                    "pawnEndgame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 9,
+            "row": {
+                "PuzzleId": "000Zo",
+                "GameId": "n8Ff742v#69",
+                "FEN": "4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35",
+                "Moves": "e5f6 e8e1 g1f2 e1f1",
+                "Rating": 1363,
+                "RatingDeviation": 76,
+                "Popularity": 86,
+                "NbPlays": 657,
+                "Themes": [
+                    "endgame",
+                    "mate",
+                    "mateIn2",
+                    "operaMate",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 10,
+            "row": {
+                "PuzzleId": "000aY",
+                "GameId": "iihZGl6t#29",
+                "FEN": "r4rk1/pp3ppp/2n1b3/q1pp2B1/8/P1Q2NP1/1PP1PP1P/2KR3R w - - 0 15",
+                "Moves": "g5e7 a5c3 b2c3 c6e7",
+                "Rating": 1412,
+                "RatingDeviation": 79,
+                "Popularity": 75,
+                "NbPlays": 529,
+                "Themes": [
+                    "advantage",
+                    "master",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Benoni_Defense",
+                    "Benoni_Defense_Benoni-Indian_Defense"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 11,
+            "row": {
+                "PuzzleId": "000c8",
+                "GameId": "YXBq0z8X#55",
+                "FEN": "6k1/Bp3pp1/p3p3/3pPn1p/N4P1q/P2Q1R1P/1P4PK/2r5 w - - 0 28",
+                "Moves": "a4c5 h4e1 f3f1 e1f1 d3f1 c1f1",
+                "Rating": 1478,
+                "RatingDeviation": 94,
+                "Popularity": 100,
+                "NbPlays": 36,
+                "Themes": [
+                    "crushing",
+                    "long",
+                    "middlegame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 12,
+            "row": {
+                "PuzzleId": "000h0",
+                "GameId": "OWe6M5dF#43",
+                "FEN": "5rk1/p5p1/3bpr1p/1Pp4q/3pR3/1P1Q1N2/P4PPP/4R1K1 w - - 4 22",
+                "Moves": "e4e6 f6f3 g2f3 h5h2 g1f1 h2h3 f1e2 h3e6",
+                "Rating": 2048,
+                "RatingDeviation": 78,
+                "Popularity": 89,
+                "NbPlays": 202,
+                "Themes": [
+                    "advantage",
+                    "interference",
+                    "kingsideAttack",
+                    "middlegame",
+                    "veryLong"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 13,
+            "row": {
+                "PuzzleId": "000hf",
+                "GameId": "71ygsFeE/black#38",
+                "FEN": "r1bqk2r/pp1nbNp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 b kq - 0 19",
+                "Moves": "e8f7 e2e6 f7f8 e6f7",
+                "Rating": 1391,
+                "RatingDeviation": 78,
+                "Popularity": 92,
+                "NbPlays": 783,
+                "Themes": [
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Horwitz_Defense",
+                    "Horwitz_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 14,
+            "row": {
+                "PuzzleId": "000jr",
+                "GameId": "JgxFj109/black#66",
+                "FEN": "5k2/1p4pp/p5n1/5Q2/3BpP2/1P2PP1K/P1q4P/7r b - - 1 33",
+                "Moves": "f8g8 f5d5 g8f8 d4c5 c2c5 d5c5",
+                "Rating": 2152,
+                "RatingDeviation": 77,
+                "Popularity": 69,
+                "NbPlays": 91,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 15,
+            "row": {
+                "PuzzleId": "000lC",
+                "GameId": "vaqz2bx6#37",
+                "FEN": "3r3r/pQNk1ppp/1qnb1n2/1B6/8/8/PPP3PP/3R1R1K w - - 5 19",
+                "Moves": "d1d6 d7d6 b7b6 a7b6",
+                "Rating": 1356,
+                "RatingDeviation": 76,
+                "Popularity": 94,
+                "NbPlays": 4709,
+                "Themes": [
+                    "advantage",
+                    "hangingPiece",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 16,
+            "row": {
+                "PuzzleId": "000mr",
+                "GameId": "8sVpuwso#81",
+                "FEN": "5r1k/5rp1/p7/1b2B2p/1P1P1Pq1/2R1Q3/P3p1P1/2R3K1 w - - 0 41",
+                "Moves": "e3g3 f7f4 e5f4 f8f4",
+                "Rating": 1943,
+                "RatingDeviation": 83,
+                "Popularity": 62,
+                "NbPlays": 116,
+                "Themes": [
+                    "crushing",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 17,
+            "row": {
+                "PuzzleId": "000o3",
+                "GameId": "BAY91mF3/black#86",
+                "FEN": "8/2p1k3/6p1/1p1P1p2/1P3P2/3K2Pp/7P/8 b - - 1 43",
+                "Moves": "e7d6 d3d4 g6g5 f4g5",
+                "Rating": 959,
+                "RatingDeviation": 78,
+                "Popularity": 87,
+                "NbPlays": 190,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "pawnEndgame",
+                    "short",
+                    "zugzwang"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 18,
+            "row": {
+                "PuzzleId": "000pA",
+                "GameId": "3dA5upN3#47",
+                "FEN": "5rk1/5pp1/7p/3p4/1ppPn3/1K2PPP1/1P2N1P1/r4R1R w - - 0 24",
+                "Moves": "b3b4 f8b8",
+                "Rating": 1162,
+                "RatingDeviation": 88,
+                "Popularity": 100,
+                "NbPlays": 55,
+                "Themes": [
+                    "endgame",
+                    "mate",
+                    "mateIn1",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 19,
+            "row": {
+                "PuzzleId": "000qP",
+                "GameId": "r4xUR6fC#101",
+                "FEN": "8/7R/8/5p2/4bk1P/8/2r2K2/6R1 w - - 7 51",
+                "Moves": "f2f1 f4f3 f1e1 c2c1 e1d2 c1g1",
+                "Rating": 2167,
+                "RatingDeviation": 76,
+                "Popularity": 94,
+                "NbPlays": 2029,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "exposedKing",
+                    "long",
+                    "skewer"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 20,
+            "row": {
+                "PuzzleId": "000rO",
+                "GameId": "tzeeBEc2#115",
+                "FEN": "3R4/8/K7/pB2b3/1p6/1P2k3/3p4/8 w - - 4 58",
+                "Moves": "a6a5 e5c7 a5b4 c7d8",
+                "Rating": 1110,
+                "RatingDeviation": 82,
+                "Popularity": 85,
+                "NbPlays": 74,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "fork",
+                    "master",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 21,
+            "row": {
+                "PuzzleId": "000rZ",
+                "GameId": "seIMDWkD#25",
+                "FEN": "2kr1b1r/p1p2pp1/2pqb3/7p/3N2n1/2NPB3/PPP2PPP/R2Q1RK1 w - - 2 13",
+                "Moves": "d4e6 d6h2",
+                "Rating": 662,
+                "RatingDeviation": 90,
+                "Popularity": 100,
+                "NbPlays": 636,
+                "Themes": [
+                    "kingsideAttack",
+                    "mate",
+                    "mateIn1",
+                    "oneMove",
+                    "opening"
+                ],
+                "OpeningTags": [
+                    "Scandinavian_Defense",
+                    "Scandinavian_Defense_Modern_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 22,
+            "row": {
+                "PuzzleId": "00143",
+                "GameId": "jcuxlI63/black#34",
+                "FEN": "r2q1rk1/5ppp/1np5/p1b5/2p1B3/P7/1P3PPP/R1BQ1RK1 b - - 1 17",
+                "Moves": "d8f6 d1h5 h7h6 h5c5",
+                "Rating": 1797,
+                "RatingDeviation": 76,
+                "Popularity": 91,
+                "NbPlays": 2948,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Scotch_Game",
+                    "Scotch_Game_Mieses_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 23,
+            "row": {
+                "PuzzleId": "0017R",
+                "GameId": "ol84k0z4/black#24",
+                "FEN": "r2qk2r/pp2ppbp/1n1p2p1/3Pn3/2P5/2NBBP1P/PP3P2/R2QK2R b KQkq - 0 12",
+                "Moves": "e5c4 d3c4 b6c4 d1a4 d8d7 a4c4",
+                "Rating": 1655,
+                "RatingDeviation": 77,
+                "Popularity": 95,
+                "NbPlays": 6539,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "long",
+                    "middlegame"
+                ],
+                "OpeningTags": [
+                    "Alekhine_Defense",
+                    "Alekhine_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 24,
+            "row": {
+                "PuzzleId": "0018P",
+                "GameId": "Xg1Gtfjr/black#88",
+                "FEN": "5R2/1p6/p1p5/2P1rk2/2K3p1/2P1p1P1/1P5P/8 b - - 1 44",
+                "Moves": "f5e6 f8e8 e6f5 e8e5 f5e5 c4d3 e5d5 d3e3 a6a5 e3f4 d5c4 f4g4",
+                "Rating": 1903,
+                "RatingDeviation": 77,
+                "Popularity": 91,
+                "NbPlays": 246,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "exposedKing",
+                    "rookEndgame",
+                    "veryLong"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 25,
+            "row": {
+                "PuzzleId": "0018S",
+                "GameId": "H1ARO2GL/black#40",
+                "FEN": "2kr3r/pp3p2/4p2p/1N1p2p1/3Q4/1P1P4/2q2PPP/5RK1 b - - 1 20",
+                "Moves": "b7b6 d4a1 a7a5 f1c1",
+                "Rating": 2608,
+                "RatingDeviation": 121,
+                "Popularity": 90,
+                "NbPlays": 1895,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 26,
+            "row": {
+                "PuzzleId": "001Fg",
+                "GameId": "y0QalMAw#59",
+                "FEN": "2R2r1k/pQ4pp/5rp1/3B4/q2n4/7P/P4PP1/5RK1 w - - 3 30",
+                "Moves": "c8c7 d4e2 g1h2 a4f4 h2h1 e2g3 f2g3 f4f1",
+                "Rating": 1256,
+                "RatingDeviation": 77,
+                "Popularity": 96,
+                "NbPlays": 3160,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "veryLong"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 27,
+            "row": {
+                "PuzzleId": "001Hi",
+                "GameId": "tUkE0z1z/black#46",
+                "FEN": "6k1/pp1r1pp1/1qp1p2p/4P2P/5Q2/1P4R1/P1Pr1PP1/R5K1 b - - 4 23",
+                "Moves": "b6d4 f4f6 d4f2 f6f2 d2f2 g1f2",
+                "Rating": 2391,
+                "RatingDeviation": 115,
+                "Popularity": 66,
+                "NbPlays": 35,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "long",
+                    "pin"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 28,
+            "row": {
+                "PuzzleId": "001KR",
+                "GameId": "TaT1Zl7z/black#56",
+                "FEN": "6Qk/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K b - - 0 28",
+                "Moves": "h8g8 f1f8",
+                "Rating": 563,
+                "RatingDeviation": 81,
+                "Popularity": 100,
+                "NbPlays": 185,
+                "Themes": [
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 29,
+            "row": {
+                "PuzzleId": "001Oo",
+                "GameId": "8IKs77O9/black#46",
+                "FEN": "6k1/4p1bp/6p1/1p1pP3/1PpPp3/2P1P3/Q2B1KPP/3q4 b - - 2 23",
+                "Moves": "d1a4 a2a4 b5a4 b4b5 g8f7 b5b6",
+                "Rating": 2078,
+                "RatingDeviation": 78,
+                "Popularity": 84,
+                "NbPlays": 63,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "long",
+                    "quietMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 30,
+            "row": {
+                "PuzzleId": "001Wz",
+                "GameId": "84RH3LaP/black#42",
+                "FEN": "4r1k1/5ppp/r1p5/p1n1RP2/8/2P2N1P/2P3P1/3R2K1 b - - 0 21",
+                "Moves": "e8e5 d1d8 e5e8 d8e8",
+                "Rating": 1118,
+                "RatingDeviation": 82,
+                "Popularity": 89,
+                "NbPlays": 86,
+                "Themes": [
+                    "backRankMate",
+                    "endgame",
+                    "mate",
+                    "mateIn2",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 31,
+            "row": {
+                "PuzzleId": "001XA",
+                "GameId": "KZRiN695/black#46",
+                "FEN": "1qr2rk1/pb2bppp/8/8/2p1N3/P1Bn2P1/2Q2PBP/1R3RK1 b - - 3 23",
+                "Moves": "b8c7 b1b7 c7b7 e4f6 e7f6 g2b7",
+                "Rating": 1687,
+                "RatingDeviation": 75,
+                "Popularity": 91,
+                "NbPlays": 1351,
+                "Themes": [
+                    "crushing",
+                    "discoveredAttack",
+                    "long",
+                    "master",
+                    "middlegame",
+                    "sacrifice"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 32,
+            "row": {
+                "PuzzleId": "001aK",
+                "GameId": "Epr0AiEh/black#66",
+                "FEN": "6k1/5p2/4p3/P1B5/2P4P/4Pnp1/Rb1rN3/5K2 b - - 1 33",
+                "Moves": "d2e2 f1e2 g3g2 e3e4 f3d4 e2f2",
+                "Rating": 2056,
+                "RatingDeviation": 75,
+                "Popularity": 91,
+                "NbPlays": 974,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "hangingPiece",
+                    "long",
+                    "quietMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 33,
+            "row": {
+                "PuzzleId": "001cr",
+                "GameId": "7FFNwibw/black#76",
+                "FEN": "8/3B2pp/p5k1/2p3P1/1p1p1K2/8/1P6/8 b - - 0 38",
+                "Moves": "c5c4 d7e8",
+                "Rating": 1517,
+                "RatingDeviation": 82,
+                "Popularity": 94,
+                "NbPlays": 3475,
+                "Themes": [
+                    "bishopEndgame",
+                    "endgame",
+                    "mate",
+                    "mateIn1",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 34,
+            "row": {
+                "PuzzleId": "001gi",
+                "GameId": "1sV2Hr22#35",
+                "FEN": "r6r/1pNk1ppp/2np4/b3p3/4P1b1/N1Q5/P4PPP/R3KB1R w KQ - 3 18",
+                "Moves": "c7a8 a5c3",
+                "Rating": 785,
+                "RatingDeviation": 114,
+                "Popularity": 69,
+                "NbPlays": 283,
+                "Themes": [
+                    "bodenMate",
+                    "hangingPiece",
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": [
+                    "Sicilian_Defense",
+                    "Sicilian_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 35,
+            "row": {
+                "PuzzleId": "001h8",
+                "GameId": "IxCahP6X/black#68",
+                "FEN": "2r3k1/2r4p/4p1p1/1p1q1pP1/p1bP1P1Q/P6R/5B2/2R3K1 b - - 5 34",
+                "Moves": "c4e2 h4h7 c7h7 c1c8 g8g7 c8c7",
+                "Rating": 1749,
+                "RatingDeviation": 77,
+                "Popularity": 88,
+                "NbPlays": 621,
+                "Themes": [
+                    "crushing",
+                    "deflection",
+                    "kingsideAttack",
+                    "long",
+                    "middlegame",
+                    "sacrifice"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 36,
+            "row": {
+                "PuzzleId": "001kG",
+                "GameId": "xXAEaVto/black#22",
+                "FEN": "rnbq3r/1p2bkpp/p4n2/8/2pNP3/2N5/PPP3PP/R1BQ1RK1 b - - 1 11",
+                "Moves": "e7c5 d1h5 f7g8 h5c5",
+                "Rating": 1974,
+                "RatingDeviation": 76,
+                "Popularity": 93,
+                "NbPlays": 1232,
+                "Themes": [
+                    "advantage",
+                    "opening",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Sicilian_Defense",
+                    "Sicilian_Defense_Najdorf_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 37,
+            "row": {
+                "PuzzleId": "001m3",
+                "GameId": "LELOz22f#75",
+                "FEN": "7r/6k1/2b1pp2/8/P1N3p1/5nP1/4RP2/Q4K2 w - - 2 38",
+                "Moves": "e2e6 h8h1 f1e2 h1a1",
+                "Rating": 1455,
+                "RatingDeviation": 77,
+                "Popularity": 87,
+                "NbPlays": 281,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "short",
+                    "skewer"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 38,
+            "row": {
+                "PuzzleId": "001om",
+                "GameId": "VWOIWtIh#51",
+                "FEN": "5r1k/pp4pp/5p2/1BbQp1r1/6K1/7P/1PP3P1/3R3R w - - 2 26",
+                "Moves": "g4h4 c5f2 g2g3 f2g3",
+                "Rating": 1018,
+                "RatingDeviation": 80,
+                "Popularity": 89,
+                "NbPlays": 227,
+                "Themes": [
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "morphysMate",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 39,
+            "row": {
+                "PuzzleId": "001pC",
+                "GameId": "d04UP3XD#35",
+                "FEN": "r4rk1/pp3ppp/3b4/2p1pPB1/7N/2PP3n/PP4PP/R2Q1RqK w - - 5 18",
+                "Moves": "f1g1 h3f2",
+                "Rating": 848,
+                "RatingDeviation": 77,
+                "Popularity": 91,
+                "NbPlays": 437,
+                "Themes": [
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove",
+                    "smotheredMate"
+                ],
+                "OpeningTags": [
+                    "Sicilian_Defense",
+                    "Sicilian_Defense_McDonnell_Attack"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 40,
+            "row": {
+                "PuzzleId": "001u3",
+                "GameId": "BBn6ipaK/black#66",
+                "FEN": "2r3k1/p1q2pp1/Q3p2p/b1Np4/2nP1P2/4P1P1/5K1P/2B1N3 b - - 3 33",
+                "Moves": "c7b6 a6c8 g8h7 c8b7",
+                "Rating": 2190,
+                "RatingDeviation": 80,
+                "Popularity": 55,
+                "NbPlays": 82,
+                "Themes": [
+                    "advantage",
+                    "hangingPiece",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 41,
+            "row": {
+                "PuzzleId": "001uD",
+                "GameId": "2qkVLUl6/black#64",
+                "FEN": "6k1/1p3pp1/1p5p/2r1p3/2n5/r3PN2/2RnNPPP/2R3K1 b - - 1 32",
+                "Moves": "f7f6 f3d2 c4d2 c2d2 c5c1 e2c1",
+                "Rating": 1890,
+                "RatingDeviation": 79,
+                "Popularity": 92,
+                "NbPlays": 989,
+                "Themes": [
+                    "advantage",
+                    "long",
+                    "middlegame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 42,
+            "row": {
+                "PuzzleId": "001w5",
+                "GameId": "0e1vxAEn/black#58",
+                "FEN": "1rb2rk1/q5P1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 b - - 0 29",
+                "Moves": "f8f7 c2h7 g8h7 g7g8q",
+                "Rating": 1034,
+                "RatingDeviation": 83,
+                "Popularity": 85,
+                "NbPlays": 220,
+                "Themes": [
+                    "advancedPawn",
+                    "attraction",
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "promotion",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 43,
+            "row": {
+                "PuzzleId": "001wR",
+                "GameId": "ruvbd9JW/black#52",
+                "FEN": "6nr/pp3p1p/k1p5/8/1QN5/2P1P3/4KPqP/8 b - - 5 26",
+                "Moves": "b7b5 b4a5 a6b7 c4d6 b7b8 a5d8",
+                "Rating": 1152,
+                "RatingDeviation": 85,
+                "Popularity": 93,
+                "NbPlays": 2632,
+                "Themes": [
+                    "endgame",
+                    "long",
+                    "mate",
+                    "mateIn3"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 44,
+            "row": {
+                "PuzzleId": "001wb",
+                "GameId": "hNzYRMWP#33",
+                "FEN": "r3k2r/pb1p1ppp/1b4q1/1Q2P3/8/2NP1Pn1/PP4PP/R1B2R1K w kq - 1 17",
+                "Moves": "h2g3 g6h5",
+                "Rating": 1149,
+                "RatingDeviation": 76,
+                "Popularity": 95,
+                "NbPlays": 290,
+                "Themes": [
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": [
+                    "Ruy_Lopez",
+                    "Ruy_Lopez_Bird_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 45,
+            "row": {
+                "PuzzleId": "001wr",
+                "GameId": "KnJ2mojX#35",
+                "FEN": "r4rk1/p3ppbp/Pp1q1np1/3PpbB1/2B5/2N5/1PPQ1PPP/3RR1K1 w - - 4 18",
+                "Moves": "f2f3 d6c5 g1h1 c5c4",
+                "Rating": 989,
+                "RatingDeviation": 75,
+                "Popularity": 97,
+                "NbPlays": 2532,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "master",
+                    "masterVsMaster",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Pirc_Defense",
+                    "Pirc_Defense_Classical_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 46,
+            "row": {
+                "PuzzleId": "001xO",
+                "GameId": "fNCePFgY#37",
+                "FEN": "k1r1b3/p1r1nppp/1p1qpn2/2Np4/1P1P4/PQRBPN2/5PPP/2R3K1 w - - 0 19",
+                "Moves": "d3a6 b6c5 a6c8 c5c4",
+                "Rating": 1780,
+                "RatingDeviation": 76,
+                "Popularity": 91,
+                "NbPlays": 1394,
+                "Themes": [
+                    "crushing",
+                    "master",
+                    "masterVsMaster",
+                    "middlegame",
+                    "sacrifice",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Slav_Defense",
+                    "Slav_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 47,
+            "row": {
+                "PuzzleId": "001xl",
+                "GameId": "bEQkfPQD/black#80",
+                "FEN": "8/4R1k1/p5pp/3B4/5q2/8/5P1P/6K1 b - - 5 40",
+                "Moves": "g7f6 e7f7 f6e5 f7f4",
+                "Rating": 1299,
+                "RatingDeviation": 80,
+                "Popularity": 94,
+                "NbPlays": 11934,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "master",
+                    "masterVsMaster",
+                    "short",
+                    "skewer",
+                    "superGM"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 48,
+            "row": {
+                "PuzzleId": "002CP",
+                "GameId": "pHZnIFdb#47",
+                "FEN": "r5k1/pp4pp/4p1q1/4p3/3n4/P5P1/1PP2Q1P/2KR1R2 w - - 4 24",
+                "Moves": "f2e3 g6c2",
+                "Rating": 923,
+                "RatingDeviation": 85,
+                "Popularity": 69,
+                "NbPlays": 91,
+                "Themes": [
+                    "endgame",
+                    "mate",
+                    "mateIn1",
+                    "oneMove",
+                    "queensideAttack"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 49,
+            "row": {
+                "PuzzleId": "002Ds",
+                "GameId": "2SrvOtZN/black#90",
+                "FEN": "8/1pp5/p2p4/P2Pk2p/1PP1p2P/2n1K2P/3N4/8 b - - 0 45",
+                "Moves": "b7b6 b4b5 c3d1 e3e2 a6b5 a5a6",
+                "Rating": 1992,
+                "RatingDeviation": 76,
+                "Popularity": 90,
+                "NbPlays": 119,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "knightEndgame",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 50,
+            "row": {
+                "PuzzleId": "002GQ",
+                "GameId": "2K7g2pDT#55",
+                "FEN": "5rk1/5ppp/4p3/4N3/8/1Pn5/5PPP/5RK1 w - - 0 28",
+                "Moves": "f1c1 c3e2 g1f1 e2c1",
+                "Rating": 653,
+                "RatingDeviation": 83,
+                "Popularity": 73,
+                "NbPlays": 137,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "fork",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 51,
+            "row": {
+                "PuzzleId": "002HE",
+                "GameId": "U21EXYdv#39",
+                "FEN": "1qr2rk1/1p1p1ppp/pB2p1n1/7n/2P1P3/1Q2NP1P/PP2B1Pb/3R1RK1 w - - 1 20",
+                "Moves": "g1f2 b8g3",
+                "Rating": 1116,
+                "RatingDeviation": 77,
+                "Popularity": 94,
+                "NbPlays": 509,
+                "Themes": [
+                    "master",
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 52,
+            "row": {
+                "PuzzleId": "002Hv",
+                "GameId": "rLJ8Hp1v#111",
+                "FEN": "8/8/8/3N2p1/5b2/3p3P/5kP1/3K4 w - - 16 56",
+                "Moves": "d5f4 g5f4 h3h4 f2g2 h4h5 f4f3 d1d2 f3f2",
+                "Rating": 1621,
+                "RatingDeviation": 86,
+                "Popularity": 63,
+                "NbPlays": 28,
+                "Themes": [
+                    "advancedPawn",
+                    "crushing",
+                    "endgame",
+                    "veryLong"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 53,
+            "row": {
+                "PuzzleId": "002IE",
+                "GameId": "fDwvVUIp/black#32",
+                "FEN": "r3brk1/5pp1/p1nqpn1p/P2pN3/2pP4/2P1PN2/5PPP/RB1QK2R b KQ - 4 16",
+                "Moves": "c6e5 d4e5 d6e7 e5f6",
+                "Rating": 1229,
+                "RatingDeviation": 84,
+                "Popularity": 74,
+                "NbPlays": 40,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Queens_Pawn_Game",
+                    "Queens_Pawn_Game_Accelerated_London_System"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 54,
+            "row": {
+                "PuzzleId": "002KJ",
+                "GameId": "2NpTzh7O/black#20",
+                "FEN": "r3kb1r/ppq2ppp/4pn2/2Ppn3/1P4bP/2P2N2/P3BPP1/RNBQ1RK1 b kq - 2 10",
+                "Moves": "f8e7 f3e5 c7e5 e2g4",
+                "Rating": 1569,
+                "RatingDeviation": 78,
+                "Popularity": 90,
+                "NbPlays": 1737,
+                "Themes": [
+                    "crushing",
+                    "discoveredAttack",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Caro-Kann_Defense",
+                    "Caro-Kann_Defense_Advance_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 55,
+            "row": {
+                "PuzzleId": "002LF",
+                "GameId": "md88dHiL/black#76",
+                "FEN": "7r/p2q1pk1/1pp3p1/8/6P1/4Q3/PP1R1P1r/5KN1 b - - 0 38",
+                "Moves": "d7g4 e3e5 f7f6 e5c7 g7h6 c7h2",
+                "Rating": 2185,
+                "RatingDeviation": 82,
+                "Popularity": 91,
+                "NbPlays": 618,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "interference",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 56,
+            "row": {
+                "PuzzleId": "002LW",
+                "GameId": "0khwj5dv/black#56",
+                "FEN": "3r1rk1/1b1n1pp1/3p4/p4PPQ/4P3/3q1BN1/8/2R2RK1 b - - 1 28",
+                "Moves": "d7e5 f5f6 e5f3 f1f3",
+                "Rating": 2464,
+                "RatingDeviation": 88,
+                "Popularity": 78,
+                "NbPlays": 115,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 57,
+            "row": {
+                "PuzzleId": "002Mm",
+                "GameId": "wAkPv4uG/black#32",
+                "FEN": "rn1qr1k1/ppp3pQ/3p1pP1/3Pp3/2P1P3/8/PP3PP1/R1B1K3 b Q - 2 16",
+                "Moves": "g8f8 h7h8 f8e7 h8g7",
+                "Rating": 927,
+                "RatingDeviation": 82,
+                "Popularity": 97,
+                "NbPlays": 248,
+                "Themes": [
+                    "deflection",
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Three_Knights_Opening",
+                    "Three_Knights_Opening_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 58,
+            "row": {
+                "PuzzleId": "002O7",
+                "GameId": "dFEPPiEc/black#28",
+                "FEN": "r3qrk1/2p2pp1/p2bpn1p/2ppNb2/3P1P2/1PP1P1B1/P2N2PP/R2Q1RK1 b - - 0 14",
+                "Moves": "f5g4 e5g4 f6g4 d1g4",
+                "Rating": 1008,
+                "RatingDeviation": 97,
+                "Popularity": 91,
+                "NbPlays": 357,
+                "Themes": [
+                    "crushing",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Queens_Pawn_Game",
+                    "Queens_Pawn_Game_Accelerated_London_System"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 59,
+            "row": {
+                "PuzzleId": "002Q2",
+                "GameId": "yqAJ1jMv#55",
+                "FEN": "7k/p4R1p/3p3r/2pN1n2/2PbBBb1/3P2P1/P3r3/5R1K w - - 1 28",
+                "Moves": "f4h6 f5g3",
+                "Rating": 956,
+                "RatingDeviation": 79,
+                "Popularity": 100,
+                "NbPlays": 454,
+                "Themes": [
+                    "cornerMate",
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 60,
+            "row": {
+                "PuzzleId": "002Tf",
+                "GameId": "Zq56PwHK#13",
+                "FEN": "r3kbnr/ppp1qppp/2n5/3pP3/5B2/4PQ2/PPP2PPP/RN2KB1R w KQkq - 1 7",
+                "Moves": "f1b5 e7b4 b1c3 b4b2",
+                "Rating": 1561,
+                "RatingDeviation": 76,
+                "Popularity": 84,
+                "NbPlays": 182,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "opening",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Queens_Pawn_Game",
+                    "Queens_Pawn_Game_Chigorin_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 61,
+            "row": {
+                "PuzzleId": "002Ua",
+                "GameId": "06i3eMVp#31",
+                "FEN": "r4rk1/pp3ppp/3p1q2/P1P1p3/2B5/2B2n2/2P2P1P/R2Q1RK1 w - - 0 16",
+                "Moves": "g1h1 f6f4 d1f3 f4f3",
+                "Rating": 1666,
+                "RatingDeviation": 76,
+                "Popularity": 94,
+                "NbPlays": 8469,
+                "Themes": [
+                    "crushing",
+                    "kingsideAttack",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Sicilian_Defense",
+                    "Sicilian_Defense_Lowenthal_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 62,
+            "row": {
+                "PuzzleId": "002Uy",
+                "GameId": "sLU7YN1A#127",
+                "FEN": "8/8/1p6/k7/P1R5/1K5r/8/8 w - - 26 64",
+                "Moves": "c4c3 h3c3 b3c3 a5a4 c3b2 a4b4",
+                "Rating": 1565,
+                "RatingDeviation": 75,
+                "Popularity": 97,
+                "NbPlays": 7408,
+                "Themes": [
+                    "crushing",
+                    "defensiveMove",
+                    "endgame",
+                    "long",
+                    "rookEndgame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 63,
+            "row": {
+                "PuzzleId": "002VP",
+                "GameId": "7yJGEbUK/black#88",
+                "FEN": "8/6p1/2B1bn2/6k1/3B4/6K1/4P3/8 b - - 4 44",
+                "Moves": "e6d5 d4f6 g5f5 c6d5",
+                "Rating": 1466,
+                "RatingDeviation": 80,
+                "Popularity": 72,
+                "NbPlays": 145,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 64,
+            "row": {
+                "PuzzleId": "002X3",
+                "GameId": "yshS3bLB/black#66",
+                "FEN": "6k1/2q2p1p/4pPp1/4P3/p1pP1P2/RrP5/6QP/4B1K1 b - - 0 33",
+                "Moves": "b3a3 g2a8 c7b8 a8b8",
+                "Rating": 914,
+                "RatingDeviation": 157,
+                "Popularity": 100,
+                "NbPlays": 13,
+                "Themes": [
+                    "endgame",
+                    "mate",
+                    "mateIn2",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 65,
+            "row": {
+                "PuzzleId": "002Z9",
+                "GameId": "Ek4aENjD/black#68",
+                "FEN": "4r1k1/1p2R1p1/p2p2Pp/P1pP4/5q2/1R3p2/1P1Q3P/5B1K b - - 0 34",
+                "Moves": "f4d2 e7e8",
+                "Rating": 1231,
+                "RatingDeviation": 99,
+                "Popularity": 69,
+                "NbPlays": 52,
+                "Themes": [
+                    "endgame",
+                    "hangingPiece",
+                    "master",
+                    "mate",
+                    "mateIn1",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 66,
+            "row": {
+                "PuzzleId": "002bK",
+                "GameId": "IFGj8W5s/black#84",
+                "FEN": "8/7p/2b1k3/p2p1pPB/1n1P3P/N1p1P3/4K3/8 b - - 1 42",
+                "Moves": "c6b5 a3b5 c3c2 e2d2",
+                "Rating": 1100,
+                "RatingDeviation": 83,
+                "Popularity": 93,
+                "NbPlays": 822,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "hangingPiece",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 67,
+            "row": {
+                "PuzzleId": "002e5",
+                "GameId": "qaapuG48/black#42",
+                "FEN": "r2q4/pp1n1kbp/3P2b1/6N1/6Q1/P3P3/6P1/4K2R b K - 1 21",
+                "Moves": "f7g8 g4c4 g8h8 h1h7 g6h7 g5f7",
+                "Rating": 2632,
+                "RatingDeviation": 78,
+                "Popularity": 85,
+                "NbPlays": 388,
+                "Themes": [
+                    "crushing",
+                    "long",
+                    "middlegame",
+                    "sacrifice"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 68,
+            "row": {
+                "PuzzleId": "002e8",
+                "GameId": "ygzu5djr/black#46",
+                "FEN": "r3nrk1/1b3pp1/4pb2/p3q3/1p1N4/3B2R1/PPPQN2P/1K4R1 b - - 1 23",
+                "Moves": "a8d8 d2h6 g7g6 g3h3",
+                "Rating": 2554,
+                "RatingDeviation": 82,
+                "Popularity": 92,
+                "NbPlays": 676,
+                "Themes": [
+                    "crushing",
+                    "defensiveMove",
+                    "master",
+                    "middlegame",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 69,
+            "row": {
+                "PuzzleId": "002mG",
+                "GameId": "age2hanq#71",
+                "FEN": "5r1k/B1p3pp/2Qb1p2/3Pq3/P6P/8/2P3K1/3R1R2 w - - 1 36",
+                "Moves": "g2f2 f8e8 c6e8 e5e8",
+                "Rating": 2377,
+                "RatingDeviation": 82,
+                "Popularity": 88,
+                "NbPlays": 205,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "quietMove",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 70,
+            "row": {
+                "PuzzleId": "002p5",
+                "GameId": "meSoQkhU/black#26",
+                "FEN": "r1bqr1k1/pp1nbpp1/2p2n2/6P1/2BP4/P7/1PQNNPP1/R3K2R b KQ - 0 13",
+                "Moves": "f6d5 c2h7 g8f8 h7h8",
+                "Rating": 908,
+                "RatingDeviation": 79,
+                "Popularity": 84,
+                "NbPlays": 182,
+                "Themes": [
+                    "kingsideAttack",
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "French_Defense",
+                    "French_Defense_Exchange_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 71,
+            "row": {
+                "PuzzleId": "002rd",
+                "GameId": "NcD6lul8/black#50",
+                "FEN": "r6k/q1pb1p1p/1b3Pr1/p1ppP2Q/3P2p1/4B3/PP2NRPP/3R2K1 b - - 1 25",
+                "Moves": "d7e6 e2f4 c5d4 f4g6 f7g6 h5h6",
+                "Rating": 1795,
+                "RatingDeviation": 74,
+                "Popularity": 79,
+                "NbPlays": 131,
+                "Themes": [
+                    "crushing",
+                    "kingsideAttack",
+                    "long",
+                    "middlegame",
+                    "pin"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 72,
+            "row": {
+                "PuzzleId": "002uV",
+                "GameId": "WKH5eIti#39",
+                "FEN": "r2r2k1/1p2qppp/2n1p3/5n2/p2P4/P2Q1N2/BP3PPP/2R1R1K1 w - - 4 20",
+                "Moves": "d3f5 e6f5 e1e7 c6e7",
+                "Rating": 1498,
+                "RatingDeviation": 76,
+                "Popularity": 90,
+                "NbPlays": 91,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 73,
+            "row": {
+                "PuzzleId": "002vV",
+                "GameId": "KB7FAntf#115",
+                "FEN": "8/6k1/2R4p/5p1P/5P1K/6P1/8/r7 w - - 2 58",
+                "Moves": "c6b6 a1h1",
+                "Rating": 576,
+                "RatingDeviation": 88,
+                "Popularity": 100,
+                "NbPlays": 619,
+                "Themes": [
+                    "endgame",
+                    "master",
+                    "mate",
+                    "mateIn1",
+                    "oneMove",
+                    "rookEndgame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 74,
+            "row": {
+                "PuzzleId": "002xh",
+                "GameId": "TfRvsd3p/black#84",
+                "FEN": "2nk4/8/2PBp1n1/1pK1P1p1/1P4P1/8/8/8 b - - 2 42",
+                "Moves": "g6h4 c5b5 h4g2 b5a6 g2e3 a6b7",
+                "Rating": 2065,
+                "RatingDeviation": 96,
+                "Popularity": 54,
+                "NbPlays": 34,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 75,
+            "row": {
+                "PuzzleId": "0030b",
+                "GameId": "mhIZR6Mc/black#64",
+                "FEN": "6k1/5ppp/5nb1/pp6/6rP/5N1Q/Pq2r1P1/3R2RK b - - 4 32",
+                "Moves": "g6e4 d1d8 f6e8 d8e8",
+                "Rating": 538,
+                "RatingDeviation": 92,
+                "Popularity": 62,
+                "NbPlays": 195,
+                "Themes": [
+                    "backRankMate",
+                    "mate",
+                    "mateIn2",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 76,
+            "row": {
+                "PuzzleId": "00347",
+                "GameId": "xFM0YP9S#83",
+                "FEN": "8/2p5/8/2pPk2p/8/4K2P/6P1/8 w - - 1 42",
+                "Moves": "e3d3 h5h4 d3c4 e5d6",
+                "Rating": 2264,
+                "RatingDeviation": 75,
+                "Popularity": 87,
+                "NbPlays": 125,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "pawnEndgame",
+                    "quietMove",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 77,
+            "row": {
+                "PuzzleId": "0039T",
+                "GameId": "BrtVeJlj#49",
+                "FEN": "1r5r/p3kp2/4p2p/4P3/3R1Pp1/6P1/P1P4P/4K2R w K - 1 25",
+                "Moves": "d4a4 b8b1 e1f2 b1h1 a4a7 e7f8",
+                "Rating": 1121,
+                "RatingDeviation": 86,
+                "Popularity": 93,
+                "NbPlays": 838,
+                "Themes": [
+                    "crushing",
+                    "defensiveMove",
+                    "endgame",
+                    "long",
+                    "rookEndgame",
+                    "skewer"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 78,
+            "row": {
+                "PuzzleId": "003AX",
+                "GameId": "kRgejRSt/black#36",
+                "FEN": "2r2rk1/5ppp/bq2p3/p1ppP1N1/Pb1P2P1/1P2P2P/2QN4/2R1K2R b K - 1 18",
+                "Moves": "c5d4 c2h7",
+                "Rating": 1014,
+                "RatingDeviation": 77,
+                "Popularity": 94,
+                "NbPlays": 677,
+                "Themes": [
+                    "kingsideAttack",
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": [
+                    "French_Defense",
+                    "French_Defense_Advance_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 79,
+            "row": {
+                "PuzzleId": "003Ec",
+                "GameId": "qnd2dxXz/black#64",
+                "FEN": "3r4/p4R2/1pb2Pp1/n1p1Q1kp/8/P2q4/1P4PP/6RK b - - 2 32",
+                "Moves": "d3f5 e5e3 f5f4 h2h4 g5f5 e3h3",
+                "Rating": 2245,
+                "RatingDeviation": 76,
+                "Popularity": 89,
+                "NbPlays": 310,
+                "Themes": [
+                    "crushing",
+                    "long",
+                    "middlegame",
+                    "pin"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 80,
+            "row": {
+                "PuzzleId": "003IM",
+                "GameId": "7CNJ1GaI#67",
+                "FEN": "8/5kp1/p3pb2/8/6Pp/1P4qP/P2RQ3/7K w - - 2 34",
+                "Moves": "e2g2 g3e1 g2g1 e1d2",
+                "Rating": 1096,
+                "RatingDeviation": 81,
+                "Popularity": 62,
+                "NbPlays": 55,
+                "Themes": [
+                    "crushing",
+                    "deflection",
+                    "endgame",
+                    "master",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 81,
+            "row": {
+                "PuzzleId": "003IX",
+                "GameId": "576Btq56#85",
+                "FEN": "8/3pk3/R7/1R2Pp1p/2PPnKr1/8/8/8 w - - 4 43",
+                "Moves": "f4f5 e4g3",
+                "Rating": 1698,
+                "RatingDeviation": 86,
+                "Popularity": 89,
+                "NbPlays": 2265,
+                "Themes": [
+                    "endgame",
+                    "mate",
+                    "mateIn1",
+                    "oneMove"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 82,
+            "row": {
+                "PuzzleId": "003Jb",
+                "GameId": "8RvK0idj#43",
+                "FEN": "6k1/3bqr1p/2rpp1pR/p7/Pp1QP3/1B3P2/1PP3P1/2KR4 w - - 6 22",
+                "Moves": "d4a7 e7g5 c1b1 g5h6",
+                "Rating": 993,
+                "RatingDeviation": 81,
+                "Popularity": 90,
+                "NbPlays": 392,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "master",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 83,
+            "row": {
+                "PuzzleId": "003S3",
+                "GameId": "Eu6S0GPA/black#30",
+                "FEN": "r4k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R b KQ - 2 15",
+                "Moves": "a8b8 g5e6 f8g8 e6c7",
+                "Rating": 1336,
+                "RatingDeviation": 74,
+                "Popularity": 95,
+                "NbPlays": 15076,
+                "Themes": [
+                    "advantage",
+                    "middlegame",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Modern_Defense",
+                    "Modern_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 84,
+            "row": {
+                "PuzzleId": "003Tx",
+                "GameId": "A7j9VEC0#53",
+                "FEN": "2r5/pR5p/5p1k/4p3/4r3/B4nPP/PP3P2/1K2R3 w - - 0 27",
+                "Moves": "e1e4 f3d2 b1a1 c8c1",
+                "Rating": 1511,
+                "RatingDeviation": 88,
+                "Popularity": 83,
+                "NbPlays": 770,
+                "Themes": [
+                    "backRankMate",
+                    "endgame",
+                    "fork",
+                    "mate",
+                    "mateIn2",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 85,
+            "row": {
+                "PuzzleId": "003UW",
+                "GameId": "cXMga3rb/black#80",
+                "FEN": "8/6pk/7p/2p5/2qp4/5PP1/P3QK1P/8 b - - 1 40",
+                "Moves": "c4d5 e2e4 d5e4 f3e4",
+                "Rating": 1473,
+                "RatingDeviation": 76,
+                "Popularity": 93,
+                "NbPlays": 977,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "queenEndgame",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 86,
+            "row": {
+                "PuzzleId": "003YF",
+                "GameId": "5DK4vDDB#29",
+                "FEN": "r4rk1/1pp2ppp/p2p4/2bPp3/2P1Pn1q/P1N2B2/1P3P2/R1BQK1R1 w Q - 1 15",
+                "Moves": "c1f4 h4f2",
+                "Rating": 1061,
+                "RatingDeviation": 87,
+                "Popularity": 79,
+                "NbPlays": 82,
+                "Themes": [
+                    "attackingF2F7",
+                    "mate",
+                    "mateIn1",
+                    "middlegame",
+                    "oneMove"
+                ],
+                "OpeningTags": [
+                    "Mexican_Defense",
+                    "Mexican_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 87,
+            "row": {
+                "PuzzleId": "003aS",
+                "GameId": "I7ZktFeR#85",
+                "FEN": "8/8/5k1p/6p1/1R4PP/1p2KP2/8/1r6 w - - 0 43",
+                "Moves": "h4h5 b3b2 b4b6 f6e5 f3f4 g5f4",
+                "Rating": 2086,
+                "RatingDeviation": 83,
+                "Popularity": 93,
+                "NbPlays": 396,
+                "Themes": [
+                    "advancedPawn",
+                    "crushing",
+                    "defensiveMove",
+                    "endgame",
+                    "long",
+                    "rookEndgame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 88,
+            "row": {
+                "PuzzleId": "003cs",
+                "GameId": "PmRTKflq/black#32",
+                "FEN": "2r1kbnr/pp4pp/4p3/3pP1N1/3q4/1P2B3/P3Q1PP/nN3RK1 b k - 1 16",
+                "Moves": "d4e5 f1f8 e8f8 e3c5 c8c5 e2e5 c5c1 g1f2",
+                "Rating": 2119,
+                "RatingDeviation": 81,
+                "Popularity": 76,
+                "NbPlays": 99,
+                "Themes": [
+                    "advantage",
+                    "attraction",
+                    "discoveredAttack",
+                    "exposedKing",
+                    "middlegame",
+                    "sacrifice",
+                    "veryLong"
+                ],
+                "OpeningTags": [
+                    "Caro-Kann_Defense",
+                    "Caro-Kann_Defense_Advance_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 89,
+            "row": {
+                "PuzzleId": "003eP",
+                "GameId": "n9vCFmKh/black#72",
+                "FEN": "8/r1b1q2k/2p3p1/2Pp4/1P2p1n1/2B1P3/NQ6/2K4R b - - 1 36",
+                "Moves": "h7g8 h1h8 g8f7 h8h7 f7e8 h7e7",
+                "Rating": 1156,
+                "RatingDeviation": 79,
+                "Popularity": 88,
+                "NbPlays": 1756,
+                "Themes": [
+                    "crushing",
+                    "exposedKing",
+                    "long",
+                    "middlegame",
+                    "skewer"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 90,
+            "row": {
+                "PuzzleId": "003if",
+                "GameId": "mYGtlm6w/black#86",
+                "FEN": "8/3q1kpp/1P2p3/4Q3/5P2/4B2P/2r3PK/8 b - - 0 43",
+                "Moves": "d7b7 e5h5 f7e7 e3c5 c2c5 h5c5",
+                "Rating": 1700,
+                "RatingDeviation": 93,
+                "Popularity": 64,
+                "NbPlays": 27,
+                "Themes": [
+                    "advantage",
+                    "endgame",
+                    "long"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 91,
+            "row": {
+                "PuzzleId": "003jH",
+                "GameId": "3CQGofXT#49",
+                "FEN": "rn3rk1/p5pp/3N4/4np1q/5Q2/1P3K2/PB1P2P1/2R4R w - - 0 25",
+                "Moves": "f3f2 e5d3 f2e3 d3f4 h1h5 f4h5",
+                "Rating": 1089,
+                "RatingDeviation": 92,
+                "Popularity": 89,
+                "NbPlays": 344,
+                "Themes": [
+                    "crushing",
+                    "fork",
+                    "long",
+                    "middlegame"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 92,
+            "row": {
+                "PuzzleId": "003jb",
+                "GameId": "960EzUS0/black#22",
+                "FEN": "r3kb1r/p4ppp/b1p1p3/3q4/3Q4/4BN2/PPP2PPP/R3K2R b KQkq - 0 11",
+                "Moves": "c6c5 d4a4 a6b5 a4b5",
+                "Rating": 962,
+                "RatingDeviation": 77,
+                "Popularity": 95,
+                "NbPlays": 2687,
+                "Themes": [
+                    "crushing",
+                    "fork",
+                    "master",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "French_Defense",
+                    "French_Defense_Classical_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 93,
+            "row": {
+                "PuzzleId": "003jv",
+                "GameId": "n0UvwK36#73",
+                "FEN": "1R6/1p2k2p/p2n2p1/4K3/8/6P1/P6P/8 w - - 10 37",
+                "Moves": "b8h8 d6f7 e5e4 f7h8",
+                "Rating": 1006,
+                "RatingDeviation": 85,
+                "Popularity": 89,
+                "NbPlays": 343,
+                "Themes": [
+                    "crushing",
+                    "endgame",
+                    "fork",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 94,
+            "row": {
+                "PuzzleId": "003md",
+                "GameId": "ALtR2fxT#19",
+                "FEN": "r1b1k2N/ppp3pp/2n5/2bp4/7q/1B4n1/PPPP1P1P/RNBQ1RK1 w q - 0 10",
+                "Moves": "f1e1 g3e4 e1e4 d5e4 d1h5 h4h5 b3f7 h5f7",
+                "Rating": 2171,
+                "RatingDeviation": 77,
+                "Popularity": 85,
+                "NbPlays": 216,
+                "Themes": [
+                    "crushing",
+                    "defensiveMove",
+                    "middlegame",
+                    "veryLong"
+                ],
+                "OpeningTags": [
+                    "Russian_Game",
+                    "Russian_Game_Italian_Variation"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 95,
+            "row": {
+                "PuzzleId": "003mh",
+                "GameId": "HSa4keKZ/black#46",
+                "FEN": "r4k1r/1pp2p2/p2p3p/3N4/3P2q1/8/PPP5/1K2Q1NR b - - 1 23",
+                "Moves": "a8e8 e1e8 f8e8 d5f6 e8e7 f6g4",
+                "Rating": 1325,
+                "RatingDeviation": 77,
+                "Popularity": 86,
+                "NbPlays": 459,
+                "Themes": [
+                    "advantage",
+                    "attraction",
+                    "fork",
+                    "long",
+                    "middlegame",
+                    "sacrifice"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 96,
+            "row": {
+                "PuzzleId": "003nQ",
+                "GameId": "p85fiZcl#57",
+                "FEN": "6rk/pp6/2n5/3ppn1p/3p4/2P2P1q/PP3QNB/R4R1K w - - 2 29",
+                "Moves": "f1g1 f5g3 f2g3 g8g3",
+                "Rating": 1286,
+                "RatingDeviation": 88,
+                "Popularity": 67,
+                "NbPlays": 36,
+                "Themes": [
+                    "crushing",
+                    "kingsideAttack",
+                    "master",
+                    "middlegame",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 97,
+            "row": {
+                "PuzzleId": "003o0",
+                "GameId": "Ae0t9V1Z#17",
+                "FEN": "r1bqk2r/pp1nbppp/3p4/1B1p4/3P1B2/8/PPP2PPP/R2QK1NR w KQkq - 2 9",
+                "Moves": "g1f3 d8a5 d1d2 a5b5",
+                "Rating": 1001,
+                "RatingDeviation": 86,
+                "Popularity": 90,
+                "NbPlays": 684,
+                "Themes": [
+                    "advantage",
+                    "fork",
+                    "master",
+                    "opening",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Czech_Defense",
+                    "Czech_Defense_Other_variations"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 98,
+            "row": {
+                "PuzzleId": "003r5",
+                "GameId": "JPN97v7j#29",
+                "FEN": "r2qr1k1/ppp2ppp/4b3/3P4/1nP2Q2/2N2N1P/PP3KP1/R4R2 w - - 1 15",
+                "Moves": "d5e6 b4d3 f2g1 d3f4",
+                "Rating": 1130,
+                "RatingDeviation": 78,
+                "Popularity": 88,
+                "NbPlays": 862,
+                "Themes": [
+                    "crushing",
+                    "fork",
+                    "middlegame",
+                    "short"
+                ],
+                "OpeningTags": [
+                    "Kings_Gambit_Accepted",
+                    "Kings_Gambit_Accepted_Abbazia_Defense"
+                ]
+            },
+            "truncated_cells": []
+        },
+        {
+            "row_idx": 99,
+            "row": {
+                "PuzzleId": "003wQ",
+                "GameId": "W3wvnzlo#47",
+                "FEN": "2r2rk1/6pp/3Q1q2/8/3N1B2/6P1/PP1K3P/R4b2 w - - 0 24",
+                "Moves": "a1f1 f6d6 f4d6 f8f1",
+                "Rating": 1814,
+                "RatingDeviation": 79,
+                "Popularity": 92,
+                "NbPlays": 2041,
+                "Themes": [
+                    "advantage",
+                    "discoveredAttack",
+                    "middlegame",
+                    "pin",
+                    "short"
+                ],
+                "OpeningTags": null
+            },
+            "truncated_cells": []
+        }
+    ],
+    "num_rows_total": 6157341,
+    "num_rows_per_page": 100,
+    "partial": false
+}
