@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { serializeAvatar } from "@/lib/avatar";
 import { Nav } from "./nav";
 
 const mockPush = vi.fn();
@@ -8,7 +9,7 @@ const mockSignOut = vi.fn();
 const mockOpenThemePicker = vi.fn();
 const mockToastError = vi.fn();
 
-let mockSession: { user: { id: string; name: string; email: string; image: null } } | null = null;
+let mockSession: { user: { id: string; name: string; email: string; image: string | null } } | null = null;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/modes",
@@ -97,5 +98,57 @@ describe("Compact Nav", () => {
         description: "Please try again.",
       });
     });
+  });
+
+  it("renders the user's chess piece avatar in the Profile button and maps emoji/piece values to SVG glyphs", () => {
+    mockSession = {
+      user: {
+        id: "u1",
+        name: "Alice",
+        email: "a@test.com",
+        image: serializeAvatar({ piece: "♞", label: "Knight", bg: "#f5e4b0", textColor: "#5c3800" }),
+      },
+    };
+    const { rerender } = render(<Nav />);
+    const profileLink = screen
+      .getByRole("group", { name: "Controls and account" })
+      .querySelector('a[aria-label="Profile"]')!;
+    expect(profileLink.querySelector('[data-avatar-piece="knight"]')).not.toBeNull();
+    expect(profileLink.querySelector("svg")).not.toBeNull();
+
+    mockSession = {
+      user: {
+        id: "u1",
+        name: "Alice",
+        email: "a@test.com",
+        image: serializeAvatar({ piece: "👑", label: "Queen", bg: "#cce8f8", textColor: "#0c385c" }),
+      },
+    };
+    rerender(<Nav />);
+    expect(profileLink.querySelector('[data-avatar-piece="queen"]')).not.toBeNull();
+
+    mockSession = {
+      user: {
+        id: "u1",
+        name: "Alice",
+        email: "a@test.com",
+        image: serializeAvatar({ piece: "🏰", label: "Rook", bg: "#b0e5d0", textColor: "#053d2a" }),
+      },
+    };
+    rerender(<Nav />);
+    expect(profileLink.querySelector('[data-avatar-piece="rook"]')).not.toBeNull();
+  });
+
+  it("falls back to the user's initial medallion when no custom piece is saved", () => {
+    mockSession = {
+      user: { id: "u1", name: "Alice", email: "a@test.com", image: null },
+    };
+    render(<Nav />);
+    const profileLink = screen
+      .getByRole("group", { name: "Controls and account" })
+      .querySelector('a[aria-label="Profile"]')!;
+    const medallion = profileLink.querySelector('[data-avatar-piece="initial"]');
+    expect(medallion).not.toBeNull();
+    expect(medallion?.textContent).toBe("A");
   });
 });

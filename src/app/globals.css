@@ -1668,22 +1668,37 @@ a:focus-visible {
   width: 36px;
   height: 36px;
   border-radius: 9999px;
-  background: var(--surface-panel-dark);
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--surface-panel-dark-elevated), var(--surface-well));
   color: var(--ink-light);
   border: 1px solid var(--surface-panel-border);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  box-shadow:
+    0 3px 8px var(--cs-mid),
+    inset 0 1px 0 var(--cs-light-sm),
+    inset 0 -1px 2px var(--cs-mid);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms var(--theme-motion-ease);
+}
+
+.nav-icon-visual[data-avatar="true"] {
+  border-color: var(--ink-gold);
 }
 
 .nav-icon-btn:hover .nav-icon-visual,
 .nav-icon-btn:focus-visible .nav-icon-visual {
   border-color: var(--ink-gold);
   color: var(--ink-gold);
+  transform: translateY(-1px);
+}
+
+.nav-icon-btn:active .nav-icon-visual {
+  transform: translateY(1px) scale(0.95);
 }
 
 .nav-icon-btn[data-active="true"] .nav-icon-visual {
   background: var(--slide-pill-nav-bg);
   color: var(--ink-warm-accent);
   border-color: transparent;
+  box-shadow: var(--slide-pill-nav-shadow);
 }
 
 .nav-icon-btn:focus-visible {
@@ -1725,5 +1740,11 @@ a:focus-visible {
   .nav-icon-visual,
   .nav-icon-btn[data-tooltip]::after {
     transition: none !important;
+  }
+
+  .nav-icon-btn:hover .nav-icon-visual,
+  .nav-icon-btn:focus-visible .nav-icon-visual,
+  .nav-icon-btn:active .nav-icon-visual {
+    transform: none !important;
   }
 }
