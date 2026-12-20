@@ -123,19 +123,17 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
         onClick={handleToggleOpen}
         aria-label={isOpen ? "Close sound controls" : "Open sound controls"}
         aria-expanded={isOpen}
-        className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--ink-light)] hover:brightness-110 active:scale-95 transition-[filter,transform] motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
-        style={{
-          background: isOpen
-            ? "var(--slide-pill-nav-bg)"
-            : "var(--surface-panel-dark)",
-          color: isOpen ? "var(--ink-warm-accent)" : undefined,
-        }}
+        data-tooltip="Sound"
+        data-active={isOpen ? "true" : "false"}
+        className="nav-icon-btn"
       >
-        {isAudiblyMuted ? (
-          <VolumeX className="w-4 h-4" aria-hidden="true" />
-        ) : (
-          <Volume2 className="w-4 h-4" aria-hidden="true" />
-        )}
+        <span className="nav-icon-visual">
+          {isAudiblyMuted ? (
+            <VolumeX className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="w-4 h-4" aria-hidden="true" />
+          )}
+        </span>
       </button>
 
       {isOpen && (

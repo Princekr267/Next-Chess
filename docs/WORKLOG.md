@@ -41,3 +41,24 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - **`eslint`:** 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - **`tsc --noEmit`:** passed.
 - **`vitest run`:** 100/100 test files, 487/487 tests passed.
+
+---
+
+## 2026-12-21 — P2 Compact Nav (`integration/themes`)
+
+### Changes
+- `src/app/globals.css`: added `.nav-icon-btn` (`44×44px` hit box), `.nav-icon-visual` (`36×36px` visual circle), non-blocking `[data-tooltip]::after` hover/focus tooltips, and `prefers-reduced-motion` override (zero hex literals).
+- `src/components/audio/AudioControl.tsx`: updated desktop trigger button to `.nav-icon-btn` / `.nav-icon-visual` with `data-tooltip="Sound"` and `data-active`.
+- `src/components/nav.tsx`: rebuilt compact navbar pill (`h-[52px]` desktop, `h-[48px]` mobile, outer header `py-1.5 sm:py-2`), Lucide icons only (zero emoji), right-hand icon cluster (`Theme` swatch button via `useThemeOptional()?.openThemePicker()` → `Sound` `AudioControl` → signed in: `Profile` `/profile` + `Sign out` with pending `Loader2` spinner and error toast on failure; signed out: single `Sign in` icon button `/sign-in`), minimal real-route links (`Play`, plus `Friends` / `History` when signed in), mobile `< md` menu collapse with `inert={!isOpen || undefined}`, `OVERLAY_Z_CLASSES.nav`. Footer theme trigger in `src/components/footer.tsx` left intact.
+- `src/components/nav.test.tsx`: added 3 Vitest tests covering signed-out single Sign in button, signed-in button order (`Choose theme` → `Profile` → `Sign out`) + opening theme picker, and sign-out failure toast.
+
+### Nav height (CSS box math; not yet live-measured in Chrome)
+- `360px` (`< md`): pill `64px` → `48px` (`-16px`), header footprint `84px` → `60px` (`-24px`).
+- `768px` / `1280px` (`md+`): pill `56–64px` → `52px`, header footprint `80–88px` → `68px`.
+
+### Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-934`, exit code `0`)
+- **Landing CSS gzip (limit `6.0 KB` each):** `hearth` `0.40 KB` · `frost` `0.17 KB` · `monsoon` `0.16 KB` · `solstice` `3.68 KB` · `spatial-hero` `2.23 KB` · `scroll-primitives` `1.64 KB`.
+- **Theme budgets (untouched):** `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `6.13/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **`eslint`:** 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- **`tsc --noEmit`:** passed.
+- **`vitest run`:** 101/101 test files, 490/490 tests passed.
