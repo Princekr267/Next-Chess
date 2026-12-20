@@ -125,7 +125,7 @@ export function SummerHero({
                           className="summer-find-btn"
                           aria-label="Find a game"
                         >
-                          <Search className="w-5 h-5" aria-hidden="true" />
+                          <Search className="w-[18px] h-[18px]" strokeWidth={2.2} aria-hidden="true" />
                         </button>
                         <input
                           type="search"
