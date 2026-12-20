@@ -1,291 +1,570 @@
 "use client";
 
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, Cpu, History, Users } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { PlayModeLink } from "@/components/PlayModeLink";
-import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
-import { usePointerVars } from "@/lib/scroll/usePointerVars";
+import {
+  fenToBoardMap,
+  INITIAL_SQUARES,
+  isLightSquare,
+  PIECE_GLYPHS,
+  type PieceCode,
+} from "@/lib/landing-board";
+import { chapterIndex } from "@/lib/scroll/math";
+import {
+  activeClockNotchIndex,
+  boardFlipDegrees,
+  CLOCK_DIAL_NOTCHES,
+  EXAMPLE_ROOM_CODE,
+  needleAngleFromProgress,
+  OPERA_GAME_FRAMES,
+  OPERA_GAME_META,
+  scorebookRevealIndex,
+  tileFlipProgress,
+} from "@/lib/themes/hearth-story";
 import "@/lib/scroll/primitives.css";
 import "./hearth.css";
-import { Chapter } from "../shared/Chapter";
 import { ChapterRail, type ChapterRailItem } from "../shared/ChapterRail";
-import { DrawLine } from "../shared/DrawLine";
-import { FanCards } from "../shared/FanCards";
 import { LandingBoard } from "../shared/LandingBoard";
-import { ParallaxLayer } from "../shared/ParallaxLayer";
-import { Reveal } from "../shared/Reveal";
 
 const HEARTH_RAIL: readonly ChapterRailItem[] = [
-  { id: "hearth-hero", num: "01", label: "The Study" },
-  { id: "hearth-modes", num: "02", label: "Modes" },
-  { id: "hearth-engine", num: "03", label: "Engine" },
+  { id: "hearth-stage", num: "01", label: "Study" },
+  { id: "hearth-scorebook", num: "02", label: "Scorebook" },
 ];
 
-const BOT_BARS = [
-  { label: DIFFICULTY_CONFIGS.beginner.label, h: 26 },
-  { label: DIFFICULTY_CONFIGS.easy.label, h: 42 },
-  { label: DIFFICULTY_CONFIGS.medium.label, h: 60 },
-  { label: DIFFICULTY_CONFIGS.hard.label, h: 78 },
-  { label: DIFFICULTY_CONFIGS.expert.label, h: 100 },
-] as const;
+const MOVE_PAIRS = Array.from(
+  { length: Math.ceil((OPERA_GAME_FRAMES.length - 1) / 2) },
+  (_, idx) => ({
+    num: idx + 1,
+    white: OPERA_GAME_FRAMES[idx * 2 + 1]!,
+    black: OPERA_GAME_FRAMES[idx * 2 + 2] ?? null,
+  }),
+);
+
+function OperaMiniBoard({ fen }: { fen: string }) {
+  const boardMap = useMemo<Readonly<Record<string, PieceCode>>>(
+    () => fenToBoardMap(fen),
+    [fen],
+  );
+
+  return (
+    <div
+      role="img"
+      aria-label="Morphy Opera Game board position"
+      className="w-full max-w-[300px] aspect-square grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden border-2 border-[var(--board-frame-border)] mx-auto"
+      style={{
+        backgroundColor: "var(--board-tray-bg)",
+        boxShadow: "0 14px 28px rgba(var(--shadow-hue), 0.52)",
+      }}
+    >
+      {INITIAL_SQUARES.map((sq) => {
+        const piece = boardMap[sq];
+        const light = isLightSquare(sq);
+        return (
+          <div
+            key={sq}
+            className="flex items-center justify-center"
+            style={{
+              backgroundColor: light ? "var(--board-sq-light)" : "var(--board-sq-dark)",
+            }}
+          >
+            {piece && (
+              <span
+                aria-hidden="true"
+                className={`text-[clamp(14px,3.2vw,24px)] leading-none select-none ${
+                  piece.startsWith("w")
+                    ? "text-[var(--surface-canvas-top)]"
+                    : "text-[var(--ink-dark)]"
+                }`}
+                style={{
+                  WebkitTextStroke: piece.startsWith("w")
+                    ? "0.9px rgba(var(--shadow-hue), 0.85)"
+                    : undefined,
+                  paintOrder: "stroke fill",
+                }}
+              >
+                {PIECE_GLYPHS[piece]}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 /**
- * Hearth landing experience — "The Study".
- * - Night study with carved wooden board on a desk under a warm pointer-following lamp.
- * - Playable hero `LandingBoard` (SSR static snapshot -> lazy Stockfish on intent).
- * - Scroll-driven chapters, SVG hairline draw rules, desk-drawer cards, CTA.
+ * Hearth (`classic`) — "The Study" scroll-driven experience.
+ * - Sticky stage (~300vh on desktop, static flow on mobile / reduced motion):
+ *   1. P < 0.30: Sit down — playable `LandingBoard` under one oversized amber lamp pool
+ *      moved ONLY via `transform` & `opacity`, drifting toward fine pointers while visible.
+ *   2. 0.30 <= P < 0.70: Bots — wooden brass clock dial whose needle sweeps across real
+ *      `DIFFICULTY_CONFIGS` notches as a pure function of P.
+ *   3. P >= 0.70: Pass & play + Friends — board rotates 180 deg, then 6 letterpress
+ *      example room-code tiles flip in (`rotateX`, staggered by P).
+ * - Post-stage: Ruled paper scorebook filling with Paul Morphy's 1858 Opera Game synced
+ *   to a precomputed FEN board (transform-based ink mask, zero engine).
  */
 export function HearthLanding() {
-  const heroRef = usePointerVars<HTMLElement>(true);
+  const trackRef = useRef<HTMLElement | null>(null);
+  const lampRef = useRef<HTMLDivElement | null>(null);
+  const scorebookRef = useRef<HTMLElement | null>(null);
+  const { reduceMotion } = useReduceMotionPreference();
+  const theme = useThemeOptional();
+  const reduced = Boolean(reduceMotion || theme?.reduceEffects);
+
+  const [progress, setProgress] = useState(0);
+  const [ply, setPly] = useState(0);
+  const [manualPly, setManualPly] = useState(false);
+
+  // One rAF-coalesced scroll listener driving sticky stage P and scorebook ply
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const root = document.documentElement;
+    const prefersReduced =
+      reduced ||
+      root.dataset.reduceMotion === "true" ||
+      root.dataset.reduceEffects === "true" ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    let rafId: number | null = null;
+
+    if (prefersReduced) {
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setProgress(1);
+        setPly(OPERA_GAME_FRAMES.length - 1);
+      });
+      return () => {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    const flushScroll = () => {
+      rafId = null;
+      const track = trackRef.current;
+      if (track) {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        const rect = track.getBoundingClientRect();
+        const nextP = Math.max(0, Math.min(1, -rect.top / total));
+        setProgress((prev) => (Math.abs(prev - nextP) > 0.002 ? nextP : prev));
+      }
+
+      const book = scorebookRef.current;
+      if (book && !manualPly) {
+        const rect = book.getBoundingClientRect();
+        const travel = Math.max(1, book.offsetHeight + window.innerHeight * 0.4);
+        const rawP = (window.innerHeight * 0.72 - rect.top) / travel;
+        const nextPly = scorebookRevealIndex(rawP);
+        setPly((prev) => (prev !== nextPly ? nextPly : prev));
+      }
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(flushScroll);
+    };
+
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [manualPly, reduced]);
+
+  // Fine-pointer lamp pool drift: ONE rAF-coalesced listener attached ONLY while visible
+  useEffect(() => {
+    const track = trackRef.current;
+    const lamp = lampRef.current;
+    if (!track || !lamp || typeof window === "undefined") return;
+
+    const root = document.documentElement;
+    const skip =
+      root.dataset.reduceMotion === "true" ||
+      root.dataset.reduceEffects === "true" ||
+      (typeof window.matchMedia === "function" &&
+        (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          window.matchMedia("(pointer: coarse)").matches));
+    if (skip) return;
+
+    let rafId: number | null = null;
+    let listening = false;
+    let tx = 0;
+    let ty = -60;
+
+    const flush = () => {
+      rafId = null;
+      if (lampRef.current) {
+        lampRef.current.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(1)`;
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      tx = ((e.clientX / w) - 0.5) * 180;
+      ty = ((e.clientY / h) - 0.45) * 130;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(flush);
+      }
+    };
+
+    const attach = () => {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("pointermove", onMove, { passive: true });
+    };
+
+    const detach = () => {
+      if (!listening) return;
+      listening = false;
+      window.removeEventListener("pointermove", onMove);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver((entries) => {
+        if (entries[0]?.isIntersecting) attach();
+        else detach();
+      });
+      io.observe(track);
+    } else {
+      attach();
+    }
+
+    return () => {
+      io?.disconnect();
+      detach();
+    };
+  }, []);
+
+  const activeChapter = reduced ? 0 : chapterIndex(progress);
+  const needleDeg = reduced ? CLOCK_DIAL_NOTCHES[2]!.angleDeg : needleAngleFromProgress(progress);
+  const activeNotchIdx = reduced ? 2 : activeClockNotchIndex(progress);
+  const activeNotch = CLOCK_DIAL_NOTCHES[activeNotchIdx]!;
+  const flipDeg = reduced ? 0 : boardFlipDegrees(progress);
+  const activeFrame = OPERA_GAME_FRAMES[ply] ?? OPERA_GAME_FRAMES[0]!;
+
+  const jumpToScorebook = () => {
+    const el = document.getElementById("hearth-scorebook");
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  };
 
   return (
     <div className="hearth-landing">
       <ChapterRail items={HEARTH_RAIL} />
 
-      {/* 01 · HERO: THE STUDY */}
+      {/* ── STICKY STORY STAGE (~300vh on desktop, static flow on mobile / reduced motion) ── */}
       <section
-        id="hearth-hero"
-        ref={heroRef}
+        id="hearth-stage"
+        ref={trackRef}
+        data-chapter={String(activeChapter)}
         aria-labelledby="hearth-hero-heading"
-        className="hearth-hero"
+        className="hearth-story-track"
       >
-        <div className="hearth-grain" aria-hidden="true" />
+        <div className="hearth-stage">
+          <div ref={lampRef} className="hearth-lamp-pool" aria-hidden="true" />
+          <div className="hearth-desk-ledge" aria-hidden="true" />
 
-        {/* Layered study parallax silhouettes (window arch + bookshelf spine blocks) */}
-        <ParallaxLayer
-          from="-18px"
-          to="18px"
-          className="absolute left-4 top-20 hidden lg:block opacity-20"
-        >
-          <svg width="116" height="190" viewBox="0 0 116 190" fill="none">
-            <rect x="6" y="6" width="104" height="178" rx="52" stroke="var(--ink-gold)" strokeWidth="2" />
-            <line x1="58" y1="6" x2="58" y2="184" stroke="var(--ink-gold)" strokeWidth="1.5" />
-            <line x1="6" y1="96" x2="110" y2="96" stroke="var(--ink-gold)" strokeWidth="1.5" />
-          </svg>
-        </ParallaxLayer>
+          <button
+            type="button"
+            onClick={jumpToScorebook}
+            className="hearth-stage-skip"
+          >
+            Skip to scorebook
+          </button>
 
-        <ParallaxLayer
-          from="20px"
-          to="-20px"
-          className="absolute right-6 bottom-28 hidden lg:block opacity-15"
-        >
-          <svg width="140" height="96" viewBox="0 0 140 96" fill="none">
-            <rect x="4" y="20" width="16" height="72" rx="3" fill="var(--ink-gold)" />
-            <rect x="24" y="8" width="20" height="84" rx="3" fill="var(--ink-gold)" />
-            <rect x="48" y="28" width="18" height="64" rx="3" fill="var(--ink-gold)" />
-            <rect x="70" y="14" width="22" height="78" rx="3" fill="var(--ink-gold)" />
-            <rect x="96" y="24" width="16" height="68" rx="3" fill="var(--ink-gold)" />
-          </svg>
-        </ParallaxLayer>
+          <div className="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-10 lg:pt-0">
+            {/* Left narrative column: switches cleanly with P (all text visible under reduced motion) */}
+            <div className="lg:col-span-6 space-y-5 text-left">
+              <p className="hearth-eyebrow">
+                <span className="hearth-eyebrow-rule" aria-hidden="true" />
+                <span>
+                  {reduced
+                    ? "Hearth · Private Evening Study"
+                    : activeChapter === 0
+                      ? "01 · Sit down at the desk"
+                      : activeChapter === 1
+                        ? "02 · The wooden clock"
+                        : "03 · Across the board & friends"}
+                </span>
+              </p>
 
-        <div className="hearth-desk-band" aria-hidden="true" />
+              <h1
+                id="hearth-hero-heading"
+                className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.06] text-[var(--ink-light)]"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Sit at the desk.
+                <br />
+                Make the first move.
+              </h1>
 
-        <div className="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Copy column */}
-          <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--clay-bg-surface)] border border-[var(--surface-panel-border)] text-[var(--ink-gold)] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-brand)]" aria-hidden="true" />
-              <span>Hearth · Free browser chess</span>
+              <p className="text-sm sm:text-base font-medium leading-relaxed text-[var(--ink-dark-muted)] max-w-prose">
+                {reduced || activeChapter === 0
+                  ? "A dark walnut study lit by one brass lamp. Play an opening right here against a local Stockfish bot — zero sign-up required."
+                  : activeChapter === 1
+                    ? `Sweep the dial through five calibrated Stockfish bots: ${activeNotch.label} (${activeNotch.ratingLabel}).`
+                    : "Rotate the board face-to-face for pass-and-play, or share a private six-character room code for live duels."}
+              </p>
+
+              {/* Chapter 2 Clock Dial (also visible statically under reduced motion) */}
+              {(reduced || activeChapter === 1) && (
+                <div className="hearth-clock-card p-5 max-w-md space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold text-[var(--ink-gold)]">
+                    <span>Bot strength dial</span>
+                    <span className="font-mono">{activeNotch.label} · {activeNotch.ratingLabel}</span>
+                  </div>
+                  <svg viewBox="0 0 260 132" className="w-full h-auto" aria-hidden="true">
+                    {/* Brass bezel arc */}
+                    <path
+                      d="M28 118 A102 102 0 0 1 232 118"
+                      fill="none"
+                      stroke="var(--hearth-brass)"
+                      strokeOpacity="0.45"
+                      strokeWidth="3"
+                    />
+                    {CLOCK_DIAL_NOTCHES.map((notch, idx) => {
+                      const rad = ((notch.angleDeg - 90) * Math.PI) / 180;
+                      const x1 = 130 + Math.cos(rad) * 86;
+                      const y1 = 118 + Math.sin(rad) * 86;
+                      const x2 = 130 + Math.cos(rad) * 100;
+                      const y2 = 118 + Math.sin(rad) * 100;
+                      const lx = 130 + Math.cos(rad) * 68;
+                      const ly = 118 + Math.sin(rad) * 68;
+                      return (
+                        <g key={notch.id}>
+                          <line
+                            x1={x1}
+                            y1={y1}
+                            x2={x2}
+                            y2={y2}
+                            stroke={idx === activeNotchIdx ? "var(--hearth-amber)" : "var(--hearth-brass)"}
+                            strokeWidth={idx === activeNotchIdx ? "3" : "1.8"}
+                          />
+                          <text
+                            x={lx}
+                            y={ly}
+                            textAnchor="middle"
+                            fontSize="9"
+                            fontWeight="800"
+                            fill={idx === activeNotchIdx ? "var(--hearth-amber)" : "var(--ink-dark-muted)"}
+                          >
+                            {notch.label.slice(0, 3).toUpperCase()}
+                          </text>
+                        </g>
+                      );
+                    })}
+                    {/* Sweeping brass needle (pure function of P) */}
+                    <g
+                      style={{
+                        transform: `rotate(${needleDeg.toFixed(1)}deg)`,
+                        transformOrigin: "130px 118px",
+                      }}
+                    >
+                      <line
+                        x1="130"
+                        y1="118"
+                        x2="130"
+                        y2="34"
+                        stroke="var(--hearth-amber)"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    </g>
+                    <circle cx="130" cy="118" r="7" fill="var(--hearth-brass)" />
+                  </svg>
+                </div>
+              )}
+
+              {/* Chapter 3 Letterpress Room-Code Tiles */}
+              {(reduced || activeChapter === 2) && (
+                <div className="space-y-2.5 pt-1">
+                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
+                    Example room code (not a live room)
+                  </p>
+                  <div className="hearth-tile-rack flex items-center gap-2" aria-label={`Example room code ${EXAMPLE_ROOM_CODE}`}>
+                    {EXAMPLE_ROOM_CODE.split("").map((char, idx) => {
+                      const flip = reduced ? 1 : tileFlipProgress(progress, idx);
+                      const rotateDeg = (1 - flip) * -86;
+                      return (
+                        <span
+                          key={`${char}-${idx}`}
+                          aria-hidden="true"
+                          className="hearth-tile"
+                          style={{
+                            opacity: reduced ? 1 : Math.max(0.18, flip),
+                            transform: `rotateX(${rotateDeg.toFixed(1)}deg)`,
+                          }}
+                        >
+                          {char}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <PlayModeLink
+                  href="/play?mode=bot"
+                  mode="bot"
+                  className="camp-btn camp-btn-yellow min-h-[44px] px-6 py-3 text-sm font-black inline-flex items-center gap-2"
+                >
+                  <span>Spar vs Bot</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </PlayModeLink>
+                <PlayModeLink
+                  href="/play?mode=local"
+                  mode="local"
+                  className="camp-btn camp-btn-slate min-h-[44px] px-5 py-3 text-sm font-black"
+                >
+                  Pass &amp; Play
+                </PlayModeLink>
+              </div>
             </div>
 
-            <h1
-              id="hearth-hero-heading"
-              className="text-3xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-[var(--ink-light)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Sit at the desk.
-              <br />
-              Make the first move.
-            </h1>
-
-            <p className="text-sm sm:text-base font-medium leading-relaxed text-[var(--ink-dark-muted)] max-w-xl mx-auto lg:mx-0">
-              A warm evening study for calm chess. Play a real opening right here against a local Stockfish bot — zero sign-up required.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
-              <PlayModeLink
-                href="/play?mode=bot"
-                mode="bot"
-                className="camp-btn camp-btn-yellow min-h-[44px] px-6 py-3 text-sm font-black inline-flex items-center gap-2"
+            {/* Right column: Playable LandingBoard with ease-out settle + 180deg pass-and-play rotation */}
+            <div className="lg:col-span-6 flex justify-center">
+              <div
+                className="hearth-board-settle w-full max-w-[420px]"
+                style={{
+                  transform: reduced ? undefined : `rotate(${flipDeg.toFixed(1)}deg)`,
+                  transformOrigin: "center center",
+                }}
               >
-                <span>Spar vs Bot</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </PlayModeLink>
-              <PlayModeLink
-                href="/play?mode=local"
-                mode="local"
-                className="camp-btn camp-btn-slate min-h-[44px] px-5 py-3 text-sm font-black"
-              >
-                Pass &amp; Play
-              </PlayModeLink>
+                <LandingBoard />
+              </div>
             </div>
-          </div>
-
-          {/* Interactive playable hero board */}
-          <div className="lg:col-span-6 flex justify-center">
-            <LandingBoard />
           </div>
         </div>
       </section>
 
-      {/* Hairline rule drawn on scroll */}
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <DrawLine d="M0 10 L400 10" viewBox="0 0 400 20" length={400} className="hearth-rule h-5" />
-      </div>
-
-      {/* 02 · CHAPTER: THREE DRAWERS / GAME MODES */}
-      <Chapter id="hearth-modes" className="px-4 py-14 sm:py-20" ariaLabelledBy="hearth-modes-heading">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-2xl mb-10">
-            <span className="camp-badge camp-badge-yellow mb-3">02 · At the table</span>
-            <h2
-              id="hearth-modes-heading"
-              className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)] mb-2"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Two drawers, ready to open
-            </h2>
-            <p className="text-sm sm:text-base font-medium text-[var(--ink-dark-muted)]">
-              Every practice mode starts immediately as a guest. Create an account only when you want Elo ratings, match history, and friend codes.
+      {/* ── POST-STAGE: RULED PAPER SCOREBOOK (Morphy's Opera Game, 1858) ── */}
+      <section
+        id="hearth-scorebook"
+        ref={scorebookRef}
+        aria-labelledby="hearth-scorebook-heading"
+        className="px-4 sm:px-6 py-16 sm:py-24 max-w-6xl mx-auto"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div className="space-y-2 max-w-2xl">
+            <p className="hearth-eyebrow">
+              <span className="hearth-eyebrow-rule" aria-hidden="true" />
+              <span>02 · From the scorebook</span>
             </p>
-          </Reveal>
-
-          <FanCards className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            <Reveal className="md:col-span-7">
-              <article className="hearth-drawer-card p-6 sm:p-8 h-full flex flex-col justify-between gap-6">
-                <div>
-                  <div className="hearth-drawer-pull mb-5" aria-hidden="true" />
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <span className="w-11 h-11 rounded-xl bg-[var(--accent-brand)] text-[var(--ink-dark)] flex items-center justify-center">
-                      <Compass className="w-5 h-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-gold)]">
-                      Guest friendly
-                    </span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-[var(--ink-light)] mb-2">
-                    Pass-and-play on one board
-                  </h3>
-                  <p className="text-sm text-[var(--ink-dark-muted)] leading-relaxed max-w-prose">
-                    Set the phone or laptop between two players with optional face-to-face header rotation, configurable hints, undo limits, and local save persistence.
-                  </p>
-                </div>
-                <PlayModeLink
-                  href="/play?mode=local"
-                  mode="local"
-                  className="camp-btn camp-btn-slate min-h-[44px] self-start px-5 py-2.5 text-xs font-black inline-flex items-center gap-2"
-                >
-                  <span>Open local board</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </PlayModeLink>
-              </article>
-            </Reveal>
-
-            <Reveal className="md:col-span-5">
-              <article className="hearth-drawer-card p-6 sm:p-8 h-full flex flex-col justify-between gap-6">
-                <div>
-                  <div className="hearth-drawer-pull mb-5" aria-hidden="true" />
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <span className="w-11 h-11 rounded-xl bg-[var(--clay-bg)] border border-[var(--surface-panel-border)] text-[var(--ink-gold)] flex items-center justify-center">
-                      <Users className="w-5 h-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-gold)]">
-                      Live sync
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-black text-[var(--ink-light)] mb-2">
-                    Private 6-character duels
-                  </h3>
-                  <p className="text-sm text-[var(--ink-dark-muted)] leading-relaxed">
-                    Invite friends by room code, link, or email with real-time clocks, takeback requests, and fair-play Elo tracking.
-                  </p>
-                </div>
-                <PlayModeLink
-                  href="/play?mode=friend"
-                  mode="friend"
-                  className="camp-btn camp-btn-yellow min-h-[44px] self-start px-5 py-2.5 text-xs font-black inline-flex items-center gap-2"
-                >
-                  <span>Duel a friend</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </PlayModeLink>
-              </article>
-            </Reveal>
-          </FanCards>
-        </div>
-      </Chapter>
-
-      {/* 03 · CHAPTER: STOCKFISH ENGINE + REPLAY */}
-      <Chapter id="hearth-engine" className="px-4 py-14 sm:py-20" ariaLabelledBy="hearth-engine-heading">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <Reveal className="md:col-span-6 space-y-4">
-            <span className="camp-badge camp-badge-teal">03 · Zero server lag</span>
             <h2
-              id="hearth-engine-heading"
+              id="hearth-scorebook-heading"
               className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)]"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Five calibrated Stockfish bots
+              {OPERA_GAME_META.title} ({OPERA_GAME_META.year})
             </h2>
-            <p className="text-sm sm:text-base font-medium text-[var(--ink-dark-muted)] leading-relaxed max-w-prose">
-              Running offline inside a browser Web Worker from {DIFFICULTY_CONFIGS.beginner.label} warmups up to {DIFFICULTY_CONFIGS.expert.label} (~{DIFFICULTY_CONFIGS.expert.uciElo} Elo). Afterwards, inspect every game with move-by-move replay and post-game evaluation.
+            <p className="text-sm sm:text-base text-[var(--ink-dark-muted)]">
+              {OPERA_GAME_META.players} — {OPERA_GAME_META.result}. Public-domain score revealed as you scroll or step through moves below.
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-[var(--ink-gold)]">
-              <span className="inline-flex items-center gap-1.5">
-                <Cpu className="w-4 h-4" aria-hidden="true" />
-                <span>WASM Web Worker</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <History className="w-4 h-4" aria-hidden="true" />
-                <span>PGN Replay &amp; Analysis</span>
-              </span>
-            </div>
-          </Reveal>
+          </div>
 
-          <Reveal className="md:col-span-6">
-            <div className="hearth-drawer-card p-6 sm:p-8">
-              <div className="flex items-end gap-3 h-40" aria-hidden="true">
-                {BOT_BARS.map((bar, idx) => (
-                  <div
-                    key={bar.label}
-                    className={`flex-1 hearth-ladder-bar ${idx === BOT_BARS.length - 1 ? "hearth-ladder-bar-top" : ""}`}
-                    style={{ height: `${bar.h}%` }}
-                  />
-                ))}
-              </div>
-              <div className="mt-3 flex justify-between text-[11px] font-bold text-[var(--ink-dark-muted)]">
-                <span>{BOT_BARS[0].label}</span>
-                <span>{BOT_BARS[BOT_BARS.length - 1].label} (~{DIFFICULTY_CONFIGS.expert.uciElo})</span>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </Chapter>
-
-      {/* CLOSING CTA */}
-      <Chapter className="px-4 pt-6 pb-20">
-        <Reveal className="max-w-4xl mx-auto">
-          <div className="hearth-cta-band p-8 sm:p-12 text-center space-y-5">
-            <h2
-              className="text-2xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)]"
-              style={{ fontFamily: "var(--font-display)" }}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Previous Opera Game move"
+              onClick={() => {
+                setManualPly(true);
+                setPly((p) => Math.max(0, p - 1));
+              }}
+              className="camp-btn camp-btn-slate min-w-[44px] min-h-[44px] !p-0 inline-flex items-center justify-center"
             >
-              Ready for a quiet game?
-            </h2>
-            <p className="text-sm sm:text-base font-medium text-[var(--ink-dark-muted)] max-w-lg mx-auto">
-              Pick a bot, open a local board, or create a private room code in seconds.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/modes"
-                className="camp-btn camp-btn-yellow min-h-[44px] px-7 py-3 text-sm font-black inline-flex items-center gap-2"
-              >
-                <span>Choose a mode</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <span className="text-xs font-mono font-bold text-[var(--ink-gold)] min-w-[68px] text-center">
+              Ply {ply}/{OPERA_GAME_FRAMES.length - 1}
+            </span>
+            <button
+              type="button"
+              aria-label="Next Opera Game move"
+              onClick={() => {
+                setManualPly(true);
+                setPly((p) => Math.min(OPERA_GAME_FRAMES.length - 1, p + 1));
+              }}
+              className="camp-btn camp-btn-slate min-w-[44px] min-h-[44px] !p-0 inline-flex items-center justify-center"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Synced precomputed board */}
+          <div className="lg:col-span-5 hearth-leather-card p-5 sm:p-6 space-y-4">
+            <OperaMiniBoard fen={activeFrame.fen} />
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--ink-gold)]">
+              <span>{activeFrame.move ? `Last move: ${activeFrame.move}` : "Starting position"}</span>
+              <Link href="/modes" className="underline hover:text-[var(--ink-light)] min-h-[44px] inline-flex items-center">
+                Play your own
               </Link>
             </div>
           </div>
-        </Reveal>
-      </Chapter>
+
+          {/* Ruled paper sheet with transform-based ink reveal mask */}
+          <div className="lg:col-span-7 hearth-scorebook p-5 sm:p-7">
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0.5 font-mono text-sm">
+              {MOVE_PAIRS.map((pair) => {
+                const whiteInked = reduced || ply >= pair.white.ply;
+                const blackInked = reduced || (pair.black !== null && ply >= pair.black.ply);
+                return (
+                  <li
+                    key={pair.num}
+                    className="grid grid-cols-[2.2rem_1fr_1fr] items-center min-h-[34px] border-b border-transparent"
+                  >
+                    <span className="text-xs font-bold opacity-70">{pair.num}.</span>
+                    <button
+                      type="button"
+                      data-inked={whiteInked ? "true" : "false"}
+                      onClick={() => {
+                        setManualPly(true);
+                        setPly(pair.white.ply);
+                      }}
+                      className="hearth-move-row text-left font-bold px-1.5 py-0.5 rounded cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)]"
+                    >
+                      <span>{pair.white.move}</span>
+                      <span className="hearth-ink-mask" aria-hidden="true" />
+                    </button>
+                    {pair.black ? (
+                      <button
+                        type="button"
+                        data-inked={blackInked ? "true" : "false"}
+                        onClick={() => {
+                          setManualPly(true);
+                          setPly(pair.black!.ply);
+                        }}
+                        className="hearth-move-row text-left font-bold px-1.5 py-0.5 rounded cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)]"
+                      >
+                        <span>{pair.black.move}</span>
+                        <span className="hearth-ink-mask" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
