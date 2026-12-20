@@ -23,9 +23,17 @@
   --sh-g3: #f7d7a8;
   --sh-p: 0;
   width: 100%;
-  background: var(--sh-sand);
+  background: var(--sun-cycle-wash, var(--sh-sand));
   color: var(--sh-ink);
   font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-home-root {
+  --sh-ink: #f2f6fa;
+  --sh-muted: #b8cbd9;
+  --sh-sand: #0d1b26;
+  --sh-sunwash: #132635;
+  --sh-dune: #0a1722;
 }
 
 .summer-story {
@@ -51,10 +59,26 @@
   background:
     radial-gradient(
       960px 640px at var(--sun-glaze-x, 78%) var(--sun-glaze-y, 12%),
-      rgba(255, 238, 198, calc(0.62 + var(--sun-glaze-op, 0.22))),
+      color-mix(in oklch, var(--sun-cycle-sun-core, #fffee0) 58%, transparent),
       transparent 68%
     ),
-    linear-gradient(168deg, var(--sh-g0) 0%, var(--sh-g1) 34%, var(--sh-g2) 66%, var(--sh-g3) 100%);
+    linear-gradient(
+      168deg,
+      var(--sun-cycle-sky-top, var(--sh-g0)) 0%,
+      var(--sun-cycle-sky-mid, var(--sh-g1)) 38%,
+      var(--sun-cycle-sky-bottom, var(--sh-g2)) 72%,
+      var(--sun-cycle-wash, var(--sh-g3)) 100%
+    );
+}
+
+:root[data-theme="summer"] .summer-dunes {
+  --sh-sunwash: var(--sun-cycle-dune-top, #fdecd1);
+  --sh-dune: var(--sun-cycle-dune-bottom, #f2cb86);
+  --sand-dune: var(--sun-cycle-dune-bottom, #f2cb86);
+}
+
+:root[data-theme="summer"] .summer-board-section {
+  background: linear-gradient(180deg, var(--sun-cycle-wash, var(--sh-sand)) 0%, color-mix(in oklch, var(--sun-cycle-wash, var(--sh-sand)) 84%, var(--sun-cycle-light, #fff3b0)) 100%);
 }
 
 .summer-dunes {

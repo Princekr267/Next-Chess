@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { PlayModeLink } from "@/components/PlayModeLink";
@@ -22,6 +22,19 @@ export function SummerHomeExperience() {
   const { reduceMotion } = useReduceMotionPreference();
   const theme = useThemeOptional();
   const isReduced = Boolean(reduceMotion || theme?.reduceEffects);
+
+  useEffect(() => {
+    let disposeSync: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/themes/sun-cycle").then((mod) => {
+      if (cancelled) return;
+      disposeSync = mod.mountSunCycleSync();
+    });
+    return () => {
+      cancelled = true;
+      disposeSync?.();
+    };
+  }, []);
 
   const handleSearchSubmit = () => {
     const target = document.getElementById("summer-features");
