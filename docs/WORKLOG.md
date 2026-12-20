@@ -161,3 +161,13 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/components/nav.tsx`, `src/app/globals.css`, `src/components/nav.test.tsx`: cleared `optimisticNav` on `pathname` change and logo click, returned `null` for `routeActiveHref` on `/`, and explicitly hid `.sliding-indicator[data-active="false"]` — preventing `PLAY`/`FRIENDS` from staying highlighted on `/`. Added unit test for `/`.
 - `src/components/themes/ThemeSceneThumbnail.tsx` & `src/components/themes/ThemePickerModal.tsx`: made `Auto` a compact full-width horizontal strip (`col-span-2`) and laid out all 4 live themes (`Hearth`, `Frost`, `Solstice`, `Monsoon`) in a compact `grid-cols-2` grid with `h-[64px]` thumbnails on mobile so all 4 themes fit without scrolling.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1228`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Mode Fullscreen / Focus Stage
+
+### Changes
+- `src/lib/themes/sun-cycle.ts` & `src/lib/themes/init-script.ts`: set `--clay-bg`, `--clay-bg-surface`, and `--surface-well` inline to night navy (`#132533` / `#0d1b26`) when `data-sun-night="true"` (overriding `sun.ts`'s inline tan `#ebd3a4` that bled behind `.focus-stage`) and restore daytime values cleanly on exit.
+- `src/styles/themes/summer.css` (`7.61 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): styled `.focus-stage`, `.focus-stage::backdrop`, and `.focus-panel` with deep matte coastal night gradients & subtle moonlit borders so the fullscreen backdrop, player bars, and tool rail match night mode cleanly.
+- `src/lib/themes/sun-cycle.test.ts`: verified inline `--surface-well` and `--clay-bg-surface` switch to night values on `setNightOverride(true)` and revert on `false`.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1248`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
