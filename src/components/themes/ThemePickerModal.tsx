@@ -70,9 +70,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     })),
   ];
 
-  const gridColsClass =
-    options.length >= 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3";
-
   return (
     <OverlayDialog
       isOpen={isOpen}
@@ -117,19 +114,48 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             ariaLabel="Board and page theme"
             value={selectionValue}
             onChange={selectThemeChoice}
-            className={`clay-inset grid ${gridColsClass} gap-2.5 p-2 rounded-2xl`}
+            className="clay-inset grid grid-cols-2 gap-2 p-2 rounded-2xl"
             options={options.map((opt) => {
               const isSelected = selectionValue === opt.value;
+              const isAuto = opt.value === "auto";
               return {
                 value: opt.value,
                 ariaLabel: `${opt.title}: ${opt.subtitle}`,
                 testId: `theme-option-${opt.value}`,
-                className:
-                  "group/thumb clay-chip min-h-[44px] p-2.5 flex flex-col items-stretch text-left gap-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
+                wrapperClassName: undefined,
+                className: isAuto
+                  ? "col-span-2 group/thumb clay-chip w-full min-h-[44px] p-2 flex flex-row items-center text-left gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+                  : "group/thumb clay-chip min-h-[44px] p-2 flex flex-col items-stretch text-left gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
                 activeClassName: "clay-chip-selected",
-                label: (
-                  <div className="flex flex-col gap-2 w-full">
-                    <ThemeSceneThumbnail themeId={opt.previewId} isAuto={opt.value === "auto"} />
+                label: isAuto ? (
+                  <div className="flex items-center gap-2.5 w-full min-w-0">
+                    <ThemeSceneThumbnail
+                      themeId={opt.previewId}
+                      isAuto
+                      className="w-14 h-10 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-[var(--ink-dark)] truncate">
+                          {opt.title}
+                        </span>
+                        {isSelected && (
+                          <span className="text-[10px] font-black uppercase text-[var(--ink-warm-accent)] shrink-0">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-[var(--ink-muted)] leading-snug truncate">
+                        {opt.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <ThemeSceneThumbnail
+                      themeId={opt.previewId}
+                      className="w-full h-[64px] sm:h-auto sm:aspect-[4/3]"
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-xs font-black text-[var(--ink-dark)] truncate">
@@ -141,7 +167,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-medium text-[var(--ink-muted)] leading-snug mt-0.5 line-clamp-2">
+                      <p className="hidden sm:block text-[11px] font-medium text-[var(--ink-muted)] leading-snug mt-0.5 line-clamp-2">
                         {opt.subtitle}
                       </p>
                     </div>

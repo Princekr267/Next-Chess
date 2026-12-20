@@ -689,17 +689,24 @@
   color: #7de2e3;
 }
 
-/* Overnight dark coastal mode — no color transition overnight */
+/* Overnight dark coastal mode — no color transition overnight (matte dark clay, zero white glow) */
 :root[data-theme="summer"][data-sun-night="true"] {
   --clay-bg: #132533;
   --clay-bg-surface: #132533;
   --clay-bg-raised: #193142;
+  --clay-hi: rgba(158, 195, 220, 0.14);
+  --clay-sh: rgba(2, 8, 14, 0.65);
+  --clay-sh-sm: rgba(2, 8, 14, 0.42);
   --surface-panel-dark: #132533;
   --surface-panel-dark-elevated: #193142;
   --surface-panel-border: rgba(158, 195, 220, 0.24);
-  --surface-nav: rgba(11, 24, 35, 0.9);
-  --surface-nav-scrolled: rgba(11, 24, 35, 0.96);
+  --surface-canvas-top: #183042;
+  --surface-canvas-bottom: #10212e;
+  --surface-canvas-border: rgba(158, 195, 220, 0.24);
+  --surface-nav: rgba(11, 24, 35, 0.92);
+  --surface-nav-scrolled: rgba(11, 24, 35, 0.97);
   --surface-well: #0d1b26;
+  --surface-well-deep: #09131c;
   --ink-dark: #f2f6fa;
   --ink-muted: #b8cbd9;
   --ink-label: #f2f6fa;
@@ -707,27 +714,39 @@
   --ink-light: #f2f6fa;
   --ink-dark-muted: #b8cbd9;
   --ink-gold: #d5e5f2;
+  --ink-warm-accent: #7ecae0;
+  --ink-placeholder: #8ca8bd;
   --glaze-white: #132533;
   --sand-dune: #0f202d;
   --summer-sand: #0d1b26;
   --summer-ink: #f2f6fa;
   --summer-muted: #b8cbd9;
 }
-:root[data-theme="summer"][data-sun-night="true"] :is(.camp-card-canvas, .camp-card-dark, .camp-board-tray, .board-angle) {
+:root[data-theme="summer"][data-sun-night="true"] :is(.camp-card-canvas, .camp-card-dark, .camp-board-tray, .board-angle, [role="dialog"]:not(dialog):not(.summer-sun-popover), dialog > div) {
   background-color: #132533 !important;
   background-image: linear-gradient(160deg, #183042 0%, #10212e 100%) !important;
-  border-color: rgba(158, 195, 220, 0.26);
-}
-:root[data-theme="summer"][data-sun-night="true"] main :is([class*="bg-black/2"], [class*="bg-black/3"], [class*="bg-black/4"], [class*="bg-amber-950"], [class*="bg-slate-800"], .hearth-graph-paper) {
-  background: #0f202d !important;
-  border-color: rgba(158, 195, 220, 0.22) !important;
+  border-color: rgba(158, 195, 220, 0.24) !important;
   color: #f2f6fa !important;
+}
+:root[data-theme="summer"][data-sun-night="true"] :is(.clay-inset, input:not([type="range"]), textarea, select, [class*="bg-white/"], [class*="bg-amber-950"], [class*="bg-slate-800"], [class*="bg-black/2"], [class*="bg-black/3"], [class*="bg-black/4"], .hearth-graph-paper) {
+  background: #0d1b26 !important;
+  border-color: rgba(158, 195, 220, 0.26) !important;
+  color: #f2f6fa !important;
+}
+:root[data-theme="summer"][data-sun-night="true"] :is(input, textarea)::placeholder { color: #8ca8bd !important; }
+:root[data-theme="summer"][data-sun-night="true"] :is(.camp-btn-white, .summer-sun-popover, .summer-daylight-panel) {
+  background: #172e40 !important;
+  color: #f2f6fa !important;
+  border-color: rgba(158, 195, 220, 0.26) !important;
+}
+:root[data-theme="summer"][data-sun-night="true"] :is(.camp-card-canvas, .camp-card-dark, [role="dialog"]) :is(button[class*="bg-white/80"], [class*="text-gray-"], [class*="text-slate-"]) {
+  color: #e6f0f7 !important;
 }
 :root[data-theme="summer"][data-sun-night="true"] main [class*="bg-emerald-950"] { background: #102c28 !important; }
 :root[data-theme="summer"][data-sun-night="true"] main [class*="bg-rose-950"] { background: #311924 !important; }
 :root[data-theme="summer"][data-sun-night="true"] main .hearth-graph-paper svg text { fill: #dbe9f4; }
 :root[data-theme="summer"][data-sun-night="true"] .summer-sky-sun {
-  box-shadow: 0 0 48px 10px rgba(158, 195, 220, 0.22), inset 6px 8px 14px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 48px 10px rgba(158, 195, 220, 0.2), inset 6px 8px 14px rgba(255, 255, 255, 0.45);
 }
 
 /* Low-power variant: skip extra sun halo, light shaft & water glints */

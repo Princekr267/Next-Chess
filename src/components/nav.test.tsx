@@ -9,10 +9,11 @@ const mockSignOut = vi.fn();
 const mockOpenThemePicker = vi.fn();
 const mockToastError = vi.fn();
 
+let mockPathname = "/modes";
 let mockSession: { user: { id: string; name: string; email: string; image: string | null } } | null = null;
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/modes",
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
 }));
 
@@ -47,6 +48,7 @@ vi.mock("@/components/ui/toast", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPathname = "/modes";
   mockSession = null;
 });
 
@@ -148,5 +150,20 @@ describe("Compact Nav", () => {
     const medallion = profileLink.querySelector('[data-avatar-piece="initial"]');
     expect(medallion).not.toBeNull();
     expect(medallion?.textContent).toBe("A");
+  });
+
+  it("highlights no primary nav link on the home page (/)", () => {
+    mockPathname = "/";
+    mockSession = {
+      user: { id: "u1", name: "Alice", email: "a@test.com", image: null },
+    };
+    render(<Nav />);
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.length).toBeGreaterThanOrEqual(1);
+    for (const link of links) {
+      expect(link.getAttribute("aria-current")).toBeNull();
+      expect(link.getAttribute("data-slide-active")).toBe("false");
+    }
   });
 });

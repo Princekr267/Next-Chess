@@ -8,6 +8,8 @@ interface ThemeSceneThumbnailProps {
   themeId: ThemeId;
   /** When true, renders the Auto card split preview badge over the resolved season scene. */
   isAuto?: boolean;
+  /** Optional size override (defaults to `w-full aspect-[4/3]`). */
+  className?: string;
 }
 
 /**
@@ -19,6 +21,7 @@ interface ThemeSceneThumbnailProps {
 export function ThemeSceneThumbnail({
   themeId,
   isAuto = false,
+  className = "w-full aspect-[4/3]",
 }: ThemeSceneThumbnailProps) {
   const { palette } = getThemeDefinition(themeId);
   const clipId = `thumb-clip-${themeId}-${isAuto ? "auto" : "std"}`;
@@ -30,7 +33,7 @@ export function ThemeSceneThumbnail({
       data-theme-preview={themeId}
       data-auto-preview={isAuto ? "true" : undefined}
       aria-hidden="true"
-      className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border transition-transform duration-150 motion-reduce:transition-none group-hover/thumb:-translate-y-0.5"
+      className={`relative ${className} rounded-xl overflow-hidden border transition-transform duration-150 motion-reduce:transition-none group-hover/thumb:-translate-y-0.5`}
       style={{
         backgroundColor: palette.bg,
         borderColor: palette.accent,

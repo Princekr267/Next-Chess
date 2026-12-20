@@ -47,7 +47,10 @@ export function Nav() {
       clearTimeout(revertTimerRef.current);
       revertTimerRef.current = null;
     }
-    queueMicrotask(() => setIsOpen(false));
+    queueMicrotask(() => {
+      setIsOpen(false);
+      setOptimisticNav(null);
+    });
   }, [pathname]);
 
   useEffect(() => {
@@ -91,7 +94,10 @@ export function Nav() {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`) || pathname.startsWith(`${href}?`);
 
-  const routeActiveHref = visibleNavLinks.find((link) => isActive(link.href))?.href ?? null;
+  const routeActiveHref =
+    pathname === "/"
+      ? null
+      : (visibleNavLinks.find((link) => isActive(link.href))?.href ?? null);
   const activeNavValue =
     optimisticNav && optimisticNav.fromPath === pathname
       ? optimisticNav.href
@@ -141,7 +147,10 @@ export function Nav() {
   const BrandLogo = () => (
     <Link
       href="/"
-      onClick={() => setIsOpen(false)}
+      onClick={() => {
+        setIsOpen(false);
+        setOptimisticNav(null);
+      }}
       aria-label="Next-Chess home"
       className="flex items-center gap-2 group hover:brightness-105 active:scale-95 transition-[filter,transform] shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-full"
     >

@@ -147,3 +147,17 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/lib/themes/sun-cycle.ts`: reference-counted `mountSunCycleSync()` via `WeakMap` per root so `/` ↔ `/profile` / `/history` / `/friends` transitions never clear `--sun-cycle-*` back to yellow midday defaults; added cross-tab `storage` listener so time/night/manual changes sync across open tabs.
 - `src/lib/themes/sun-cycle.test.ts`: added ref-counted page-transition sync test.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1187`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 499/499 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Clay Fix, Home Nav Highlight Bug, Search Pill, No-Scroll Mobile Theme Picker
+
+### Changes
+- `src/styles/themes/summer.css` (`7.58 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`) & `src/components/season/summer/summer.css` (`4.52 / 6.0 KB gz`):
+  - Replaced white night clay highlight (`#ffffff`) with soft cool moonlit blue (`rgba(158, 195, 220, 0.14)`) and deep navy shadows (`rgba(2, 8, 14, 0.65)`) so dark cards have matte clay depth instead of glowing white rims.
+  - Reskinned `.clay-inset`, `input`, `textarea`, `select`, `[class*="bg-white/"]`, dialogs, `.summer-sun-popover`, `.summer-daylight-panel`, `.summer-card`, and `.summer-find` to dark navy (`#0d1b26` / `#132533`) at night with readable ivory ink (`#f2f6fa`) and placeholders (`#8ca8bd`) — fixing white-on-white wells on `/`, `/friends`, `/history`, `/profile`, Sound popover, and Report modal.
+  - Upgraded the hero search capsule (`.summer-find`) to a rounded pill with a raised circular clay magnifier medallion (`.summer-find-btn`) and cleared global inner input box/orange focus ring inside `.summer-find-input`.
+- `src/components/season/summer/SummerHero.tsx`: crisp `strokeWidth={2.2}` magnifier inside `.summer-find-btn`.
+- `src/components/nav.tsx`, `src/app/globals.css`, `src/components/nav.test.tsx`: cleared `optimisticNav` on `pathname` change and logo click, returned `null` for `routeActiveHref` on `/`, and explicitly hid `.sliding-indicator[data-active="false"]` — preventing `PLAY`/`FRIENDS` from staying highlighted on `/`. Added unit test for `/`.
+- `src/components/themes/ThemeSceneThumbnail.tsx` & `src/components/themes/ThemePickerModal.tsx`: made `Auto` a compact full-width horizontal strip (`col-span-2`) and laid out all 4 live themes (`Hearth`, `Frost`, `Solstice`, `Monsoon`) in a compact `grid-cols-2` grid with `h-[64px]` thumbnails on mobile so all 4 themes fit without scrolling.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1228`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.

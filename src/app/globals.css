@@ -758,6 +758,10 @@ a:focus-visible {
   opacity: 1;
 }
 
+.sliding-selector[data-slide-positioned="true"] > .sliding-indicator[data-active="false"] {
+  opacity: 0;
+}
+
 .sliding-selector[data-slide-ready="true"]:not([data-reduce-motion="true"]) > .sliding-indicator {
   transition:
     transform var(--slide-pill-duration) var(--slide-pill-ease),
