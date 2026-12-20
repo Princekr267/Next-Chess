@@ -9,7 +9,7 @@ export function HowItWorks() {
           <span className="camp-badge camp-badge-yellow mb-3">
             How Next-Chess works
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 clay-fade-in motion-reduce:animate-none">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white mb-3 scroll-reveal-heading">
             Three ways onto the board
           </h2>
           <p className="text-slate-300 text-sm sm:text-base font-medium leading-relaxed">
@@ -19,7 +19,7 @@ export function HowItWorks() {
 
         {/* Asymmetric 12-column editorial layout (no identical 3-col boilerplate grid) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <article className="md:col-span-7 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col justify-between clay-fade-in motion-reduce:animate-none">
+          <article className="md:col-span-7 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col justify-between scroll-reveal-card">
             <div>
               <div className="flex items-center justify-between gap-3 mb-4">
                 <span className="w-11 h-11 rounded-2xl bg-amber-300 text-amber-950 flex items-center justify-center shadow-sm">
@@ -43,8 +43,7 @@ export function HowItWorks() {
           </article>
 
           <article
-            style={{ animationDelay: "70ms" }}
-            className="md:col-span-5 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col justify-between clay-fade-in motion-reduce:animate-none"
+            className="md:col-span-5 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col justify-between scroll-reveal-card"
           >
             <div>
               <div className="flex items-center justify-between gap-3 mb-4">
@@ -68,8 +67,7 @@ export function HowItWorks() {
           </article>
 
           <article
-            style={{ animationDelay: "140ms" }}
-            className="md:col-span-12 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 clay-fade-in motion-reduce:animate-none"
+            className="md:col-span-12 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 scroll-reveal-card"
           >
             <div className="max-w-2xl">
               <div className="flex items-center gap-3 mb-3">
