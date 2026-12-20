@@ -30,14 +30,9 @@ export function usePuzzleState() {
   const [state, setState] = useState<UserPuzzleState>(() => createEmptyPuzzleState());
   const [loading, setLoading] = useState(true);
   const [preferredDifficulty, setPreferredDifficultyState] =
-    useState<PuzzleDifficulty>("beginner");
+    useState<PuzzleDifficulty>(() => loadPreferredDifficulty());
   const [preferredMode, setPreferredModeState] =
-    useState<PuzzleSolvingMode>("coach");
-
-  useEffect(() => {
-    setPreferredDifficultyState(loadPreferredDifficulty());
-    setPreferredModeState(loadPreferredMode());
-  }, []);
+    useState<PuzzleSolvingMode>(() => loadPreferredMode());
 
   useEffect(() => {
     if (sessionPending) return;
