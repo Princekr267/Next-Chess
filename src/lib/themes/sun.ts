@@ -52,7 +52,7 @@ export const DEFAULT_SUN_PHASE = 0.5;
 
 export const DEFAULT_SUN_PREFS: SunPreferences = {
   phase: DEFAULT_SUN_PHASE,
-  mode: "manual",
+  mode: "live",
   gameFollows: false,
   drift: true,
 };

@@ -71,6 +71,20 @@ export function SummerDecor() {
   }, []);
 
   useEffect(() => {
+    if (!isSummer) return;
+    let disposeSync: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/themes/sun-cycle").then((mod) => {
+      if (cancelled) return;
+      disposeSync = mod.mountSunCycleSync();
+    });
+    return () => {
+      cancelled = true;
+      disposeSync?.();
+    };
+  }, [isSummer]);
+
+  useEffect(() => {
     if (!canDrift) {
       delete document.documentElement.dataset.sunDrifting;
       return;
@@ -190,8 +204,8 @@ export function SummerDecor() {
           <path
             d="M0 64 Q 180 54 360 64 T 720 62 T 1080 65 T 1200 62"
             fill="none"
-            stroke="var(--glaze-white)"
-            strokeOpacity="0.55"
+            stroke="var(--sun-cycle-water-glint, var(--glaze-white))"
+            strokeOpacity="0.6"
             strokeWidth="2"
             className="summer-water-caustic"
           />
