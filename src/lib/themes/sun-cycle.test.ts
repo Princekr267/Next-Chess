@@ -14,6 +14,7 @@ import {
   NIGHT_INK_PRIMARY,
   resolveActiveSunCycle,
   sampleSunCycle,
+  setNightOverride,
 } from "./sun-cycle";
 
 function rgb(hex: string): [number, number, number] {
@@ -125,12 +126,37 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
   });
 
+  it("supports manual night override anytime and preserves live night after SUN_CHANGE_EVENT", async () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 12, 15, 0));
+    const cleanup = mountSunCycleSync(document.documentElement);
+    expect(document.documentElement.dataset.sunNight).toBeUndefined();
+
+    // Explicit manual night switch turns dark even during midday
+    setNightOverride(true);
+    expect(document.documentElement.dataset.sunNight).toBe("true");
+    expect(resolveActiveSunCycle().isManualNight).toBe(true);
+
+    // Turning off manual night restores daytime
+    setNightOverride(false);
+    expect(document.documentElement.dataset.sunNight).toBeUndefined();
+
+    // Live night microtask guard: setting --sun-phase=1 then firing SUN_CHANGE_EVENT stays dark
+    vi.setSystemTime(new Date(2026, 4, 15, 22, 0, 0));
+    document.documentElement.style.setProperty("--sun-phase", "1");
+    window.dispatchEvent(new CustomEvent("next-chess:sun-change"));
+    await Promise.resolve();
+    expect(document.documentElement.dataset.sunNight).toBe("true");
+
+    cleanup();
+  });
+
   it("updates --sun-cycle-* immediately when --sun-phase changes during drag/play and cleans up", async () => {
     vi.setSystemTime(new Date(2026, 4, 15, 22, 0, 0));
     const cleanup = mountSunCycleSync(document.documentElement);
     expect(document.documentElement.dataset.sunNight).toBe("true");
 
     // Simulate dragging or "Play the day" updating --sun-phase directly on :root
+    document.documentElement.dataset.sunDragging = "true";
     document.documentElement.style.setProperty("--sun-phase", "0.5");
     await Promise.resolve();
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
@@ -138,6 +164,7 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
       sampleSunCycle(0.5).skyTop,
     );
 
+    delete document.documentElement.dataset.sunDragging;
     cleanup();
     expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe("");
     expect(document.documentElement.dataset.sunNight).toBeUndefined();

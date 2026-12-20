@@ -14,13 +14,15 @@ import { useThemeOptional } from "./ThemeProvider";
 
 interface SunChipProps {
   variant: "desktop" | "mobile";
+  /** When true, hides the trigger button and opens only via `SUN_POPOVER_OPEN_EVENT` (e.g. sky sun disc). */
+  triggerHidden?: boolean;
 }
 
 /**
  * Single 44px daylight control added for SUMMER-3.
  * Returns null outside Solstice so Hearth / Frost / Monsoon DOM stays identical.
  */
-export function SunChip({ variant }: SunChipProps) {
+export function SunChip({ variant, triggerHidden = false }: SunChipProps) {
   const theme = useThemeOptional();
   const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
   const [open, setOpen] = useState(false);
@@ -73,6 +75,10 @@ export function SunChip({ variant }: SunChipProps) {
     return null;
   }
 
+  if (triggerHidden && !open) {
+    return null;
+  }
+
   const toggleDrift = () => {
     const current = readSunPreferences();
     const nextDrift = current.drift === false;
@@ -89,25 +95,27 @@ export function SunChip({ variant }: SunChipProps) {
           : "relative"
       }
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid={variant === "desktop" ? "sun-chip" : "sun-chip-mobile"}
-        aria-label="Sun position and daylight settings"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen((prev) => !prev)}
-        className={
-          variant === "desktop"
-            ? "camp-btn camp-btn-white w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
-            : "camp-btn camp-btn-white w-full min-h-[44px] px-3.5 py-2 rounded-xl flex items-center justify-between text-xs font-black cursor-pointer"
-        }
-      >
-        <span className="flex items-center gap-2">
-          <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {variant === "mobile" && <span>Daylight &amp; Sun</span>}
-        </span>
-      </button>
+      {!triggerHidden && (
+        <button
+          ref={triggerRef}
+          type="button"
+          data-testid={variant === "desktop" ? "sun-chip" : "sun-chip-mobile"}
+          aria-label="Sun position and daylight settings"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onClick={() => setOpen((prev) => !prev)}
+          className={
+            variant === "desktop"
+              ? "camp-btn camp-btn-white w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+              : "camp-btn camp-btn-white w-full min-h-[44px] px-3.5 py-2 rounded-xl flex items-center justify-between text-xs font-black cursor-pointer"
+          }
+        >
+          <span className="flex items-center gap-2">
+            <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {variant === "mobile" && <span>Daylight &amp; Sun</span>}
+          </span>
+        </button>
+      )}
 
       {open && (
         <div

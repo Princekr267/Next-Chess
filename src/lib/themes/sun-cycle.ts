@@ -388,25 +388,70 @@ export const SUN_CYCLE_VAR_NAMES = [
   "--sun-cycle-water-glint",
 ] as const;
 
+export const NIGHT_OVERRIDE_STORAGE_KEY = "next_chess_summer_night_v1";
+
+export function readNightOverride(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(NIGHT_OVERRIDE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setNightOverride(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (enabled) {
+      window.localStorage.setItem(NIGHT_OVERRIDE_STORAGE_KEY, "1");
+    } else {
+      window.localStorage.removeItem(NIGHT_OVERRIDE_STORAGE_KEY);
+    }
+    window.dispatchEvent(new CustomEvent(SUN_CHANGE_EVENT));
+  } catch {
+    // Storage unavailable
+  }
+}
+
 export function resolveActiveSunCycle(now: Date = new Date()): {
   phase: number;
   isNight: boolean;
+  isManualNight: boolean;
   palette: SunCyclePalette;
 } {
+  if (readNightOverride()) {
+    return {
+      phase: 1,
+      isNight: true,
+      isManualNight: true,
+      palette: NIGHT_CYCLE_PALETTE,
+    };
+  }
   const prefs = readSunPreferences();
   if (prefs.mode === "live") {
     const live = sunPhaseFromDate(now);
     if (live.isSunDown) {
-      return { phase: live.phase, isNight: true, palette: NIGHT_CYCLE_PALETTE };
+      return {
+        phase: live.phase,
+        isNight: true,
+        isManualNight: false,
+        palette: NIGHT_CYCLE_PALETTE,
+      };
     }
     return {
       phase: live.phase,
       isNight: false,
+      isManualNight: false,
       palette: sampleSunCycle(live.phase),
     };
   }
   const phase = clampPhase(prefs.phase);
-  return { phase, isNight: false, palette: sampleSunCycle(phase) };
+  return {
+    phase,
+    isNight: false,
+    isManualNight: false,
+    palette: sampleSunCycle(phase),
+  };
 }
 
 function writePaletteToRoot(el: HTMLElement, palette: SunCyclePalette, isNight: boolean): void {
@@ -478,18 +523,25 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
     }
   };
 
+  const readRootPhase = (): number | null => {
+    const v = Number.parseFloat(el.style.getPropertyValue("--sun-phase"));
+    return Number.isFinite(v) ? v : null;
+  };
+
   const sync = () => {
     isWriting = true;
     const resolved = applySunCycleToRoot(el);
-    lastObservedPhase = resolved.isNight ? null : resolved.phase;
+    // Record the actual root `--sun-phase` (even when night) so the MutationObserver
+    // microtask triggered by `applySunCssVars` never clears `data-sun-night`.
+    lastObservedPhase = readRootPhase() ?? resolved.phase;
     isWriting = false;
     stopTimer();
-    if (!document.hidden && readSunPreferences().mode === "live") {
+    if (!document.hidden && readSunPreferences().mode === "live" && !readNightOverride()) {
       timer = setInterval(() => {
         if (!document.hidden) {
           isWriting = true;
           const next = applySunCycleToRoot(el);
-          lastObservedPhase = next.isNight ? null : next.phase;
+          lastObservedPhase = readRootPhase() ?? next.phase;
           isWriting = false;
         }
       }, 60_000);
@@ -501,9 +553,19 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
   // Mirror live `--sun-phase` writes from SunControl drag / "Play the day" immediately.
   const observer = new MutationObserver(() => {
     if (isWriting) return;
-    const raw = Number.parseFloat(el.style.getPropertyValue("--sun-phase"));
-    if (!Number.isFinite(raw)) return;
+    if (readNightOverride()) return;
+    const raw = readRootPhase();
+    if (raw === null) return;
     if (lastObservedPhase !== null && Math.abs(raw - lastObservedPhase) < 0.002) return;
+    // In live mode at night, do not let an automated write wipe night mode unless user drags.
+    if (
+      readSunPreferences().mode === "live" &&
+      sunPhaseFromDate().isSunDown &&
+      el.dataset.sunDragging !== "true"
+    ) {
+      lastObservedPhase = raw;
+      return;
+    }
     lastObservedPhase = raw;
     isWriting = true;
     writePaletteToRoot(el, sampleSunCycle(raw), false);

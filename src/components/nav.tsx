@@ -19,7 +19,6 @@ import {
   NavSignInIcon,
   NavSignOutIcon,
 } from "@/components/nav/NavIcons";
-import { SunChip } from "@/components/themes/SunChip";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { useToast } from "@/components/ui/toast";
@@ -220,7 +219,6 @@ export function Nav() {
 
         {/* Right-hand compact icon cluster */}
         <div className="flex items-center gap-0.5" role="group" aria-label="Controls and account">
-          <ThemeIconButton />
           <AudioControl variant="desktop" />
 
           {isPending ? (
@@ -269,8 +267,9 @@ export function Nav() {
         </div>
       </div>
 
+      {/* Floating Theme button in the right-hand slot outside the pill */}
       <div className="ml-2">
-        <SunChip variant="desktop" />
+        <ThemeIconButton />
       </div>
     </div>
   );
@@ -339,7 +338,6 @@ export function Nav() {
                 );
               })}
 
-              <SunChip variant="mobile" />
               <AudioControl variant="mobile" />
 
               {isPending ? (
