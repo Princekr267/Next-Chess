@@ -197,12 +197,25 @@ export function PuzzleBoardClient({
   }, [clearTimers, isCoachMode, playerColor, puzzle.fen, puzzle.setupMove]);
 
   useEffect(() => {
-    resetPuzzle();
+    const setupTimer = setTimeout(() => {
+      const fresh = new Chess(puzzle.fen);
+      const setup = parseUciMove(puzzle.setupMove);
+      const moved = fresh.move(setup);
+      if (moved) {
+        gameRef.current = fresh;
+        setFen(fresh.fen());
+        setLastMove({ from: setup.from, to: setup.to });
+      }
+      setSetupApplied(true);
+      timersRef.current = timersRef.current.filter((timer) => timer !== setupTimer);
+    }, 320);
+    timersRef.current.push(setupTimer);
+
     if (isCoachMode) {
       warmUp();
     }
     return () => clearTimers();
-  }, [resetPuzzle, clearTimers, isCoachMode, warmUp]);
+  }, [clearTimers, isCoachMode, puzzle.fen, puzzle.setupMove, warmUp]);
 
   const effectiveState = latestState ?? state;
   const isSaved = effectiveState.savedIds.includes(puzzle.id);
@@ -534,7 +547,15 @@ export function PuzzleBoardClient({
       // returning false on wrong/unfamiliar moves snaps the piece back cleanly without desync.
       return willAcceptImmediately;
     },
-    [isEvaluating, playerTurnChar, processPlayerMove, setupApplied, status],
+    [
+      isEvaluating,
+      playerTurnChar,
+      processPlayerMove,
+      puzzle.solutionMoves,
+      setupApplied,
+      solutionIndex,
+      status,
+    ],
   );
 
   const handlePieceDrop = useCallback(
@@ -667,7 +688,8 @@ export function PuzzleBoardClient({
     }
     if (selectedSquare) {
       styles[selectedSquare] = { backgroundColor: "rgba(251, 191, 36, 0.45)" };
-      const legalMoves = gameRef.current.moves({
+      const displayGame = new Chess(fen);
+      const legalMoves = displayGame.moves({
         square: selectedSquare,
         verbose: true,
       });
@@ -681,7 +703,7 @@ export function PuzzleBoardClient({
       }
     }
     return styles;
-  }, [hintSquare, lastMove, selectedSquare]);
+  }, [fen, hintSquare, lastMove, selectedSquare]);
 
   const checkedKingSquare = useMemo(() => {
     const probe = new Chess(fen);
