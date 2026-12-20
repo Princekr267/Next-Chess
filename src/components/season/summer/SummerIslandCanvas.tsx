@@ -131,17 +131,21 @@ export function SummerIslandCanvas({
         let pullback = 1;
         let lastTime = performance.now();
         let activeSun = sunCycleMod.resolveActiveSunCycle().palette;
+        let lastPreviewPhase: number | null = null;
         const startTime = lastTime;
 
         const drawFrame = (elapsedSec: number, dtSec: number) => {
           px += (tx - px) * 0.05;
           py += (ty - py) * 0.05;
           const root = document.documentElement;
-          if (root.dataset.sunDragging === "true") {
-            const rawPhase = Number.parseFloat(root.style.getPropertyValue("--sun-phase"));
-            if (Number.isFinite(rawPhase)) {
-              activeSun = sunCycleMod.sampleSunCycle(rawPhase);
-            }
+          const rawPhase = Number.parseFloat(root.style.getPropertyValue("--sun-phase"));
+          if (
+            Number.isFinite(rawPhase) &&
+            root.dataset.sunNight !== "true" &&
+            (lastPreviewPhase === null || Math.abs(rawPhase - lastPreviewPhase) > 0.002)
+          ) {
+            lastPreviewPhase = rawPhase;
+            activeSun = sunCycleMod.sampleSunCycle(rawPhase);
           }
           const lowPower = root.dataset.reduceEffects === "true";
           handle.cam(camera, smoothP, pullback);
@@ -150,7 +154,9 @@ export function SummerIslandCanvas({
         };
 
         onSunChange = () => {
-          activeSun = sunCycleMod.resolveActiveSunCycle().palette;
+          const resolved = sunCycleMod.resolveActiveSunCycle();
+          activeSun = resolved.palette;
+          lastPreviewPhase = resolved.isNight ? null : resolved.phase;
           if (reducedMotion && !document.hidden) {
             drawFrame(0, 0);
           }

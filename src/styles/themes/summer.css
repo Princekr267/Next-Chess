@@ -350,24 +350,58 @@
   background-color: rgba(14, 124, 134, 0.22);
 }
 :root[data-theme="summer"] .summer-sun-popover {
+  background: var(--glaze-white);
   box-shadow: var(--clay-shadow-board);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(14, 124, 134, 0.28);
   color: var(--ink-dark);
+}
+:root[data-theme="summer"] .summer-sun-popover .summer-notation-panel {
+  padding: 0.25rem;
+}
+:root[data-theme="summer"] .summer-sun-popover .summer-notation-panel > div:first-child {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+:root[data-theme="summer"] .summer-sun-popover .camp-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  font-size: 11px;
+}
+:root[data-theme="summer"] .summer-sun-popover .summer-notation-well {
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--sun-cycle-sky-top, #6cb8eb) 28%, var(--surface-well)) 0%,
+    color-mix(in oklch, var(--sun-cycle-sky-bottom, #f9eba8) 26%, var(--surface-well)) 100%
+  );
+  border: 1px solid rgba(14, 124, 134, 0.26);
+  box-shadow: var(--clay-shadow-well);
+}
+:root[data-theme="summer"] .summer-sun-popover .summer-notation-well svg path {
+  stroke: var(--ink-dark) !important;
+  stroke-opacity: 0.48 !important;
+}
+:root[data-theme="summer"] .summer-sun-popover .summer-notation-well svg circle {
+  fill: var(--sun-cycle-sun-rim, var(--accent-brand));
+  stroke: var(--ink-dark);
+  stroke-width: 2px;
 }
 
 /* High-Key Light Ink & Contrast Fix across Home, Setup, Play, History, Friends, Profile, Auth */
-:root[data-theme="summer"] :is(h1, h2, h3, .text-white, .clay-hero-enter):not(.camp-btn):not(.camp-btn *):not(footer):not(footer *) {
+:root[data-theme="summer"] :is(h1, h2, h3, .text-white, .clay-hero-enter):not(.camp-btn):not(.camp-btn *):not(.camp-badge):not(.camp-badge *):not(footer):not(footer *) {
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] main :is([class*="text-amber-"], [class*="text-slate-"], [class*="text-stone-"]):not(.camp-btn):not(.camp-btn *):not([data-side] *) {
+:root[data-theme="summer"] main :is([class*="text-amber-"], [class*="text-slate-"], [class*="text-stone-"]):not(.camp-btn):not(.camp-btn *):not(.camp-badge):not(.camp-badge *):not([data-side] *) {
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] main [class*="text-emerald-"] { color: #0a635c; }
-:root[data-theme="summer"] main :is([class*="text-rose-"], [class*="text-red-"]) { color: #9e2a1b; }
+:root[data-theme="summer"] main [class*="text-emerald-"] { color: #065f46; }
+:root[data-theme="summer"] main :is([class*="text-rose-"], [class*="text-red-"]) { color: #9f1239; }
 :root[data-theme="summer"] main .blur-3xl { opacity: 0.08; }
 
-/* Dark surface cards & badges reskinned cleanly to light ceramic glaze with contrast-safe children */
-:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-amber-900"], [class*="bg-teal-950"], [class*="bg-slate-800"], [class*="bg-slate-900"], [class*="bg-stone-800"], [class*="bg-stone-900"]):not(.camp-btn):not([data-side]) {
+/* Dark surface cards reskinned cleanly to light ceramic glaze (preserve badges, pips, avatars) */
+:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-amber-900"], [class*="bg-teal-950"], [class*="bg-slate-800"], [class*="bg-slate-900"], [class*="bg-stone-800"], [class*="bg-stone-900"]):not(.camp-btn):not(.camp-badge):not([data-side]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]) {
   background-color: #fff6e6 !important;
   color: var(--ink-dark) !important;
   border-color: rgba(14, 124, 134, 0.32) !important;
@@ -376,6 +410,28 @@
   background-color: #e2f5f5 !important;
   color: #0b3040 !important;
 }
+:root[data-theme="summer"] main [class*="bg-emerald-900"] {
+  background-color: #d1fae5 !important;
+  border-color: #059669 !important;
+  color: #065f46 !important;
+}
+:root[data-theme="summer"] main [class*="bg-rose-900"] {
+  background-color: #ffe4e6 !important;
+  border-color: #e11d48 !important;
+  color: #9f1239 !important;
+}
+:root[data-theme="summer"] main .bg-rose-500 {
+  background-color: #be123c !important;
+  color: #fffcf5 !important;
+}
+:root[data-theme="summer"] main .bg-emerald-400 {
+  background-color: #6ee7b7 !important;
+  color: #064e3b !important;
+}
+:root[data-theme="summer"] main .bg-amber-400 {
+  background-color: #fcd34d !important;
+  color: #1f2937 !important;
+}
 
 /* PLATEAU Cards (true 4-layer clay + soft <=22% corner specular, same Classic radii) */
 :root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) {
@@ -383,12 +439,19 @@
   background-image:
     radial-gradient(circle at var(--sun-glaze-x, 50%) var(--sun-glaze-y, 14%), rgba(255, 255, 255, var(--sun-glaze-op, 0.22)) 0%, transparent 55%),
     linear-gradient(var(--light-angle, 172deg), #ffffff 0%, #fff8eb 100%) !important;
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(14, 124, 134, 0.22);
   box-shadow: var(--clay-shadow-card) !important;
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) :is(h1, h2, h3, p, span, strong, label, a, div):not(.camp-btn):not(.camp-btn *):not([data-side]):not([data-side] *) {
+:root[data-theme="summer"] :is(.camp-card-canvas, .camp-card-dark, .bg-\[var\(--clay-bg-surface\)\], .bg-\[var\(--surface-panel-dark\)\]\/95, .bg-\[var\(--surface-panel-dark-elevated\)\]) :is(h1, h2, h3, p, span, strong, label, a, div):not(.camp-btn):not(.camp-btn *):not(.camp-badge):not(.camp-badge *):not([data-side]):not([data-side] *):not([style*="background-color"]):not([style*="background-color"] *):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-300"]):not([class*="bg-amber-400"]):not([class*="bg-slate-700"]) {
   color: var(--ink-dark);
+}
+:root[data-theme="summer"] .camp-card-canvas button[class*="bg-white/80"] {
+  border: 1px solid rgba(14, 124, 134, 0.28);
+  background-color: rgba(255, 252, 245, 0.96);
+}
+:root[data-theme="summer"] .camp-card-canvas .border-t {
+  border-top-color: rgba(14, 124, 134, 0.18);
 }
 
 /* WELL Inputs, Waterline Rim & Single Aqua Focus Ripple + Raked-Sand Notation Log */

@@ -41,17 +41,19 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
     expect(DEFAULT_SUN_PREFS.mode).toBe("live");
   });
 
-  it("progresses from bright whitish sunrise -> yellow midday -> red sunset -> dark night", () => {
+  it("progresses from crisp blue-white sunrise -> yellow midday -> red sunset -> dark night", () => {
     const sunrise = sampleSunCycle(0);
     const midday = sampleSunCycle(0.5);
     const sunset = sampleSunCycle(1);
 
-    // Sunrise: bright whitish light (high RGB across all channels, low chroma)
-    const [sr, sg, sb] = rgb(sunrise.lightColor);
-    expect(sr).toBeGreaterThanOrEqual(245);
-    expect(sg).toBeGreaterThanOrEqual(245);
-    expect(sb).toBeGreaterThanOrEqual(245);
-    expect(Math.max(sr, sg, sb) - Math.min(sr, sg, sb)).toBeLessThan(12);
+    // Sunrise: bright dawn light tinted with crisp early-morning sky blue
+    const [sr, , sb] = rgb(sunrise.skyTop);
+    expect(sb).toBeGreaterThan(sr + 50);
+    expect(sb).toBeGreaterThan(210);
+    const [lr, lg, lb] = rgb(sunrise.lightColor);
+    expect(lr).toBeGreaterThan(230);
+    expect(lg).toBeGreaterThan(240);
+    expect(lb).toBe(255);
 
     // Midday: warm golden yellow (red & green high, blue noticeably lower)
     const [mr, mg, mb] = rgb(midday.keyLight);
@@ -123,10 +125,19 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
   });
 
-  it("cleans up CSS variables, attributes, and listeners on unmount", () => {
-    vi.setSystemTime(new Date(2026, 4, 15, 12, 15, 0));
+  it("updates --sun-cycle-* immediately when --sun-phase changes during drag/play and cleans up", async () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 22, 0, 0));
     const cleanup = mountSunCycleSync(document.documentElement);
-    expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).not.toBe("");
+    expect(document.documentElement.dataset.sunNight).toBe("true");
+
+    // Simulate dragging or "Play the day" updating --sun-phase directly on :root
+    document.documentElement.style.setProperty("--sun-phase", "0.5");
+    await Promise.resolve();
+    expect(document.documentElement.dataset.sunNight).toBeUndefined();
+    expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe(
+      sampleSunCycle(0.5).skyTop,
+    );
+
     cleanup();
     expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe("");
     expect(document.documentElement.dataset.sunNight).toBeUndefined();

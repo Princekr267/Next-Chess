@@ -92,80 +92,80 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
   {
     t: 0,
     label: "Sunrise",
-    skyTop: "#cfe7f0",
-    skyMid: "#ebf4f6",
-    skyBottom: "#faf9f5",
-    wash: "#f7f8f6",
-    duneTop: "#f4f0e8",
-    duneBottom: "#e5dccb",
-    lightColor: "#ffffff",
-    shadeColor: "#6d8491",
-    glazeColor: "#ffffff",
+    skyTop: "#9fcbe8",
+    skyMid: "#cfe3f0",
+    skyBottom: "#fae6d4",
+    wash: "#edf4f8",
+    duneTop: "#f4ede6",
+    duneBottom: "#d9d8de",
+    lightColor: "#eef6ff",
+    shadeColor: "#486e8f",
+    glazeColor: "#f0f7ff",
     sunCore: "#ffffff",
-    sunRim: "#eef6f9",
-    sunGlow: "#e2f0f5",
-    waterDeep: "#2c6d80",
-    waterShallow: "#9ad0da",
-    waterGlint: "#ffffff",
-    keyLight: "#f9fcff",
-    rimLight: "#e4f2f8",
-    hemiSky: "#f4f9fb",
-    hemiGround: "#dfd6c7",
-    keyIntensity: 3.3,
+    sunRim: "#d4e8fa",
+    sunGlow: "#bddaf5",
+    waterDeep: "#1d5d85",
+    waterShallow: "#7ec0e2",
+    waterGlint: "#f4faff",
+    keyLight: "#ebf4ff",
+    rimLight: "#c8e3f7",
+    hemiSky: "#d7ecfa",
+    hemiGround: "#ced8df",
+    keyIntensity: 3.35,
     rimIntensity: 1.35,
-    hemiIntensity: 1.95,
+    hemiIntensity: 1.9,
     keyPosition: [-8.6, 4.4, 5.2],
   },
   {
     t: 0.25,
     label: "Morning",
-    skyTop: "#a4dce2",
-    skyMid: "#dcefeb",
-    skyBottom: "#faf2db",
-    wash: "#f7f0dd",
-    duneTop: "#f8eccd",
-    duneBottom: "#ebd09c",
+    skyTop: "#7fc3ed",
+    skyMid: "#bce2f6",
+    skyBottom: "#f8f1dc",
+    wash: "#eef6fa",
+    duneTop: "#f6ecd4",
+    duneBottom: "#e4cf9f",
     lightColor: "#fffbef",
-    shadeColor: "#467580",
+    shadeColor: "#2f6b8a",
     glazeColor: "#fffbef",
-    sunCore: "#fffff2",
-    sunRim: "#fce99f",
-    sunGlow: "#f9df86",
-    waterDeep: "#147587",
-    waterShallow: "#6ec7ce",
-    waterGlint: "#fffce6",
-    keyLight: "#fff6dc",
-    rimLight: "#d8f0f2",
-    hemiSky: "#e6f5f6",
-    hemiGround: "#e7cfa0",
-    keyIntensity: 3.5,
-    rimIntensity: 1.2,
-    hemiIntensity: 1.85,
+    sunCore: "#fffff4",
+    sunRim: "#fbe796",
+    sunGlow: "#f4dc7a",
+    waterDeep: "#0e6d94",
+    waterShallow: "#5ebde3",
+    waterGlint: "#fffce8",
+    keyLight: "#fff6d8",
+    rimLight: "#c4e7fa",
+    hemiSky: "#d2effc",
+    hemiGround: "#e4cf9f",
+    keyIntensity: 3.55,
+    rimIntensity: 1.25,
+    hemiIntensity: 1.9,
     keyPosition: [-4.5, 7.6, 5.4],
   },
   {
     t: 0.5,
     label: "Midday",
-    skyTop: "#8ed3dc",
-    skyMid: "#f0f1ca",
-    skyBottom: "#fbe59d",
-    wash: "#f9edc3",
-    duneTop: "#f8e2a0",
-    duneBottom: "#ebc267",
-    lightColor: "#fff3b0",
-    shadeColor: "#336972",
-    glazeColor: "#fff4bf",
+    skyTop: "#6cb8eb",
+    skyMid: "#cde5ef",
+    skyBottom: "#f9eba8",
+    wash: "#f5f0d6",
+    duneTop: "#f7e3a2",
+    duneBottom: "#e7c068",
+    lightColor: "#fff2ad",
+    shadeColor: "#26617a",
+    glazeColor: "#fff3b8",
     sunCore: "#fffee0",
     sunRim: "#f7ca3e",
-    sunGlow: "#f6c428",
-    waterDeep: "#0e7280",
-    waterShallow: "#66cbd0",
-    waterGlint: "#fff09c",
-    keyLight: "#ffe680",
-    rimLight: "#fff3c2",
-    hemiSky: "#fff7cc",
-    hemiGround: "#ebd08b",
-    keyIntensity: 3.8,
+    sunGlow: "#f5c224",
+    waterDeep: "#0c6f8a",
+    waterShallow: "#5dc4dc",
+    waterGlint: "#ffef99",
+    keyLight: "#ffe67a",
+    rimLight: "#d6eefb",
+    hemiSky: "#dceffb",
+    hemiGround: "#e9d08d",
+    keyIntensity: 3.85,
     rimIntensity: 1.15,
     hemiIntensity: 1.9,
     keyPosition: [0.6, 10.2, 5.8],
@@ -173,37 +173,37 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
   {
     t: 0.75,
     label: "Golden hour",
-    skyTop: "#8fb7c7",
-    skyMid: "#f0c9a8",
-    skyBottom: "#f5b085",
-    wash: "#f4d3b8",
-    duneTop: "#f2c098",
-    duneBottom: "#d99268",
-    lightColor: "#ffd4a8",
-    shadeColor: "#6e4648",
-    glazeColor: "#ffe0be",
-    sunCore: "#fff1d6",
-    sunRim: "#f2854d",
-    sunGlow: "#ea6d3e",
-    waterDeep: "#25586d",
-    waterShallow: "#d99e86",
-    waterGlint: "#ffc48f",
-    keyLight: "#ffad6e",
-    rimLight: "#ffd6b8",
-    hemiSky: "#ffd8b8",
+    skyTop: "#8ab6cf",
+    skyMid: "#f0cc9e",
+    skyBottom: "#f6b67c",
+    wash: "#f4d8bc",
+    duneTop: "#f2c295",
+    duneBottom: "#d79362",
+    lightColor: "#ffd3a1",
+    shadeColor: "#634857",
+    glazeColor: "#ffdfba",
+    sunCore: "#fff0d2",
+    sunRim: "#f28544",
+    sunGlow: "#ea6d38",
+    waterDeep: "#205470",
+    waterShallow: "#d9a082",
+    waterGlint: "#ffc48a",
+    keyLight: "#ffaa63",
+    rimLight: "#ffd6b5",
+    hemiSky: "#f4d4b6",
     hemiGround: "#d9a279",
-    keyIntensity: 3.4,
+    keyIntensity: 3.45,
     rimIntensity: 1.25,
-    hemiIntensity: 1.65,
+    hemiIntensity: 1.7,
     keyPosition: [6.4, 5.8, 4.6],
   },
   {
     t: 1,
     label: "Sunset",
-    skyTop: "#d7a9ac",
-    skyMid: "#ecada1",
-    skyBottom: "#f7b8a8",
-    wash: "#f5ccc2",
+    skyTop: "#c9b1c2",
+    skyMid: "#efb0a1",
+    skyBottom: "#f5a996",
+    wash: "#f4cdc2",
     duneTop: "#e6a496",
     duneBottom: "#c47164",
     lightColor: "#ffb8ad",
@@ -212,7 +212,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     sunCore: "#ffe4db",
     sunRim: "#dc4a42",
     sunGlow: "#c93834",
-    waterDeep: "#2d3b56",
+    waterDeep: "#29395a",
     waterShallow: "#c46c69",
     waterGlint: "#ff9a8a",
     keyLight: "#ff7266",
@@ -221,7 +221,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     hemiGround: "#b56c65",
     keyIntensity: 3.1,
     rimIntensity: 1.35,
-    hemiIntensity: 1.5,
+    hemiIntensity: 1.55,
     keyPosition: [9.0, 2.8, 3.4],
   },
 ] as const;
@@ -409,17 +409,7 @@ export function resolveActiveSunCycle(now: Date = new Date()): {
   return { phase, isNight: false, palette: sampleSunCycle(phase) };
 }
 
-export function applySunCycleToRoot(
-  root?: HTMLElement,
-  now: Date = new Date(),
-): { phase: number; isNight: boolean; palette: SunCyclePalette } {
-  const resolved = resolveActiveSunCycle(now);
-  const el =
-    root ??
-    (typeof document !== "undefined" ? document.documentElement : undefined);
-  if (!el) return resolved;
-
-  const { palette, isNight } = resolved;
+function writePaletteToRoot(el: HTMLElement, palette: SunCyclePalette, isNight: boolean): void {
   if (isNight) {
     el.dataset.sunNight = "true";
   } else {
@@ -439,6 +429,19 @@ export function applySunCycleToRoot(
   el.style.setProperty("--sun-cycle-sun-rim", palette.sunRim);
   el.style.setProperty("--sun-cycle-sun-glow", palette.sunGlow);
   el.style.setProperty("--sun-cycle-water-glint", palette.waterGlint);
+}
+
+export function applySunCycleToRoot(
+  root?: HTMLElement,
+  now: Date = new Date(),
+): { phase: number; isNight: boolean; palette: SunCyclePalette } {
+  const resolved = resolveActiveSunCycle(now);
+  const el =
+    root ??
+    (typeof document !== "undefined" ? document.documentElement : undefined);
+  if (!el) return resolved;
+
+  writePaletteToRoot(el, resolved.palette, resolved.isNight);
   return resolved;
 }
 
@@ -455,7 +458,9 @@ export function clearSunCycleFromRoot(root?: HTMLElement): void {
 
 /**
  * Keeps `--sun-cycle-*` and `data-sun-night` synced while Solstice is mounted.
- * Cleans up every listener and interval on unmount (zero leaks across theme switches).
+ * Also observes live `--sun-phase` updates during slider dragging and "Play the day"
+ * so colors update smoothly in real time without touching the budgeted `SunControl.tsx`.
+ * Cleans up every listener, observer, and interval on unmount.
  */
 export function mountSunCycleSync(root?: HTMLElement): () => void {
   if (typeof window === "undefined" || typeof document === "undefined") {
@@ -463,6 +468,8 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
   }
   const el = root ?? document.documentElement;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let lastObservedPhase: number | null = null;
+  let isWriting = false;
 
   const stopTimer = () => {
     if (timer !== null) {
@@ -472,21 +479,44 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
   };
 
   const sync = () => {
-    applySunCycleToRoot(el);
+    isWriting = true;
+    const resolved = applySunCycleToRoot(el);
+    lastObservedPhase = resolved.isNight ? null : resolved.phase;
+    isWriting = false;
     stopTimer();
     if (!document.hidden && readSunPreferences().mode === "live") {
       timer = setInterval(() => {
-        if (!document.hidden) applySunCycleToRoot(el);
+        if (!document.hidden) {
+          isWriting = true;
+          const next = applySunCycleToRoot(el);
+          lastObservedPhase = next.isNight ? null : next.phase;
+          isWriting = false;
+        }
       }, 60_000);
     }
   };
 
   sync();
+
+  // Mirror live `--sun-phase` writes from SunControl drag / "Play the day" immediately.
+  const observer = new MutationObserver(() => {
+    if (isWriting) return;
+    const raw = Number.parseFloat(el.style.getPropertyValue("--sun-phase"));
+    if (!Number.isFinite(raw)) return;
+    if (lastObservedPhase !== null && Math.abs(raw - lastObservedPhase) < 0.002) return;
+    lastObservedPhase = raw;
+    isWriting = true;
+    writePaletteToRoot(el, sampleSunCycle(raw), false);
+    isWriting = false;
+  });
+  observer.observe(el, { attributes: true, attributeFilter: ["style", "data-sun-dragging"] });
+
   window.addEventListener(SUN_CHANGE_EVENT, sync);
   document.addEventListener("visibilitychange", sync);
 
   return () => {
     stopTimer();
+    observer.disconnect();
     window.removeEventListener(SUN_CHANGE_EVENT, sync);
     document.removeEventListener("visibilitychange", sync);
     clearSunCycleFromRoot(el);
