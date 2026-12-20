@@ -559,13 +559,16 @@ export function GameSetupScreen({
                         Bot Strength
                       </label>
                       <span className="clay-inset px-2.5 py-0.5 text-xs font-black text-[var(--ink-warm-accent)] tabular-nums">
-                        {DIFFICULTY_CONFIGS[difficulty].label} · ~{DIFFICULTY_CONFIGS[difficulty].uciElo} Elo
+                        {DIFFICULTY_CONFIGS[difficulty].label} ·{" "}
+                        {DIFFICULTY_CONFIGS[difficulty].uciElo !== undefined
+                          ? `~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo`
+                          : `Skill ${DIFFICULTY_CONFIGS[difficulty].skillLevel}`}
                       </span>
                     </div>
                     <p className="text-xs font-medium text-[var(--ink-muted)] mb-2 mt-0.5">
                       Slide or tap a tier on the strength meter.
                     </p>
-                    <div className="clay-inset px-3.5 pt-2 pb-2.5 space-y-2 min-w-0">
+                    <div className="hearth-setup-dial clay-inset px-3.5 pt-2 pb-2.5 space-y-2 min-w-0">
                       <input
                         id={botSliderId}
                         type="range"
@@ -577,7 +580,11 @@ export function GameSetupScreen({
                         aria-valuemin={0}
                         aria-valuemax={BOT_DIFFICULTIES.length - 1}
                         aria-valuenow={botIndex}
-                        aria-valuetext={`${DIFFICULTY_CONFIGS[difficulty].label} (~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo)`}
+                        aria-valuetext={
+                          DIFFICULTY_CONFIGS[difficulty].uciElo !== undefined
+                            ? `${DIFFICULTY_CONFIGS[difficulty].label} (~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo)`
+                            : `${DIFFICULTY_CONFIGS[difficulty].label} (Skill ${DIFFICULTY_CONFIGS[difficulty].skillLevel})`
+                        }
                         onChange={(e) => {
                           const nextId = BOT_DIFFICULTIES[Number(e.target.value)];
                           if (nextId) setDifficulty(nextId);

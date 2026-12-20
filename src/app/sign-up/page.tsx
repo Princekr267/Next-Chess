@@ -161,7 +161,7 @@ function SignUpContent() {
 
   return (
     <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative animate-in fade-in zoom-in-95 duration-200">
+      <div className="hearth-auth-card w-full max-w-md camp-card-canvas p-7 sm:p-9 relative animate-in fade-in zoom-in-95 duration-200">
         {/* Floating Badge */}
         <div className="absolute -top-5 left-1/2 -translate-x-1/2">
           <span className="camp-badge camp-badge-teal shadow-[3px_3px_0px_#000000] text-xs px-4 py-1 text-white">
