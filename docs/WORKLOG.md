@@ -81,3 +81,28 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/components/nav.tsx` & `src/components/audio/AudioControl.tsx`: wired the new carved icon set and live user avatar (`parseAvatar(session.user.image, session.user.name)`) into desktop and mobile navbars.
 - `src/components/nav.test.tsx`: added 2 tests verifying saved chess piece avatars (`knight`, `queen`, `rook` including emoji mapping) and initial fallback.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1003`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 492/492 tests passed.
+
+---
+
+## 2026-12-21 — P3 Solstice Sun Cycle (`integration/themes`)
+
+### Diagnosis
+- The Solstice hero (`.summer-hero-canvas-bg`, `.summer-home-root`) used static `--sh-g0..--sh-g3` / `--sh-sand` instead of `--sun-*`.
+- `summer-island-scene.ts` drove 3D lights from scroll `progress` only, never from `--sun-phase`; `uGlint` was static `0xfff5d6`.
+- `sun.ts` keyframes barely shifted lightness/hue across `t = 0..1`, clay highlights and sun disc were hardcoded, and `@property` + `color-mix(in oklch, ...)` sun tinting did not exist.
+
+### Changes (zero growth in measured `summer` JS budget `7.91 / 8.0 KB gz`)
+- `src/lib/themes/sun.ts`: changed `DEFAULT_SUN_PREFS.mode` from `"manual"` to `"live"` (default follows visitor local time; manual slider overrides).
+- `src/lib/themes/init-script.ts`: pre-paint script now defaults to live local time when no pref is saved, and sets `data-sun-night="true"` + `#0d1b26` overnight (zero flash, zero overnight color transition).
+- `src/lib/themes/sun-cycle.ts` (new, outside measured budget list): OKLCH-paired sun-cycle stops (`0` bright whitish sunrise → `0.25` morning → `0.5` golden yellow midday → `0.75` golden hour → `1` coastal red sunset) + static `NIGHT_CYCLE_PALETTE`, `mountSunCycleSync()` (cleans up listeners & timer on unmount), and pure WCAG luminance/contrast helpers.
+- `src/styles/themes/summer.css` (`6.71 / 8.0 KB gz`) & `src/components/season/summer/summer.css` (`3.84 / 6.0 KB gz`): registered `@property --sun-phase` & `--sun-cycle-*` `<color>` tokens, smoothly tinted sky gradient, page wash, horizon dunes, clay highlight/shadow hue, sun disc, water glints, and ceramic board glaze via `color-mix(in oklch, ...)` without tinting daytime text colors; added static dark night mode (`transition: none !important;`) and low-power overrides (`data-reduce-effects="true"` skips extra halo, light shaft, board sheen, and water glints).
+- `src/lib/themes/summer-island-scene.ts` & `src/components/season/summer/SummerIslandCanvas.tsx`: lazily imports `sun-cycle` alongside `three`; updates `keyLight`, `rimLight`, `hemi`, `uDeep`, `uShallow`, `uGlint`, and `uGlintStrength` (`0` in low-power) inside the existing scene loop (zero extra rAF loops), reads `--sun-phase` while dragging, and repaints once on `SUN_CHANGE_EVENT` under `reducedMotion`.
+- `src/components/themes/SummerDecor.tsx` & `src/components/season/summer/SummerHomeExperience.tsx`: lazily call `mountSunCycleSync()`; caustic glint stroke reads `--sun-cycle-water-glint`.
+- `src/lib/themes/sun-cycle.test.ts` (new): 5 Vitest tests covering default live mode, sunrise/midday/sunset/night color direction, WCAG AA contrast at `t = 0, 0.25, 0.5, 0.75, 1` & night (caught & fixed `#0f3b47` on dark `skyTop` at `t = 1` from `2.92:1` → `>= 4.5:1`), overnight live night detection + manual override, and listener/var cleanup.
+
+### Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1071`, exit code `0`)
+- **Landing CSS gzip (`<= 6.0 KB`):** `hearth` `0.40 KB` · `frost` `0.17 KB` · `monsoon` `0.16 KB` · `solstice` `3.84 KB` · `spatial-hero` `2.23 KB` · `scroll-primitives` `1.64 KB`.
+- **Theme budgets (untouched):** `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `6.71/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **`eslint`:** 0 errors (4 pre-existing warnings).
+- **`tsc --noEmit`:** passed.
+- **`vitest run`:** 102/102 test files, 497/497 tests passed.

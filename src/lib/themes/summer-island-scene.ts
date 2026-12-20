@@ -5,6 +5,8 @@ import {
   SUMMER_CHESS_COLORS,
 } from "./summer-island-config";
 
+import type { SunCyclePalette } from "./sun-cycle";
+
 export interface SummerIslandSceneHandle {
   scene: ThreeNamespace.Scene;
   update: (
@@ -14,6 +16,8 @@ export interface SummerIslandSceneHandle {
     pointerY: number,
     progress: number,
     reducedMotion: boolean,
+    sun?: SunCyclePalette,
+    lowPower?: boolean,
   ) => void;
   cam: (camera: ThreeNamespace.PerspectiveCamera, progress: number, pullback: number) => void;
   dispose: () => void;
@@ -192,6 +196,7 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
     uDeep: { value: new T.Color(SUMMER_CHESS_COLORS.waterDeep) },
     uShallow: { value: new T.Color(SUMMER_CHESS_COLORS.waterShallow) },
     uGlint: { value: new T.Color(SUMMER_CHESS_COLORS.waterGlint) },
+    uGlintStrength: { value: 0.34 },
   };
   const waterMat = track(
     new T.ShaderMaterial({
@@ -209,6 +214,7 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
         uniform vec3 uDeep;
         uniform vec3 uShallow;
         uniform vec3 uGlint;
+        uniform float uGlintStrength;
         varying vec2 vUv;
         void main() {
           vec2 p = (vUv - 0.5) * 2.0;
@@ -221,7 +227,7 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
           }
           float c = pow(max(0.0, clamp(r / 3.0, 0.0, 1.0)), 8.0);
           vec3 col = mix(uDeep, uShallow, smoothstep(0.08, 0.92, d));
-          col += uGlint * c * 0.28;
+          col += uGlint * c * uGlintStrength;
           float alpha = (1.0 - smoothstep(0.62, 0.98, d)) * 0.36;
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
@@ -656,7 +662,7 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
       camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
       camera.lookAt(pose.target[0], pose.target[1], pose.target[2]);
     },
-    update(elapsedSec, dtSec, pointerX, pointerY, progress, reducedMotion) {
+    update(elapsedSec, dtSec, pointerX, pointerY, progress, reducedMotion, sun, lowPower) {
       const p = Math.min(1, Math.max(0, progress));
       // Subtle centered turntable drift + gentle pointer parallax
       world.position.y = reducedMotion ? 0 : Math.sin(elapsedSec * 0.75) * 0.04;
@@ -664,13 +670,28 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
         -0.14 + (reducedMotion ? 0 : Math.sin(elapsedSec * 0.16) * 0.08 + pointerX * 0.18);
       world.rotation.x = reducedMotion ? 0 : pointerY * 0.04;
       waterUniforms.uTime.value = elapsedSec;
+      waterUniforms.uGlintStrength.value = lowPower ? 0 : 0.36;
       motes.rotation.y = reducedMotion ? 0 : elapsedSec * 0.025;
 
-      // Time of day progression: morning key light drops & warms into golden hour
-      keyLight.position.set(lerp(7.5, 9.2, p), lerp(9.5, 3.8, p), lerp(5.5, 3.2, p));
-      keyLight.color.copy(lightMorning).lerp(lightGolden, p);
-      rimLight.color.copy(rimMorning).lerp(rimGolden, p);
-      hemi.color.copy(hemiMorning).lerp(hemiGolden, p);
+      if (sun) {
+        keyLight.position.set(sun.keyPosition[0], sun.keyPosition[1], sun.keyPosition[2]);
+        keyLight.color.set(sun.keyLight);
+        keyLight.intensity = sun.keyIntensity;
+        rimLight.color.set(sun.rimLight);
+        rimLight.intensity = sun.rimIntensity;
+        hemi.color.set(sun.hemiSky);
+        hemi.groundColor.set(sun.hemiGround);
+        hemi.intensity = sun.hemiIntensity;
+        waterUniforms.uDeep.value.set(sun.waterDeep);
+        waterUniforms.uShallow.value.set(sun.waterShallow);
+        waterUniforms.uGlint.value.set(sun.waterGlint);
+      } else {
+        // Fallback time of day progression driven by scroll progress
+        keyLight.position.set(lerp(7.5, 9.2, p), lerp(9.5, 3.8, p), lerp(5.5, 3.2, p));
+        keyLight.color.copy(lightMorning).lerp(lightGolden, p);
+        rimLight.color.copy(rimMorning).lerp(rimGolden, p);
+        hemi.color.copy(hemiMorning).lerp(hemiGolden, p);
+      }
 
       stepOpeningSequence(dtSec, !reducedMotion && p > 0.28 && p < 0.72);
     },

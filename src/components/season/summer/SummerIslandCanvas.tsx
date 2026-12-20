@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SUN_CHANGE_EVENT } from "@/lib/themes/sun";
 import type { SummerIslandSceneHandle } from "@/lib/themes/summer-island-scene";
 
 interface SummerIslandCanvasProps {
@@ -56,6 +57,7 @@ export function SummerIslandCanvas({
     let sceneHandle: SummerIslandSceneHandle | null = null;
     let onPointerMove: ((e: PointerEvent) => void) | null = null;
     let onContextLost: ((e: Event) => void) | null = null;
+    let onSunChange: (() => void) | null = null;
 
     const cleanup = () => {
       cancelled = true;
@@ -76,6 +78,9 @@ export function SummerIslandCanvas({
       if (onPointerMove) {
         window.removeEventListener("pointermove", onPointerMove);
       }
+      if (onSunChange) {
+        window.removeEventListener(SUN_CHANGE_EVENT, onSunChange);
+      }
       if (renderer && onContextLost) {
         renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       }
@@ -90,9 +95,10 @@ export function SummerIslandCanvas({
 
     const boot = async () => {
       try {
-        const [THREE, sceneMod] = await Promise.all([
+        const [THREE, sceneMod, sunCycleMod] = await Promise.all([
           import("three"),
           import("@/lib/themes/summer-island-scene"),
+          import("@/lib/themes/sun-cycle"),
         ]);
         if (cancelled || !hostRef.current) return;
 
@@ -124,15 +130,32 @@ export function SummerIslandCanvas({
         let isVisible = true;
         let pullback = 1;
         let lastTime = performance.now();
+        let activeSun = sunCycleMod.resolveActiveSunCycle().palette;
         const startTime = lastTime;
 
         const drawFrame = (elapsedSec: number, dtSec: number) => {
           px += (tx - px) * 0.05;
           py += (ty - py) * 0.05;
+          const root = document.documentElement;
+          if (root.dataset.sunDragging === "true") {
+            const rawPhase = Number.parseFloat(root.style.getPropertyValue("--sun-phase"));
+            if (Number.isFinite(rawPhase)) {
+              activeSun = sunCycleMod.sampleSunCycle(rawPhase);
+            }
+          }
+          const lowPower = root.dataset.reduceEffects === "true";
           handle.cam(camera, smoothP, pullback);
-          handle.update(elapsedSec, dtSec, px, py, smoothP, reducedMotion);
+          handle.update(elapsedSec, dtSec, px, py, smoothP, reducedMotion, activeSun, lowPower);
           r.render(handle.scene, camera);
         };
+
+        onSunChange = () => {
+          activeSun = sunCycleMod.resolveActiveSunCycle().palette;
+          if (reducedMotion && !document.hidden) {
+            drawFrame(0, 0);
+          }
+        };
+        window.addEventListener(SUN_CHANGE_EVENT, onSunChange);
 
         const fit = () => {
           const el = hostRef.current;
