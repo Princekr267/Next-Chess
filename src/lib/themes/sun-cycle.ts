@@ -3,6 +3,7 @@ import {
   readSunPreferences,
   SUN_CHANGE_EVENT,
   sunPhaseFromDate,
+  sunState,
 } from "./sun";
 
 /**
@@ -457,7 +458,17 @@ export function resolveActiveSunCycle(now: Date = new Date()): {
 function writePaletteToRoot(el: HTMLElement, palette: SunCyclePalette, isNight: boolean): void {
   if (isNight) {
     el.dataset.sunNight = "true";
+    // Override inline `--clay-bg` / `--surface-well` written by `sun.ts` so fullscreen & wells match night.
+    el.style.setProperty("--clay-bg", NIGHT_CARD_SURFACE);
+    el.style.setProperty("--clay-bg-surface", NIGHT_CARD_SURFACE);
+    el.style.setProperty("--surface-well", NIGHT_CYCLE_PALETTE.wash);
   } else {
+    if (el.dataset.sunNight === "true") {
+      const day = sunState(palette.phase);
+      el.style.setProperty("--clay-bg", day.glazeTint);
+      el.style.setProperty("--clay-bg-surface", day.glazeTint);
+      el.style.setProperty("--surface-well", day.sandTint);
+    }
     delete el.dataset.sunNight;
   }
 
