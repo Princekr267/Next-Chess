@@ -1,78 +1,57 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { LANDING_THEME_HEADLINES } from "@/lib/landing-content";
+import { THEME_LIST } from "@/lib/themes/registry";
+import "@/lib/scroll/primitives.css";
 import { useThemeOptional } from "./ThemeProvider";
-import { HearthLanding } from "./landing/hearth/HearthLanding";
-
-const DynamicSummerHomeExperience = dynamic(
-  () =>
-    import("@/components/season/summer/SummerHomeExperience").then(
-      (mod) => mod.SummerHomeExperience,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="w-full min-h-[100svh] bg-[var(--sand-dune)]"
-        aria-hidden="true"
-      />
-    ),
-  },
-);
-
-const DynamicFrostLanding = dynamic(
-  () =>
-    import("./landing/frost/FrostLanding").then((mod) => mod.FrostLanding),
-  {
-    loading: () => (
-      <div
-        className="w-full min-h-[100svh] bg-[var(--clay-bg)]"
-        aria-hidden="true"
-      />
-    ),
-  },
-);
-
-const DynamicMonsoonLanding = dynamic(
-  () =>
-    import("./landing/monsoon/MonsoonLanding").then((mod) => mod.MonsoonLanding),
-  {
-    loading: () => (
-      <div
-        className="w-full min-h-[100svh] bg-[var(--clay-bg)]"
-        aria-hidden="true"
-      />
-    ),
-  },
-);
+import { LANDING_REGISTRY } from "./landing/registry";
 
 /**
- * Renders the theme's landing experience.
- * - Hearth ("classic") renders the Study landing directly on SSR (instant LCP, playable hero board).
- * - Frost ("frost") lazy-loads the Winter Window landing chunk & CSS only when active.
- * - Monsoon ("monsoon") lazy-loads the Rain on Glass landing chunk & CSS only when active.
- * - Solstice ("summer") switches cleanly to the lazy-loaded 3D island experience.
+ * Renders the active theme's lazily loaded landing experience from `LANDING_REGISTRY`.
+ * Before hydration (`!theme?.isMounted`), shows a zero-flash SSR shell whose matching
+ * headline variant is selected purely by CSS `[data-theme]` set by `init-script.ts`
+ * so saved non-Hearth themes never flash Hearth copy on reload.
  */
-export function HomeSeasonView({ children }: { children: ReactNode }) {
+export function HomeSeasonView({ children }: { children?: ReactNode }) {
+  void children;
   const theme = useThemeOptional();
-  const activeId = theme?.isMounted ? theme.themeId : "classic";
 
-  if (activeId === "summer") {
-    return <DynamicSummerHomeExperience />;
+  if (!theme?.isMounted) {
+    return (
+      <section
+        aria-label="Next-Chess"
+        className="w-full min-h-[100svh] bg-[var(--clay-bg)] text-[var(--ink-light)] flex items-center justify-center px-6 py-20"
+      >
+        <div className="max-w-2xl w-full text-center space-y-4">
+          {THEME_LIST.map((entry) => {
+            const copy = LANDING_THEME_HEADLINES[entry.id];
+            return (
+              <div
+                key={entry.id}
+                data-headline-theme={entry.id}
+                className="landing-theme-headline space-y-3"
+              >
+                <p className="text-xs font-extrabold uppercase tracking-widest text-[var(--ink-gold)]">
+                  {copy.eyebrow}
+                </p>
+                <h1
+                  className="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-[var(--ink-light)]"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  {copy.title}
+                </h1>
+                <p className="text-sm sm:text-base font-medium text-[var(--ink-dark-muted)] max-w-xl mx-auto">
+                  {copy.lead}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
   }
 
-  if (activeId === "frost") {
-    return <DynamicFrostLanding />;
-  }
-
-  if (activeId === "monsoon") {
-    return <DynamicMonsoonLanding />;
-  }
-
-  if (activeId === "classic") {
-    return <HearthLanding />;
-  }
-
-  return <>{children}</>;
+  const EntryComponent = LANDING_REGISTRY[theme.themeId].Component;
+  return <EntryComponent />;
 }

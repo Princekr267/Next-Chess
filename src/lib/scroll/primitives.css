@@ -152,3 +152,68 @@
   transform: none !important;
   stroke-dashoffset: 0 !important;
 }
+
+/* Shared sticky StoryStage wrapper (shorter on mobile, static under reduced motion) */
+.story-stage-track {
+  position: relative;
+  height: var(--story-height-mobile, auto);
+}
+
+.story-stage-sticky {
+  position: relative;
+  width: 100%;
+}
+
+.story-skip-btn {
+  position: absolute;
+  top: 5rem;
+  left: 1rem;
+  z-index: 20;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--clay-bg-surface);
+  color: var(--ink-gold);
+  border: 1px solid var(--surface-panel-border);
+  cursor: pointer;
+}
+
+.story-skip-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .story-stage-track {
+    height: var(--story-height-desktop, 300vh);
+  }
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .story-stage-sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+    overflow: clip;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-stage-track {
+    height: auto !important;
+  }
+  .story-stage-sticky {
+    position: relative !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .story-stage-track,
+:root[data-reduce-effects="true"] .story-stage-track {
+  height: auto !important;
+}
+
+:root[data-reduce-motion="true"] .story-stage-sticky,
+:root[data-reduce-effects="true"] .story-stage-sticky {
+  position: relative !important;
+}
