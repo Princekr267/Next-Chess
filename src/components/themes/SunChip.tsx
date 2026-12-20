@@ -116,14 +116,14 @@ export function SunChip({ variant }: SunChipProps) {
           data-testid="sun-popover"
           className={`summer-sun-popover ${OVERLAY_Z_CLASSES.overlay} ${
             variant === "desktop"
-              ? "fixed md:absolute right-0 top-[calc(100%+10px)] w-64"
+              ? "fixed md:absolute right-0 top-[calc(100%+10px)] w-[332px] max-w-[calc(100vw-1.5rem)]"
               : "mt-2 w-full"
-          } p-3 rounded-[24px] bg-[var(--clay-bg-surface)] space-y-2.5`}
+          } p-3.5 rounded-[24px] bg-[var(--clay-bg-surface)] space-y-2.5`}
         >
           <SunControl variant="compact" />
-          <div className="flex items-center justify-between pt-1 border-t border-[var(--surface-panel-border)]">
+          <div className="flex items-center justify-between px-2 pt-2 border-t border-[var(--surface-panel-border)]">
             <span className="text-xs font-bold text-[var(--ink-dark)]">
-              Drift
+              Auto drift across the day
             </span>
             <button
               type="button"
@@ -131,9 +131,16 @@ export function SunChip({ variant }: SunChipProps) {
               aria-checked={driftOn}
               aria-label="Auto drift sun across the day"
               onClick={toggleDrift}
-              className="camp-btn camp-btn-white min-h-[44px] px-3 py-1.5 text-xs font-black cursor-pointer"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 cursor-pointer text-xs font-black text-[var(--ink-dark)]"
             >
-              {driftOn ? "On" : "Off"}
+              <span
+                className="clay-toggle-track shrink-0"
+                data-checked={driftOn ? "true" : "false"}
+                aria-hidden="true"
+              >
+                <span className="clay-toggle-knob" />
+              </span>
+              <span>{driftOn ? "On" : "Off"}</span>
             </button>
           </div>
         </div>
