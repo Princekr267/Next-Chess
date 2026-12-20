@@ -171,3 +171,13 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/styles/themes/summer.css` (`7.61 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): styled `.focus-stage`, `.focus-stage::backdrop`, and `.focus-panel` with deep matte coastal night gradients & subtle moonlit borders so the fullscreen backdrop, player bars, and tool rail match night mode cleanly.
 - `src/lib/themes/sun-cycle.test.ts`: verified inline `--surface-well` and `--clay-bg-surface` switch to night values on `setNightOverride(true)` and revert on `false`.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1248`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Complete Night Mode Clay Surface Sweep
+
+### Changes
+- `src/styles/themes/summer.css` (`7.84 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Swept all remaining light clay surfaces in night mode (`:root[data-theme="summer"][data-sun-night="true"]`): `.clay-raised`, `.clay-raised-sm`, `.clay-section-header`, `.clay-bar-surface`, `.clay-chip`, `.clay-chip-quiet`, `.clay-segment`, `.clay-stepper`, `.clay-lvl2-surface`, `.clay-lvl3-floating`, `.clay-lvl4-interactive`, inactive `.clay-meter-bar`, inactive `.clay-toggle-track`, `.bg-amber-50`, `.bg-amber-100`, and separate `.clay-range` WebKit/Moz runnable tracks.
+  - Preserved dark navy ink (`#0b3040`) on selected aqua pills (`.clay-chip-selected`, `.clay-segment[aria-selected="true"]`) so active tabs/themes remain sharp.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1275`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
