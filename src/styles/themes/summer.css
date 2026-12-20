@@ -301,14 +301,18 @@
 }
 :root[data-theme="summer"] header a[href="/"] span.text-amber-300 { color: var(--ink-warm-accent) !important; }
 :root[data-theme="summer"] header a[href="/"] span.text-white { color: var(--ink-dark) !important; }
-:root[data-theme="summer"] .nav-bar-surface :is(a, button, span):not(.camp-btn) {
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) :is(a, button, span):not(.camp-btn):not(.camp-btn *) {
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] .nav-bar-surface a[aria-current="page"] {
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) a[aria-current="page"] {
   color: var(--ink-dark) !important;
 }
-:root[data-theme="summer"] .nav-bar-surface .text-amber-300 {
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) .text-amber-300 {
   color: var(--ink-warm-accent);
+}
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) .bg-slate-700\/60,
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) .bg-slate-700\/80 {
+  background-color: rgba(14, 124, 134, 0.22);
 }
 :root[data-theme="summer"] .summer-sun-popover {
   box-shadow: var(--clay-shadow-board);
@@ -317,7 +321,7 @@
 }
 
 /* High-Key Light Ink & Contrast Fix across Home, Setup, Play, History, Friends, Profile, Auth */
-:root[data-theme="summer"] :is(h1, h2, h3, .text-white, .clay-hero-enter):not(.camp-btn):not(.camp-btn *) {
+:root[data-theme="summer"] :is(h1, h2, h3, .text-white, .clay-hero-enter):not(.camp-btn):not(.camp-btn *):not(footer):not(footer *) {
   color: var(--ink-dark);
 }
 :root[data-theme="summer"] main :is([class*="text-amber-"], [class*="text-slate-"], [class*="text-stone-"]):not(.camp-btn):not(.camp-btn *):not([data-side] *) {
@@ -327,11 +331,15 @@
 :root[data-theme="summer"] main :is([class*="text-rose-"], [class*="text-red-"]) { color: #9e2a1b; }
 :root[data-theme="summer"] main .blur-3xl { opacity: 0.08; }
 
-/* Dark surface cards reskinned cleanly to light ceramic glaze with contrast-safe children */
-:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-slate-800"], [class*="bg-stone-800"]):not(.camp-btn):not([data-side]) {
-  background-color: #fff8eb !important;
-  color: var(--ink-dark);
-  border-color: rgba(14, 124, 134, 0.28);
+/* Dark surface cards & badges reskinned cleanly to light ceramic glaze with contrast-safe children */
+:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-amber-900"], [class*="bg-teal-950"], [class*="bg-slate-800"], [class*="bg-slate-900"], [class*="bg-stone-800"], [class*="bg-stone-900"]):not(.camp-btn):not([data-side]) {
+  background-color: #fff6e6 !important;
+  color: var(--ink-dark) !important;
+  border-color: rgba(14, 124, 134, 0.32) !important;
+}
+:root[data-theme="summer"] main [class*="bg-teal-950"]:not(.camp-btn):not([data-side]) {
+  background-color: #e2f5f5 !important;
+  color: #0b3040 !important;
 }
 
 /* PLATEAU Cards (true 4-layer clay + soft <=22% corner specular, same Classic radii) */
@@ -430,15 +438,21 @@
   color: #fffcf5 !important;
 }
 
-/* Dialogs (FRAME state) + Deep-Aqua 35% Scrim + Toasts + Clocks + YOUR TURN + Loaders + Scrollbar */
-:root[data-theme="summer"] :is([role="dialog"]:not(.summer-sun-popover), dialog) {
+/* Dialogs (FRAME state on inner card, transparent scrim wrapper) + Deep-Aqua Scrim + Toasts */
+:root[data-theme="summer"] dialog {
+  background-color: transparent;
+  box-shadow: none;
+  border: 0;
+  color: var(--ink-dark);
+}
+:root[data-theme="summer"] :is([role="dialog"]:not(dialog):not(.summer-sun-popover), dialog > div) {
   background-color: var(--glaze-white);
   box-shadow: var(--clay-shadow-board);
   border: 1.5px solid #ffffff;
   color: var(--ink-dark);
 }
 :root[data-theme="summer"] :is(dialog::backdrop, .bg-black\/60, .bg-black\/70, .bg-slate-950\/75) {
-  background: rgba(11, 48, 64, 0.35) !important;
+  background: rgba(11, 48, 64, 0.28) !important;
 }
 :root[data-theme="summer"] .clay-toast-surface {
   background: var(--glaze-white) !important;
@@ -511,14 +525,39 @@
 :root[data-theme="summer"] .theme-moment-result-draw::after { border-color: var(--pool-teal); }
 :root[data-theme="summer"] .theme-moment-result-loss::after { border-color: rgba(var(--shade-hue), 0.35); border-width: 2px; }
 
-/* Footer baseline anchored to bottom sand/water */
+/* Footer baseline anchored to bottom sand/water with high-contrast light ink & crisp deep-teal controls */
 :root[data-theme="summer"] footer.theme-footer {
+  position: relative;
+  z-index: 10;
   background-color: #0b3040;
-  border-top: 2px solid rgba(92, 207, 208, 0.38);
+  border-top: 2px solid rgba(92, 207, 208, 0.42);
   color: #fffcf5;
 }
-:root[data-theme="summer"] footer.theme-footer :is(p, span, button, a) { color: #dff6f6; }
-:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger { color: #fffcf5; }
+:root[data-theme="summer"] footer.theme-footer :is(p, span, button, a) {
+  color: #e4f7f7;
+}
+:root[data-theme="summer"] footer.theme-footer :is(button, a):hover {
+  color: #7de2e3;
+}
+:root[data-theme="summer"] footer.theme-footer .theme-footer-emblem {
+  background-color: #134b5c;
+  border-color: rgba(125, 226, 227, 0.42);
+  color: #fde68a;
+}
+:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger {
+  background-color: #134b5c;
+  border-color: rgba(125, 226, 227, 0.5);
+  color: #fffcf5;
+}
+:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger:hover {
+  background-color: #195d72;
+}
+:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger :is(span, svg) {
+  color: #fffcf5;
+}
+:root[data-theme="summer"] footer.theme-footer .theme-footer-trigger svg {
+  color: #7de2e3;
+}
 
 /* Reduced motion & Reduce effects */
 @media (prefers-reduced-motion: reduce) {
