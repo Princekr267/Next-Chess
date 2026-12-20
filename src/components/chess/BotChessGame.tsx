@@ -116,6 +116,10 @@ export function BotChessGame({
   const router = useRouter();
   const toast = useToast();
   const game = useMemo(() => new Chess(), []);
+  const toastErrorRef = useRef(toast.error);
+  useEffect(() => {
+    toastErrorRef.current = toast.error;
+  }, [toast.error]);
 
   // Core board & match state
   const [fen, setFen] = useState(() => game.fen());
@@ -226,7 +230,7 @@ export function BotChessGame({
             err instanceof Error ? err.message : "Failed to start bot engine.";
           setEngineStatus("error");
           setEngineError(message);
-          toast.error("Bot engine failed to start", { description: message });
+          toastErrorRef.current("Bot engine failed to start", { description: message });
         }
       });
 
@@ -280,7 +284,7 @@ export function BotChessGame({
         });
       }
     },
-    [difficulty, game, playerColor, resigned, session],
+    [difficulty, game, playerColor, resigned, session, toast],
   );
 
   // Stop any running engine search and wait for it to settle before starting another.

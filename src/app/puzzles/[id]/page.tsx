@@ -36,6 +36,7 @@ export default async function PuzzleDetailPage({
 
   return (
     <PuzzleBoardClient
+      key={puzzle.id}
       puzzle={puzzle}
       initialDifficulty={parseDifficulty(difficulty)}
       initialMode={parseMode(mode)}
