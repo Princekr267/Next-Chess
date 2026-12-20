@@ -62,3 +62,11 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - **`eslint`:** 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - **`tsc --noEmit`:** passed.
 - **`vitest run`:** 101/101 test files, 490/490 tests passed.
+
+---
+
+## 2026-12-21 — P2 Follow-up: Restore Full Navbar Size, Keep Compact Icon Buttons
+
+### Changes
+- `src/components/nav.tsx`: restored the original navbar pill proportions and brand scale (`px-4 py-2` / `gap-3` desktop pill, `w-8 h-8 sm:w-9 sm:h-9` mark + `text-base sm:text-lg` wordmark, `px-3.5 py-2.5` mobile header with `rounded-[28px]` / `rounded-[22px]`, outer header `px-3 py-2.5 sm:py-3`, `w-px h-5` dividers, `ml-2` on desktop `SunChip`) while keeping the compact right-hand icon buttons (`Theme`, `Sound`, `Profile`, `Sign out` / `Sign in` with `36×36px` visual circle inside `44×44px` hit box).
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-967`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 490/490 tests passed.
