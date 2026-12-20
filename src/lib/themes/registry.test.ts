@@ -2,87 +2,88 @@ import { describe, expect, it } from "vitest";
 import {
   formatAutoThemeLabel,
   isDateInThemeWindow,
+  readThemePreferences,
   resolveTheme,
   THEME_LIST,
   THEME_REGISTRY,
+  THEME_STORAGE_KEY,
 } from "./registry";
 import { THEME_VOICES } from "./voice";
 
-describe("SEASONS S1 registry & resolveTheme", () => {
-  it("declares valid category and all four seasonal date windows including leap day", () => {
-    const nov30 = new Date(2026, 10, 30, 23, 59, 59);
-    const dec1 = new Date(2026, 11, 1, 0, 0, 0);
-    const jan8 = new Date(2027, 0, 8, 0, 0, 0);
-    const feb28NonLeap = new Date(2027, 1, 28, 23, 59, 59);
-    const feb29Leap = new Date(2028, 1, 29, 23, 59, 59);
-    const mar1NonLeap = new Date(2027, 2, 1, 0, 0, 0);
-    const mar1Leap = new Date(2028, 2, 1, 0, 0, 0);
+describe("Theme roster: Hearth, Frost, Solstice, Monsoon", () => {
+  it("declares exactly 4 live themes and seasonal date windows including leap day", () => {
+    expect(THEME_LIST.map((t) => t.id)).toEqual([
+      "classic",
+      "frost",
+      "summer",
+      "monsoon",
+    ]);
+    expect(THEME_LIST.every((t) => t.status === "live")).toBe(true);
+    expect(THEME_REGISTRY.classic.name).toBe("Hearth");
+    expect(THEME_REGISTRY.frost.name).toBe("Frost");
+    expect(THEME_REGISTRY.summer.name).toBe("Solstice");
+    expect(THEME_REGISTRY.monsoon.name).toBe("Monsoon");
 
-    // Winter window: Dec 1 - Feb 28/29; Summer window: Mar 1 - Jun 14 (live); Autumn/Monsoon paused
-    expect(resolveTheme({ mode: "auto" }, nov30)).toBe("classic");
-    expect(resolveTheme({ mode: "auto" }, dec1)).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, jan8)).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, feb28NonLeap)).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, feb29Leap)).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, mar1NonLeap)).toBe("summer");
-    expect(resolveTheme({ mode: "auto" }, mar1Leap)).toBe("summer");
-    expect(resolveTheme({ mode: "auto" }, new Date(2026, 6, 15))).toBe("classic");
-
-    // Seasonal windows for upcoming planned seasons: exact boundaries
-    const summerWin = THEME_REGISTRY.summer.window!;
-    expect(THEME_REGISTRY.summer.category).toBe("season");
-    expect(isDateInThemeWindow(summerWin, feb28NonLeap)).toBe(false);
-    expect(isDateInThemeWindow(summerWin, mar1NonLeap)).toBe(true);
-    expect(isDateInThemeWindow(summerWin, new Date(2027, 5, 14, 23, 59))).toBe(true);
-    expect(isDateInThemeWindow(summerWin, new Date(2027, 5, 15, 0, 0))).toBe(false);
+    // Gaps -> Hearth; Frost Dec 1 - Feb 28/29; Solstice Mar 1 - Jun 14; Monsoon Jul 1 - Sep 30
+    expect(resolveTheme({ mode: "auto" }, new Date(2026, 10, 30, 23, 59))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2026, 11, 1, 0, 0))).toBe("frost");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 0, 8, 0, 0))).toBe("frost");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 1, 28, 23, 59))).toBe("frost");
+    expect(resolveTheme({ mode: "auto" }, new Date(2028, 1, 29, 23, 59))).toBe("frost");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 2, 1, 0, 0))).toBe("summer");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 14, 23, 59))).toBe("summer");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 15, 0, 0))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 30, 23, 59))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 6, 1, 0, 0))).toBe("monsoon");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 8, 30, 23, 59))).toBe("monsoon");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 9, 1, 0, 0))).toBe("classic");
 
     const monsoonWin = THEME_REGISTRY.monsoon.window!;
-    expect(THEME_REGISTRY.monsoon.category).toBe("season");
-    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 5, 14, 23, 59))).toBe(false);
-    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 5, 15, 0, 0))).toBe(true);
-    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 8, 15, 23, 59))).toBe(true);
-    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 8, 16, 0, 0))).toBe(false);
+    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 5, 30, 23, 59))).toBe(false);
+    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 6, 1, 0, 0))).toBe(true);
+    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 8, 30, 23, 59))).toBe(true);
+    expect(isDateInThemeWindow(monsoonWin, new Date(2027, 9, 1, 0, 0))).toBe(false);
 
-    const autumnWin = THEME_REGISTRY.autumn.window!;
-    expect(THEME_REGISTRY.autumn.category).toBe("season");
-    expect(isDateInThemeWindow(autumnWin, new Date(2027, 8, 15, 23, 59))).toBe(false);
-    expect(isDateInThemeWindow(autumnWin, new Date(2027, 8, 16, 0, 0))).toBe(true);
-    expect(isDateInThemeWindow(autumnWin, nov30)).toBe(true);
-    expect(isDateInThemeWindow(autumnWin, dec1)).toBe(false);
-
-    // Standalone themes never have a seasonal window
     expect(THEME_REGISTRY.classic.category).toBe("standalone");
     expect(THEME_REGISTRY.classic.window).toBeNull();
-    expect(THEME_REGISTRY.evergreen.category).toBe("standalone");
-    expect(THEME_REGISTRY.evergreen.window).toBeNull();
   });
 
-  it("returns Classic when disabled, selects live themes manually, and keeps planned themes hidden", () => {
+  it("migrates stored evergreen prefs to monsoon and drops unknown/removed ids", () => {
     const dec15 = new Date(2026, 11, 15, 12, 0, 0);
 
     expect(resolveTheme({ mode: "off" }, dec15)).toBe("classic");
     expect(resolveTheme({ mode: "manual", themeId: "classic" }, dec15)).toBe("classic");
-    expect(resolveTheme({ mode: "manual", themeId: "frost" }, new Date(2026, 6, 1))).toBe("frost");
-    expect(resolveTheme({ mode: "manual", themeId: "evergreen" }, new Date(2026, 6, 1))).toBe(
-      "evergreen",
-    );
-
+    expect(resolveTheme({ mode: "manual", themeId: "frost" }, new Date(2026, 10, 1))).toBe("frost");
     expect(resolveTheme({ mode: "manual", themeId: "summer" }, dec15)).toBe("summer");
+    expect(resolveTheme({ mode: "manual", themeId: "monsoon" }, dec15)).toBe("monsoon");
 
-    // Paused / planned themes must never resolve
-    expect(resolveTheme({ mode: "manual", themeId: "monsoon" }, dec15)).toBe("classic");
-    expect(resolveTheme({ mode: "manual", themeId: "autumn" }, dec15)).toBe("classic");
+    // Stored legacy "evergreen" migrates to "monsoon"
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "evergreen", reduceEffects: false }),
+    );
+    expect(readThemePreferences().themeId).toBe("monsoon");
+
+    // Removed "autumn" falls back to undefined -> Hearth
+    window.localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ mode: "manual", themeId: "autumn", reduceEffects: false }),
+    );
+    expect(readThemePreferences().themeId).toBeUndefined();
+    expect(resolveTheme(readThemePreferences(), dec15)).toBe("classic");
   });
 
-  it("formats Auto label accurately for winter (including leap years), summer, and Classic outside live seasons", () => {
+  it("formats Auto label accurately for Frost, Solstice, Monsoon, and Hearth gaps", () => {
     expect(formatAutoThemeLabel(new Date(2026, 11, 15))).toBe("Auto: Frost until Feb 28");
     expect(formatAutoThemeLabel(new Date(2027, 11, 15))).toBe("Auto: Frost until Feb 29");
     expect(formatAutoThemeLabel(new Date(2028, 1, 10))).toBe("Auto: Frost until Feb 29");
-    expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Summer until Jun 14");
-    expect(formatAutoThemeLabel(new Date(2026, 6, 15))).toBe("Auto: Classic");
+    expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Solstice until Jun 14");
+    expect(formatAutoThemeLabel(new Date(2026, 7, 15))).toBe("Auto: Monsoon until Sep 30");
+    expect(formatAutoThemeLabel(new Date(2026, 5, 20))).toBe("Auto: Hearth");
+    expect(formatAutoThemeLabel(new Date(2026, 10, 1))).toBe("Auto: Hearth");
   });
 
-  it("keeps <= 8 plain sentence-case voice slots (zero emoji) and 6-event sound briefs for every theme", () => {
+  it("keeps <= 8 plain sentence-case voice slots (zero emoji) and soundPack === audio.packId", () => {
     for (const theme of THEME_LIST) {
       const slots = Object.values(THEME_VOICES[theme.id]);
       expect(slots.length).toBeLessThanOrEqual(8);
@@ -98,6 +99,8 @@ describe("SEASONS S1 registry & resolveTheme", () => {
         "win",
         "lose",
       ]);
+      expect(theme.soundPack).toBe(theme.audio.packId);
+      expect(theme.audio.label.length).toBeGreaterThan(0);
     }
   });
 });

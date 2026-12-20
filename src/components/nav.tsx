@@ -8,6 +8,7 @@ import { parseAvatar } from "@/lib/avatar";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { SunChip } from "@/components/themes/SunChip";
+import { AudioControl } from "@/components/audio/AudioControl";
 import { NAV_OPTIMISTIC_REVERT_MS } from "@/lib/sliding-indicator";
 
 const navLinks = [
@@ -266,6 +267,9 @@ export function Nav() {
       )}
       </div>
       <SunChip variant="desktop" />
+      <div className="ml-2">
+        <AudioControl variant="desktop" />
+      </div>
     </div>
   );
 
@@ -436,6 +440,9 @@ export function Nav() {
 
                   {/* Mobile Daylight Control (renders only when Summer is active) */}
                   <SunChip variant="mobile" />
+
+                  {/* Mobile Sound Control */}
+                  <AudioControl variant="mobile" />
 
                   {/* Divider */}
                   <div className="h-px bg-slate-700/60 my-1" />

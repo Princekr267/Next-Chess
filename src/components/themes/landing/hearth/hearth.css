@@ -1,0 +1,145 @@
+/* ==========================================================================
+   HEARTH LANDING — "The Study" (<= 6 KB gzip)
+   Night study, warm lamp glow following pointer, layered parallax shelves/
+   desk/window, desk-drawer card reveals, subtle grain (zero raster assets).
+   ========================================================================== */
+
+/* Hearth navbar & footer match warm walnut wood palette instead of default navy */
+:root[data-theme="classic"],
+:root:not([data-theme]) {
+  --surface-nav: rgba(47, 34, 19, 0.94);
+  --surface-nav-scrolled: rgba(38, 27, 15, 0.98);
+  --surface-footer: #24190e;
+}
+
+:root[data-theme="classic"] .nav-bar-surface,
+:root[data-theme="classic"] .nav-bar-mobile,
+:root:not([data-theme]) .nav-bar-surface,
+:root:not([data-theme]) .nav-bar-mobile {
+  border-color: rgba(245, 228, 176, 0.24);
+}
+
+:root[data-theme="classic"] footer.theme-footer,
+:root:not([data-theme]) footer.theme-footer {
+  border-top: 1px solid rgba(245, 228, 176, 0.22);
+  box-shadow: inset 0 1px 0 rgba(245, 228, 176, 0.1);
+}
+
+.hearth-landing {
+  --ptr-x: 68%;
+  --ptr-y: 22%;
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: var(--clay-bg);
+  color: var(--ink-light);
+}
+
+/* Warm pointer-following study lamp glow (opacity/position via radial gradient, static on reduced motion) */
+.hearth-hero {
+  position: relative;
+  min-height: calc(100svh - 5rem);
+  display: flex;
+  align-items: center;
+  padding: 2.5rem 1rem 4rem;
+  overflow: clip;
+  background:
+    radial-gradient(
+      680px 480px at var(--ptr-x) var(--ptr-y),
+      rgba(245, 212, 140, 0.16) 0%,
+      rgba(201, 125, 16, 0.08) 42%,
+      transparent 72%
+    ),
+    linear-gradient(180deg, #3a2b18 0%, #43341e 55%, #2f2213 100%);
+}
+
+/* Subtle architectural study desk band anchored at bottom of hero */
+.hearth-desk-band {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 112px;
+  background: linear-gradient(180deg, #4b351f 0%, #2b1d10 100%);
+  border-top: 1px solid rgba(245, 228, 176, 0.22);
+  pointer-events: none;
+}
+
+/* Faint tactile paper/wood grain overlay (pure CSS gradient pattern) */
+.hearth-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(253, 243, 227, 0.22) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(28, 18, 8, 0.28) 0 1px, transparent 1px 5px);
+}
+
+/* Desk-drawer card treatment */
+.hearth-drawer-card {
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--clay-bg-raised) 0%, var(--clay-bg-surface) 100%);
+  border: 1px solid rgba(245, 228, 176, 0.2);
+  box-shadow: var(--clay-shadow-card);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.hearth-drawer-card:hover {
+  border-color: rgba(245, 228, 176, 0.42);
+}
+
+/* Brass drawer pull accent */
+.hearth-drawer-pull {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(245, 228, 176, 0.35), rgba(201, 125, 16, 0.72), rgba(245, 228, 176, 0.35));
+}
+
+/* Skill ladder bar inside Chapter 02 */
+.hearth-ladder-bar {
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, rgba(245, 228, 176, 0.26) 0%, rgba(201, 125, 16, 0.16) 100%);
+  border: 1px solid rgba(245, 228, 176, 0.18);
+}
+
+.hearth-ladder-bar-top {
+  background: linear-gradient(180deg, #f5e4b0 0%, #c97d10 100%);
+  border-color: rgba(253, 243, 227, 0.5);
+}
+
+/* Chapter divider */
+.hearth-rule {
+  color: rgba(245, 228, 176, 0.36);
+}
+
+/* CTA closing band */
+.hearth-cta-band {
+  border-radius: 28px;
+  background: linear-gradient(155deg, #564128 0%, #332414 100%);
+  border: 1px solid rgba(245, 228, 176, 0.26);
+  box-shadow: var(--clay-shadow-card);
+}
+
+/* Safe reduced-motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  .hearth-hero {
+    --ptr-x: 68% !important;
+    --ptr-y: 22% !important;
+  }
+  .hearth-drawer-card {
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .hearth-hero,
+:root[data-reduce-effects="true"] .hearth-hero {
+  --ptr-x: 68% !important;
+  --ptr-y: 22% !important;
+}
+
+@media (min-width: 640px) {
+  .hearth-hero {
+    padding: 3.5rem 1.5rem 5rem;
+  }
+}

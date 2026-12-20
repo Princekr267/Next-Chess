@@ -18,7 +18,7 @@ interface SunChipProps {
 
 /**
  * Single 44px daylight control added for SUMMER-3.
- * Returns null outside Summer so Classic / Frost / Evergreen DOM stays identical.
+ * Returns null outside Solstice so Hearth / Frost / Monsoon DOM stays identical.
  */
 export function SunChip({ variant }: SunChipProps) {
   const theme = useThemeOptional();

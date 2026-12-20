@@ -1,8 +1,7 @@
 import type { ThemeId, ThemeSoundBrief } from "./types";
 
 /**
- * Sound direction contract ONLY (audio playback ships in the dedicated SOUND phase).
- * Each live/planned theme carries a 6-event timbre brief so CC0 assets can be sourced later.
+ * Sound direction contract for each of the 4 live themes.
  */
 export const THEME_SOUND_BRIEFS: Record<ThemeId, ThemeSoundBrief> = {
   classic: {
@@ -30,27 +29,11 @@ export const THEME_SOUND_BRIEFS: Record<ThemeId, ThemeSoundBrief> = {
     lose: "Dry stone settle thud.",
   },
   monsoon: {
-    move: "Heavy resin piece set against wet slate (~75 ms).",
+    move: "Heavy resin piece set against rain-damped deep green slate (~75 ms).",
     capture: "Sharp water-damped slate click.",
-    check: "Distant low thunder-plate resonant swell (~300 ms).",
+    check: "Distant warm streetlamp chime swell (~300 ms).",
     start: "Soft rain-pane tap.",
-    win: "Warm low cello pizzicato fifth.",
+    win: "Warm low Rhodes fifth resolving gently.",
     lose: "Soft single raindrop splash.",
-  },
-  autumn: {
-    move: "Warm dry hardwood knock on maple (~85 ms).",
-    capture: "Crisper walnut strike with dry leaf rustle.",
-    check: "Short muted copper tuning-fork ping.",
-    start: "Light parchment ledger turn.",
-    win: "Ascending acoustic folk-guitar fifth.",
-    lose: "Low damped wood knock.",
-  },
-  evergreen: {
-    move: "Turned boxwood piece muffled on wool felt.",
-    capture: "Crisp wood-on-wood graze damped by felt.",
-    check: "Small counter brass bell tap.",
-    start: "Soft card-table baize brush.",
-    win: "Clear brass counter bell chord.",
-    lose: "Low muted felt knock.",
   },
 };

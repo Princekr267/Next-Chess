@@ -11,11 +11,20 @@ import type {
 export const THEME_STORAGE_KEY = "next_chess_theme_prefs_v1";
 export const THEME_CHANGE_EVENT = "next-chess:theme-change";
 
+/** Migrates legacy theme IDs (e.g. "evergreen" -> "monsoon") safely. */
+export function normalizeThemeId(raw: unknown): ThemeId | undefined {
+  if (raw === "evergreen") return "monsoon";
+  if (raw === "classic" || raw === "frost" || raw === "summer" || raw === "monsoon") {
+    return raw;
+  }
+  return undefined;
+}
+
 export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
   classic: {
     id: "classic",
-    name: "Classic",
-    blurb: "Warm clay, carved wood, and soft amber light.",
+    name: "Hearth",
+    blurb: "Warm lamp study, carved wood, and amber clay.",
     category: "standalone",
     status: "live",
     themeColor: "#43341e",
@@ -23,6 +32,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     fx: ["classic-meta"],
     soundPack: "classic",
     soundBrief: THEME_SOUND_BRIEFS.classic,
+    audio: { packId: "classic", label: "Warm Wood & Felt Piano" },
     voice: THEME_VOICES.classic,
     motion: {
       character: "soft-and-warm",
@@ -61,6 +71,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     fx: ["frost-meta", "frost-specks"],
     soundPack: "frost",
     soundBrief: THEME_SOUND_BRIEFS.frost,
+    audio: { packId: "frost", label: "Snowfall & Holiday Celesta" },
     voice: THEME_VOICES.frost,
     motion: {
       character: "crisp-then-settled",
@@ -90,15 +101,16 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
   },
   summer: {
     id: "summer",
-    name: "Summer",
-    blurb: "Glazed terracotta & lakeside terrace driven by a sunrise-to-sunset sun.",
+    name: "Solstice",
+    blurb: "Coastal sand, glazed ceramic, and a sunlit 3D island chessboard.",
     category: "season",
     status: "live",
-    themeColor: "#b8eaec",
+    themeColor: "#a6e3d9",
     window: { startMonth: 3, startDay: 1, endMonth: 6, endDay: 14 },
     fx: ["summer-meta", "summer-clay"],
     soundPack: "summer",
     soundBrief: THEME_SOUND_BRIEFS.summer,
+    audio: { packId: "summer", label: "Coastal Breeze & Nylon Pluck" },
     voice: THEME_VOICES.summer,
     motion: {
       character: "snappy-and-clear",
@@ -112,132 +124,57 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     palette: {
       bg: "#FFFCF5",
       inkLight: "#FFFCF5",
-      darkSurface: "#0E7C86",
+      darkSurface: "#0f4c5c",
       lightSurface: "#FFFCF5",
-      inkDark: "#0B3040",
-      accent: "#FF6F59",
+      inkDark: "#0f3b47",
+      accent: "#ff6f5e",
       boardLight: "#F2DFB8",
       boardDark: "#1A8B95",
       pieceWhite: "#FFFCF5",
       pieceBlack: "#082430",
       highlightLastMove: "#5CCFD0",
-      highlightCheck: "#FF6F59",
-      highlightLegalDot: "#0B3040",
+      highlightCheck: "#ff6f5e",
+      highlightLegalDot: "#0f3b47",
       highlightSelected: "#6D28D9",
     },
   },
   monsoon: {
     id: "monsoon",
     name: "Monsoon",
-    blurb: "Rain-streaked window slate lit by one warm street lamp.",
+    blurb: "Deep rain-washed green slate, warm streetlamp glow, and subtle brass.",
     category: "season",
-    status: "planned",
-    themeColor: "#141d21",
-    window: { startMonth: 6, startDay: 15, endMonth: 9, endDay: 15 },
-    fx: [],
+    status: "live",
+    themeColor: "#122119",
+    window: { startMonth: 7, startDay: 1, endMonth: 9, endDay: 30 },
+    fx: ["monsoon-meta", "monsoon-rain"],
     soundPack: "monsoon",
     soundBrief: THEME_SOUND_BRIEFS.monsoon,
+    audio: { packId: "monsoon", label: "Rain, Thunder & Lo-Fi Rhodes" },
     voice: THEME_VOICES.monsoon,
     motion: {
       character: "weighted-and-damp",
       ease: "cubic-bezier(0.22, 1, 0.36, 1)",
-      durationScale: 1.02,
-      arriveDurationMs: 360,
-      startDurationMs: 320,
-      checkDurationMs: 650,
-      resultDurationMs: 360,
-    },
-    palette: {
-      bg: "#141d21",
-      inkLight: "#edf3f4",
-      darkSurface: "#1d2b30",
-      lightSurface: "#eef3f4",
-      inkDark: "#121c20",
-      accent: "#d99026",
-      boardLight: "#b8c7cc",
-      boardDark: "#24434b",
-      pieceWhite: "#f4f8f9",
-      pieceBlack: "#0f181b",
-      highlightLastMove: "#eab308",
-      highlightCheck: "#ef4444",
-      highlightLegalDot: "#0f181b",
-      highlightSelected: "#38bdf8",
-    },
-  },
-  autumn: {
-    id: "autumn",
-    name: "Autumn",
-    blurb: "Golden-hour forest floor, dusk violet shadows, settled maple leaves.",
-    category: "season",
-    status: "planned",
-    themeColor: "#221e16",
-    window: { startMonth: 9, startDay: 16, endMonth: 11, endDay: 30 },
-    fx: [],
-    soundPack: "autumn",
-    soundBrief: THEME_SOUND_BRIEFS.autumn,
-    voice: THEME_VOICES.autumn,
-    motion: {
-      character: "unhurried-and-dry",
-      ease: "cubic-bezier(0.25, 1, 0.4, 1)",
-      durationScale: 1.04,
+      durationScale: 1,
       arriveDurationMs: 340,
-      startDurationMs: 300,
+      startDurationMs: 280,
       checkDurationMs: 560,
       resultDurationMs: 340,
     },
     palette: {
-      bg: "#221e16",
-      inkLight: "#f4ece0",
-      darkSurface: "#2f291e",
-      lightSurface: "#f6efe4",
-      inkDark: "#1d1710",
-      accent: "#b45309",
-      boardLight: "#e3d3ba",
-      boardDark: "#5b4129",
-      pieceWhite: "#f9f4eb",
-      pieceBlack: "#1e150e",
-      highlightLastMove: "#d97706",
-      highlightCheck: "#dc2626",
-      highlightLegalDot: "#1e150e",
-      highlightSelected: "#2563eb",
-    },
-  },
-  evergreen: {
-    id: "evergreen",
-    name: "Evergreen",
-    blurb: "Green baize felt, aged brass corner inlays, overhead card-room lamp.",
-    category: "standalone",
-    status: "live",
-    themeColor: "#14261c",
-    window: null,
-    fx: ["evergreen-meta", "evergreen-baize"],
-    soundPack: "evergreen",
-    soundBrief: THEME_SOUND_BRIEFS.evergreen,
-    voice: THEME_VOICES.evergreen,
-    motion: {
-      character: "steady-and-grounded",
-      ease: "cubic-bezier(0.22, 1, 0.36, 1)",
-      durationScale: 0.96,
-      arriveDurationMs: 320,
-      startDurationMs: 260,
-      checkDurationMs: 500,
-      resultDurationMs: 300,
-    },
-    palette: {
-      bg: "#14261c",
-      inkLight: "#eef5ef",
-      darkSurface: "#1d3528",
-      lightSurface: "#f2f6f2",
-      inkDark: "#102117",
+      bg: "#122119",
+      inkLight: "#edf4ef",
+      darkSurface: "#1b3125",
+      lightSurface: "#f1f6f2",
+      inkDark: "#0f2016",
       accent: "#c59b38",
-      boardLight: "#dce6d9",
-      boardDark: "#24543b",
-      pieceWhite: "#f7faf6",
-      pieceBlack: "#102017",
+      boardLight: "#dae4d8",
+      boardDark: "#224d37",
+      pieceWhite: "#f4f8f5",
+      pieceBlack: "#0f2016",
       highlightLastMove: "#d99b26",
-      highlightCheck: "#dc3545",
-      highlightLegalDot: "#102017",
-      highlightSelected: "#2563eb",
+      highlightCheck: "#c53b45",
+      highlightLegalDot: "#0f2016",
+      highlightSelected: "#38bdf8",
     },
   },
 };
@@ -270,9 +207,9 @@ export function getThemeDefinition(id: ThemeId): ThemeDefinition {
 
 /**
  * Resolves the active live theme from preferences and viewer local date.
- * - "off" always yields "classic".
- * - "planned" themes NEVER resolve (even if explicitly requested).
- * - "auto" checks ONLY live category==="season" themes whose window covers `now`, else "classic".
+ * - "off" always yields "classic" (Hearth).
+ * - "manual" migrates legacy "evergreen" -> "monsoon".
+ * - "auto": Frost (Dec 1-Feb 29), Solstice (Mar 1-Jun 14), Monsoon (Jul 1-Sep 30), else Hearth.
  */
 export function resolveTheme(
   prefs: ThemePreferences = { mode: "auto" },
@@ -280,10 +217,13 @@ export function resolveTheme(
 ): ThemeId {
   if (prefs.mode === "off") return "classic";
 
-  if (prefs.mode === "manual" && prefs.themeId) {
-    const chosen = THEME_REGISTRY[prefs.themeId];
-    if (chosen && chosen.status === "live") {
-      return chosen.id;
+  if (prefs.mode === "manual") {
+    const normalized = prefs.themeId ? normalizeThemeId(prefs.themeId) : undefined;
+    if (normalized) {
+      const chosen = THEME_REGISTRY[normalized];
+      if (chosen && chosen.status === "live") {
+        return chosen.id;
+      }
     }
     return "classic";
   }
@@ -318,7 +258,7 @@ export function formatAutoThemeLabel(now: Date = new Date()): string {
   const autoId = resolveTheme({ mode: "auto" }, now);
   const def = getThemeDefinition(autoId);
   if (def.id === "classic" || !def.window) {
-    return "Auto: Classic";
+    return "Auto: Hearth";
   }
   const monthNum = now.getMonth() + 1;
   const endYear =
@@ -341,10 +281,7 @@ export function readThemePreferences(): ThemePreferences {
         parsed.mode === "off" || parsed.mode === "manual" || parsed.mode === "auto"
           ? parsed.mode
           : "auto";
-      const themeId =
-        typeof parsed.themeId === "string" && parsed.themeId in THEME_REGISTRY
-          ? (parsed.themeId as ThemeId)
-          : undefined;
+      const themeId = normalizeThemeId(parsed.themeId);
       return {
         mode,
         themeId,

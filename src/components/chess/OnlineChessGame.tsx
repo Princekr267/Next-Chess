@@ -31,7 +31,9 @@ import {
   Palette,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useSound } from "@/components/audio/AudioProvider";
 import { useTheme } from "@/components/themes/ThemeProvider";
+import { MoveVersionDedupe } from "@/lib/audio/online-dedupe";
 import Link from "next/link";
 import { parseAvatar } from "@/lib/avatar";
 import type { FriendUserSummary } from "@/lib/friends";
@@ -235,6 +237,14 @@ export function OnlineChessGame({
   });
   const { openReport } = useReportProblem();
   const { openThemePicker } = useTheme();
+  const { playSound, playMoveSound } = useSound();
+  const playSoundRef = useRef(playSound);
+  const playMoveSoundRef = useRef(playMoveSound);
+  useEffect(() => {
+    playSoundRef.current = playSound;
+    playMoveSoundRef.current = playMoveSound;
+  }, [playSound, playMoveSound]);
+  const moveSoundDedupeRef = useRef(new MoveVersionDedupe(initialRoom.version ?? 0));
   const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(() => {
     if ((initialRoom.takebackCooldownRemainingMs ?? 0) > 0) {
       return Date.now() + (initialRoom.takebackCooldownRemainingMs ?? 0);
@@ -627,7 +637,10 @@ export function OnlineChessGame({
 
       // Opponent move event
       channel.bind("move", (data: MoveEvent) => {
-        if (data.movedBy === session?.user?.id) return; // ignore our own broadcast
+        if (data.movedBy === session?.user?.id) {
+          moveSoundDedupeRef.current.markSeen(data.version);
+          return; // ignore our own broadcast
+        }
 
         clearHint();
         setPendingTakeback(null);
@@ -643,6 +656,9 @@ export function OnlineChessGame({
           });
 
           if (moveResult) {
+            if (moveSoundDedupeRef.current.shouldPlay(data.version)) {
+              playMoveSoundRef.current(moveResult, game);
+            }
             const nextFen = game.fen();
             const nextPgn = game.pgn();
             setFen(nextFen);
@@ -721,6 +737,7 @@ export function OnlineChessGame({
       // Draw offer & response events
       channel.bind("draw-offer", (data: DrawEvent) => {
         if (data.fromColor && data.fromColor !== myColor) {
+          playSoundRef.current("drawOffer");
           setDrawOfferReceived(true);
         }
       });
@@ -772,6 +789,8 @@ export function OnlineChessGame({
         }
 
         if (data.accepted) {
+          moveSoundDedupeRef.current.markSeen(data.version);
+          playSoundRef.current("takebackAccepted");
           clearHint();
           try {
             if (data.pgn) game.loadPgn(data.pgn);
@@ -836,6 +855,9 @@ export function OnlineChessGame({
 
         setGameOverResult(myResult);
         setGameOverReason(data.reason);
+        playSoundRef.current(
+          myResult === "win" ? "gameWin" : myResult === "loss" ? "gameLose" : "gameDraw",
+        );
 
         const before = isWhite ? data.whiteRatingBefore : data.blackRatingBefore;
         const after = isWhite ? data.whiteRatingAfter : data.blackRatingAfter;
@@ -986,6 +1008,11 @@ export function OnlineChessGame({
           setFen(state.game.fen());
           setMoves(state.game.history());
 
+          if (moveSoundDedupeRef.current.shouldPlay(serverVer)) {
+            const lastMove = state.game.history({ verbose: true }).at(-1);
+            if (lastMove) playMoveSoundRef.current(lastMove, state.game);
+          }
+
           if (state.isTimed && srv.whiteTimeMs != null && srv.blackTimeMs != null) {
             const turn = state.game.turn() === "w" ? "white" : "black";
             state.syncClocks(srv.whiteTimeMs, srv.blackTimeMs, turn);
@@ -1058,6 +1085,7 @@ export function OnlineChessGame({
           to,
           promotion,
         });
+        moveSoundDedupeRef.current.markSeen(data.version);
         setRoom((prev) => ({
           ...prev,
           currentFen: data.fen ?? game.fen(),
@@ -1146,6 +1174,7 @@ export function OnlineChessGame({
     try {
       const move = game.move({ from, to, promotion: pieceChoice });
       if (move) {
+        playMoveSound(move, game);
         clearHint();
         setPendingTakeback(null);
         setFen(game.fen());
@@ -1197,8 +1226,12 @@ export function OnlineChessGame({
 
       try {
         const move = game.move({ from: sourceSquare, to: targetSquare });
-        if (!move) return false;
+        if (!move) {
+          playSound("illegal");
+          return false;
+        }
 
+        playMoveSound(move, game);
         clearHint();
         setPendingTakeback(null);
         setFen(game.fen());
@@ -1210,7 +1243,7 @@ export function OnlineChessGame({
         return false;
       }
     },
-    [room.status, game, myColor, isPromotionMove, localPrefs.autoQueen, clearHint, submitMove],
+    [room.status, game, myColor, isPromotionMove, localPrefs.autoQueen, clearHint, submitMove, playMoveSound, playSound],
   );
 
   const onSquareClick = useCallback(
@@ -1255,6 +1288,7 @@ export function OnlineChessGame({
         try {
           const move = game.move({ from: selectedSquare, to: clicked });
           if (move) {
+            playMoveSound(move, game);
             clearHint();
             setPendingTakeback(null);
             setFen(game.fen());
@@ -1284,6 +1318,7 @@ export function OnlineChessGame({
       localPrefs.autoQueen,
       clearHint,
       submitMove,
+      playMoveSound,
     ],
   );
 
@@ -1315,6 +1350,7 @@ export function OnlineChessGame({
       }));
       const msg = `Hint used (${data.remaining} left).`;
       setLiveAnnouncement(msg);
+      playSound("hintUsed");
       toast.info("Calculating hint", { description: msg });
       await requestHint(game.fen());
     } catch (err: unknown) {
@@ -1444,6 +1480,7 @@ export function OnlineChessGame({
       return;
     }
     setConfirmResign(false);
+    playSound("resign");
     const winner = myColor === "white" ? "black" : "white";
     await finalizeGame(winner, "resignation");
   }

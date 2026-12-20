@@ -62,17 +62,17 @@ const enableFrostCssAndAttrs: ThemeFxEnabler = ({ root }) => {
   };
 };
 
-const enableEvergreenCssAndAttrs: ThemeFxEnabler = ({ root }) => {
-  root.dataset.evergreenTheme = "true";
+const enableMonsoonCssAndAttrs: ThemeFxEnabler = ({ root }) => {
+  root.dataset.monsoonTheme = "true";
   if (typeof window !== "undefined") {
-    void import("@/styles/themes/evergreen.css").then(() => {
-      if (root.dataset.theme === "evergreen") {
+    void import("@/styles/themes/monsoon.css").then(() => {
+      if (root.dataset.theme === "monsoon") {
         root.style.removeProperty("background-color");
       }
     });
   }
   return () => {
-    delete root.dataset.evergreenTheme;
+    delete root.dataset.monsoonTheme;
   };
 };
 
@@ -141,8 +141,8 @@ const FX_HANDLERS: Record<string, ThemeFxEnabler> = {
   "frost-specks": enableFrostCssAndAttrs,
   "summer-meta": enableMetaThemeColor,
   "summer-clay": enableSummerCssAndAttrs,
-  "evergreen-meta": enableMetaThemeColor,
-  "evergreen-baize": enableEvergreenCssAndAttrs,
+  "monsoon-meta": enableMetaThemeColor,
+  "monsoon-rain": enableMonsoonCssAndAttrs,
 };
 
 /**
