@@ -7,10 +7,9 @@ import {
   Play,
   SkipBack,
   SkipForward,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
+import { NavSoundIcon } from "@/components/nav/NavIcons";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { useSound } from "./AudioProvider";
 
@@ -74,11 +73,10 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
       <div className="clay-inset rounded-xl p-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-light)] flex items-center gap-1.5">
-            {prefs.muted ? (
-              <VolumeX className="w-4 h-4 text-[var(--ink-dark-muted)]" aria-hidden="true" />
-            ) : (
-              <Volume2 className="w-4 h-4 text-[var(--ink-gold)]" aria-hidden="true" />
-            )}
+            <NavSoundIcon
+              muted={prefs.muted}
+              className={`w-4 h-4 ${prefs.muted ? "text-[var(--ink-dark-muted)]" : "text-[var(--ink-gold)]"}`}
+            />
             <span>Sound</span>
           </span>
           <div className="flex items-center gap-1.5">
@@ -128,11 +126,7 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
         className="nav-icon-btn"
       >
         <span className="nav-icon-visual">
-          {isAudiblyMuted ? (
-            <VolumeX className="w-4 h-4" aria-hidden="true" />
-          ) : (
-            <Volume2 className="w-4 h-4" aria-hidden="true" />
-          )}
+          <NavSoundIcon muted={isAudiblyMuted} className="w-[18px] h-[18px]" />
         </span>
       </button>
 
