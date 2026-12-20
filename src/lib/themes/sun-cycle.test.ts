@@ -131,14 +131,17 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
     const cleanup = mountSunCycleSync(document.documentElement);
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
 
-    // Explicit manual night switch turns dark even during midday
+    // Explicit manual night switch turns dark even during midday (and overrides inline --surface-well)
     setNightOverride(true);
     expect(document.documentElement.dataset.sunNight).toBe("true");
+    expect(document.documentElement.style.getPropertyValue("--surface-well")).toBe("#0d1b26");
+    expect(document.documentElement.style.getPropertyValue("--clay-bg-surface")).toBe("#132533");
     expect(resolveActiveSunCycle().isManualNight).toBe(true);
 
     // Turning off manual night restores daytime
     setNightOverride(false);
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
+    expect(document.documentElement.style.getPropertyValue("--surface-well")).not.toBe("#0d1b26");
 
     // Live night microtask guard: setting --sun-phase=1 then firing SUN_CHANGE_EVENT stays dark
     vi.setSystemTime(new Date(2026, 4, 15, 22, 0, 0));
