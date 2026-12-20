@@ -1384,3 +1384,96 @@ a:focus-visible {
     }
   }
 }
+
+/* ==========================================================================
+   HEARTH (`classic`) — Global Study Chrome (Nav, Footer, /modes, /play, /history,
+   /profile, Auth, Toasts, Single-shot Moments). Zero data URIs (preserves budgets).
+   ========================================================================== */
+:root[data-theme="classic"],
+:root:not([data-theme]) {
+  --surface-nav: rgba(35, 24, 15, 0.96);
+  --surface-nav-scrolled: rgba(25, 17, 10, 0.98);
+  --surface-footer: #19110a;
+}
+
+:root[data-theme="classic"] .nav-bar-surface,
+:root[data-theme="classic"] .nav-bar-mobile,
+:root:not([data-theme]) .nav-bar-surface,
+:root:not([data-theme]) .nav-bar-mobile {
+  border-color: rgba(200, 155, 72, 0.38);
+  box-shadow: 0 10px 26px rgba(14, 9, 4, 0.56), inset 0 1px 0 rgba(239, 209, 142, 0.14);
+}
+
+:root[data-theme="classic"] footer.theme-footer,
+:root:not([data-theme]) footer.theme-footer {
+  background: linear-gradient(180deg, #21160d 0%, #160f09 100%);
+  border-top: 2px solid rgba(200, 155, 72, 0.44);
+  box-shadow: inset 0 1px 0 rgba(239, 209, 142, 0.14);
+}
+
+/* Asymmetric object-shaped cards on /modes for Hearth */
+@media (min-width: 768px) {
+  :root[data-theme="classic"] .mode-object-grid,
+  :root:not([data-theme]) .mode-object-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  :root[data-theme="classic"] [data-mode-object="bot"],
+  :root:not([data-theme]) [data-mode-object="bot"] {
+    grid-column: span 5;
+    border-radius: 36px 36px 14px 14px;
+    border-top: 3px solid rgba(200, 155, 72, 0.55);
+  }
+  :root[data-theme="classic"] [data-mode-object="local"],
+  :root:not([data-theme]) [data-mode-object="local"] {
+    grid-column: span 7;
+    border-radius: 10px;
+    border: 2px solid rgba(110, 74, 32, 0.65);
+  }
+  :root[data-theme="classic"] [data-mode-object="friend"],
+  :root:not([data-theme]) [data-mode-object="friend"] {
+    grid-column: span 12;
+    border-radius: 14px;
+    border-top: 4px solid #6b2923;
+  }
+}
+
+/* Static lamp edge vignette on /play game screen (never moves over the board) */
+:root[data-theme="classic"] main:has(.camp-board-tray),
+:root:not([data-theme]) main:has(.camp-board-tray) {
+  background-image: radial-gradient(
+    ellipse 78% 72% at 50% 44%,
+    transparent 52%,
+    rgba(16, 10, 4, 0.36) 100%
+  );
+}
+
+/* Paper-slip toasts */
+:root[data-theme="classic"] .clay-toast-surface,
+:root:not([data-theme]) .clay-toast-surface {
+  background: #ece0c8;
+  color: #23180f;
+  border: 1px solid rgba(139, 98, 36, 0.45);
+}
+
+/* Hearth soft single-shot lamp flare for check & game result moments */
+@keyframes hearthMomentFlare {
+  from {
+    opacity: 0.9;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="classic"] .theme-moment-arrive,
+  :root[data-theme="classic"] .theme-moment-start,
+  :root[data-theme="classic"] .theme-moment-result-win,
+  :root[data-theme="classic"] .theme-moment-result-draw,
+  :root[data-theme="classic"] .theme-moment-result-loss {
+    animation: hearthMomentFlare 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
