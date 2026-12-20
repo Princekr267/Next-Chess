@@ -79,10 +79,11 @@ export default function ModesPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
+      <div className="mode-object-grid grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
         {modes.map((mode, index) => (
           <div
             key={mode.id}
+            data-mode-object={mode.id}
             style={{ animationDelay: `${index * 90}ms` }}
             className="camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners relative flex flex-col justify-between p-6 transition-colors clay-fade-in motion-reduce:animate-none"
           >

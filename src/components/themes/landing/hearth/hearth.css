@@ -1,145 +1,324 @@
 /* ==========================================================================
    HEARTH LANDING — "The Study" (<= 6 KB gzip)
-   Night study, warm lamp glow following pointer, layered parallax shelves/
-   desk/window, desk-drawer card reveals, subtle grain (zero raster assets).
+   Dark walnut, oxblood leather, aged brass, amber lamp pool, ruled paper.
+   NOT cream/beige: evening dark room lit by one warm desk lamp.
    ========================================================================== */
 
-/* Hearth navbar & footer match warm walnut wood palette instead of default navy */
+/* Hearth theme-aware chrome tokens (nav, footer, buttons, badges, toasts, cards) */
 :root[data-theme="classic"],
 :root:not([data-theme]) {
-  --surface-nav: rgba(47, 34, 19, 0.94);
-  --surface-nav-scrolled: rgba(38, 27, 15, 0.98);
-  --surface-footer: #24190e;
+  --hearth-walnut-deep: #1b120b;
+  --hearth-walnut: #23180f;
+  --hearth-walnut-raised: #342416;
+  --hearth-oxblood: #4e221e;
+  --hearth-oxblood-hover: #612b25;
+  --hearth-brass: #c89b48;
+  --hearth-amber: #efd18e;
+  --hearth-paper: #ece0c8;
+  --hearth-ink-paper: #23180f;
+  --hearth-brass-line: rgba(200, 155, 72, 0.34);
+
+  --surface-nav: rgba(35, 24, 15, 0.96);
+  --surface-nav-scrolled: rgba(27, 18, 11, 0.98);
+  --surface-footer: #19110a;
 }
 
 :root[data-theme="classic"] .nav-bar-surface,
 :root[data-theme="classic"] .nav-bar-mobile,
 :root:not([data-theme]) .nav-bar-surface,
 :root:not([data-theme]) .nav-bar-mobile {
-  border-color: rgba(245, 228, 176, 0.24);
+  border-color: var(--hearth-brass-line);
+  box-shadow: 0 10px 26px rgba(14, 9, 4, 0.56), inset 0 1px 0 rgba(239, 209, 142, 0.14);
 }
 
 :root[data-theme="classic"] footer.theme-footer,
 :root:not([data-theme]) footer.theme-footer {
-  border-top: 1px solid rgba(245, 228, 176, 0.22);
-  box-shadow: inset 0 1px 0 rgba(245, 228, 176, 0.1);
+  background: linear-gradient(180deg, #21160d 0%, #160f09 100%);
+  border-top: 2px solid rgba(200, 155, 72, 0.42);
+  box-shadow: inset 0 1px 0 rgba(239, 209, 142, 0.14);
 }
 
+/* Leather & brass buttons with physical pressed state */
+:root[data-theme="classic"] .camp-btn-yellow,
+:root:not([data-theme]) .camp-btn-yellow {
+  background: linear-gradient(160deg, #d7ab56 0%, #b08230 100%);
+  color: #1f140b;
+  border: 1px solid rgba(239, 209, 142, 0.6);
+  box-shadow: 0 4px 0 #5b3f12, 0 8px 18px rgba(14, 9, 4, 0.45);
+}
+
+:root[data-theme="classic"] .camp-btn-yellow:active,
+:root:not([data-theme]) .camp-btn-yellow:active {
+  transform: translate3d(0, 2px, 0);
+  box-shadow: 0 2px 0 #5b3f12, 0 4px 10px rgba(14, 9, 4, 0.42);
+}
+
+:root[data-theme="classic"] .camp-btn-slate,
+:root:not([data-theme]) .camp-btn-slate {
+  background: linear-gradient(160deg, #5b2923 0%, #3d1916 100%);
+  color: #f4ebd8;
+  border: 1px solid rgba(200, 155, 72, 0.36);
+  box-shadow: 0 4px 0 #260e0c, 0 8px 16px rgba(14, 9, 4, 0.42);
+}
+
+:root[data-theme="classic"] .camp-btn-slate:active,
+:root:not([data-theme]) .camp-btn-slate:active {
+  transform: translate3d(0, 2px, 0);
+  box-shadow: 0 2px 0 #260e0c;
+}
+
+/* Paper-slip toasts */
+:root[data-theme="classic"] .clay-toast-surface,
+:root:not([data-theme]) .clay-toast-surface {
+  background: var(--hearth-paper);
+  color: var(--hearth-ink-paper);
+  border: 1px solid rgba(139, 98, 36, 0.45);
+  box-shadow: 0 12px 28px rgba(14, 9, 4, 0.5);
+}
+
+/* Soft lamp flare single-shot moments (no flashing) */
+@keyframes hearthLampFlare {
+  0% { opacity: 0.92; transform: scale(0.996); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+:root[data-theme="classic"] .theme-moment-arrive,
+:root[data-theme="classic"] .theme-moment-start,
+:root[data-theme="classic"] .theme-moment-result-win,
+:root[data-theme="classic"] .theme-moment-result-draw,
+:root[data-theme="classic"] .theme-moment-result-loss {
+  animation: hearthLampFlare 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* ── Root & Sticky Story Stage ──────────────────────────────────────────── */
 .hearth-landing {
-  --ptr-x: 68%;
-  --ptr-y: 22%;
   position: relative;
   width: 100%;
   overflow-x: clip;
-  background: var(--clay-bg);
+  background: var(--hearth-walnut);
   color: var(--ink-light);
 }
 
-/* Warm pointer-following study lamp glow (opacity/position via radial gradient, static on reduced motion) */
-.hearth-hero {
+.hearth-story-track {
   position: relative;
-  min-height: calc(100svh - 5rem);
-  display: flex;
-  align-items: center;
-  padding: 2.5rem 1rem 4rem;
-  overflow: clip;
-  background:
-    radial-gradient(
-      680px 480px at var(--ptr-x) var(--ptr-y),
-      rgba(245, 212, 140, 0.16) 0%,
-      rgba(201, 125, 16, 0.08) 42%,
-      transparent 72%
-    ),
-    linear-gradient(180deg, #3a2b18 0%, #43341e 55%, #2f2213 100%);
+  height: auto;
 }
 
-/* Subtle architectural study desk band anchored at bottom of hero */
-.hearth-desk-band {
+.hearth-stage {
+  position: relative;
+  min-height: calc(100svh - 4rem);
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 5rem 1rem 3.5rem;
+  background: linear-gradient(180deg, #271a10 0%, #1d140c 60%, #170f09 100%);
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .hearth-story-track {
+    height: 300vh;
+  }
+  :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .hearth-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: 4.5rem 1.5rem 2.5rem;
+  }
+}
+
+/* One oversized radial-light lamp pool moved ONLY via transform & opacity */
+.hearth-lamp-pool {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1200px;
+  height: 900px;
+  margin-left: -600px;
+  margin-top: -450px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.78;
+  transform: translate3d(0, -10%, 0) scale(1);
+  background: radial-gradient(
+    ellipse 50% 48% at 50% 50%,
+    rgba(239, 209, 142, 0.24) 0%,
+    rgba(200, 155, 72, 0.11) 34%,
+    transparent 68%
+  );
+  will-change: transform, opacity;
+}
+
+/* Static desk edge rule */
+.hearth-desk-ledge {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 112px;
-  background: linear-gradient(180deg, #4b351f 0%, #2b1d10 100%);
-  border-top: 1px solid rgba(245, 228, 176, 0.22);
+  height: 68px;
+  background: linear-gradient(180deg, #322215 0%, #191009 100%);
+  border-top: 1px solid var(--hearth-brass-line);
   pointer-events: none;
 }
 
-/* Faint tactile paper/wood grain overlay (pure CSS gradient pattern) */
-.hearth-grain {
+/* Subtle study board entrance (single ease-out, zero bounce) */
+@keyframes hearthSettleIn {
+  from {
+    opacity: 0.86;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hearth-board-settle {
+  animation: hearthSettleIn 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.hearth-stage-skip {
+  position: absolute;
+  top: 5rem;
+  left: 1rem;
+  z-index: 20;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(35, 24, 15, 0.92);
+  color: var(--hearth-amber);
+  border: 1px solid var(--hearth-brass-line);
+  cursor: pointer;
+}
+
+.hearth-stage-skip:focus-visible {
+  outline: 2px solid var(--hearth-brass);
+  outline-offset: 2px;
+}
+
+/* Leather-bound panel card */
+.hearth-leather-card {
+  border-radius: 14px;
+  background: linear-gradient(160deg, #332216 0%, #24180f 100%);
+  border: 1px solid var(--hearth-brass-line);
+  box-shadow: 0 16px 34px rgba(12, 7, 3, 0.56), inset 0 1px 0 rgba(239, 209, 142, 0.14);
+}
+
+/* Clock dial stage */
+.hearth-clock-card {
+  border-radius: 20px;
+  background: linear-gradient(165deg, #3a2719 0%, #25190f 100%);
+  border: 2px solid rgba(200, 155, 72, 0.45);
+  box-shadow: 0 18px 36px rgba(12, 7, 3, 0.58), inset 0 2px 0 rgba(239, 209, 142, 0.16);
+}
+
+/* Letterpress room-code tile (rotateX flip driven by scroll P) */
+.hearth-tile-rack {
+  perspective: 720px;
+}
+
+.hearth-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 56px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--hearth-paper) 0%, #dac8a5 100%);
+  color: var(--hearth-ink-paper);
+  border: 1px solid #9d7534;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.35rem;
+  font-weight: 900;
+  box-shadow: 0 5px 0 #4d3518, 0 10px 18px rgba(12, 7, 3, 0.45);
+  transform-style: preserve-3d;
+}
+
+/* Ruled paper scorebook sheet (AA+ ink contrast #23180f on #ece0c8) */
+.hearth-scorebook {
+  border-radius: 12px;
+  background-color: var(--hearth-paper);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 33px,
+    rgba(139, 98, 36, 0.24) 33px 34px
+  );
+  color: var(--hearth-ink-paper);
+  border: 2px solid #8a642c;
+  box-shadow: 0 20px 42px rgba(12, 7, 3, 0.62), inset 0 0 0 1px rgba(255, 248, 232, 0.5);
+}
+
+/* Transform-based ink reveal mask over scorebook move rows (never text animation) */
+.hearth-move-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.hearth-ink-mask {
   position: absolute;
   inset: 0;
-  opacity: 0.05;
+  background: var(--hearth-paper);
+  transform-origin: right center;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
-  background-image:
-    repeating-linear-gradient(0deg, rgba(253, 243, 227, 0.22) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(90deg, rgba(28, 18, 8, 0.28) 0 1px, transparent 1px 5px);
 }
 
-/* Desk-drawer card treatment */
-.hearth-drawer-card {
-  border-radius: 20px;
-  background: linear-gradient(160deg, var(--clay-bg-raised) 0%, var(--clay-bg-surface) 100%);
-  border: 1px solid rgba(245, 228, 176, 0.2);
-  box-shadow: var(--clay-shadow-card);
-  transition: border-color 150ms ease, background-color 150ms ease;
+.hearth-move-row[data-inked="true"] .hearth-ink-mask {
+  transform: scaleX(0);
 }
 
-.hearth-drawer-card:hover {
-  border-color: rgba(245, 228, 176, 0.42);
+.hearth-move-row[data-inked="false"] .hearth-ink-mask {
+  transform: scaleX(1);
 }
 
-/* Brass drawer pull accent */
-.hearth-drawer-pull {
-  width: 36px;
-  height: 4px;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, rgba(245, 228, 176, 0.35), rgba(201, 125, 16, 0.72), rgba(245, 228, 176, 0.35));
+/* Eyebrow label */
+.hearth-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hearth-amber);
 }
 
-/* Skill ladder bar inside Chapter 02 */
-.hearth-ladder-bar {
-  border-radius: 10px 10px 4px 4px;
-  background: linear-gradient(180deg, rgba(245, 228, 176, 0.26) 0%, rgba(201, 125, 16, 0.16) 100%);
-  border: 1px solid rgba(245, 228, 176, 0.18);
+.hearth-eyebrow-rule {
+  width: 24px;
+  height: 1px;
+  background: var(--hearth-brass);
 }
 
-.hearth-ladder-bar-top {
-  background: linear-gradient(180deg, #f5e4b0 0%, #c97d10 100%);
-  border-color: rgba(253, 243, 227, 0.5);
-}
-
-/* Chapter divider */
-.hearth-rule {
-  color: rgba(245, 228, 176, 0.36);
-}
-
-/* CTA closing band */
-.hearth-cta-band {
-  border-radius: 28px;
-  background: linear-gradient(155deg, #564128 0%, #332414 100%);
-  border: 1px solid rgba(245, 228, 176, 0.26);
-  box-shadow: var(--clay-shadow-card);
-}
-
-/* Safe reduced-motion overrides */
+/* Reduced motion & reduced effects: complete static study */
 @media (prefers-reduced-motion: reduce) {
-  .hearth-hero {
-    --ptr-x: 68% !important;
-    --ptr-y: 22% !important;
-  }
-  .hearth-drawer-card {
-    transition: none !important;
-  }
+  .hearth-story-track { height: auto !important; }
+  .hearth-stage { position: relative !important; height: auto !important; }
+  .hearth-lamp-pool { transform: translate3d(0, -10%, 0) scale(1) !important; }
+  .hearth-board-settle,
+  .theme-moment-arrive,
+  .theme-moment-start,
+  .theme-moment-result-win,
+  .theme-moment-result-draw,
+  .theme-moment-result-loss { animation: none !important; }
+  .hearth-ink-mask { transition: none !important; transform: scaleX(0) !important; }
 }
 
-:root[data-reduce-motion="true"] .hearth-hero,
-:root[data-reduce-effects="true"] .hearth-hero {
-  --ptr-x: 68% !important;
-  --ptr-y: 22% !important;
+:root[data-reduce-motion="true"] :is(.hearth-story-track, .hearth-stage),
+:root[data-reduce-effects="true"] :is(.hearth-story-track, .hearth-stage) {
+  height: auto !important;
+  position: relative !important;
 }
 
-@media (min-width: 640px) {
-  .hearth-hero {
-    padding: 3.5rem 1.5rem 5rem;
-  }
+:root[data-reduce-motion="true"] .hearth-ink-mask,
+:root[data-reduce-effects="true"] .hearth-ink-mask {
+  transition: none !important;
+  transform: scaleX(0) !important;
+}
+
+:root[data-reduce-motion="true"] .hearth-board-settle,
+:root[data-reduce-effects="true"] .hearth-board-settle {
+  animation: none !important;
 }
