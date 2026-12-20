@@ -339,11 +339,11 @@ export function LandingBoard({
                       filter: "var(--piece-filter)",
                       WebkitTextStroke: piece.startsWith("w")
                         ? "1.1px rgba(var(--shadow-hue), 0.85)"
-                        : undefined,
+                        : "0.6px rgba(245, 228, 176, 0.5)",
                       paintOrder: "stroke fill",
                       textShadow: piece.startsWith("w")
                         ? "0 1px 2px rgba(var(--shadow-hue), 0.72)"
-                        : "0 1px 1px rgba(var(--shadow-hue), 0.25)",
+                        : "0 0 2px rgba(245, 228, 176, 0.42)",
                     }}
                   >
                     {PIECE_GLYPHS[piece]}
