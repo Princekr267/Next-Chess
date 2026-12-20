@@ -14,12 +14,13 @@
 @property --sun-glaze-x { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
 @property --sun-glaze-y { syntax: "<percentage>"; inherits: true; initial-value: 14%; }
 @property --sun-glaze-op { syntax: "<number>"; inherits: true; initial-value: 0.22; }
-@property --sun-cycle-sky-top { syntax: "<color>"; inherits: true; initial-value: #8ed3dc; }
-@property --sun-cycle-sky-bottom { syntax: "<color>"; inherits: true; initial-value: #fbe59d; }
-@property --sun-cycle-wash { syntax: "<color>"; inherits: true; initial-value: #f9edc3; }
-@property --sun-cycle-light { syntax: "<color>"; inherits: true; initial-value: #fff3b0; }
-@property --sun-cycle-shade { syntax: "<color>"; inherits: true; initial-value: #336972; }
-@property --sun-cycle-glaze { syntax: "<color>"; inherits: true; initial-value: #fff4bf; }
+@property --sun-cycle-sky-top { syntax: "<color>"; inherits: true; initial-value: #6cb8eb; }
+@property --sun-cycle-sky-mid { syntax: "<color>"; inherits: true; initial-value: #cde5ef; }
+@property --sun-cycle-sky-bottom { syntax: "<color>"; inherits: true; initial-value: #f9eba8; }
+@property --sun-cycle-wash { syntax: "<color>"; inherits: true; initial-value: #f5f0d6; }
+@property --sun-cycle-light { syntax: "<color>"; inherits: true; initial-value: #fff2ad; }
+@property --sun-cycle-shade { syntax: "<color>"; inherits: true; initial-value: #26617a; }
+@property --sun-cycle-glaze { syntax: "<color>"; inherits: true; initial-value: #fff3b8; }
 @property --sun-cycle-sun-core { syntax: "<color>"; inherits: true; initial-value: #fffee0; }
 @property --sun-cycle-sun-rim { syntax: "<color>"; inherits: true; initial-value: #f7ca3e; }
 
@@ -36,6 +37,7 @@
     --sun-glaze-y 400ms cubic-bezier(0.22, 1, 0.36, 1),
     --sun-glaze-op 400ms cubic-bezier(0.22, 1, 0.36, 1),
     --sun-cycle-sky-top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    --sun-cycle-sky-mid 420ms cubic-bezier(0.22, 1, 0.36, 1),
     --sun-cycle-sky-bottom 420ms cubic-bezier(0.22, 1, 0.36, 1),
     --sun-cycle-wash 420ms cubic-bezier(0.22, 1, 0.36, 1),
     --sun-cycle-light 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -199,15 +201,18 @@
 :root[data-sun-dragging="true"],
 :root[data-sun-night="true"] { transition: none !important; }
 
-/* Base Canvas + Sky Layer driven by OKLCH sun cycle (no text tinting in daytime) */
+/* Base Canvas + Sky Layer matching Home hero 4-stop gradient across every page */
 :root[data-theme="summer"] body {
   background-color: var(--sun-cycle-wash, var(--summer-sand));
-  background-image: linear-gradient(180deg, var(--sun-cycle-sky-top, var(--sun-sky-top, #8ed3dc)) 0%, var(--sun-cycle-sky-bottom, var(--sun-sky-bottom, #fbe59d)) 46%, var(--sun-cycle-wash, var(--summer-sand)) 84%);
+  background-image: linear-gradient(168deg, var(--sun-cycle-sky-top, #6cb8eb) 0%, var(--sun-cycle-sky-mid, #cde5ef) 38%, var(--sun-cycle-sky-bottom, #f9eba8) 72%, var(--sun-cycle-wash, #f5f0d6) 100%);
   color: var(--ink-dark);
   font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
 }
 .summer-sky-backdrop {
-  background: linear-gradient(180deg, var(--sun-cycle-sky-top, #8ed3dc) 0%, var(--sun-cycle-sky-bottom, #fbe59d) 50%, color-mix(in oklch, var(--sun-cycle-wash, #f9edc3) 80%, #fffcf5) 86%);
+  background: linear-gradient(168deg, var(--sun-cycle-sky-top, #6cb8eb) 0%, var(--sun-cycle-sky-mid, #cde5ef) 38%, var(--sun-cycle-sky-bottom, #f9eba8) 72%, var(--sun-cycle-wash, #f5f0d6) 100%);
+}
+.summer-ground-band {
+  --sand-dune: var(--sun-cycle-dune-bottom, #e7c068);
 }
 
 /* Elliptical Revolving Clay Sun Disc (white sunrise -> yellow midday -> red sunset) */

@@ -501,17 +501,40 @@ export function clearSunCycleFromRoot(root?: HTMLElement): void {
   }
 }
 
+interface SyncEntry {
+  count: number;
+  teardown: () => void;
+}
+
+const activeSyncEntries = new WeakMap<HTMLElement, SyncEntry>();
+
 /**
- * Keeps `--sun-cycle-*` and `data-sun-night` synced while Solstice is mounted.
- * Also observes live `--sun-phase` updates during slider dragging and "Play the day"
- * so colors update smoothly in real time without touching the budgeted `SunControl.tsx`.
- * Cleans up every listener, observer, and interval on unmount.
+ * Keeps `--sun-cycle-*` and `data-sun-night` synced across EVERY Solstice page.
+ * Reference-counted per root element so navigating `/` -> `/profile` -> `/history`
+ * never flashes back to midday defaults, while leaving Solstice still cleans up
+ * every listener, observer, and interval.
  */
 export function mountSunCycleSync(root?: HTMLElement): () => void {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return () => {};
   }
   const el = root ?? document.documentElement;
+  const existing = activeSyncEntries.get(el);
+  if (existing) {
+    existing.count += 1;
+    applySunCycleToRoot(el);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      existing.count -= 1;
+      if (existing.count <= 0) {
+        activeSyncEntries.delete(el);
+        existing.teardown();
+      }
+    };
+  }
+
   let timer: ReturnType<typeof setInterval> | null = null;
   let lastObservedPhase: number | null = null;
   let isWriting = false;
@@ -531,8 +554,6 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
   const sync = () => {
     isWriting = true;
     const resolved = applySunCycleToRoot(el);
-    // Record the actual root `--sun-phase` (even when night) so the MutationObserver
-    // microtask triggered by `applySunCssVars` never clears `data-sun-night`.
     lastObservedPhase = readRootPhase() ?? resolved.phase;
     isWriting = false;
     stopTimer();
@@ -550,14 +571,12 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
 
   sync();
 
-  // Mirror live `--sun-phase` writes from SunControl drag / "Play the day" immediately.
   const observer = new MutationObserver(() => {
     if (isWriting) return;
     if (readNightOverride()) return;
     const raw = readRootPhase();
     if (raw === null) return;
     if (lastObservedPhase !== null && Math.abs(raw - lastObservedPhase) < 0.002) return;
-    // In live mode at night, do not let an automated write wipe night mode unless user drags.
     if (
       readSunPreferences().mode === "live" &&
       sunPhaseFromDate().isSunDown &&
@@ -573,14 +592,37 @@ export function mountSunCycleSync(root?: HTMLElement): () => void {
   });
   observer.observe(el, { attributes: true, attributeFilter: ["style", "data-sun-dragging"] });
 
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === NIGHT_OVERRIDE_STORAGE_KEY || e.key === "next_chess_summer_sun_v1") {
+      sync();
+    }
+  };
+
   window.addEventListener(SUN_CHANGE_EVENT, sync);
+  window.addEventListener("storage", onStorage);
   document.addEventListener("visibilitychange", sync);
 
+  const entry: SyncEntry = {
+    count: 1,
+    teardown: () => {
+      stopTimer();
+      observer.disconnect();
+      window.removeEventListener(SUN_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", sync);
+      clearSunCycleFromRoot(el);
+    },
+  };
+  activeSyncEntries.set(el, entry);
+
+  let released = false;
   return () => {
-    stopTimer();
-    observer.disconnect();
-    window.removeEventListener(SUN_CHANGE_EVENT, sync);
-    document.removeEventListener("visibilitychange", sync);
-    clearSunCycleFromRoot(el);
+    if (released) return;
+    released = true;
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      activeSyncEntries.delete(el);
+      entry.teardown();
+    }
   };
 }

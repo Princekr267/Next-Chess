@@ -169,4 +169,20 @@ describe("Solstice sun-cycle palette, night mode, and AA contrast", () => {
     expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe("");
     expect(document.documentElement.dataset.sunNight).toBeUndefined();
   });
+
+  it("ref-counts mountSunCycleSync so page transitions keep colors synced without flashing", () => {
+    vi.setSystemTime(new Date(2026, 4, 15, 7, 0, 0));
+    const unmountHome = mountSunCycleSync(document.documentElement);
+    const homeSky = document.documentElement.style.getPropertyValue("--sun-cycle-sky-top");
+    expect(homeSky).not.toBe("");
+
+    // Sub-page mounts before home unmounts: colors stay synced after home unmounts
+    const unmountSub = mountSunCycleSync(document.documentElement);
+    unmountHome();
+    expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe(homeSky);
+
+    // Leaving Solstice (last consumer unmounts) clears variables cleanly
+    unmountSub();
+    expect(document.documentElement.style.getPropertyValue("--sun-cycle-sky-top")).toBe("");
+  });
 });

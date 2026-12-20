@@ -2,6 +2,7 @@ import { FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
 import { THEME_LIST, THEME_STORAGE_KEY } from "./registry";
 import { SUN_STORAGE_KEY, sunState } from "./sun";
+import { NIGHT_CYCLE_PALETTE, sampleSunCycle } from "./sun-cycle";
 
 export const THEME_SWITCHING_ATTR = "themeSwitching";
 export const THEME_SWITCH_DURATION_MS = 240;
@@ -37,8 +38,9 @@ export function buildThemeInitScript(): string {
   }
 
   const fallbackColor = liveMap.classic?.c ?? "#43341e";
-  const summerStopColors = [0, 0.22, 0.5, 0.78, 1].map((p) => {
+  const summerStopColors = [0, 0.25, 0.5, 0.75, 1].map((p) => {
     const s = sunState(p);
+    const cy = sampleSunCycle(p);
     return {
       p,
       c: s.canvasTint,
@@ -48,6 +50,12 @@ export function buildThemeInitScript(): string {
       ca: s.clockArcColor,
       top: s.skyStops[0],
       bot: s.skyStops[1],
+      ct: cy.skyTop,
+      cm: cy.skyMid,
+      cb: cy.skyBottom,
+      cw: cy.wash,
+      dt2: cy.duneTop,
+      db2: cy.duneBottom,
       dx: s.dx,
       dy: s.dy,
       sl: s.shadowLength,
@@ -126,6 +134,20 @@ export function buildThemeInitScript(): string {
     'r.style.setProperty("--light-angle",best.la+"deg");',
     'r.style.setProperty("--sun-sky-top",best.top);',
     'r.style.setProperty("--sun-sky-bottom",best.bot);',
+    `var cn=${JSON.stringify({
+      ct: NIGHT_CYCLE_PALETTE.skyTop,
+      cm: NIGHT_CYCLE_PALETTE.skyMid,
+      cb: NIGHT_CYCLE_PALETTE.skyBottom,
+      cw: NIGHT_CYCLE_PALETTE.wash,
+      dt2: NIGHT_CYCLE_PALETTE.duneTop,
+      db2: NIGHT_CYCLE_PALETTE.duneBottom,
+    })},cs=snt?cn:best;`,
+    'r.style.setProperty("--sun-cycle-sky-top",cs.ct);',
+    'r.style.setProperty("--sun-cycle-sky-mid",cs.cm);',
+    'r.style.setProperty("--sun-cycle-sky-bottom",cs.cb);',
+    'r.style.setProperty("--sun-cycle-wash",cs.cw);',
+    'r.style.setProperty("--sun-cycle-dune-top",cs.dt2);',
+    'r.style.setProperty("--sun-cycle-dune-bottom",cs.db2);',
     'r.style.setProperty("--board-sq-light",best.lt);',
     'r.style.setProperty("--board-sq-dark",best.dt);',
     'r.style.setProperty("--sun-piece-dx",best.pdx+"px");',
