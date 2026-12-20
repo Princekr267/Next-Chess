@@ -166,4 +166,12 @@ describe("Compact Nav", () => {
       expect(link.getAttribute("data-slide-active")).toBe("false");
     }
   });
+
+  it("highlights Play when on /play", () => {
+    mockPathname = "/play";
+    render(<Nav />);
+    const playLink = screen.getByRole("navigation", { name: "Primary navigation" }).querySelector('a[href="/modes"]')!;
+    expect(playLink.getAttribute("aria-current")).toBe("page");
+    expect(playLink.getAttribute("data-slide-active")).toBe("true");
+  });
 });
