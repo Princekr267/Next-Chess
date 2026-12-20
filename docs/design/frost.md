@@ -1,27 +1,27 @@
 # Frost (`frost`) — Design Specification
 
 ## One-sentence metaphor
-A quiet winter window seen from inside a warm slate room: scroll clears the frost from the glass to reveal the board, the engine scale, and the night beyond.
+Standing inside a warm room looking out through a frosted winter window: cold slate outside, one warm amber light where the board sits, and frost texture (never blurred glass) clearing with scroll.
 
 ## Three signature moments
-1. **The clearing pane (`P < 0.30`):** A translucent frosted veil lifts smoothly (`opacity` only, zero blur animation) as you scroll and clears gently around fine pointers inside the hero, framing the playable `LandingBoard` on a solid slate window sill.
-2. **The etched frost gauge (`0.30 ≤ P < 0.70`):** A crisp horizontal ice thermometer fills smoothly with `P` across the five real `DIFFICULTY_CONFIGS` bot tiers (`Beginner` through `Expert`), reading straight from `LANDING_BOT_TIERS`.
-3. **Frost-etched formats & example room code (`P ≥ 0.70` → post-stage):** Private room invitation tiles settle cleanly into view (labelled explicitly as an example code), followed by an asymmetric modes spread and real feature ledger powered by `LANDING_FEATURES` (including the disabled `"Coming soon"` tactical puzzles entry).
+1. **Staggered pane clearing (`P < 0.30`):** Four pre-masked frost corner and edge layers fade and drift out of the way in staggered order as `P` advances, backed by three sparse snow-speck depth layers moving at distinct `transform` speeds to reveal the playable `LandingBoard` sitting in the one warm clear spot.
+2. **Ice-thickness ladder & hairline crack (`0.30 ≤ P < 0.70`):** Five stacked ice layers—one per real `DIFFICULTY_CONFIGS` preset, growing thicker from `Beginner` to `Expert`—with a hairline SVG crack (`stroke-dashoffset`) propagating downward and stopping at the active tier.
+3. **Joined window panes & sample evaluation crack (`P ≥ 0.70` → post-stage):** Two panes (**Host** and **Guest**) connect via a drawing frost vein that flips on a warm amber lamp inside the second pane (`"Joined"`), followed by a precomputed sample-game Stockfish evaluation line drawn like a growing frost crack with diamond marks on large swings.
 
 ## Palette (5 named colours)
-- **Window Night (`#0f1820`):** Deep slate room backdrop behind the glass pane.
-- **Cold Slate (`#1e2b36`):** Elevated window frames, sill, and panel surfaces.
-- **Steel Ice (`#4c829e`):** Structural accent, gauge fill, and primary focus hue.
-- **Rime Mist (`#dce8f0`):** Crisp primary button fill, etched numerals, and borders.
-- **Sill Amber (`#f5e4b0`):** One restrained warm highlight echoing an indoor lamp reflected on the window sash.
+- **Window Night (`#0f1820`):** Cold exterior slate backdrop.
+- **Cold Slate (`#1e2b36`):** Window frames, sill, and ice-pane surfaces.
+- **Steel Ice (`#4c829e`):** Structural accent, ice layers, and focus hue.
+- **Rime Mist (`#dce8f0`):** Etched hairline cracks, numerals, and crisp borders.
+- **Warm Lamp (`#f5e4b0`):** Indoor amber glow behind the board, joined guest pane, and button label warmth.
 
 ## Typography pairing & justification
-- **Display:** `Space Grotesk` (600/700, `--font-frost-display`, already loaded in `layout.tsx`) — crisp geometric corners echo cut ice and architectural window mullions without cold sterility.
-- **Body:** `Plus Jakarta Sans` (400/500/600/700, `--font-body`, already loaded in `layout.tsx`) — clean readability on dark slate backgrounds. *(No `Inter`, `Roboto`, `Arial`, or `system-ui` as display/body; `layout.tsx` remains untouched.)*
+- **Display:** `Space Grotesk` (600/700, `--font-frost-display`, already loaded in `layout.tsx`) — crisp geometric facets match etched ice cracks and architectural mullions.
+- **Body:** `Plus Jakarta Sans` (400/500/600/700, `--font-body`, already loaded in `layout.tsx`) — high-legibility dark-slate prose. *(No `Inter`, `Roboto`, `Arial`, or `system-ui` as display/body; `layout.tsx` remains untouched.)*
 
 ## What Frost refuses to do
-- No neon cyan-on-dark glow, purple/indigo washes, or animated `filter: blur()`.
-- No heavy `backdrop-blur` glassmorphism over text.
-- No identical 3-column feature card grids or `hover:scale-*` transitions.
-- No invented user counts, Elo values for `Beginner`/`Easy`, or unlabelled example room codes.
+- No `backdrop-filter` blur panels, neon-cyan glow, or purple/indigo washes.
+- No new raster files or inline SVG data URIs (asset budget stays at `33.54 / 40.0 KB`).
+- No identical 3-column feature grids, card tilt, or `hover:scale-*` transitions.
+- No invented user metrics, Elo values for `Beginner`/`Easy`, or runtime engine in the sample evaluation chart.
 - No motion over or near the chessboard while playing.
