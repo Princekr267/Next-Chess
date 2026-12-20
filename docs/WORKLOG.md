@@ -106,3 +106,14 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - **`eslint`:** 0 errors (4 pre-existing warnings).
 - **`tsc --noEmit`:** passed.
 - **`vitest run`:** 102/102 test files, 497/497 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Sun Dialer Popover, Live Drag/Play Preview, Summer Sky Blue, Profile/History Contrast
+
+### Changes
+- `src/components/themes/SunChip.tsx`: widened desktop popover from `w-64` (caused `Play the day` overflow) to `w-[332px] max-w-[calc(100vw-1.5rem)]`, and replaced the oversized `Drift` button with a matching `.clay-toggle-track` switch.
+- `src/lib/themes/sun-cycle.ts` & `src/components/season/summer/SummerIslandCanvas.tsx`: added a `MutationObserver` on `:root`'s `style` attribute (guarded against loops, cleaned up on unmount) so `--sun-cycle-*` updates live on every frame of dragging **and** "Play the day" (even from night mode); updated `SummerIslandCanvas` `drawFrame()` to track `--sun-phase` live during both drag and Play the day; added crisp early-morning sky blue to Sunrise (`#9fcbe8 → #cfe3f0 → #fae6d4`), clear summer azure to Morning/Midday, golden honey-teal to Golden hour, and dusk blue-rose to Sunset (`#c9b1c2 → #f5a996`) — keeping AA `>= 4.5:1` with `#0f3b47`.
+- `src/styles/themes/summer.css` (`7.14 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): fixed `.summer-sun-popover` button wrapping, gave the arc slider a sky-tinted well + visible dashed path (`stroke: var(--ink-dark)`) + live-tinted sun knob, and fixed Summer contrast collisions on `/profile` & `/history` (excluded `.camp-badge`, `[style*="background-color"]`, `bg-emerald-*`, `bg-rose-*`, `bg-amber-300/400`, `bg-slate-700` from blanket dark-text/cream-bg rules; gave `bg-emerald-900`/`bg-rose-900` rating delta pills crisp readable pastel fills; added borders to `bg-white/80` unselected buttons).
+- `src/lib/themes/sun-cycle.test.ts`: updated Sunrise blue-tint test and added live `--sun-phase` MutationObserver test.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1093`, exit code `0`): all landing & theme budgets OK, `tsc --noEmit` passed, `vitest run` 102/102 test files, 497/497 tests passed (cleaned up 1 unused `sg` warning in `sun-cycle.test.ts`).
