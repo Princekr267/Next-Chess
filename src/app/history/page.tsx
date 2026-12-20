@@ -195,7 +195,7 @@ export default function HistoryPage() {
             </div>
           ) : (
             <div
-              className="w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce motion-reduce:animate-none"
+              className="hearth-clock-loader w-12 h-12 rounded-2xl bg-amber-200 flex items-center justify-center text-2xl animate-bounce motion-reduce:animate-none"
               style={{ boxShadow: "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)" }}
             >
               ♟
@@ -286,7 +286,7 @@ export default function HistoryPage() {
 
           {/* Empty state */}
           {matches.length === 0 && (
-            <div className="camp-card-canvas p-10 text-center max-w-md mx-auto">
+            <div className="hearth-empty-shelf camp-card-canvas p-10 text-center max-w-md mx-auto">
               {winterActive ? (
                 <Crystal
                   seed="history-empty"
@@ -478,7 +478,7 @@ export default function HistoryPage() {
                         boxShadow:
                           "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.06)",
                       }}
-                      className={`clay-fade-in motion-reduce:animate-none relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
+                      className={`hearth-scorebook-row clay-fade-in motion-reduce:animate-none relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
                         match.result === "win"
                           ? "bg-emerald-950/40"
                           : match.result === "loss"

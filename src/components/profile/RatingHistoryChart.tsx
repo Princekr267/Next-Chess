@@ -134,7 +134,7 @@ export function RatingHistoryChart({
 
       {/* SVG Canvas Container */}
       <div
-        className="relative w-full rounded-2xl overflow-hidden p-2 sm:p-4"
+        className="hearth-graph-paper relative w-full rounded-2xl overflow-hidden p-2 sm:p-4"
         style={{
           background: "linear-gradient(145deg, rgba(35, 23, 10, 0.7) 0%, rgba(22, 14, 6, 0.85) 100%)",
           boxShadow: "inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(255,200,120,0.05)",
@@ -195,6 +195,8 @@ export function RatingHistoryChart({
           {/* Line path */}
           <path
             d={linePath}
+            pathLength={1}
+            className="hearth-rating-line"
             fill="none"
             stroke="var(--chart-stroke)"
             strokeWidth="3"
