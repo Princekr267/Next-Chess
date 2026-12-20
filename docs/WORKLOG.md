@@ -181,3 +181,14 @@ Append-only engineering log. Never rewrite or remove prior entries.
   - Swept all remaining light clay surfaces in night mode (`:root[data-theme="summer"][data-sun-night="true"]`): `.clay-raised`, `.clay-raised-sm`, `.clay-section-header`, `.clay-bar-surface`, `.clay-chip`, `.clay-chip-quiet`, `.clay-segment`, `.clay-stepper`, `.clay-lvl2-surface`, `.clay-lvl3-floating`, `.clay-lvl4-interactive`, inactive `.clay-meter-bar`, inactive `.clay-toggle-track`, `.bg-amber-50`, `.bg-amber-100`, and separate `.clay-range` WebKit/Moz runnable tracks.
   - Preserved dark navy ink (`#0b3040`) on selected aqua pills (`.clay-chip-selected`, `.clay-segment[aria-selected="true"]`) so active tabs/themes remain sharp.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1275`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Slider Trail, Active `Your Side` Pill, `/play` Nav Tab
+
+### Changes
+- `src/styles/themes/summer.css` (`7.93 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Restored the `--range-pct` gold progress fill trail on `.clay-range::-webkit-slider-runnable-track` / `::-moz-range-track` in night mode (`#f5be4f → #c98112` filled, `#0d1b26` unfilled).
+  - Excluded `[data-slide-active="true"]` from the night `.clay-chip` / `.clay-segment` solid background override and re-exposed `.sliding-selector[data-slide-positioned="true"] [data-slide-item="true"][data-slide-active="true"]` with transparent bg so the sliding selection pill on `Your Side` (`White` vs `Black`) is clearly visible with dark/light contrast.
+- `src/components/nav.tsx` & `src/components/nav.test.tsx`: highlighted `Play` when on `/play` (while keeping `/` completely unhighlighted); added unit test for `/play`.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1291`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.

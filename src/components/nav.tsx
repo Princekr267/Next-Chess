@@ -92,7 +92,10 @@ export function Nav() {
   const userAvatar = session ? parseAvatar(session.user.image, session.user.name) : null;
 
   const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`) || pathname.startsWith(`${href}?`);
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    pathname.startsWith(`${href}?`) ||
+    (href === "/modes" && (pathname === "/play" || pathname.startsWith("/play/") || pathname.startsWith("/play?")));
 
   const routeActiveHref =
     pathname === "/"
