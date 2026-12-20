@@ -2,7 +2,6 @@ import React from "react";
 import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
-import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
@@ -40,12 +39,13 @@ export function GameResultCard({
 }: GameResultCardProps) {
   const { isMounted, isActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
-  const isEvergreen = themeMounted && themeId === "evergreen";
-  const winterActive = isMounted && isActive && !isEvergreen;
+  const activeThemeId = themeMounted ? themeId : "classic";
+  const winterActive =
+    isMounted && isActive && (!themeMounted || activeThemeId === "frost");
 
   if (!result) return null;
 
-  const voice = THEME_VOICES[isEvergreen ? "evergreen" : "classic"];
+  const voice = THEME_VOICES[activeThemeId];
 
   const resultText =
     result === "draw"
@@ -73,12 +73,6 @@ export function GameResultCard({
               depth={2}
               size={26}
               className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
-            />
-          )}
-          {isEvergreen && (
-            <EvergreenEmblem
-              size={26}
-              className="text-[var(--ink-warm-accent)]"
             />
           )}
           <div className="text-lg font-black">{resultText}</div>
@@ -179,12 +173,6 @@ export function GameResultCard({
             depth={2}
             size={28}
             className="ice-crystal-draw text-[var(--board-sq-dark)] shrink-0"
-          />
-        )}
-        {isEvergreen && (
-          <EvergreenEmblem
-            size={28}
-            className="text-[var(--ink-warm-accent)]"
           />
         )}
         <div className="text-base sm:text-lg font-black">{resultText}</div>

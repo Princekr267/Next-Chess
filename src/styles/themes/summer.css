@@ -31,13 +31,24 @@
   --shade-hue: 11, 92, 108;
   --shadow-hue: var(--shade-hue);
 
-  /* Classic-compatible tokens + Poolside Palette */
+  /* Classic-compatible tokens + Hello Summer Coastal Ceramic Palette */
+  --summer-sea: #14bcc8;
+  --summer-mist: #a6e3d9;
+  --summer-sunwash: #fdecd1;
+  --summer-dune: #f2cb86;
+  --summer-teal: #0f4c5c;
+  --summer-ink: #0f3b47;
+  --summer-muted: #3e5e67;
+  --summer-sand: #f8e8c9;
+  --summer-coral: #ff6f5e;
+  --font-display: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+
   --glaze-white: #fffcf5;
-  --sand-dune: #ebd3a4;
-  --pool-teal: #0e7c86;
+  --sand-dune: var(--summer-sand);
+  --pool-teal: var(--summer-teal);
   --lagoon-aqua: #5ccfd0;
   --bisque-clay: #c0613a;
-  --coral-action: #ff6f59;
+  --coral-action: var(--summer-coral);
 
   --clay-bg: #fffcf5;
   --clay-bg-surface: #fffcf5;
@@ -59,17 +70,17 @@
   --surface-backdrop: rgba(11, 48, 64, 0.35);
   --surface-nav: rgba(255, 252, 245, 0.86);
   --surface-nav-scrolled: rgba(255, 252, 245, 0.94);
-  --surface-footer: #0b3040;
+  --surface-footer: #0f4c5c;
 
-  --ink-dark: #0b3040;
-  --ink-muted: #1b4d5c;
+  --ink-dark: #0f3b47;
+  --ink-muted: #3e5e67;
   --ink-warm-accent: #8e3d1c;
-  --ink-label: #0b3040;
-  --ink-sub: #0e7c86;
-  --ink-dark-muted: #1b4d5c;
-  --ink-light: #0b3040;
+  --ink-label: #0f3b47;
+  --ink-sub: #0f4c5c;
+  --ink-dark-muted: #3e5e67;
+  --ink-light: #0f3b47;
   --ink-gold: #8e3d1c;
-  --ink-placeholder: #386573;
+  --ink-placeholder: #4d6f78;
 
   --accent-brand: #ff6f59;
   --accent-brand-hover: #f05a44;
@@ -165,11 +176,12 @@
 }
 :root[data-sun-dragging="true"] { transition: none !important; }
 
-/* Base Canvas + Sky Layer (calm gradient behind content fading to warm-white) */
+/* Base Canvas + Sky Layer (calm gradient behind content fading to warm sand) */
 :root[data-theme="summer"] body {
-  background-color: var(--glaze-white);
-  background-image: linear-gradient(180deg, var(--sun-sky-top, #b8eaec) 0%, var(--sun-sky-bottom, #f4ece0) 42%, var(--glaze-white) 72%);
+  background-color: var(--summer-sand);
+  background-image: linear-gradient(180deg, var(--sun-sky-top, #a6e3d9) 0%, var(--sun-sky-bottom, #fdecd1) 42%, var(--summer-sand) 78%);
   color: var(--ink-dark);
+  font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
 }
 .summer-sky-backdrop {
   background: linear-gradient(180deg, var(--sun-sky-top, #b8eaec) 0%, var(--sun-sky-bottom, #f4ece0) 45%, var(--glaze-white) 72%);
@@ -422,7 +434,7 @@
   color: #0b3040 !important;
 }
 :root[data-theme="summer"] .camp-btn-teal {
-  background: linear-gradient(155deg, #16939e 0%, #0e7c86 100%);
+  background: linear-gradient(155deg, #166478 0%, #0f4c5c 100%);
   color: #fffcf5 !important;
 }
 :root[data-theme="summer"] .camp-btn-white {
@@ -529,8 +541,8 @@
 :root[data-theme="summer"] footer.theme-footer {
   position: relative;
   z-index: 10;
-  background-color: #0b3040;
-  border-top: 2px solid rgba(92, 207, 208, 0.42);
+  background-color: #0f4c5c;
+  border-top: 2px solid rgba(166, 227, 217, 0.45);
   color: #fffcf5;
 }
 :root[data-theme="summer"] footer.theme-footer :is(p, span, button, a) {

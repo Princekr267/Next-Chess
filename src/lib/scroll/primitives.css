@@ -1,0 +1,154 @@
+/* ==========================================================================
+   Shared Scroll-Driven Animation Primitives (compositor-only, zero JS scroll)
+   - Feature-detected with `@supports ((animation-timeline: view()) and (animation-range: entry))`
+   - Fallback uses `data-revealed="true"` set once by IntersectionObserver
+   - Always defaults to visible static state under reduced motion / reduceEffects
+   ========================================================================== */
+
+/* Smooth anchor/chapter scroll ONLY when motion is allowed (honours MotionProvider override too) */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Base static-safe reveal & parallax rules (visible by default so content is never stuck hidden) */
+.landing-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.landing-parallax-layer {
+  transform: none;
+}
+
+.landing-draw-path {
+  stroke-dashoffset: 0;
+}
+
+.landing-chapter-rail-fill {
+  transform: scaleY(1);
+  transform-origin: top center;
+}
+
+/* Native CSS Scroll-Driven Animations (Baseline 2026-10-27) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-reveal {
+      animation: landingRevealIn linear both;
+      animation-timeline: view();
+      animation-range: entry 4% cover 28%;
+    }
+
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-parallax-layer {
+      animation: landingParallaxDrift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-draw-path {
+      animation: landingDrawStroke linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 60%;
+    }
+  }
+
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-chapter-rail-fill {
+      animation: landingRailProgress linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0% 100%;
+    }
+  }
+}
+
+/* One-shot fallback entrance when JS adds data-revealed="true" in older browsers */
+@media (prefers-reduced-motion: no-preference) {
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-reveal[data-revealed="false"] {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+    :root:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .landing-reveal[data-revealed="true"] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+}
+
+@keyframes landingRevealIn {
+  from {
+    opacity: 0.88;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingParallaxDrift {
+  from {
+    transform: translate3d(0, var(--parallax-from, -24px), 0);
+  }
+  to {
+    transform: translate3d(0, var(--parallax-to, 24px), 0);
+  }
+}
+
+@keyframes landingDrawStroke {
+  from {
+    stroke-dashoffset: var(--draw-length, 400);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes landingRailProgress {
+  from {
+    transform: scaleY(0.08);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Theme-specific SSR headline switching (zero flash, zero JS) */
+.landing-theme-headline {
+  display: none;
+}
+
+:root[data-theme="classic"] .landing-theme-headline[data-headline-theme="classic"],
+:root:not([data-theme]) .landing-theme-headline[data-headline-theme="classic"],
+:root[data-theme="frost"] .landing-theme-headline[data-headline-theme="frost"],
+:root[data-theme="summer"] .landing-theme-headline[data-headline-theme="summer"],
+:root[data-theme="monsoon"] .landing-theme-headline[data-headline-theme="monsoon"] {
+  display: block;
+}
+
+/* Safety: guarantee visible static states under reduced motion / reduced effects */
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal,
+  .landing-parallax-layer,
+  .landing-draw-path,
+  .landing-chapter-rail-fill {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.landing-reveal, .landing-parallax-layer, .landing-draw-path, .landing-chapter-rail-fill),
+:root[data-reduce-effects="true"] :is(.landing-reveal, .landing-parallax-layer, .landing-draw-path, .landing-chapter-rail-fill) {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  stroke-dashoffset: 0 !important;
+}

@@ -58,9 +58,10 @@ export function SummerDecor() {
   const [isHidden, setIsHidden] = useState(false);
 
   const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
+  const isHomeRoute = pathname === "/";
   const isPlayRoute = Boolean(pathname?.startsWith("/play"));
   const reduced = Boolean(theme?.reduceEffects || reduceMotion);
-  const canDrift = Boolean(isSummer && pathname === "/" && !reduced && !isHidden);
+  const canDrift = Boolean(isSummer && !isHomeRoute && !isPlayRoute && !reduced && !isHidden);
 
   useEffect(() => {
     const onVis = () => setIsHidden(document.hidden);
@@ -123,7 +124,7 @@ export function SummerDecor() {
     };
   }, [canDrift]);
 
-  if (!isSummer) {
+  if (!isSummer || isHomeRoute) {
     return null;
   }
 
