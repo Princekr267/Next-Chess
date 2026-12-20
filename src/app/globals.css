@@ -1645,6 +1645,12 @@ a:focus-visible {
   border: 1px solid rgba(220, 232, 240, 0.42);
 }
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 /* Compact nav icon buttons: 44x44px hit area around a 36x36px visual circle + non-blocking tooltip */
 .nav-icon-btn {
   position: relative;

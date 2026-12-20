@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { DaylightControl } from "@/components/themes/DaylightControl";
 import { STORY_CHAPTERS } from "./config";
 import { SummerIslandCanvas } from "./SummerIslandCanvas";
 import { useScrollStory } from "./useScrollStory";
@@ -168,6 +169,8 @@ export function SummerHero({
               </button>
             ))}
           </div>
+
+          <DaylightControl />
 
           <div className="summer-frame-meta">
             <span>Scroll to orbit the board</span>

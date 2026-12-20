@@ -317,7 +317,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("summer");
       expect(screen.getByTestId("summer-decor")).toBeInTheDocument();
-      expect(screen.getByTestId("sun-chip")).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: "Choose theme" }).length).toBeGreaterThanOrEqual(1);
     });
 
     // Q3 SLICE B atmosphere: <= 30 total DOM nodes, light shaft, frond shadows, 3 clouds, ground band + props, corner palms
@@ -345,8 +345,9 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       collectAccessibleNodes(summerRoot.querySelector("header")!),
     ).toEqual(classicNavTree);
 
-    // 3. SunChip & Sky Sun click open the daylight popover + Drift switch
-    await user.click(screen.getByTestId("sun-chip"));
+    // 3. Clicking the sky sun opens the daylight popover (Theme button moved into Nav right slot)
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    await user.click(screen.getByTestId("summer-sky-sun"));
     expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
     const slider = screen.getByRole("slider", { name: "Sun position" });
     slider.focus();
@@ -358,7 +359,6 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     // Esc closes popover; clicking the sky sun reopens it
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("sun-popover")).toBeNull();
-    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
     await user.click(screen.getByTestId("summer-sky-sun"));
     expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
 

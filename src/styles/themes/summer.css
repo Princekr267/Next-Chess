@@ -400,11 +400,38 @@
 :root[data-theme="summer"] main :is([class*="text-rose-"], [class*="text-red-"]) { color: #9f1239; }
 :root[data-theme="summer"] main .blur-3xl { opacity: 0.08; }
 
+/* Ensure page content always paints above fixed SummerDecor (z-0) */
+:root[data-theme="summer"] main {
+  position: relative;
+  z-index: 1;
+}
+
 /* Dark surface cards reskinned cleanly to light ceramic glaze (preserve badges, pips, avatars) */
-:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-amber-900"], [class*="bg-teal-950"], [class*="bg-slate-800"], [class*="bg-slate-900"], [class*="bg-stone-800"], [class*="bg-stone-900"]):not(.camp-btn):not(.camp-badge):not([data-side]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]) {
+:root[data-theme="summer"] main :is([class*="bg-amber-950"], [class*="bg-amber-900"], [class*="bg-slate-800"], [class*="bg-slate-900"], [class*="bg-stone-800"], [class*="bg-stone-900"]):not(.camp-btn):not(.camp-badge):not([data-side]) {
   background-color: #fff6e6 !important;
   color: var(--ink-dark) !important;
-  border-color: rgba(14, 124, 134, 0.32) !important;
+  border-color: rgba(14, 124, 134, 0.28) !important;
+}
+:root[data-theme="summer"] main :is([class*="bg-black/2"], [class*="bg-black/3"], [class*="bg-black/4"]) {
+  background-color: rgba(14, 124, 134, 0.08) !important;
+  border-color: rgba(14, 124, 134, 0.22) !important;
+  color: var(--ink-dark) !important;
+}
+:root[data-theme="summer"] main [class*="bg-emerald-950"] {
+  background-color: #eafaf1 !important;
+  border: 1px solid rgba(5, 150, 105, 0.35) !important;
+}
+:root[data-theme="summer"] main [class*="bg-rose-950"] {
+  background-color: #fff1f2 !important;
+  border: 1px solid rgba(225, 29, 72, 0.28) !important;
+}
+:root[data-theme="summer"] main .hearth-graph-paper {
+  background: linear-gradient(180deg, #fffdf8 0%, #eff6f9 100%) !important;
+  box-shadow: var(--clay-shadow-well) !important;
+  border-color: rgba(14, 124, 134, 0.24) !important;
+}
+:root[data-theme="summer"] main .hearth-graph-paper svg text {
+  fill: #0f3b47;
 }
 :root[data-theme="summer"] main [class*="bg-teal-950"]:not(.camp-btn):not([data-side]) {
   background-color: #e2f5f5 !important;
@@ -686,6 +713,14 @@
   background-image: linear-gradient(160deg, #183042 0%, #10212e 100%) !important;
   border-color: rgba(158, 195, 220, 0.26);
 }
+:root[data-theme="summer"][data-sun-night="true"] main :is([class*="bg-black/2"], [class*="bg-black/3"], [class*="bg-black/4"], [class*="bg-amber-950"], [class*="bg-slate-800"], .hearth-graph-paper) {
+  background: #0f202d !important;
+  border-color: rgba(158, 195, 220, 0.22) !important;
+  color: #f2f6fa !important;
+}
+:root[data-theme="summer"][data-sun-night="true"] main [class*="bg-emerald-950"] { background: #102c28 !important; }
+:root[data-theme="summer"][data-sun-night="true"] main [class*="bg-rose-950"] { background: #311924 !important; }
+:root[data-theme="summer"][data-sun-night="true"] main .hearth-graph-paper svg text { fill: #dbe9f4; }
 :root[data-theme="summer"][data-sun-night="true"] .summer-sky-sun {
   box-shadow: 0 0 48px 10px rgba(158, 195, 220, 0.22), inset 6px 8px 14px rgba(255, 255, 255, 0.55);
 }

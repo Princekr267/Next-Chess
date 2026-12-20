@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { frond } from "@/lib/themes/frond";
 import {
   applySunCssVars,
@@ -13,6 +14,7 @@ import {
   SUN_POPOVER_OPEN_EVENT,
   sunState,
 } from "@/lib/themes/sun";
+import { SunChip } from "./SunChip";
 import { useThemeOptional } from "./ThemeProvider";
 
 const DRIFT_HALF_CYCLE_MS = 10 * 60 * 1000; // 10 minutes sunrise -> sunset
@@ -143,9 +145,10 @@ export function SummerDecor() {
   }
 
   return (
-    <div
-      aria-hidden="true"
-      data-testid="summer-decor"
+    <>
+      <div
+        aria-hidden="true"
+        data-testid="summer-decor"
       data-paused={isHidden || reduced ? "true" : "false"}
       className="summer-decor fixed inset-0 z-0 pointer-events-none overflow-hidden"
     >
@@ -310,6 +313,14 @@ export function SummerDecor() {
           </>
         )}
       </div>
-    </div>
+      </div>
+
+      {/* Headless popover host triggered by clicking the sky sun disc on sub-pages */}
+      {!isPlayRoute && (
+        <div className={`fixed top-20 right-4 ${OVERLAY_Z_CLASSES.overlay} pointer-events-auto`}>
+          <SunChip variant="desktop" triggerHidden />
+        </div>
+      )}
+    </>
   );
 }
