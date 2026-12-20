@@ -1644,3 +1644,86 @@ a:focus-visible {
   color: #f2f7fa;
   border: 1px solid rgba(220, 232, 240, 0.42);
 }
+
+/* Compact nav icon buttons: 44x44px hit area around a 36x36px visual circle + non-blocking tooltip */
+.nav-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nav-icon-visual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--surface-panel-dark);
+  color: var(--ink-light);
+  border: 1px solid var(--surface-panel-border);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.nav-icon-btn:hover .nav-icon-visual,
+.nav-icon-btn:focus-visible .nav-icon-visual {
+  border-color: var(--ink-gold);
+  color: var(--ink-gold);
+}
+
+.nav-icon-btn[data-active="true"] .nav-icon-visual {
+  background: var(--slide-pill-nav-bg);
+  color: var(--ink-warm-accent);
+  border-color: transparent;
+}
+
+.nav-icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.nav-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nav-icon-btn[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface-panel-dark-elevated);
+  color: var(--ink-light);
+  border: 1px solid var(--surface-panel-border);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.nav-icon-btn[data-tooltip]:hover::after,
+.nav-icon-btn[data-tooltip]:focus-visible::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-icon-visual,
+  .nav-icon-btn[data-tooltip]::after {
+    transition: none !important;
+  }
+}
