@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Bitter } from "next/font/google";
+import { Rubik, Plus_Jakarta_Sans, Space_Grotesk, Outfit } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import { ToastProvider } from "@/components/ui/toast";
@@ -9,11 +9,12 @@ import { ReportProblemProvider } from "@/components/report/ReportProblemProvider
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SummerDecor } from "@/components/themes/SummerDecor";
 import { ThemeProvider } from "@/components/themes/ThemeProvider";
+import { AudioProvider } from "@/components/audio/AudioProvider";
 import { buildThemeInitScript } from "@/lib/themes/init-script";
 import "./globals.css";
 import "../styles/themes/frost.css";
 import "../styles/themes/summer.css";
-import "../styles/themes/evergreen.css";
+import "../styles/themes/monsoon.css";
 
 const displayFont = Rubik({
   subsets: ["latin"],
@@ -29,13 +30,12 @@ const frostDisplayFont = Space_Grotesk({
   display: "swap",
 });
 
-const evergreenDisplayFont = Bitter({
+const summerDisplayFont = Outfit({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-evergreen-display",
+  weight: ["300", "400", "600", "700"],
+  variable: "--font-summer-display",
   display: "swap",
 });
-
 const bodyFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -82,7 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${displayFont.variable} ${frostDisplayFont.variable} ${evergreenDisplayFont.variable} ${bodyFont.variable}`}
+      className={`${displayFont.variable} ${frostDisplayFont.variable} ${summerDisplayFont.variable} ${bodyFont.variable}`}
     >
       <head>
         <script
@@ -93,16 +93,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen flex flex-col antialiased">
         <MotionProvider>
           <ThemeProvider>
-            <ToastProvider>
-              <ReportProblemProvider>
-                <FestiveLayer />
-                <SummerDecor />
-                <Nav />
-                <UserChallengeListener />
-                <main className="flex-1 pt-20">{children}</main>
-                <Footer />
-              </ReportProblemProvider>
-            </ToastProvider>
+            <AudioProvider>
+              <ToastProvider>
+                <ReportProblemProvider>
+                  <FestiveLayer />
+                  <SummerDecor />
+                  <Nav />
+                  <UserChallengeListener />
+                  <main className="flex-1 pt-20">{children}</main>
+                  <Footer />
+                </ReportProblemProvider>
+              </ToastProvider>
+            </AudioProvider>
           </ThemeProvider>
         </MotionProvider>
       </body>

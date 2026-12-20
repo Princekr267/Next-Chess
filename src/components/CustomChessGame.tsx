@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
+import { useSound } from "./audio/AudioProvider";
 import { useTheme } from "./themes/ThemeProvider";
 import { OverlayDialog } from "./ui/OverlayPortal";
 
@@ -106,6 +107,7 @@ export function CustomChessGame({
   const isRestoredRef = useRef(false);
   const { openReport } = useReportProblem();
   const { openThemePicker } = useTheme();
+  const { playSound, playMoveSound } = useSound();
 
   const moves = useMemo(() => {
     void fen;
@@ -425,6 +427,7 @@ export function CustomChessGame({
 
   function handleOfferDraw() {
     if (game.isGameOver() || manualResult) return;
+    playSound("drawOffer");
     setDrawOffer(turn);
   }
 
@@ -435,6 +438,7 @@ export function CustomChessGame({
     setDrawOffer(null);
     setManualResult("draw");
     setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer} 🤝`);
+    playSound("gameDraw");
     saveMatch("draw", "draw_agreement");
   }
 
@@ -517,6 +521,7 @@ export function CustomChessGame({
     }
 
     setUndosUsed((prev) => ({ ...prev, [requestSide]: prev[requestSide] + 1 }));
+    playSound("takebackAccepted");
     setRedoStack((prev) => [
       ...prev,
       { from: replyMove.from, to: replyMove.to, promotion: replyMove.promotion },
@@ -555,6 +560,7 @@ export function CustomChessGame({
     if (!avail.hint.enabled) return;
     const move = await requestHint(game.fen());
     if (move) {
+      playSound("hintUsed");
       setHintsUsed((prev) => ({ ...prev, [requestSide]: prev[requestSide] + 1 }));
     }
   }
@@ -577,6 +583,7 @@ export function CustomChessGame({
     try {
       const move = game.move({ from, to, promotion: pieceChoice });
       if (move) {
+        playMoveSound(move, game);
         clearHint();
         setRedoStack([]); // Clear redo history on new move
         setFen(game.fen());
@@ -633,7 +640,11 @@ export function CustomChessGame({
 
     try {
       const move = game.move({ from: sourceSquare, to: targetSquare });
-      if (move === null) return false;
+      if (move === null) {
+        playSound("illegal");
+        return false;
+      }
+      playMoveSound(move, game);
       clearHint();
       setRedoStack([]); // Clear redo history on new move
       setFen(game.fen());
@@ -680,6 +691,7 @@ export function CustomChessGame({
       try {
         const move = game.move({ from: selectedSquare, to: clickedSquare });
         if (move) {
+          playMoveSound(move, game);
           clearHint();
           setRedoStack([]); // Clear redo history on new move
           setFen(game.fen());

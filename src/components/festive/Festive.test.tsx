@@ -134,7 +134,7 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close theme picker" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Theme: Classic" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Theme: Hearth" })).toBeInTheDocument();
       expect(window.localStorage.getItem(FESTIVE_STORAGE_KEY)).toBe("false");
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
       expect(screen.queryByTestId("winter-specks-layer")).toBeNull();
@@ -153,7 +153,7 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-      expect(screen.getByRole("button", { name: "Theme: Classic" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Theme: Solstice" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Winter theme:/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /Ice board:/ })).toBeNull();
     });

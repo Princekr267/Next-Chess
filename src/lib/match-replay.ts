@@ -7,6 +7,11 @@ export interface ReplayPosition {
   san: string | null;
   from: Square | null;
   to: Square | null;
+  flags?: string;
+  isCheckmate?: boolean;
+  isStalemate?: boolean;
+  isDraw?: boolean;
+  inCheck?: boolean;
 }
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -50,6 +55,11 @@ export function buildReplayPositions(pgn: string | null | undefined): ReplayPosi
         san: played.san,
         from: played.from,
         to: played.to,
+        flags: played.flags,
+        isCheckmate: board.isCheckmate(),
+        isStalemate: board.isStalemate(),
+        isDraw: board.isDraw(),
+        inCheck: board.inCheck(),
       });
     } catch {
       break;
