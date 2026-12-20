@@ -58,13 +58,11 @@ describe("frost story math and sample evaluation", () => {
     expect(swingCount).toBeGreaterThanOrEqual(2);
   });
 
-  it("renders a fully cleared static window page under reduced motion", () => {
+  it("renders the full-bleed static winter window page under reduced motion", () => {
     document.documentElement.dataset.reduceMotion = "true";
-    const { container } = render(<FrostLanding />);
-    expect(screen.getByText(/Quiet glass/i)).toBeTruthy();
+    render(<FrostLanding />);
+    expect(screen.getAllByText(/Quiet glass/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Sample evaluation crack/i)).toBeTruthy();
-    expect(screen.getByText(/Joined/i)).toBeTruthy();
-    const masks = container.querySelectorAll(".frost-edge-mask");
-    expect(masks.length).toBe(4);
+    expect(screen.getByLabelText(/Sample game evaluation curve/i)).toBeTruthy();
   });
 });
