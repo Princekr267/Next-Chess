@@ -3,30 +3,31 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  History,
-  Loader2,
-  LogIn,
-  LogOut,
-  Menu,
-  Swords,
-  User,
-  Users,
-  X,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { parseAvatar } from "@/lib/avatar";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { NAV_OPTIMISTIC_REVERT_MS } from "@/lib/sliding-indicator";
 import { AudioControl } from "@/components/audio/AudioControl";
+import {
+  NavAvatarMedallion,
+  NavBoardSwatchIcon,
+  NavClockIcon,
+  NavFriendsIcon,
+  NavMenuIcon,
+  NavPlayIcon,
+  NavSignInIcon,
+  NavSignOutIcon,
+} from "@/components/nav/NavIcons";
 import { SunChip } from "@/components/themes/SunChip";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { useToast } from "@/components/ui/toast";
 
 const NAV_LINKS = [
-  { href: "/modes", label: "Play", Icon: Swords },
-  { href: "/friends", label: "Friends", Icon: Users },
-  { href: "/history", label: "History", Icon: History },
+  { href: "/modes", label: "Play", Icon: NavPlayIcon },
+  { href: "/friends", label: "Friends", Icon: NavFriendsIcon },
+  { href: "/history", label: "History", Icon: NavClockIcon },
 ] as const;
 
 export function Nav() {
@@ -86,6 +87,7 @@ export function Nav() {
   const visibleNavLinks = NAV_LINKS.filter(
     (link) => (link.href !== "/history" && link.href !== "/friends") || Boolean(session),
   );
+  const userAvatar = session ? parseAvatar(session.user.image, session.user.name) : null;
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`) || pathname.startsWith(`${href}?`);
@@ -167,13 +169,7 @@ export function Nav() {
       className="nav-icon-btn"
     >
       <span className="nav-icon-visual" aria-hidden="true">
-        <span
-          className="w-4 h-4 rounded-full border border-[var(--ink-light)]/50"
-          style={{
-            background:
-              "linear-gradient(135deg, var(--accent-brand) 0%, var(--accent-brand) 50%, var(--board-sq-dark) 50%, var(--board-sq-dark) 100%)",
-          }}
-        />
+        <NavBoardSwatchIcon className="w-[18px] h-[18px]" />
       </span>
     </button>
   );
@@ -212,7 +208,7 @@ export function Nav() {
               },
               label: (
                 <>
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{link.label}</span>
                 </>
               ),
@@ -229,7 +225,7 @@ export function Nav() {
 
           {isPending ? (
             <span className="w-9 h-9 mx-1 rounded-full bg-[var(--surface-panel-dark)] animate-pulse" aria-hidden="true" />
-          ) : session ? (
+          ) : session && userAvatar ? (
             <>
               <Link
                 href="/profile"
@@ -237,8 +233,8 @@ export function Nav() {
                 data-tooltip="Profile"
                 className="nav-icon-btn"
               >
-                <span className="nav-icon-visual">
-                  <User className="w-4 h-4" aria-hidden="true" />
+                <span className="nav-icon-visual" data-avatar="true">
+                  <NavAvatarMedallion avatar={userAvatar} />
                 </span>
               </Link>
               <button
@@ -253,7 +249,7 @@ export function Nav() {
                   {signingOut ? (
                     <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   ) : (
-                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <NavSignOutIcon className="w-[18px] h-[18px]" />
                   )}
                 </span>
               </button>
@@ -266,7 +262,7 @@ export function Nav() {
               className="nav-icon-btn"
             >
               <span className="nav-icon-visual">
-                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <NavSignInIcon className="w-[18px] h-[18px]" />
               </span>
             </Link>
           )}
@@ -304,11 +300,7 @@ export function Nav() {
               className="nav-icon-btn"
             >
               <span className="nav-icon-visual">
-                {isOpen ? (
-                  <X className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Menu className="w-4 h-4" aria-hidden="true" />
-                )}
+                <NavMenuIcon open={isOpen} className="w-4 h-4" />
               </span>
             </button>
           </div>
@@ -352,14 +344,14 @@ export function Nav() {
 
               {isPending ? (
                 <div className="h-11 rounded-xl bg-[var(--surface-panel-dark)] animate-pulse" aria-hidden="true" />
-              ) : session ? (
+              ) : session && userAvatar ? (
                 <div className="flex flex-col gap-1.5 pt-1 border-t border-[var(--surface-panel-border)]">
                   <Link
                     href="/profile"
                     onClick={() => setIsOpen(false)}
                     className="min-h-[44px] flex items-center gap-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider text-[var(--ink-light)] hover:bg-[var(--clay-bg-raised)]"
                   >
-                    <User className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <NavAvatarMedallion avatar={userAvatar} className="w-6 h-6 shrink-0" />
                     <span className="truncate">{session.user.name || "Profile"}</span>
                   </Link>
                   <button
@@ -371,7 +363,7 @@ export function Nav() {
                     {signingOut ? (
                       <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     ) : (
-                      <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <NavSignOutIcon className="w-4 h-4 shrink-0" />
                     )}
                     <span>{signingOut ? "Signing out…" : "Sign out"}</span>
                   </button>
@@ -382,7 +374,7 @@ export function Nav() {
                   onClick={() => setIsOpen(false)}
                   className="min-h-[44px] flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider bg-[var(--accent-brand)] text-[var(--ink-dark)]"
                 >
-                  <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <NavSignInIcon className="w-4 h-4 shrink-0" />
                   <span>Sign in</span>
                 </Link>
               )}

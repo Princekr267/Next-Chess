@@ -70,3 +70,14 @@ Append-only engineering log. Never rewrite or remove prior entries.
 ### Changes
 - `src/components/nav.tsx`: restored the original navbar pill proportions and brand scale (`px-4 py-2` / `gap-3` desktop pill, `w-8 h-8 sm:w-9 sm:h-9` mark + `text-base sm:text-lg` wordmark, `px-3.5 py-2.5` mobile header with `rounded-[28px]` / `rounded-[22px]`, outer header `px-3 py-2.5 sm:py-3`, `w-px h-5` dividers, `ml-2` on desktop `SunChip`) while keeping the compact right-hand icon buttons (`Theme`, `Sound`, `Profile`, `Sign out` / `Sign in` with `36×36px` visual circle inside `44×44px` hit box).
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-967`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 490/490 tests passed.
+
+---
+
+## 2026-12-21 — P2 Follow-up: Carved Chess Nav Icons & Real Piece Avatar Medallion
+
+### Changes
+- `src/components/nav/NavIcons.tsx`: added bespoke carved SVG silhouettes (zero hex literals, zero emojis): `ChessPieceGlyph` (`king`, `queen`, `rook`, `bishop`, `knight`, `pawn`), `NavPlayIcon` (knight), `NavFriendsIcon` (twin pawns), `NavClockIcon` (analog chess clock), `NavBoardSwatchIcon` (2×2 live-theme chessboard swatch), `NavSoundIcon` (solid acoustic horn + mute slash), `NavSignInIcon` / `NavSignOutIcon` (doorway arrows), `NavMenuIcon`, and `NavAvatarMedallion` (parses saved piece/emoji/label via `src/lib/avatar.ts`, falls back to initial).
+- `src/app/globals.css`: upgraded `.nav-icon-visual` to raised clay medallions using `--surface-panel-dark-elevated`, `--surface-well`, `--cs-light-sm`, and `--cs-mid`, with compositor-only hover/press transforms disabled under `prefers-reduced-motion`.
+- `src/components/nav.tsx` & `src/components/audio/AudioControl.tsx`: wired the new carved icon set and live user avatar (`parseAvatar(session.user.image, session.user.name)`) into desktop and mobile navbars.
+- `src/components/nav.test.tsx`: added 2 tests verifying saved chess piece avatars (`knight`, `queen`, `rook` including emoji mapping) and initial fallback.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1003`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 492/492 tests passed.
