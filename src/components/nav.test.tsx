@@ -57,7 +57,7 @@ describe("Compact Nav", () => {
     expect(group.querySelector('a[aria-label="Sign in"]')).not.toBeNull();
     expect(group.querySelector('a[aria-label="Profile"]')).toBeNull();
     expect(group.querySelector('button[aria-label="Sign out"]')).toBeNull();
-    expect(group.querySelector('button[aria-label="Choose theme"]')).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: "Choose theme" }).length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders Profile and Sign out icon buttons in order when signed in and opens theme picker", () => {
@@ -70,13 +70,11 @@ describe("Compact Nav", () => {
       el.getAttribute("aria-label"),
     );
 
-    expect(controls).toContain("Choose theme");
     expect(controls).toContain("Profile");
     expect(controls).toContain("Sign out");
-    expect(controls.indexOf("Choose theme")).toBeLessThan(controls.indexOf("Profile"));
     expect(controls.indexOf("Profile")).toBeLessThan(controls.indexOf("Sign out"));
 
-    const themeBtn = group.querySelector('button[aria-label="Choose theme"]')!;
+    const themeBtn = screen.getAllByRole("button", { name: "Choose theme" })[0]!;
     fireEvent.click(themeBtn);
     expect(mockOpenThemePicker).toHaveBeenCalledTimes(1);
   });

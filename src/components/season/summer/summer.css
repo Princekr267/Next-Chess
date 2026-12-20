@@ -81,6 +81,87 @@
   background: linear-gradient(180deg, var(--sun-cycle-wash, var(--sh-sand)) 0%, color-mix(in oklch, var(--sun-cycle-wash, var(--sh-sand)) 84%, var(--sun-cycle-light, #fff3b0)) 100%);
 }
 
+/* Hero Daylight & Night Control (responsive pill + popover inside Solstice hero) */
+.summer-daylight-anchor {
+  position: absolute;
+  left: 1rem;
+  bottom: 2.75rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  pointer-events: auto;
+}
+
+.summer-daylight-trigger {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-dark);
+  background: var(--glaze-white);
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: var(--clay-shadow-raised);
+  cursor: pointer;
+}
+
+.summer-daylight-panel {
+  width: min(308px, calc(100vw - 2rem));
+  padding: 0.9rem;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--glaze-white);
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: var(--clay-shadow-board);
+  color: var(--ink-dark);
+}
+
+.summer-daylight-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #9fcbe8 0%, #7fc3ed 24%, #f9e27d 50%, #f5b47c 76%, #e06a60 100%);
+  border: 1px solid rgba(15, 59, 71, 0.25);
+}
+
+.summer-daylight-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--sun-cycle-sun-rim, #f7ca3e);
+  border: 2.5px solid #0f3b47;
+  box-shadow: 0 2px 6px rgba(15, 59, 71, 0.3);
+}
+
+.summer-daylight-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--sun-cycle-sun-rim, #f7ca3e);
+  border: 2.5px solid #0f3b47;
+  box-shadow: 0 2px 6px rgba(15, 59, 71, 0.3);
+}
+
+@media (max-width: 640px) {
+  .summer-daylight-anchor {
+    left: 0.75rem;
+    bottom: 2.35rem;
+  }
+  .summer-daylight-panel {
+    width: min(296px, calc(100vw - 1.5rem));
+  }
+}
+
 .summer-dunes {
   position: absolute;
   left: 0;

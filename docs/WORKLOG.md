@@ -117,3 +117,22 @@ Append-only engineering log. Never rewrite or remove prior entries.
 - `src/styles/themes/summer.css` (`7.14 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): fixed `.summer-sun-popover` button wrapping, gave the arc slider a sky-tinted well + visible dashed path (`stroke: var(--ink-dark)`) + live-tinted sun knob, and fixed Summer contrast collisions on `/profile` & `/history` (excluded `.camp-badge`, `[style*="background-color"]`, `bg-emerald-*`, `bg-rose-*`, `bg-amber-300/400`, `bg-slate-700` from blanket dark-text/cream-bg rules; gave `bg-emerald-900`/`bg-rose-900` rating delta pills crisp readable pastel fills; added borders to `bg-white/80` unselected buttons).
 - `src/lib/themes/sun-cycle.test.ts`: updated Sunrise blue-tint test and added live `--sun-phase` MutationObserver test.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1093`, exit code `0`): all landing & theme budgets OK, `tsc --noEmit` passed, `vitest run` 102/102 test files, 497/497 tests passed (cleaned up 1 unused `sg` warning in `sun-cycle.test.ts`).
+
+---
+
+## 2026-12-21 — P3 Follow-up: Sub-page Visibility, Live Night Race + Manual Night Switch, Hero Daylight Control, Nav Theme Slot
+
+### Changes
+- `src/styles/themes/summer.css` (`7.38 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Fixed stacking order (`:root[data-theme="summer"] main { position: relative; z-index: 1; }`) so `/friends` cards (`Incoming Requests`, `Your Friends`, `Sent Requests`) are no longer covered by `SummerDecor` (`z-0`).
+  - Reskinned `bg-black/2*`, `bg-black/3*`, `bg-black/4*`, `bg-emerald-950`, `bg-rose-950`, and `.hearth-graph-paper` (`RatingHistoryChart`) to crisp opaque light ceramic surfaces in daytime and dark navy-tinted surfaces in night mode — fixing invisible rows/tooltips on `/profile` and semi-transparent murky rows on `/history`.
+- `src/lib/themes/sun-cycle.ts` & `src/lib/themes/init-script.ts`:
+  - Fixed the `MutationObserver` microtask race where clicking `Live` at night fired `SUN_CHANGE_EVENT` before the observer cleared `data-sun-night`.
+  - Added persisted manual Night switch (`next_chess_summer_night_v1`) via `readNightOverride()` / `setNightOverride()`, respected pre-paint in `init-script.ts`.
+- `src/components/themes/DaylightControl.tsx` (new, outside measured budget list) & `src/components/season/summer/SummerHero.tsx` & `src/components/season/summer/summer.css` (`4.26 / 6.0 KB gz`):
+  - Mounted compact collapsible **Daylight & Night** control on the Solstice hero with `Live`, **Night** (Moon switch), **Play** (live preview), sky-gradient slider (Sunrise blue → Midday yellow → Sunset red), `Sun follows game`, and `Auto drift`. Responsive down to `360px`.
+- `src/components/nav.tsx`, `src/components/themes/SunChip.tsx`, `src/components/themes/SummerDecor.tsx`:
+  - Placed the **Theme** swatch button in the Nav's floating right-hand slot (`ml-2`) outside the pill (removing duplicate from inside the pill). Kept `SunChip` headless behind the sky sun disc on sub-pages using `OVERLAY_Z_CLASSES.overlay`.
+- `src/app/globals.css`: added `overflow-x: clip` on `html, body` to prevent horizontal scroll on narrow screens.
+- `src/components/nav.test.tsx`, `src/lib/themes/sun-cycle.test.ts`, `src/components/themes/ThemeProvider.test.tsx`: updated placement assertions for the moved Theme button & headless sky sun popover and added manual night + live-night microtask tests.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1167`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 498/498 tests passed.
