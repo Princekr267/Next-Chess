@@ -737,24 +737,31 @@
   color: #f2f6fa !important;
 }
 :root[data-theme="summer"][data-sun-night="true"] :is(input, textarea)::placeholder { color: #8ca8bd !important; }
-:root[data-theme="summer"][data-sun-night="true"] :is(.camp-btn-white, .summer-sun-popover, .summer-daylight-panel, .clay-raised, .clay-raised-sm, .clay-section-header, .clay-bar-surface, .clay-chip, .clay-chip-quiet, .clay-segment, .clay-stepper, .clay-lvl2-surface, .clay-lvl3-floating, .clay-lvl4-interactive, .clay-meter-bar:not([data-active="true"]), .clay-toggle-track:not([data-checked="true"])) {
+:root[data-theme="summer"][data-sun-night="true"] :is(.camp-btn-white, .summer-sun-popover, .summer-daylight-panel, .clay-raised, .clay-raised-sm, .clay-section-header, .clay-bar-surface, .clay-chip:not([data-slide-active="true"]), .clay-chip-quiet, .clay-segment:not([aria-selected="true"]), .clay-stepper, .clay-lvl2-surface, .clay-lvl3-floating, .clay-lvl4-interactive, .clay-meter-bar:not([data-active="true"]), .clay-toggle-track:not([data-checked="true"])) {
   background: #172e40 !important;
   color: #f2f6fa !important;
   border-color: rgba(158, 195, 220, 0.26) !important;
   box-shadow: 0 4px 12px rgba(2, 8, 14, 0.55), inset 0 1px 0 rgba(158, 195, 220, 0.14) !important;
 }
+:root[data-theme="summer"][data-sun-night="true"] .sliding-selector[data-slide-positioned="true"] [data-slide-item="true"][data-slide-active="true"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
 :root[data-theme="summer"][data-sun-night="true"] :is(.clay-chip-selected, .clay-chip-selected *, .clay-segment[aria-selected="true"]) {
   color: #0b3040 !important;
 }
-:root[data-theme="summer"][data-sun-night="true"] :is(.clay-chip-selected, .clay-segment[aria-selected="true"]) {
+:root[data-theme="summer"][data-sun-night="true"] :is(.clay-chip-selected, .clay-segment[aria-selected="true"]):not([data-slide-active="true"]) {
   background: var(--slide-pill-bg) !important;
 }
+:root[data-theme="summer"][data-sun-night="true"] :is(.clay-chip-dark-selected, .clay-chip-dark-selected *) {
+  color: #f2f6fa !important;
+}
 :root[data-theme="summer"][data-sun-night="true"] .clay-range::-webkit-slider-runnable-track {
-  background: #0d1b26 !important;
+  background: linear-gradient(90deg, #f5be4f 0%, #c98112 var(--range-pct, 50%), #0d1b26 var(--range-pct, 50%), #0d1b26 100%) !important;
   border: 1px solid rgba(158, 195, 220, 0.28) !important;
 }
 :root[data-theme="summer"][data-sun-night="true"] .clay-range::-moz-range-track {
-  background: #0d1b26 !important;
+  background: linear-gradient(90deg, #f5be4f 0%, #c98112 var(--range-pct, 50%), #0d1b26 var(--range-pct, 50%), #0d1b26 100%) !important;
   border: 1px solid rgba(158, 195, 220, 0.28) !important;
 }
 :root[data-theme="summer"][data-sun-night="true"] :is(.camp-card-canvas, .camp-card-dark, [role="dialog"]) :is(button[class*="bg-white/80"], [class*="text-gray-"], [class*="text-slate-"], .clay-raised, .clay-raised-sm, .clay-chip-quiet) {
