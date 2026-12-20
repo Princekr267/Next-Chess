@@ -18,6 +18,12 @@ const navLinks = [
     description: "Local, Bot, or Friend Duel",
   },
   {
+    href: "/puzzles",
+    label: "Puzzles",
+    icon: "🧩",
+    description: "Practice & saved Lichess tactics",
+  },
+  {
     href: "/friends",
     label: "Friends",
     icon: "🤝",
