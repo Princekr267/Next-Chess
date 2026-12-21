@@ -1,0 +1,201 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { authClient } from "@/lib/auth-client";
+import { http } from "@/lib/http";
+import { computeNextPuzzleRating } from "@/lib/puzzles/recommender";
+import { getPuzzleById } from "@/lib/puzzles/catalog";
+import {
+  applyPuzzleProgressToState,
+  createEmptyPuzzleState,
+  getInitialRatingForDifficulty,
+  getRatingForMode,
+  loadGuestPuzzleState,
+  loadPreferredDifficulty,
+  loadPreferredMode,
+  saveGuestPuzzleState,
+  savePreferredDifficulty,
+  savePreferredMode,
+} from "@/lib/puzzles/storage";
+import type {
+  PuzzleDifficulty,
+  PuzzleSolvingMode,
+  UserPuzzleState,
+} from "@/lib/puzzles/types";
+
+export function usePuzzleState() {
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const isSignedIn = Boolean(session?.user);
+
+  const [state, setState] = useState<UserPuzzleState>(() => createEmptyPuzzleState());
+  const [loading, setLoading] = useState(true);
+  const [preferredDifficulty, setPreferredDifficultyState] =
+    useState<PuzzleDifficulty>(() => loadPreferredDifficulty());
+  const [preferredMode, setPreferredModeState] =
+    useState<PuzzleSolvingMode>(() => loadPreferredMode());
+
+  useEffect(() => {
+    if (sessionPending) return;
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      if (isSignedIn) {
+        try {
+          const { data } = await http.get<UserPuzzleState>("/api/puzzles/state");
+          if (!cancelled) {
+            setState(data);
+            setLoading(false);
+          }
+          return;
+        } catch {
+          // Fall back to guest localStorage if API fails
+        }
+      }
+      if (!cancelled) {
+        setState(loadGuestPuzzleState());
+        setLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignedIn, sessionPending]);
+
+  const setPreferredDifficulty = useCallback(
+    (difficulty: PuzzleDifficulty) => {
+      setPreferredDifficultyState(difficulty);
+      savePreferredDifficulty(difficulty);
+      setState((prev) => {
+        if (Object.keys(prev.progressById).length === 0) {
+          const start = getInitialRatingForDifficulty(difficulty);
+          const next: UserPuzzleState = {
+            ...prev,
+            puzzleRating: start,
+            independentRating: start,
+            coachRating: start,
+          };
+          if (!isSignedIn) {
+            saveGuestPuzzleState(next);
+          }
+          return next;
+        }
+        return prev;
+      });
+    },
+    [isSignedIn],
+  );
+
+  const setPreferredMode = useCallback((mode: PuzzleSolvingMode) => {
+    setPreferredModeState(mode);
+    savePreferredMode(mode);
+  }, []);
+
+  const toggleSave = useCallback(
+    async (puzzleId: string) => {
+      const currentlySaved = state.savedIds.includes(puzzleId);
+      const nextSaved = !currentlySaved;
+
+      setState((prev) => {
+        const savedIds = nextSaved
+          ? [puzzleId, ...prev.savedIds.filter((id) => id !== puzzleId)]
+          : prev.savedIds.filter((id) => id !== puzzleId);
+        const next = { ...prev, savedIds };
+        if (!isSignedIn) {
+          saveGuestPuzzleState(next);
+        }
+        return next;
+      });
+
+      if (isSignedIn) {
+        try {
+          await http.post<{ puzzleId: string; saved: boolean }>(
+            "/api/puzzles/saved",
+            { puzzleId, saved: nextSaved },
+          );
+        } catch {
+          setState((prev) => {
+            const savedIds = currentlySaved
+              ? [puzzleId, ...prev.savedIds.filter((id) => id !== puzzleId)]
+              : prev.savedIds.filter((id) => id !== puzzleId);
+            return { ...prev, savedIds };
+          });
+        }
+      }
+    },
+    [isSignedIn, state.savedIds],
+  );
+
+  const recordOutcome = useCallback(
+    async (
+      puzzleId: string,
+      outcome: "solved_clean" | "solved_retry" | "failed",
+      options?: {
+        mode?: PuzzleSolvingMode;
+        hintsUsed?: number;
+        timeTakenMs?: number | null;
+      },
+    ): Promise<UserPuzzleState | null> => {
+      const puzzle = getPuzzleById(puzzleId);
+      if (!puzzle) return null;
+
+      const mode = options?.mode ?? preferredMode;
+      const hintsUsed = options?.hintsUsed ?? 0;
+      const timeTakenMs = options?.timeTakenMs ?? null;
+
+      if (isSignedIn) {
+        try {
+          const { data } = await http.post<UserPuzzleState>("/api/puzzles/progress", {
+            puzzleId,
+            outcome,
+            mode,
+            hintsUsed,
+            timeTakenMs,
+          });
+          setState(data);
+          return data;
+        } catch {
+          return null;
+        }
+      }
+
+      let updated: UserPuzzleState | null = null;
+      setState((prev) => {
+        const currentModeRating = getRatingForMode(prev, mode);
+        const nextRating = computeNextPuzzleRating({
+          currentRating: currentModeRating,
+          puzzleRating: puzzle.rating,
+          outcome,
+        });
+        updated = applyPuzzleProgressToState(prev, {
+          puzzleId,
+          themes: puzzle.themes,
+          mode,
+          status: outcome === "failed" ? "failed" : "solved",
+          nextRating,
+          cleanSolve: outcome === "solved_clean",
+          hintsUsed,
+          timeTakenMs,
+        });
+        saveGuestPuzzleState(updated);
+        return updated;
+      });
+      return updated;
+    },
+    [isSignedIn, preferredMode],
+  );
+
+  return {
+    state,
+    loading,
+    isSignedIn,
+    preferredDifficulty,
+    setPreferredDifficulty,
+    preferredMode,
+    setPreferredMode,
+    toggleSave,
+    recordOutcome,
+  };
+}
