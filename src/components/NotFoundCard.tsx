@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Crystal } from "@/components/festive/Crystal";
+import { ThemeEmptyGlyph } from "@/components/themes/subpages/ThemeSubpageGlyphs";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 
@@ -16,7 +16,7 @@ export function NotFoundCard() {
 
   return (
     <div className="min-h-[calc(100vh-140px)] flex items-center justify-center px-4 py-12">
-      <div className="camp-card-canvas snow-cap snow-cap-dialog frost-corners max-w-md w-full p-8 text-center relative">
+      <div className="hearth-auth-card camp-card-canvas snow-cap snow-cap-dialog frost-corners max-w-md w-full p-8 text-center relative">
         <div className="relative z-2">
           <div className="mb-4">
             <span className="camp-badge camp-badge-orange text-xs px-4 py-1">
@@ -25,23 +25,11 @@ export function NotFoundCard() {
           </div>
 
           <div
-            className="w-16 h-16 rounded-2xl bg-[var(--surface-panel-dark)] text-[var(--ink-gold)] flex items-center justify-center mx-auto mb-4 border border-[var(--accent-brand)]/40"
+            className="w-16 h-16 rounded-2xl bg-[var(--surface-canvas-top)] flex items-center justify-center mx-auto mb-4 border border-[var(--accent-brand)]/40"
             style={{ boxShadow: "var(--clay-shadow-badge)" }}
             aria-hidden="true"
           >
-            {activeId === "frost" ? (
-              <Crystal seed="not-found" depth={2} size={34} />
-            ) : (
-              <svg
-                width="30"
-                height="30"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M19 22H5v-2h14v2ZM15.5 3 18 5.5l-1.5 1.5L18 9v3h-2l-1.5 3h2.5v2H7v-2h2.5L8 12c-1.1 0-2-.9-2-2 0-2.5 2-4.7 4.7-5.5L10 3h5.5Z" />
-              </svg>
-            )}
+            <ThemeEmptyGlyph seed="not-found" size={38} />
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-[var(--ink-dark)] mb-2">

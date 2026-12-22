@@ -1649,6 +1649,138 @@ a:focus-visible {
   border: 1px solid rgba(220, 232, 240, 0.42);
 }
 
+/* ==========================================================================
+   MONSOON (`monsoon`) — Global Rain-Glass Sub-Page Chrome (calm edges only)
+   ========================================================================== */
+:root[data-theme="monsoon"] main:has(.camp-board-tray) {
+  box-shadow: inset 0 0 0 5px rgba(197, 155, 56, 0.08);
+}
+
+:root[data-theme="monsoon"] .hearth-setup-dial {
+  border-top: 2px solid rgba(197, 155, 56, 0.52);
+  border-radius: 14px;
+}
+
+:root[data-theme="monsoon"] .hearth-scorebook-row {
+  border-radius: 10px;
+  border: 1px solid rgba(197, 155, 56, 0.24);
+  box-shadow: inset 0 1px 0 rgba(237, 244, 239, 0.08);
+}
+
+:root[data-theme="monsoon"] .hearth-empty-shelf {
+  border-top: 3px solid rgba(197, 155, 56, 0.46);
+  border-bottom: 1px solid rgba(197, 155, 56, 0.28);
+}
+
+:root[data-theme="monsoon"] .hearth-graph-paper {
+  background-image:
+    linear-gradient(rgba(197, 155, 56, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 155, 56, 0.07) 1px, transparent 1px),
+    linear-gradient(160deg, rgba(22, 40, 30, 0.9) 0%, rgba(13, 26, 19, 0.96) 100%) !important;
+  background-size: 24px 24px, 24px 24px, 100% 100%;
+}
+
+:root[data-theme="monsoon"] .hearth-rating-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+:root[data-theme="monsoon"] .hearth-auth-card {
+  border: 1px solid rgba(197, 155, 56, 0.36);
+  border-top: 4px solid rgba(197, 155, 56, 0.62);
+  box-shadow: 0 20px 42px rgba(8, 20, 14, 0.62), inset 0 1px 0 rgba(237, 244, 239, 0.26);
+}
+
+:root[data-theme="monsoon"] .clay-toast-surface {
+  background: linear-gradient(155deg, #1b3125 0%, #122119 100%);
+  color: #edf4ef;
+  border: 1px solid rgba(197, 155, 56, 0.38);
+}
+
+@keyframes monsoonDropPulse {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(3px); opacity: 0.58; }
+}
+
+@keyframes solsticeRingSpin {
+  to { transform: rotate(360deg); }
+}
+
+:root[data-theme="monsoon"] .monsoon-loader-drop {
+  animation: monsoonDropPulse 1.4s ease-in-out infinite;
+}
+
+:root[data-theme="summer"] .solstice-loader-ring {
+  animation: solsticeRingSpin 1.1s linear infinite;
+}
+
+/* ==========================================================================
+   SOLSTICE (`summer`) — Global Glazed Ceramic Sub-Page Chrome (pool-teal & coral)
+   ========================================================================== */
+:root[data-theme="summer"] main:has(.camp-board-tray) {
+  box-shadow: inset 0 0 0 5px rgba(14, 124, 134, 0.1);
+}
+
+:root[data-theme="summer"] .hearth-setup-dial {
+  border-top: 3px solid rgba(14, 124, 134, 0.45);
+  border-radius: 16px;
+}
+
+:root[data-theme="summer"] .hearth-scorebook-row {
+  border-radius: 14px;
+  border: 1px solid rgba(14, 124, 134, 0.22);
+}
+
+:root[data-theme="summer"] .hearth-empty-shelf {
+  border-top: 3px solid var(--accent-brand);
+  border-bottom: 1px solid rgba(14, 124, 134, 0.24);
+}
+
+:root[data-theme="summer"] .hearth-auth-card {
+  border: 1px solid rgba(14, 124, 134, 0.28);
+  border-top: 4px solid var(--accent-brand);
+  box-shadow: 0 20px 38px rgba(11, 48, 64, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .hearth-auth-card {
+  border-color: rgba(158, 195, 220, 0.26);
+  border-top-color: var(--accent-brand);
+  box-shadow: 0 20px 42px rgba(2, 8, 14, 0.68), inset 0 1px 0 rgba(158, 195, 220, 0.14);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .clay-toast-surface {
+  background: linear-gradient(155deg, #172e40 0%, #10212e 100%) !important;
+  color: #f2f6fa !important;
+  border: 1px solid rgba(158, 195, 220, 0.3) !important;
+}
+
+:root[data-theme="summer"] .hearth-rating-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* Motion & low-power variants for all sub-page loaders & draws */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="monsoon"]:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .hearth-rating-line,
+  :root[data-theme="summer"]:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .hearth-rating-line {
+    animation: hearthPencilDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monsoon-loader-drop,
+  .solstice-loader-ring,
+  .hearth-clock-loader,
+  .hearth-rating-line {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.monsoon-loader-drop, .solstice-loader-ring, .hearth-clock-loader, .hearth-rating-line),
+:root[data-reduce-effects="true"] :is(.monsoon-loader-drop, .solstice-loader-ring, .hearth-clock-loader, .hearth-rating-line) {
+  animation: none !important;
+}
+
 html,
 body {
   overflow-x: clip;
