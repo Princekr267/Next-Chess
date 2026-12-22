@@ -346,3 +346,41 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - `tsc --noEmit`: passed.
 - `vitest run`: `105/105` test files, `517/517` tests passed.
+
+---
+
+## 2026-12-22 — P6 Sub-Pages for All Four Themes + Solstice Night `/history` Fix (`integration/themes`)
+
+### Root Cause Fix — Invisible Bars on `/history` in Solstice Night Mode
+- In `src/styles/themes/summer.css`, the daytime rule `:root[data-theme="summer"] main :is([class*="bg-amber-950"], ...)` (specificity `0,6,1`) overrode the night-mode rule `:root[data-theme="summer"][data-sun-night="true"] ... [class*="bg-amber-950"]` (specificity `0,4,0`), rendering `/history`'s **Current Elo Rating** bar and **Filters** bar cream (`#fff6e6`) with light white text in night mode.
+- Scoped the daytime reskin rules in `src/styles/themes/summer.css` with `:not([data-sun-night="true"])` and compacted duplicate comments/whitespace — bringing `summer.css` down from `7.98 KB` to **`7.93 / 8.0 KB gz`**.
+
+### Files Added
+- `src/components/themes/subpages/ThemeSubpageGlyphs.tsx` — zero-hex, zero-emoji, zero-raster theme glyphs:
+  - `ThemeEmptyGlyph`: **Monsoon** lone umbrella + falling droplet, **Solstice** glazed ceramic pool-teal & coral sun-tile, **Frost** `<Crystal />`, **Hearth** carved knight on brass plinth.
+  - `ThemeLoadingGlyph`: **Monsoon** raindrop pulse, **Solstice** pool-teal ceramic ring spinner, **Frost** spinning `<Crystal />`, **Hearth** ticking brass clock (`hearth-clock-loader`).
+- `src/components/themes/subpages/ThemeSubpageGlyphs.test.tsx` — 4 Vitest tests verifying all theme empty & loading glyphs.
+
+### Files Modified
+- `src/styles/themes/summer.css` (`7.93 / 8.0 KB gz`) — fixed daytime/night specificity collision on `/history` and other sub-pages.
+- `src/app/globals.css` — added **Monsoon** (rain-glass pane edges, deep pine graph paper, rain-glass auth frame, pine/brass toast, calm game-screen edge vignette) and **Solstice** (glazed ceramic pool-teal/coral rows, auth frame, night toast, calm game-screen edge vignette) sub-page rules right alongside Hearth & Frost, plus `data-reduce-motion` and `data-reduce-effects` animation-off rules for all sub-page loaders and rating line draws.
+- `src/app/history/page.tsx` — wired `ThemeEmptyGlyph` and `ThemeLoadingGlyph`; replaced hardcoded `text-gray-900`/`text-gray-600`/`shadow-[...#000]` and emojis on loading/error/empty/sign-in cards with semantic CSS variables.
+- `src/components/NotFoundCard.tsx` — wired `ThemeEmptyGlyph` and `.hearth-auth-card` framing so 404 matches all 4 themes cleanly.
+
+### Live Chrome Verification (`http://localhost:3000`, `1280×800`, `fullPage: false`)
+- `/history` (Solstice night, signed out): `steps/138/media_0.png` — dark navy card, readable white text, ceramic tile glyph pass.
+- `404` (Solstice night): `steps/147/media_0.png` — coral top bar, ceramic tile glyph, high-contrast buttons pass.
+- `404` (Monsoon): `steps/168/media_0.png` — lone-umbrella glyph with droplet, warm brass top lip pass.
+- `/sign-in` (Monsoon): `steps/177/media_0.png` — rain-glass brass top border accent, crisp inputs & CTA pass.
+
+### Manual Checklist (Signed-In Verification)
+- [ ] Sign in, switch to **Solstice Night**, and open `/history`: confirm **Current Elo Rating** bar and **Filters** bar are dark navy (`#0d1b26`) with legible text (not cream).
+- [ ] Check `/profile`, `/play` (setup & active board), and toasts in **Monsoon** and **Solstice** (day + night).
+- [ ] Confirm game screen stays calm (no moving overlays near the board) across all 4 themes and under `Reduce motion: On` / `Reduce effects: On`.
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1612`, exit `0`)
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.93/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `106/106` test files, `521/521` tests passed.
