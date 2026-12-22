@@ -1644,9 +1644,9 @@ a:focus-visible {
 
 /* Ice-chip toasts */
 :root[data-theme="frost"] .clay-toast-surface {
-  background: linear-gradient(155deg, #273845 0%, #1d2b36 100%);
-  color: #f2f7fa;
-  border: 1px solid rgba(220, 232, 240, 0.42);
+  background: linear-gradient(155deg, #273845 0%, #1d2b36 100%) !important;
+  color: #f2f7fa !important;
+  border: 1px solid rgba(220, 232, 240, 0.42) !important;
 }
 
 /* ==========================================================================
@@ -1692,9 +1692,22 @@ a:focus-visible {
 }
 
 :root[data-theme="monsoon"] .clay-toast-surface {
-  background: linear-gradient(155deg, #1b3125 0%, #122119 100%);
-  color: #edf4ef;
-  border: 1px solid rgba(197, 155, 56, 0.38);
+  background: linear-gradient(155deg, #1b3125 0%, #122119 100%) !important;
+  color: #edf4ef !important;
+  border: 1px solid rgba(197, 155, 56, 0.44) !important;
+}
+
+:root[data-theme="classic"] .clay-toast-surface,
+:root:not([data-theme]) .clay-toast-surface {
+  background: linear-gradient(155deg, #3c2917 0%, #2a1c0f 100%) !important;
+  color: #fdf3e3 !important;
+  border: 1px solid rgba(201, 125, 16, 0.44) !important;
+}
+
+:root[data-theme="summer"]:not([data-sun-night="true"]) .clay-toast-surface {
+  background: linear-gradient(155deg, #fffdf7 0%, #f3ebd6 100%) !important;
+  color: #0f3b47 !important;
+  border: 1px solid rgba(14, 124, 134, 0.34) !important;
 }
 
 @keyframes monsoonDropPulse {
