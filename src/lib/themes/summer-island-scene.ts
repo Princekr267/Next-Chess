@@ -219,6 +219,16 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
         void main() {
           vec2 p = (vUv - 0.5) * 2.0;
           float d = length(p);
+          // Rounded square SDF around the tiered island plinth (half-size ~0.46 in UV space)
+          vec2 ap = abs(p) - vec2(0.455);
+          float dBox = length(max(ap, 0.0)) + min(max(ap.x, ap.y), 0.0);
+          // Gentle lapping waves radiating outward from the island base
+          float wave = 0.5 + 0.5 * sin(dBox * 36.0 - uTime * 1.45);
+          float waveBand = (1.0 - smoothstep(0.0, 0.42, max(0.0, dBox))) * smoothstep(-0.02, 0.02, dBox);
+          // Thin animated foam ring hugging the plinth edge
+          float foamOffset = 0.012 + 0.008 * sin(uTime * 1.2 + atan(p.y, p.x) * 3.0);
+          float foam = (1.0 - smoothstep(0.0, 0.022, abs(dBox - foamOffset))) * smoothstep(-0.01, 0.005, dBox);
+          // Sun-cycle tinted caustic glints on the water
           vec2 q = p * 5.2;
           float r = 0.0;
           for (int i = 0; i < 3; i++) {
@@ -227,8 +237,11 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
           }
           float c = pow(max(0.0, clamp(r / 3.0, 0.0, 1.0)), 8.0);
           vec3 col = mix(uDeep, uShallow, smoothstep(0.08, 0.92, d));
+          col = mix(col, mix(uShallow, uGlint, 0.45), wave * waveBand * 0.24);
+          col = mix(col, mix(vec3(0.96, 0.98, 1.0), uGlint, 0.35), foam * 0.72);
           col += uGlint * c * uGlintStrength;
-          float alpha = (1.0 - smoothstep(0.62, 0.98, d)) * 0.36;
+          float baseAlpha = (1.0 - smoothstep(0.62, 0.98, d)) * 0.38;
+          float alpha = max(baseAlpha, foam * 0.62 * (1.0 - smoothstep(0.84, 0.98, d)));
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
