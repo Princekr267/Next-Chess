@@ -11,7 +11,7 @@ import {
   Lock,
   Trash2,
 } from "lucide-react";
-import { BOT_DIFFICULTIES, type BotDifficultyId } from "@/components/chess/bot-helpers";
+import { type BotDifficultyId } from "@/components/chess/bot-helpers";
 import {
   AssistsRulesSection,
   HelpRulesSection,
@@ -25,7 +25,6 @@ import {
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
 import { useToast } from "@/components/ui/toast";
-import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
   BUILTIN_PRESETS,
   cloneSettings,
@@ -140,7 +139,6 @@ export function PlayHub({
   const [onlineError, setOnlineError] = useState<string | null>(null);
 
   const assistsContentId = useId();
-  const botSliderId = useId();
 
   // Sync tab selection from URL hashchanges
   useEffect(() => {
@@ -305,8 +303,6 @@ export function PlayHub({
 
   const isOnlineBlocked = activeMode.requiresAuth && !isSessionPending && !session;
   const activePresetId = resolveActivePresetId(draft, userPresets);
-  const botIdx = Math.max(0, BOT_DIFFICULTIES.indexOf(difficulty));
-  const botRangePct = Math.round((botIdx / Math.max(1, BOT_DIFFICULTIES.length - 1)) * 100);
   const tcPreset = ONLINE_TIME_CONTROLS[selectedTimeControl];
   const isCustomTc = selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1;
   const previewTcSec = isCustomTc ? customMinutes * 60 : (tcPreset?.totalSec ?? 300);
@@ -324,56 +320,58 @@ export function PlayHub({
         </p>
       </header>
 
-      {/* Tactile clay mode tabs */}
-      <div
-        role="tablist"
-        aria-label="Play modes"
-        className="play-hub-tabs"
-      >
-        {modes.map((mode, idx) => {
-          const isSelected = mode.id === activeMode.id;
-          return (
-            <button
-              key={mode.id}
-              ref={(el) => {
-                tabRefs.current[idx] = el;
-              }}
-              id={`play-tab-${mode.id}`}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              aria-controls={`play-panel-${mode.id}`}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => selectMode(mode.id)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className="play-tab-btn"
-            >
-              <span className="play-tab-num">{String(idx + 1).padStart(2, "0")}</span>
-              <span>{mode.title}</span>
-            </button>
-          );
-        })}
-      </div>
+      <div className="play-hub-layout">
+        {/* Vertical mode tabs on desktop; horizontal snap strip on mobile */}
+        <div
+          role="tablist"
+          aria-label="Play modes"
+          className="play-hub-tabs"
+        >
+          {modes.map((mode, idx) => {
+            const isSelected = mode.id === activeMode.id;
+            return (
+              <button
+                key={mode.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={`play-tab-${mode.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`play-panel-${mode.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => selectMode(mode.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className="play-tab-btn"
+              >
+                <span className="play-tab-num">{String(idx + 1).padStart(2, "0")}</span>
+                <span>{mode.title}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Single raised clay console per tab */}
-      <div
-        id={`play-panel-${activeMode.id}`}
-        role="tabpanel"
-        aria-labelledby={`play-tab-${activeMode.id}`}
-        className="play-console"
-      >
-        <PlayHubPreview
-          mode={activeMode.id}
-          difficulty={difficulty}
-          playerColor={activeMode.id === "online" ? hostColor : playerColor}
-          settings={draft}
-          faceToFace={Boolean(draft.faceToFace)}
-          timeControlSec={previewTcSec}
-          incrementSec={previewIncSec}
-          onlineTab={onlineTab}
-          joinCode={joinCode}
-          isOnlineUnrated={isOnlineUnrated}
-        />
+        {/* Single raised clay console on the right */}
+        <div
+          id={`play-panel-${activeMode.id}`}
+          role="tabpanel"
+          aria-labelledby={`play-tab-${activeMode.id}`}
+          className="play-console"
+        >
+          <PlayHubPreview
+            mode={activeMode.id}
+            difficulty={difficulty}
+            onSelectDifficulty={setDifficulty}
+            playerColor={activeMode.id === "online" ? hostColor : playerColor}
+            settings={draft}
+            faceToFace={Boolean(draft.faceToFace)}
+            timeControlSec={previewTcSec}
+            incrementSec={previewIncSec}
+            onlineTab={onlineTab}
+            joinCode={joinCode}
+            isOnlineUnrated={isOnlineUnrated}
+          />
 
         {/* Bot & Local: Quick Presets inset well */}
         {(activeMode.id === "bot" || activeMode.id === "local") && (
@@ -491,46 +489,7 @@ export function PlayHub({
         {/* Core Options Inset Well */}
         {activeMode.id === "bot" && (
           <div className="play-well">
-            <div className="flex items-baseline justify-between gap-2 flex-wrap">
-              <label htmlFor={botSliderId} className="play-well-title">
-                Engine Strength
-              </label>
-              <span className="text-xs font-black text-[var(--ph-ink)]">
-                {DIFFICULTY_CONFIGS[difficulty].label} ·{" "}
-                {DIFFICULTY_CONFIGS[difficulty].uciElo !== undefined
-                  ? `~${DIFFICULTY_CONFIGS[difficulty].uciElo} Elo`
-                  : `Skill ${DIFFICULTY_CONFIGS[difficulty].skillLevel}`}
-              </span>
-            </div>
-            <input
-              id={botSliderId}
-              type="range"
-              min={0}
-              max={BOT_DIFFICULTIES.length - 1}
-              step={1}
-              value={botIdx}
-              onChange={(e) => {
-                const next = BOT_DIFFICULTIES[Number(e.target.value)];
-                if (next) setDifficulty(next);
-              }}
-              className="clay-range"
-              style={{ "--range-pct": `${botRangePct}%` } as React.CSSProperties}
-            />
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {BOT_DIFFICULTIES.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={difficulty === id}
-                  onClick={() => setDifficulty(id)}
-                  className="play-seg-btn"
-                >
-                  <span>{DIFFICULTY_CONFIGS[id].label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <span className="play-well-title">Your Side</span>
               <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
                 {(["white", "black"] as const).map((side) => (
@@ -800,6 +759,7 @@ export function PlayHub({
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
