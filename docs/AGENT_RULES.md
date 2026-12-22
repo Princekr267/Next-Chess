@@ -23,7 +23,7 @@ Permanent working rules for every AI agent editing this repository.
 
 ## Anti-Slop Rules
 - No gradient text, no purple palettes, no identical card rows, no cards-in-cards, no bounce easing, no emoji icons, and no invented stats.
-- Use claymorphism for physical objects, not layout wrappers.
+- Claymorphism applies to **controls and objects**: tabs, segmented selectors, toggles, sliders, buttons, dials, tokens, and tiles are tactile raised clay with pressed/inset states and hue-tinted soft shadows. Form areas are inset wells. One raised "console" surface per screen is allowed; no card grids, no cards inside cards, no flat hairline-list forms.
 - Keep one primary accent colour per theme.
 
 ## Working Style

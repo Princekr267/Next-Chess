@@ -174,46 +174,62 @@
   }
 }
 
+/* Tactile clay tabs (raised when idle, pressed/inset when selected) */
 .mode-tab-btn {
   position: relative;
   overflow: hidden;
   flex: 0 0 auto;
   min-width: 148px;
-  min-height: 52px;
+  min-height: 56px;
   scroll-snap-align: start;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: 14px;
+  padding: 0.75rem 0.95rem;
+  border-radius: 16px;
   border: 1px solid var(--mode-rule);
   background: var(--mode-surface);
   color: var(--mode-ink);
   text-align: left;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  box-shadow:
+    0 6px 14px -6px var(--mode-art-shadow),
+    inset 0 1px 0 var(--mode-art-glint);
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 @media (min-width: 768px) {
+  .mode-picker-list {
+    gap: 0.65rem;
+    border-top: 0;
+  }
+
   .mode-tab-btn {
     width: 100%;
     min-width: 0;
-    min-height: 76px;
-    padding: 1.1rem 1rem 1.1rem 1.15rem;
-    border: 0;
-    border-bottom: 1px solid var(--mode-rule);
-    border-radius: 0;
-    background: transparent;
+    min-height: 74px;
+    padding: 1rem 1.05rem 1rem 1.2rem;
+    border: 1px solid var(--mode-rule);
+    border-radius: 16px;
+    background: var(--mode-surface);
   }
 }
 
 .mode-tab-btn:hover {
   background: var(--mode-surface-hover);
+  transform: translateY(-1px);
+}
+
+.mode-tab-btn:active {
+  transform: translateY(1px);
 }
 
 .mode-tab-btn[aria-selected="true"] {
   border-color: var(--mode-accent);
   background: var(--mode-surface-hover);
+  box-shadow:
+    inset 0 3px 8px var(--mode-art-shadow),
+    inset 0 -1px 0 var(--mode-art-glint);
 }
 
 .mode-tab-btn[aria-selected="true"]::before {
@@ -312,19 +328,25 @@
   max-width: 340px;
 }
 
-/* Option rows separated cleanly by hairlines (zero cards-in-cards) */
+/* Form area as a recessed inset clay well (no flat hairline-list forms) */
 .mode-options-group {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--mode-rule);
+  gap: 0.85rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 18px;
+  border: 1px solid var(--mode-rule);
+  background: color-mix(in srgb, var(--mode-surface) 72%, transparent);
+  box-shadow:
+    inset 0 4px 12px var(--mode-art-shadow),
+    inset 0 -1px 0 var(--mode-art-glint);
 }
 
 .mode-option-row {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  padding: 0.95rem 0;
-  border-bottom: 1px solid var(--mode-rule);
+  padding: 0.35rem 0;
 }
 
 @media (min-width: 640px) {
@@ -348,9 +370,9 @@
 .mode-seg-btn {
   min-height: 44px;
   padding: 0 0.85rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--mode-rule);
-  background: var(--mode-surface);
+  background: var(--mode-surface-hover);
   color: var(--mode-ink);
   font-size: 12px;
   font-weight: 700;
@@ -360,17 +382,27 @@
   align-items: center;
   justify-content: center;
   line-height: 1.15;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  box-shadow:
+    0 4px 10px -4px var(--mode-art-shadow),
+    inset 0 1px 0 var(--mode-art-glint);
+  transition: transform 120ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 .mode-seg-btn:hover {
-  background: var(--mode-surface-hover);
+  transform: translateY(-1px);
+}
+
+.mode-seg-btn:active {
+  transform: translateY(1px);
 }
 
 .mode-seg-btn[aria-pressed="true"] {
   background: var(--mode-accent);
   color: var(--mode-accent-ink);
   border-color: var(--mode-accent);
+  box-shadow:
+    inset 0 2px 6px var(--mode-art-shadow),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .mode-seg-btn:focus-visible {
