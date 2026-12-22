@@ -18,6 +18,7 @@ function MiniBoard({
 }: {
   flipped: boolean;
 }) {
+  const squares = flipped ? [...INITIAL_SQUARES].reverse() : INITIAL_SQUARES;
   return (
     <div
       className="play-mini-board"
@@ -25,7 +26,7 @@ function MiniBoard({
       role="img"
       aria-label={`Chessboard preview oriented for ${flipped ? "Black" : "White"}`}
     >
-      {INITIAL_SQUARES.map((sq) => {
+      {squares.map((sq) => {
         const piece = INITIAL_BOARD_MAP[sq];
         const light = isLightSquare(sq);
         return (
@@ -42,8 +43,8 @@ function MiniBoard({
                 className="play-mini-piece"
                 style={{
                   color: piece.startsWith("w")
-                    ? "var(--surface-canvas-top)"
-                    : "var(--ink-dark)",
+                    ? "var(--ph-piece-white)"
+                    : "var(--ph-piece-black)",
                 }}
               >
                 {PIECE_GLYPHS[piece]}
@@ -59,6 +60,7 @@ function MiniBoard({
 export function PlayHubPreview({
   mode,
   difficulty,
+  onSelectDifficulty,
   playerColor,
   settings,
   faceToFace,
@@ -70,6 +72,7 @@ export function PlayHubPreview({
 }: {
   mode: string;
   difficulty: BotDifficultyId;
+  onSelectDifficulty?: (id: BotDifficultyId) => void;
   playerColor: "white" | "black" | "random";
   settings: GameSettings;
   faceToFace: boolean;
@@ -203,19 +206,41 @@ export function PlayHubPreview({
           </span>
         </div>
 
-        <div className="play-meter-grid" aria-hidden="true">
-          {BOT_DIFFICULTIES.map((id, idx) => (
-            <span
-              key={id}
-              data-active={idx <= botIdx ? "true" : "false"}
-              className="play-meter-bar"
-              style={{ height: `${barPcts[idx] ?? 50}%` }}
-            />
-          ))}
+        <div className="play-meter-grid" role="group" aria-label="Engine strength">
+          {BOT_DIFFICULTIES.map((id, idx) => {
+            const tierCfg = DIFFICULTY_CONFIGS[id];
+            const tierMeta =
+              tierCfg.uciElo !== undefined
+                ? `~${tierCfg.uciElo} Elo`
+                : `Skill ${tierCfg.skillLevel}`;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={difficulty === id}
+                aria-label={`${tierCfg.label} (${tierMeta})`}
+                title={`${tierCfg.label} · ${tierMeta}`}
+                onClick={() => onSelectDifficulty?.(id)}
+                data-active={idx <= botIdx ? "true" : "false"}
+                className="play-meter-bar"
+                style={{ height: `${barPcts[idx] ?? 50}%` }}
+              />
+            );
+          })}
         </div>
         <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-[var(--ph-muted)]">
-          <span>{DIFFICULTY_CONFIGS[BOT_DIFFICULTIES[0]!].label}</span>
-          <span>{DIFFICULTY_CONFIGS[BOT_DIFFICULTIES[BOT_DIFFICULTIES.length - 1]!].label}</span>
+          {BOT_DIFFICULTIES.map((id) => (
+            <button
+              key={`${id}-lbl`}
+              type="button"
+              onClick={() => onSelectDifficulty?.(id)}
+              className={`cursor-pointer hover:text-[var(--ph-ink)] ${
+                difficulty === id ? "text-[var(--ph-ink)] font-black" : ""
+              }`}
+            >
+              {DIFFICULTY_CONFIGS[id].label}
+            </button>
+          ))}
         </div>
       </div>
     </div>
