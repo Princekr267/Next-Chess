@@ -1,0 +1,471 @@
+/* ==========================================================================
+   /modes — Master-Detail Mode Picker (theme-adapted via [data-theme])
+   Claymorphism strictly on physical objects & buttons, not layout wrappers.
+   One primary accent colour per theme for the Start button.
+   ========================================================================== */
+
+.mode-picker-shell {
+  --mode-accent: var(--accent-brand, #c97d10);
+  --mode-accent-ink: #1a1108;
+  --mode-rule: var(--surface-panel-border, rgba(168, 128, 72, 0.28));
+  --mode-surface: rgba(34, 24, 14, 0.62);
+  --mode-surface-hover: rgba(48, 34, 20, 0.72);
+  --mode-ink: var(--ink-light, #fdf3e3);
+  --mode-muted: var(--ink-dark-muted, #cbb493);
+
+  /* Mode object SVG material tokens (Hearth default: walnut desk + brass) */
+  --mode-art-bg: linear-gradient(155deg, #2a1d11 0%, #181009 100%);
+  --mode-art-border: rgba(201, 125, 16, 0.34);
+  --mode-art-body: #4c331e;
+  --mode-art-face: #f4ebd8;
+  --mode-art-edge: #9f7539;
+  --mode-art-accent: #c97d10;
+  --mode-art-muted: #76583b;
+  --mode-art-ink: #24180d;
+  --mode-art-sq-light: #e7d4b3;
+  --mode-art-sq-dark: #5c3d22;
+  --mode-art-shadow: rgba(10, 6, 3, 0.55);
+  --mode-art-glint: #ffe8b8;
+
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* Frost: frosted glass pane + ice edge + warm lamp amber accent */
+:root[data-theme="frost"] .mode-picker-shell,
+:root[data-winter-theme="true"] .mode-picker-shell {
+  --mode-accent: #f5e4b0;
+  --mode-accent-ink: #142029;
+  --mode-rule: rgba(220, 232, 240, 0.28);
+  --mode-surface: rgba(29, 43, 53, 0.78);
+  --mode-surface-hover: rgba(39, 57, 70, 0.86);
+  --mode-ink: #eef4f8;
+  --mode-muted: #bdd0dd;
+
+  --mode-art-bg: linear-gradient(150deg, #293c49 0%, #192630 100%);
+  --mode-art-border: rgba(220, 232, 240, 0.42);
+  --mode-art-body: #395162;
+  --mode-art-face: #e5eff5;
+  --mode-art-edge: #b7ccd9;
+  --mode-art-accent: #f5e4b0;
+  --mode-art-muted: #6c8799;
+  --mode-art-ink: #142029;
+  --mode-art-sq-light: #d7e5ee;
+  --mode-art-sq-dark: #344d5e;
+  --mode-art-shadow: rgba(8, 15, 22, 0.52);
+  --mode-art-glint: #f5f9fc;
+}
+
+/* Monsoon: rain-glass pane + warm streetlamp brass accent */
+:root[data-theme="monsoon"] .mode-picker-shell,
+:root[data-monsoon-theme="true"] .mode-picker-shell {
+  --mode-accent: #d4a259;
+  --mode-accent-ink: #0e1c14;
+  --mode-rule: rgba(164, 194, 174, 0.24);
+  --mode-surface: rgba(18, 35, 26, 0.82);
+  --mode-surface-hover: rgba(25, 48, 36, 0.9);
+  --mode-ink: #edf4ef;
+  --mode-muted: #a9c2b2;
+
+  --mode-art-bg: linear-gradient(160deg, #1b3628 0%, #0f2017 100%);
+  --mode-art-border: rgba(212, 162, 89, 0.34);
+  --mode-art-body: #284b39;
+  --mode-art-face: #e4ede6;
+  --mode-art-edge: #86a390;
+  --mode-art-accent: #d4a259;
+  --mode-art-muted: #4b6c5a;
+  --mode-art-ink: #102018;
+  --mode-art-sq-light: #cde0d4;
+  --mode-art-sq-dark: #254836;
+  --mode-art-shadow: rgba(5, 12, 8, 0.58);
+  --mode-art-glint: #f6dfad;
+}
+
+/* Solstice (day): glazed ceramic tile + deep coastal teal accent */
+:root[data-theme="summer"] .mode-picker-shell {
+  --mode-accent: #0f4c5c;
+  --mode-accent-ink: #fffcf5;
+  --mode-rule: rgba(15, 76, 92, 0.22);
+  --mode-surface: rgba(255, 252, 245, 0.84);
+  --mode-surface-hover: rgba(255, 252, 245, 0.96);
+  --mode-ink: #0f3b47;
+  --mode-muted: #3e5e67;
+
+  --mode-art-bg: linear-gradient(155deg, var(--sun-cycle-sky-top, #b8e2f2) 0%, var(--sun-cycle-sky-bottom, #f9eba8) 100%);
+  --mode-art-border: rgba(15, 76, 92, 0.28);
+  --mode-art-body: #f8e8c9;
+  --mode-art-face: #fffcf5;
+  --mode-art-edge: #0f4c5c;
+  --mode-art-accent: #ff6f59;
+  --mode-art-muted: #7ab8bf;
+  --mode-art-ink: #0f3b47;
+  --mode-art-sq-light: #f2dfb8;
+  --mode-art-sq-dark: #147f89;
+  --mode-art-shadow: rgba(15, 76, 92, 0.22);
+  --mode-art-glint: #ffffff;
+}
+
+/* Solstice (night) */
+:root[data-theme="summer"][data-sun-night="true"] .mode-picker-shell {
+  --mode-accent: #ff816d;
+  --mode-accent-ink: #0d1b26;
+  --mode-rule: rgba(158, 195, 220, 0.24);
+  --mode-surface: rgba(19, 37, 51, 0.9);
+  --mode-surface-hover: rgba(25, 48, 66, 0.95);
+  --mode-ink: #f2f6fa;
+  --mode-muted: #b8cbd9;
+
+  --mode-art-bg: linear-gradient(160deg, #183042 0%, #0d1b26 100%);
+  --mode-art-border: rgba(158, 195, 220, 0.3);
+  --mode-art-body: #233f54;
+  --mode-art-face: #dbe8f2;
+  --mode-art-edge: #8bb0c9;
+  --mode-art-accent: #ff816d;
+  --mode-art-muted: #4b6e87;
+  --mode-art-ink: #0d1b26;
+  --mode-art-sq-light: #c8dce9;
+  --mode-art-sq-dark: #1c4e5c;
+  --mode-art-shadow: rgba(2, 8, 14, 0.65);
+  --mode-art-glint: #d8ecf7;
+}
+
+/* Master-detail layout */
+.mode-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .mode-picker-grid {
+    grid-template-columns: minmax(196px, 224px) minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mode-picker-grid {
+    grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+}
+
+/* Left list (mobile: horizontal snap strip; desktop: vertical hairline rail) */
+.mode-picker-list {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+@media (min-width: 768px) {
+  .mode-picker-list {
+    flex-direction: column;
+    gap: 0;
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding-bottom: 0;
+    border-top: 1px solid var(--mode-rule);
+  }
+}
+
+.mode-tab-btn {
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  min-width: 148px;
+  min-height: 52px;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--mode-rule);
+  background: var(--mode-surface);
+  color: var(--mode-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+@media (min-width: 768px) {
+  .mode-tab-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 76px;
+    padding: 1.1rem 1rem 1.1rem 1.15rem;
+    border: 0;
+    border-bottom: 1px solid var(--mode-rule);
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+.mode-tab-btn:hover {
+  background: var(--mode-surface-hover);
+}
+
+.mode-tab-btn[aria-selected="true"] {
+  border-color: var(--mode-accent);
+  background: var(--mode-surface-hover);
+}
+
+.mode-tab-btn[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--mode-accent);
+  border-radius: 2px 2px 0 0;
+}
+
+@media (min-width: 768px) {
+  .mode-tab-btn[aria-selected="true"]::before {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    height: auto;
+    border-radius: 0 2px 2px 0;
+  }
+}
+
+.mode-tab-btn:focus-visible {
+  outline: 2px solid var(--mode-accent);
+  outline-offset: -2px;
+}
+
+.mode-tab-index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mode-muted);
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.mode-tab-btn[aria-selected="true"] .mode-tab-index {
+  color: var(--mode-accent);
+}
+
+/* Open detail pane — no heavy card-in-card wrappers */
+.mode-detail-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Sculpted physical SVG object frame (claymorphism lives here & on buttons) */
+.mode-art-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 320 / 138;
+  max-height: 210px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--mode-art-border);
+  background: var(--mode-art-bg);
+  box-shadow:
+    0 12px 28px -12px var(--mode-art-shadow),
+    inset 0 1px 0 var(--mode-art-glint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-art-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Theme-specific subtle glass/rain/lamp texture */
+:root[data-theme="monsoon"] .mode-art-atmosphere {
+  background:
+    radial-gradient(circle at 82% 24%, rgba(212, 162, 89, 0.24) 0%, transparent 48%),
+    repeating-linear-gradient(108deg, rgba(228, 237, 230, 0.08) 0 1px, transparent 1px 18px);
+}
+
+:root[data-theme="frost"] .mode-art-atmosphere {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(245, 228, 176, 0.16) 0%, transparent 50%),
+    linear-gradient(135deg, rgba(220, 232, 240, 0.14) 0%, transparent 46%);
+}
+
+:root[data-theme="summer"] .mode-art-atmosphere {
+  background: radial-gradient(circle at 78% 18%, rgba(255, 255, 255, 0.36) 0%, transparent 52%);
+}
+
+.mode-art-svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 340px;
+}
+
+/* Option rows separated cleanly by hairlines (zero cards-in-cards) */
+.mode-options-group {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--mode-rule);
+}
+
+.mode-option-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--mode-rule);
+}
+
+@media (min-width: 640px) {
+  .mode-option-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+.mode-option-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mode-muted);
+  flex-shrink: 0;
+}
+
+.mode-seg-btn {
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--mode-rule);
+  background: var(--mode-surface);
+  color: var(--mode-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.mode-seg-btn:hover {
+  background: var(--mode-surface-hover);
+}
+
+.mode-seg-btn[aria-pressed="true"] {
+  background: var(--mode-accent);
+  color: var(--mode-accent-ink);
+  border-color: var(--mode-accent);
+}
+
+.mode-seg-btn:focus-visible {
+  outline: 2px solid var(--mode-accent);
+  outline-offset: 2px;
+}
+
+/* Single primary Start button — one accent colour per theme, tactile press */
+.mode-start-btn {
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 14px;
+  border: 0;
+  background: var(--mode-accent);
+  color: var(--mode-accent-ink);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    0 8px 18px -8px var(--mode-art-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: filter 140ms ease, transform 120ms ease;
+}
+
+.mode-start-btn:hover {
+  filter: brightness(1.06);
+}
+
+.mode-start-btn:active {
+  transform: translateY(1px);
+}
+
+.mode-start-btn:focus-visible {
+  outline: 2px solid var(--mode-accent);
+  outline-offset: 3px;
+}
+
+/* Inline sign-in callout for Online when signed out */
+.mode-auth-callout {
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--mode-rule);
+  background: var(--mode-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.mode-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .mode-diff-grid {
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
+  }
+}
+
+/* Make unchecked toggle track clearly distinct from ON state */
+.mode-picker-shell .clay-toggle-track:not([data-checked="true"]) {
+  background: rgba(12, 22, 30, 0.55);
+  border: 1px solid var(--mode-rule);
+}
+
+:root[data-theme="summer"]:not([data-sun-night="true"]) .mode-picker-shell .clay-toggle-track:not([data-checked="true"]) {
+  background: rgba(15, 59, 71, 0.22);
+}
+
+/* Low-power & reduced-motion variants */
+:root[data-reduce-effects="true"] .mode-art-atmosphere {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-tab-btn,
+  .mode-seg-btn,
+  .mode-start-btn,
+  .mode-art-needle,
+  .mode-art-pawn-top {
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.mode-tab-btn, .mode-seg-btn, .mode-start-btn, .mode-art-needle, .mode-art-pawn-top),
+:root[data-reduce-effects="true"] :is(.mode-tab-btn, .mode-seg-btn, .mode-start-btn, .mode-art-needle, .mode-art-pawn-top) {
+  transition: none !important;
+}

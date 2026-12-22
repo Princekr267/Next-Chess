@@ -344,8 +344,8 @@
 :root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) :is(a, button, span):not(.camp-btn):not(.camp-btn *) {
   color: var(--ink-dark);
 }
-:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) a[aria-current="page"] {
-  color: var(--ink-dark) !important;
+:root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) :is(a[aria-current="page"], a[aria-current="page"] span) {
+  color: #0b3040 !important;
 }
 :root[data-theme="summer"] :is(.nav-bar-surface, .nav-bar-mobile) .text-amber-300 {
   color: var(--ink-warm-accent);
