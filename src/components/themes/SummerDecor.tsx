@@ -15,6 +15,7 @@ import {
   sunState,
 } from "@/lib/themes/sun";
 import { SunChip } from "./SunChip";
+import { SolsticeBackdrop } from "./SolsticeBackdrop";
 import { useThemeOptional } from "./ThemeProvider";
 
 const DRIFT_HALF_CYCLE_MS = 10 * 60 * 1000; // 10 minutes sunrise -> sunset
@@ -140,12 +141,17 @@ export function SummerDecor() {
     };
   }, [canDrift]);
 
-  if (!isSummer || isHomeRoute) {
+  if (!isSummer) {
     return null;
+  }
+
+  if (isHomeRoute) {
+    return <SolsticeBackdrop isPlayRoute={false} />;
   }
 
   return (
     <>
+      <SolsticeBackdrop isPlayRoute={isPlayRoute} />
       <div
         aria-hidden="true"
         data-testid="summer-decor"

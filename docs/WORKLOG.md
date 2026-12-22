@@ -482,3 +482,43 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - **Cannot look photographic without raster/HDRI/models:** Pure inline SVG thumbnails (`ThemeSceneThumbnail.tsx`), paper lantern (`MonsoonLanternAndDrops`), and `ThemeSubpageGlyphs` remain stylized vector objects. True photorealism for Solstice beach loungers/umbrellas (P9) or Hearth walnut desk grain really needs either **licensed `.glb` models** (Draco/meshopt, `<= 400 KB`) or **hand-crafted photography/WebP stills**.
 - **Pre-rendered thumbnails:** Capturing actual Three.js world stills into optimized WebP thumbnails for `ThemePickerModal` requires user approval to add raster assets to `public/`.
 - **Sandcastle & red float removal:** Deferred to P9 so existing assertions in `ThemeProvider.test.tsx` aren't weakened before the replacement backdrop is chosen.
+
+---
+
+## 2026-12-22 — P9 Solstice Beach World (Option A, Procedural Three.js, `integration/themes`)
+
+### Scope & Guardrails
+- Built Option A procedurally in Three.js — zero external model licences, zero new raster assets.
+- `fx.ts`, `sun.ts`, `SunControl.tsx` (`summer` JS `7.91/8.0 KB gz`), `summer.css` (`7.93/8.0 KB gz`), and `src/app/layout.tsx` were **not** edited.
+
+### Files Added
+- `src/lib/themes/solstice-beach-scene.ts` — pure Three.js factory (lazy-imported outside the measured budget list):
+  - **Custom GLSL shore water shader:** layered travelling sine waves, depth-based turquoise (`uShallow`) -> deep blue (`uDeep`), Fresnel grazing sheen, sun reflection path & glints tied to `sun-cycle`, advancing/retreating foam line with wet-sand darkening, and shallow procedural caustics.
+  - **Procedural beach props:** 8-gore domed striped parasol (generated weave bump map, slight gore sag, scalloped rim, radial metal ribs, brass hinge/crank collar, finial, subtle edge flutter) + slatted teak/aluminum loungers (tubular frame, angled backrest, cushion, folded coral towel, contact shadows). Two loungers + one parasol foreground-left, one distant pair horizon-right.
+  - **Calm `/play` mode:** hides foreground props, slows water (`0.42×`), freezes after `~3.2s`.
+  - Full resource tracking and `dispose()`.
+- `src/components/themes/SolsticeBackdrop.tsx` — fixed full-viewport sky gradient driven live by `--sun-cycle-*` + lazy Three.js shore canvas (`30 fps max`, `DPR <= 1.5`, scroll parallax, pauses when `document.hidden`, single still frame under reduced-motion, SVG shore fallback on low-power tier or WebGL loss).
+- `src/lib/themes/solstice-beach-scene.test.ts` — unit test covering normal/calm construction, updates, and clean disposal.
+
+### Files Modified
+- `src/components/themes/SummerDecor.tsx` — mounts `<SolsticeBackdrop isPlayRoute={isPlayRoute} />` across **all** Solstice routes including `/` (kept as sibling to `[data-testid="summer-decor"]` so `ThemeProvider.test.tsx`'s `<= 30` DOM nodes check and existing testids remain untouched).
+- `src/components/season/summer/summer.css` (`4.30 / 6.0 KB gz`, down from `4.55 KB`) — made `.summer-home-root`, `.summer-hero-canvas-bg`, and `.summer-board-section` transparent over `SolsticeBackdrop`, hid opaque `.summer-dunes`, and removed the hard `border-top` seam.
+
+### Estimated Frame Cost
+- Dedicated fixed shore canvas capped at **30 fps** and **DPR <= 1.5** (`1` GLSL plane + low-poly parasol/loungers, no shadow maps, no post-processing). Est. `< 1.0 ms/frame` on desktop GPU, `0 ms/frame` when hidden, reduced-motion, or frozen after `~3.2s` on `/play`.
+
+### Honest Self-Critique & Remaining Items
+- **Procedural stylization:** Without HDRI environment lighting, photographic canvas/wood textures, or sculpted `.glb` models, the procedural loungers and parasol look clean and dimensional but remain visibly **stylized 3D** rather than photorealistic.
+- **Legacy `SummerDecor` props:** `summer-prop-sandcastle` and `summer-prop-knight-float` remain in sub-page DOM only because `ThemeProvider.test.tsx:332-333` asserts them; ready to delete together with those 2 lines whenever approved.
+- **Manual visual checklist (recommended in Chrome across sun times):**
+  - [ ] Scroll `/` through hero → board → cards in Solstice (Sunrise `0`, Morning `.25`, Midday `.5`, Golden hour `.75`, Sunset `1`, Night) and verify zero hard seam.
+  - [ ] Check AA text contrast over transparent sections at all 5 sun times + Night.
+  - [ ] Check `/play` (shore slows & freezes after ~3s, no props near board).
+  - [ ] Trigger `WEBGL_lose_context` / low-power mode to verify SVG shore fallback.
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1826`, exit `0`)
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.30 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.93/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings).
+- `tsc --noEmit`: passed.
+- `vitest run`: `109/109` test files, `526/526` tests passed.
