@@ -4,3 +4,122 @@
 .frost-landing {
   position: relative;
 }
+
+/* Icicles along top edge of hero stage (3 lengthen slightly with scroll via transform) */
+.frost-icicles-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 92px;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.frost-icicles-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.frost-icicle-grow {
+  transform: scaleY(var(--icicle-stretch, 1));
+  transition: transform 140ms ease-out;
+}
+
+/* Ice sheet strip at bottom of the board band */
+.frost-ice-sheet {
+  position: relative;
+  margin-top: 36px;
+  height: 54px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(220, 232, 240, 0.14) 0%,
+    rgba(165, 195, 214, 0.24) 55%,
+    rgba(116, 152, 174, 0.3) 100%
+  );
+  border: 1px solid rgba(220, 232, 240, 0.32);
+  box-shadow: inset 0 1px 0 rgba(242, 247, 250, 0.42);
+}
+
+.frost-ice-cracks {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.frost-crack-line {
+  stroke: rgba(242, 247, 250, 0.72);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.frost-crack-line--branch {
+  stroke-width: 0.9;
+  opacity: 0.75;
+  transition-delay: 260ms;
+}
+
+.frost-ice-sheet[data-cracked="true"] .frost-crack-line {
+  stroke-dashoffset: 0;
+}
+
+/* Slow specular glint across the ice sheet (transform only) */
+.frost-ice-glint {
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  left: 0;
+  width: 28%;
+  z-index: 1;
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    rgba(242, 247, 250, 0.22) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: frostIceGlint 9.5s ease-in-out infinite;
+}
+
+.frost-ice-sheet[data-paused="true"] .frost-ice-glint {
+  animation-play-state: paused;
+}
+
+@keyframes frostIceGlint {
+  0%, 15% { transform: translate3d(-120%, 0, 0); }
+  58%, 100% { transform: translate3d(420%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-icicle-grow { transform: none !important; transition: none !important; }
+  .frost-crack-line { stroke-dashoffset: 0 !important; transition: none !important; }
+  .frost-ice-glint { display: none !important; }
+}
+
+:root[data-reduce-motion="true"] .frost-icicle-grow,
+:root[data-reduce-effects="true"] .frost-icicle-grow {
+  transform: none !important;
+  transition: none !important;
+}
+
+:root[data-reduce-motion="true"] .frost-crack-line,
+:root[data-reduce-effects="true"] .frost-crack-line {
+  stroke-dashoffset: 0 !important;
+  transition: none !important;
+}
+
+:root[data-reduce-motion="true"] .frost-ice-glint,
+:root[data-reduce-effects="true"] .frost-ice-glint {
+  display: none !important;
+}

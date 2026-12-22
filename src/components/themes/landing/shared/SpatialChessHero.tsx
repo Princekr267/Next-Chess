@@ -19,6 +19,8 @@ interface SpatialChessHeroProps {
   reducedMotion: boolean;
   watermark?: string;
   boardSectionId: string;
+  stageBackdrop?: React.ReactNode;
+  stageOverlay?: React.ReactNode;
 }
 
 function SpatialFallbackSvg() {
@@ -48,6 +50,8 @@ export function SpatialChessHero({
   reducedMotion,
   watermark,
   boardSectionId,
+  stageBackdrop,
+  stageOverlay,
 }: SpatialChessHeroProps) {
   const preset = SPATIAL_THEME_PRESETS[themeId];
   const storyRef = useRef<HTMLElement | null>(null);
@@ -308,6 +312,8 @@ export function SpatialChessHero({
             </span>
           )}
 
+          {stageBackdrop}
+
           <div className="spatial-canvas-layer">
             {fallback ? (
               <SpatialFallbackSvg />
@@ -408,6 +414,8 @@ export function SpatialChessHero({
             <span>Scroll to orbit the board</span>
             <span className="hidden sm:inline">Free browser play</span>
           </div>
+
+          {stageOverlay}
         </div>
       </div>
     </section>
