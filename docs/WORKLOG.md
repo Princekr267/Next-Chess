@@ -200,3 +200,99 @@ Append-only engineering log. Never rewrite or remove prior entries.
 ### Changes
 - `src/styles/themes/summer.css` (`7.97 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): parameterized `.camp-card-canvas`, `.camp-card-dark`, `.bg-[var(--clay-bg-surface)]`, `.bg-[var(--surface-panel-dark)]/95`, `.bg-[var(--surface-panel-dark-elevated)]`, `.camp-board-tray`, and `.board-angle` via `--sc-card-top`, `--sc-card-bot`, `--sc-card-spec`, and `--sc-card-border` — turning all `/play` side cards (`BOT ARENA`, `NOTATION LOG`, `0 MOVES`, `ACTIONS`) and Focus player strips (`BLACK`, `WHITE`) matte night navy with sharp ivory text.
 - Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1308`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.
+
+---
+
+## 2026-12-22 — P4 Modes Page Wireframe (Pre-Build)
+
+```text
+Desktop (>= 768px) — Master-Detail, zero rainbow buttons, zero READY pills
++--------------------------------------------------------------------------+
+|  Choose a Mode                                                           |
+|  Pick an opponent, dial in real rules, and step straight onto the board. |
++------------------------+-------------------------------------------------+
+|  [tablist vertical]    |  [tabpanel — active mode detail]                |
+|                        |                                                 |
+|  | 01 vs Base Bot   *  |  +-------------------------------------------+  |
+|  |    Stockfish AI     |  |  Themed inline-SVG object art             |  |
+|  +-------------------- |  |  (Clock / Folded Board / Sealed Letter)   |  |
+|    02 Local Board      |  |  Hearth desk · Frost pane · Monsoon glass |  |
+|       Pass & play      |  |  Solstice ceramic tile                    |  |
+|  +-------------------- |  +-------------------------------------------+  |
+|    03 vs Friend        |  vs Base Bot                                    |
+|       Private room     |  Play the local Stockfish engine at calibrated  |
+|                        |  strength with no sign-up required.             |
+|  (scales to 04+ via    |                                                 |
+|   single PLAY_MODES    |  Difficulty  [Beg][Easy][Med][Hard][Expert]     |
+|   config entry)        |  Your Side   [White] [Black]                    |
+|                        |  Assists     [Learner] [Standard] [Master]      |
+|                        |                                                 |
+|                        |  [ Start vs Base Bot -> ]   (single accent)     |
++------------------------+-------------------------------------------------+
+
+Online (#online) when signed out:
+  [ Sign in required ] Inline prompt with link to /sign-in?next=/play?mode=friend
+  (no dead Start button)
+
+Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
++--------------------------------------+
+| Choose a Mode                        |
++--------------------------------------+
+| [01 Bot *] [02 Local] [03 Friend] -> |  (horizontal snap-x strip)
++--------------------------------------+
+| +----------------------------------+ |
+| |   Themed inline-SVG object art   | |
+| +----------------------------------+ |
+| vs Base Bot                          |
+| Difficulty  [Beg][Easy][Med][...]    |
+| Your Side   [White] [Black]          |
+| Assists     [Learner][Std][Master]   |
+| [ Start vs Base Bot -> ]             |
++--------------------------------------+
+```
+
+### P4 Modes Page — Build, Live Audit & Self-Critique (2026-12-22)
+
+**Branch:** `integration/themes`
+
+**Files added:**
+- `src/lib/modes.ts` — typed `PLAY_MODES` config (`bot`, `local`, `online`; no invented 4th mode, scales to 4+), `PLAYABLE_BOT_DIFFICULTIES`, `formatDifficultyMeta`, `getPresetSettings`, `resolveInitialModeId`, `readLastUsedMode` / `writeLastUsedMode` (`next_chess_last_mode_v1`, `try/catch`), `nextModeIndex`, `buildModeStartHref`.
+- `src/lib/modes.test.ts` — 5 unit tests covering 3- and 4-mode configs, precedence, roving keyboard wrapping, throwing storage fallback, and deep-link URL generation.
+- `src/components/themes/modes/ModeArt.tsx` — theme-material inline SVG art (`clock`, `board` with `faceToFace` rotation, `letter` with 6 room-code slots & wax seal crown, `emblem` fallback for future 4th+ modes), CSS variables only, zero hex literals, zero emojis, `snow-cap snow-cap-panel`.
+- `src/components/modes/modes.css` — master-detail grid, mobile horizontal `snap-x` tab strip, theme-scoped material tokens & single accent Start button (`classic`, `frost`, `monsoon`, `summer` day & night), balanced `3+2` mobile `.mode-diff-grid`, `overflow: hidden` on `.mode-tab-btn`, darker OFF toggle track, reduced-motion and `data-reduce-effects` rules.
+- `src/components/modes/ModePicker.tsx` — accessible master-detail picker (`role="tablist"` / `role="tabpanel"`), roving-tabindex keyboard nav (arrows, `Home`, `End`), URL hash sync (`#bot`, `#local`, `#online` + `hashchange`), `localStorage` last-used persistence, real options reusing `DIFFICULTY_CONFIGS`, `BUILTIN_PRESETS`, `ONLINE_TIME_CONTROLS`, and `faceToFace`, inline sign-in prompt for signed-out Online with consistent `Back home` link, 6-char `joinCode` validation.
+- `src/components/modes/ModePicker.test.tsx` — 6 component tests covering 3- and 4-mode rendering, hash sync, keyboard navigation, signed-out Online prompt, signed-in Join by Code validation, and Bot preset persistence + navigation.
+
+**Files modified:**
+- `src/app/modes/page.tsx` — replaced the three generic cards (centered icon tiles, gradient buttons, `READY` pills) with `<ModePicker />` inside a `<div>` (avoiding a nested `<main>` landmark).
+- `src/components/ui/SlidingSelector.tsx` — `ResizeObserver` now observes individual `[data-slide-item="true"]` elements and listens to `document.fonts` `loadingdone` to keep indicator geometry fresh after font/layout changes.
+- `src/styles/themes/summer.css` — scoped active nav color to `:is(a[aria-current="page"], a[aria-current="page"] span)` (`#0b3040 !important`) so Solstice night's `PLAY` text matches the dark knight icon on the aqua pill (`summer.css` remains `7.98 / 8.0 KB gz`).
+
+**Deep-link note for `/play`:**
+- `src/app/play/page.tsx` currently reads `?mode=` (`bot` / `local` / `friend`) and `?room=CODE`.
+- `ModePicker` also appends `?difficulty=`, `?color=`, `?preset=`, `?faceToFace=1`, `?tab=`, `?tc=`, and `?inc=`, and persists `hints`, `undo`, and `faceToFace` to `localStorage` via `useGameSettings().saveDefaultSettings()`. Those extra query params are ready for `/play` to consume in a follow-up if desired.
+
+**Live Chrome audit (`http://localhost:3000/modes`, `1280×800`, `768×900`, `360×780`, Monsoon / Solstice / Frost):**
+- Defects found & fixed:
+  1. Nested `<main>` landmark in `src/app/modes/page.tsx` -> changed to `<div>` (confirmed single `<main>` in a11y tree).
+  2. Unbalanced difficulty chips (`4+1` mobile, `3+2` tablet) -> `.mode-diff-grid` (`3+2` mobile) + narrower `768px` rail (verified clean `3+2` at `360×780`).
+  3. Mobile active tab bottom accent clipped outside rounded corners -> `overflow: hidden` on `.mode-tab-btn` (verified clean rounded clip at `360×780`).
+  4. Weak unchecked OFF toggle distinction on `#local` -> darkened `.clay-toggle-track:not([data-checked="true"])` inside `.mode-picker-shell` (verified crisp dark track with white thumb).
+  5. Low-contrast Frost wax-seal crown -> `fill="var(--mode-art-ink)"` in `ModeArt.tsx` (verified dark navy crown on butter-gold seal; crisp on Solstice coral seal too).
+  6. Missing `Back home` link on signed-out `#online` -> added beside `Create account` (verified in Frost & Solstice).
+  7. White `"PLAY"` text on Solstice night aqua active nav pill -> updated `summer.css` line 347 to target `a[aria-current="page"] span` as well (verified crisp `#0b3040` icon + text in viewport capture).
+- Diagnostic note: Earlier `fullPage: true` captures showed the Frost `#online` navbar `PLAY` pill collapsed/shifted up; re-testing with `fullPage: false` viewport captures confirmed the `PLAY` pill renders full-size, centered, and crisp (both Frost `#local` -> `#online` and Solstice `#online`), indicating a `fullPage: true` DevTools stitching artifact with `position: fixed`.
+
+**Self-critique / deferred pre-existing items:**
+- `chrome_devtools/evaluate_script` is blocked by environment permission rules, so exact `scrollWidth` values could not be read programmatically (overflow checks were visual).
+- Footer tagline truncates with ellipsis and `Sign In` wraps to an orphan row at `768×900` (shared footer chrome, untouched).
+- Frost/Solstice `position: fixed` vignette/horizon overlays cut horizontally at viewport height in `fullPage: true` captures.
+- Solstice mobile (`360×780`) bright cloud overlaps `"de"` in `"Choose a Mode"`, and Solstice sunset cloud slightly overlaps the left edge of the desktop navbar pill.
+- Dev console showed 2 pre-existing Pusher CSP wildcard `connect-src` errors; dev-only Next.js `N` badge overlaps `Expert` at `360px` in dev mode.
+
+**Verification (`node scripts/check-landing-budgets.mjs; npm run check`):**
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `0.40 KB`, `frost` `0.17 KB`, `monsoon` `0.16 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.98/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `104/104` test files, `512/512` tests passed.
