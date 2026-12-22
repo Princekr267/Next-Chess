@@ -24,7 +24,7 @@ import { SlidingSelector } from "@/components/ui/SlidingSelector";
 import { useToast } from "@/components/ui/toast";
 
 const NAV_LINKS = [
-  { href: "/modes", label: "Play", Icon: NavPlayIcon },
+  { href: "/play", label: "Play", Icon: NavPlayIcon },
   { href: "/friends", label: "Friends", Icon: NavFriendsIcon },
   { href: "/history", label: "History", Icon: NavClockIcon },
 ] as const;
@@ -95,7 +95,7 @@ export function Nav() {
     pathname === href ||
     pathname.startsWith(`${href}/`) ||
     pathname.startsWith(`${href}?`) ||
-    (href === "/modes" && (pathname === "/play" || pathname.startsWith("/play/") || pathname.startsWith("/play?")));
+    (href === "/play" && (pathname === "/modes" || pathname.startsWith("/modes/")));
 
   const routeActiveHref =
     pathname === "/"

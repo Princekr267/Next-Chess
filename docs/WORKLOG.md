@@ -421,3 +421,37 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - `tsc --noEmit`: passed.
 - `vitest run`: `107/107` test files, `524/524` tests passed.
+
+---
+
+## 2026-12-22 — P8 Unified Play Hub (`integration/themes`)
+
+### Scope
+- Consolidated the two-form flow (`/modes` `ModePicker` -> `/play` `GameSetupScreen`/`FriendLobby`) into **one tactile clay Play Hub** directly on `/play`.
+- `/modes` permanently redirects to `/play` (`permanentRedirect("/play")`); Nav `Play` link points to `/play`; `?mode=friend` aliases `#online`.
+- Start **autosaves** last-used rules (`next_chess_settings_v1`) and launches directly into the game with zero second form. Exit / Return to Setup returns to `/play#<activeMode>`.
+- Local player names live inside the expandable **Assists & Rules** well.
+- Added `pt-6 sm:pt-8` top clearance inside `/play` (below `layout.tsx`'s `main pt-20`) so `"Play Chess"` and its intro sit cleanly below the fixed navbar.
+
+### Files Added
+- `src/lib/play-hub.ts` + `src/lib/play-hub.test.ts` (3 tests) — `normalizeHubModeParam`, `resolveHubInitialMode` (`?mode= > #hash > stored > bot`), `toRoomCodeTiles`, 3- and 4-mode config support.
+- `src/components/play/play-hub.css` — single raised `.play-console`, recessed `.play-well` inset wells, raised clay tabs & controls with pressed/inset states and hue-tinted shadows; per-theme materials for **Hearth** (walnut & brass), **Frost** (ice slabs), **Monsoon** (glass beads & rain-gauge), **Solstice** (ceramic glaze day & night); reduced-motion & `data-reduce-effects` overrides.
+- `src/components/play/PlayHubPreview.tsx` — live previews built from real components (zero stock/vector art): **Bot** (flippable MiniBoard + animated 5-bar strength meter from `DIFFICULTY_CONFIGS`), **Local** (MiniBoard with 180° rotating top strip + live Hints/Undo badges), **Online** (6 letterpress room-code tiles + real ticking `<ChessClock />`).
+- `src/components/play/PlayHub.tsx` + `src/components/play/PlayHub.test.tsx` (4 tests) — unified hub with roving-tabindex keyboard nav, hash sync, inline signed-out Online prompt, Quick Presets & saved user presets, expandable Assists & Rules (with Local names), and direct Start launch.
+
+### Files Modified / Removed
+- **Modified:** `src/app/play/page.tsx` (mounts `<PlayHub />`, re-exports `GameMode`, autosaves rules on Start, returns to `/play#<mode>` on Exit), `src/app/modes/page.tsx` (`permanentRedirect("/play")`), `src/components/nav.tsx` (`Play` -> `/play`), `src/components/nav.test.tsx` & `src/components/ui/SlidingSelector.test.tsx` (updated selector to `a[href="/play"]`).
+- **Removed dead `/modes` picker files:** `src/components/modes/ModePicker.tsx`, `ModePicker.test.tsx`, `modes.css`, `src/components/themes/modes/ModeArt.tsx`.
+- *(Note: `src/components/chess/GameSetupScreen.tsx` is no longer in the `/play` render path and is kept solely so the existing `GameSetupScreen.test.tsx` remains green without deleting an existing test unasked.)*
+
+### Live Chrome Verification (`http://localhost:3000/play`, `fullPage: false`, Monsoon)
+- `/play#bot` (`1280×800`): `steps/192/media_0.png` — heading clearance, raised clay tabs, single console, inset wells, MiniBoard + strength meter pass.
+- `/play#local` (`1280×800`, 180° ON): `steps/210/media_0.png` — top strip visibly rotates 180°, Hints/Undo badges pass.
+- `/play#online` (`1280×800`, signed out): `steps/219/media_0.png` — letterpress tiles `NX4C9K`, ticking `ChessClock` (`4:53`), inline sign-in prompt pass.
+- `/play#bot` (`360×780`): `steps/234/media_0.png` — horizontal snap-x tabs, zero overflow, stacked inset wells pass.
+
+### Verification
+- `check-landing-budgets.mjs` & `check-theme-budgets.mjs`: all within limits (`summer` CSS `7.93/8.0 KB`, JS `7.91/8.0 KB`).
+- `eslint`: 0 errors (4 pre-existing warnings).
+- `tsc --noEmit`: passed.
+- `vitest run`: `108/108` test files green after updating the 2 `a[href="/play"]` selectors (`nav.test.tsx`, `SlidingSelector.test.tsx`).
