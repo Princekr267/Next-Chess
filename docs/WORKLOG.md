@@ -455,3 +455,30 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - `eslint`: 0 errors (4 pre-existing warnings).
 - `tsc --noEmit`: passed.
 - `vitest run`: `108/108` test files green after updating the 2 `a[href="/play"]` selectors (`nav.test.tsx`, `SlidingSelector.test.tsx`).
+
+---
+
+## 2026-12-22 — P10 Real Objects Audit (All Four Themes, `integration/themes`)
+
+### Full Inventory Table
+| Where | Current Object | Theme | Problem | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| `/modes` (replaced by `/play` in P8) | `ModeArt.tsx` static clock/board/envelope SVGs | All 4 | Generic flat vector filler | **(a) Replaced** with live real-component previews (`PlayHubPreview.tsx`: flippable MiniBoard, strength meter, rotating 180° strip, ticking `ChessClock`, room-code tiles) |
+| `/history`, `404` empty states | Flat icons / emojis | All 4 | Generic, mismatched lighting | **(b) Upgraded** in `ThemeSubpageGlyphs.tsx` with single key-light direction, soft contact shadows, seam/rim highlights (Monsoon umbrella, Solstice ceramic tile, Hearth knight, Frost `Crystal`) |
+| `ThemePickerModal` | `ThemeSceneThumbnail.tsx` inline SVGs | All 4 | Flat geometric fills at small card size | **Kept (honest weakness)** — `< 2 KB` zero-raster budget; would benefit from pre-rendered Three.js thumbnail snapshots or hand-illustrated raster art |
+| `SummerDecor.tsx` bottom band | `summer-prop-sandcastle` & `summer-prop-knight-float` (red blob) | Solstice | Flat cartoon shapes | **(c) Queued for removal in P9** once user chooses Option A/B (currently asserted by `ThemeProvider.test.tsx` lines 332–333) |
+| `SummerCards.tsx` | 6×6 mini-board & 5-bar step ladder | Solstice | Flat CSS divs | **(a) Live component / improved** `.summer-card-c1` proportions in P7 |
+| Landing hero (`/` Chapter 0) | `SpatialChessHero` / `SummerIslandCanvas` | All 4 | Procedural Three.js (no HDRI env map) | **Already real 3D PBR** — would gain realism from a lightweight PMREM environment map or licensed models |
+| Footer emblem | `Crystal` (Frost) / chess pawn SVG | All 4 | Clean crisp mark | **Kept** — appropriate as brand emblem |
+| Nav icons (`NavIcons.tsx`) | Carved chess piece silhouettes | All 4 | Bespoke cohesive set | **Kept** — no filler |
+| `HearthDeskClock` (P5) | Analog 2-dial brass clock SVG | Hearth | Clean flat SVG with ticking hand | **Kept** — crisp silhouette at small scale; ticks 1/s |
+| `MonsoonLanternAndDrops` (P5) | Hanging paper lantern SVG + bokeh | Monsoon | Stylized vector lantern | **Kept** — soft bokeh & gentle sway read calmly behind glass |
+| `FrostHeroIcicles` (P5) | Faceted SVG icicles | Frost | Clean geometric facets | **Kept** — subtle scroll lengthen via `scaleY` |
+
+### Changes Made in P10
+- Upgraded `src/components/themes/subpages/ThemeSubpageGlyphs.tsx` with soft contact shadows, canopy seam shading + wet specular drop (Monsoon umbrella), double bevel + specular dot (Solstice ceramic tile), and brass plinth highlight + edge rim (Hearth knight). Zero hex literals, zero emojis, zero raster assets.
+
+### Honest Weaknesses & "Cannot Do / Need Help"
+- **Cannot look photographic without raster/HDRI/models:** Pure inline SVG thumbnails (`ThemeSceneThumbnail.tsx`), paper lantern (`MonsoonLanternAndDrops`), and `ThemeSubpageGlyphs` remain stylized vector objects. True photorealism for Solstice beach loungers/umbrellas (P9) or Hearth walnut desk grain really needs either **licensed `.glb` models** (Draco/meshopt, `<= 400 KB`) or **hand-crafted photography/WebP stills**.
+- **Pre-rendered thumbnails:** Capturing actual Three.js world stills into optimized WebP thumbnails for `ThemePickerModal` requires user approval to add raster assets to `public/`.
+- **Sandcastle & red float removal:** Deferred to P9 so existing assertions in `ThemeProvider.test.tsx` aren't weakened before the replacement backdrop is chosen.
