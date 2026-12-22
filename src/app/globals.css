@@ -1759,6 +1759,44 @@ a:focus-visible {
   stroke-dashoffset: 0;
 }
 
+/* Visible Solstice sun arc dial inside ThemePickerModal and popovers */
+:root[data-theme="summer"] .summer-notation-well {
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--sun-cycle-sky-top, #6cb8eb) 30%, var(--surface-well)) 0%,
+    color-mix(in oklch, var(--sun-cycle-sky-bottom, #f9eba8) 28%, var(--surface-well)) 100%
+  );
+  border: 1px solid rgba(14, 124, 134, 0.34);
+  box-shadow: var(--clay-shadow-well);
+}
+
+:root[data-theme="summer"] .summer-notation-well svg path {
+  stroke: var(--ink-dark) !important;
+  stroke-opacity: 0.58 !important;
+}
+
+:root[data-theme="summer"] .summer-notation-well svg circle {
+  fill: var(--sun-cycle-sun-rim, var(--accent-brand));
+  stroke: var(--ink-dark);
+  stroke-width: 2px;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-notation-well {
+  background: linear-gradient(180deg, #0d1b26 0%, #152b3c 100%);
+  border-color: rgba(158, 195, 220, 0.32);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-notation-well svg path {
+  stroke: #b8cbd9 !important;
+  stroke-opacity: 0.65 !important;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-notation-well svg circle {
+  fill: #e8f1f8;
+  stroke: #0b3040;
+}
+
 /* Motion & low-power variants for all sub-page loaders & draws */
 @media (prefers-reduced-motion: no-preference) {
   :root[data-theme="monsoon"]:not([data-reduce-motion="true"]):not([data-reduce-effects="true"]) .hearth-rating-line,

@@ -93,7 +93,9 @@ export function LocalFocusStrip({
   const actionButtons = (
     <div
       data-strip-actions={side}
-      className={`grid gap-1.5 w-full ${
+      className={`${
+        actionRowPosition === "above" ? "grid md:hidden" : "grid"
+      } gap-1.5 w-full ${
         moreButton ? "grid-cols-[repeat(3,minmax(0,1fr))_44px]" : "grid-cols-3"
       }`}
     >
