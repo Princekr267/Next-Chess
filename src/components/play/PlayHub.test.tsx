@@ -92,10 +92,8 @@ describe("PlayHub (/play)", () => {
     expect(screen.getByRole("link", { name: /Sign in to play online/i })).not.toBeNull();
   });
 
-  it("keeps Local player names inside the expandable Assists & Rules well and launches directly on Start", () => {
+  it("shows Local player names right in front in the core well and launches directly on Start", () => {
     const { onStartOffline } = renderHub({ initialModeParam: "local" });
-    expect(screen.queryByLabelText(/Player 1/i)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Assists & Rules/i }));
     fireEvent.change(screen.getByLabelText(/Player 1/i), { target: { value: "Alice" } });
     fireEvent.change(screen.getByLabelText(/Player 2/i), { target: { value: "Bob" } });
 
