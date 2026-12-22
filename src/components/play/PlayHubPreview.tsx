@@ -83,6 +83,7 @@ export function PlayHubPreview({
   isOnlineUnrated: boolean;
 }) {
   const [tickSec, setTickSec] = useState(0);
+  const [showCodePreview, setShowCodePreview] = useState(false);
 
   // Subtle ticking preview for Online ChessClock (paused when tab is hidden)
   useEffect(() => {
@@ -132,21 +133,30 @@ export function PlayHubPreview({
   }
 
   if (mode === "online") {
-    const tiles = toRoomCodeTiles(onlineTab === "join" ? joinCode : "NX4C9K");
+    const rawTiles = toRoomCodeTiles(onlineTab === "join" ? joinCode : "NX4C9K");
+    const tiles = showCodePreview ? rawTiles : Array.from({ length: 6 }, () => "•");
     const displayMs = timeControlSec > 0 ? Math.max(0, (timeControlSec - tickSec) * 1000) : 0;
     return (
       <div className="play-preview-well" data-preview="online">
         <div className="flex flex-col items-center gap-2 shrink-0">
-          <div className="play-room-tiles" aria-label="Room code tile preview">
+          <div className="play-room-tiles" aria-label={showCodePreview ? "Room code tile preview" : "Room code hidden"}>
             {tiles.map((ch, idx) => (
-              <span key={`${idx}-${ch}`} className="play-room-tile">
+              <span
+                key={`${idx}-${ch}`}
+                className="play-room-tile"
+                style={{ animationDelay: `${idx * 35}ms` }}
+              >
                 {ch}
               </span>
             ))}
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ph-muted)]">
-            {onlineTab === "join" ? "Your join code" : "Example room code"}
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowCodePreview((p) => !p)}
+            className="text-[10px] font-bold uppercase tracking-wider text-[var(--ph-muted)] hover:text-[var(--ph-ink)] underline underline-offset-4 cursor-pointer"
+          >
+            {showCodePreview ? "Hide code" : "Show code"}
+          </button>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col items-center sm:items-end gap-2">

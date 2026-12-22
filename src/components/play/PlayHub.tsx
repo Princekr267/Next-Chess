@@ -287,7 +287,7 @@ export function PlayHub({
         myRole: "host" | "guest";
         myColor: "white" | "black";
       }>(`/api/rooms/${joinPreview.code}/join`);
-      toast.success(`Joined room ${joinPreview.code}!`);
+      toast.success("Joined private room!");
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
@@ -354,10 +354,11 @@ export function PlayHub({
 
         {/* Single raised clay console on the right */}
         <div
+          key={activeMode.id}
           id={`play-panel-${activeMode.id}`}
           role="tabpanel"
           aria-labelledby={`play-tab-${activeMode.id}`}
-          className="play-console"
+          className="play-console play-console-enter"
         >
           <PlayHubPreview
             mode={activeMode.id}
@@ -510,6 +511,28 @@ export function PlayHub({
 
         {activeMode.id === "local" && (
           <div className="play-well">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
+              <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
+                <span>Player 1 (White)</span>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={playerOne}
+                  onChange={(e) => setPlayerOne(e.target.value)}
+                  className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
+                />
+              </label>
+              <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
+                <span>Player 2 (Black)</span>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={playerTwo}
+                  onChange={(e) => setPlayerTwo(e.target.value)}
+                  className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
+                />
+              </label>
+            </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <span className="play-well-title">Starting Side</span>
               <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
@@ -672,31 +695,7 @@ export function PlayHub({
               />
             </button>
             {assistsOpen && (
-              <div id={assistsContentId} className="space-y-4 pt-2">
-                {activeMode.id === "local" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
-                      <span>Player 1 (White)</span>
-                      <input
-                        type="text"
-                        maxLength={24}
-                        value={playerOne}
-                        onChange={(e) => setPlayerOne(e.target.value)}
-                        className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
-                      />
-                    </label>
-                    <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
-                      <span>Player 2 (Black)</span>
-                      <input
-                        type="text"
-                        maxLength={24}
-                        value={playerTwo}
-                        onChange={(e) => setPlayerTwo(e.target.value)}
-                        className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
-                      />
-                    </label>
-                  </div>
-                )}
+              <div id={assistsContentId} className="space-y-4 pt-2 play-well-enter">
                 <AssistsRulesSection
                   variant={activeMode.id === "bot" ? "bot" : "local"}
                   settings={draft}

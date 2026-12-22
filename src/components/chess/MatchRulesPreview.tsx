@@ -65,7 +65,7 @@ export default function MatchRulesPreview({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-950/15">
           <div>
             <span className="text-[11px] font-black uppercase tracking-wider text-amber-900/75 block">
-              Invite Room · {preview.code}
+              Invite Room · ••••••
             </span>
             <h2 className="text-xl font-black text-gray-950 tracking-tight">
               Match Rules Preview

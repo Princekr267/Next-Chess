@@ -2334,7 +2334,11 @@ export function OnlineChessGame({
       },
       {
         key: "copy",
-        label: copiedCode ? "Code Copied!" : `Code: ${roomCode}`,
+        label: copiedCode
+          ? "Code Copied!"
+          : showRoomCode
+            ? `Code: ${roomCode}`
+            : "Copy Room Code",
         icon: copiedCode ? (
           <Check className="w-4 h-4 text-emerald-400" />
         ) : (
@@ -2521,7 +2525,7 @@ export function OnlineChessGame({
                 isOpen={showRulesSheet}
                 mode="online"
                 settings={onlineRulesAsSettings}
-                subtitle={`Room ${roomCode} · ${rulesChipText}`}
+                subtitle={showRoomCode ? `Room ${roomCode} · ${rulesChipText}` : rulesChipText}
                 hintsSummary={hintsSummary}
                 undoSummary={takebacksSummary}
                 onClose={() => setShowRulesSheet(false)}
@@ -2755,17 +2759,32 @@ export function OnlineChessGame({
               <span className="camp-badge camp-badge-violet text-[10px] px-2 py-0.5">
                 ⚔️ Friend Duel
               </span>
-              <div
-                className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[var(--surface-well)] border border-amber-900/40 px-2 py-0.5 rounded-lg cursor-pointer hover:border-amber-400 transition-colors"
-                onClick={() => handleCopy(roomCode, false)}
-                title="Click to copy room code"
-              >
-                <span>{roomCode}</span>
-                {copiedCode ? (
-                  <Check className="w-3 h-3 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3 h-3 opacity-60" />
-                )}
+              <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[var(--surface-well)] border border-amber-900/40 px-2 py-0.5 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => handleCopy(roomCode, false)}
+                  title="Click to copy room code"
+                  className="inline-flex items-center gap-1 hover:text-amber-200 cursor-pointer"
+                >
+                  <span>{showRoomCode ? roomCode : "••••••"}</span>
+                  {copiedCode ? (
+                    <Check className="w-3 h-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-3 h-3 opacity-60" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  aria-label={showRoomCode ? "Hide room code" : "Show room code"}
+                  onClick={() => setShowRoomCode((prev) => !prev)}
+                  className="p-0.5 hover:text-amber-200 cursor-pointer"
+                >
+                  {showRoomCode ? (
+                    <EyeOff className="w-3 h-3 opacity-70" />
+                  ) : (
+                    <Eye className="w-3 h-3 opacity-70" />
+                  )}
+                </button>
                 <span
                   className={`w-2 h-2 rounded-full ml-0.5 ${
                     isConnected ? "bg-emerald-400 shadow-[0_0_6px_var(--accent-emerald-soft)]" : "bg-rose-500"

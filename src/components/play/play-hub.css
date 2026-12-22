@@ -472,6 +472,45 @@
   border: 1px solid var(--ph-border);
 }
 
+/* Tactile Play Hub entrance & selection transitions (compositor-only) */
+@keyframes playPanelEnter {
+  from {
+    opacity: 0.65;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes playTilePop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.play-console-enter {
+  animation: playPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-well-enter {
+  animation: playPanelEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-room-tile {
+  animation: playTilePop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-seg-btn[aria-pressed="true"] {
+  animation: playPanelEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .play-tab-btn,
   .play-seg-btn,
@@ -481,9 +520,20 @@
   .play-meter-bar {
     transition: none !important;
   }
+  .play-console-enter,
+  .play-well-enter,
+  .play-room-tile,
+  .play-seg-btn[aria-pressed="true"] {
+    animation: none !important;
+  }
 }
 
 :root[data-reduce-motion="true"] :is(.play-tab-btn, .play-seg-btn, .play-start-btn, .play-mini-board, .play-mini-strip, .play-meter-bar),
 :root[data-reduce-effects="true"] :is(.play-tab-btn, .play-seg-btn, .play-start-btn, .play-mini-board, .play-mini-strip, .play-meter-bar) {
   transition: none !important;
+}
+
+:root[data-reduce-motion="true"] :is(.play-console-enter, .play-well-enter, .play-room-tile, .play-seg-btn[aria-pressed="true"]),
+:root[data-reduce-effects="true"] :is(.play-console-enter, .play-well-enter, .play-room-tile, .play-seg-btn[aria-pressed="true"]) {
+  animation: none !important;
 }
