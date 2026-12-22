@@ -13,6 +13,7 @@ import {
   SAMPLE_EVAL_POINTS,
 } from "@/lib/themes/frost-story";
 import "./frost.css";
+import { FrostHeroIcicles, FrostIceSheet } from "../../touches/FrostTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -66,6 +67,7 @@ export function FrostLanding() {
         themeId="frost"
         reducedMotion={reduced}
         boardSectionId="frost-board"
+        stageOverlay={<FrostHeroIcicles reducedMotion={reduced} />}
       />
 
       {/* Open playable-board band (zero enclosing card box) */}
@@ -100,6 +102,9 @@ export function FrostLanding() {
           <div className="spatial-board-slot">
             <LandingBoard />
           </div>
+        </div>
+        <div className="max-w-[1120px] mx-auto">
+          <FrostIceSheet reducedMotion={reduced} />
         </div>
       </section>
 

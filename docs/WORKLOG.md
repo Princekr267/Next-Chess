@@ -296,3 +296,53 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - `tsc --noEmit`: passed.
 - `vitest run`: `104/104` test files, `512/512` tests passed.
+
+---
+
+## 2026-12-22 — P5 Theme Touches (`integration/themes`)
+
+### Scope & Guardrails
+- Shared 3D engine & structure preserved (`fx.ts`, `sun.ts`, `SunControl.tsx`, `src/app/layout.tsx`, and `scripts/check-theme-budgets.mjs` untouched).
+- Zero new raster assets; zero hex color literals in `src/components/**`; zero theme branching outside `src/components/themes/`.
+- Every effect has `prefers-reduced-motion`, `data-reduce-motion`, and low-power (`data-reduce-effects`) variants, compositor-only animation (`transform`, `opacity`, one-shot `stroke-dashoffset`), and `IntersectionObserver` offscreen pause.
+
+### Files added
+- `src/components/themes/touches/useInView.ts` — shared `IntersectionObserver` hook for offscreen pause and one-shot scroll reveals.
+- `src/components/themes/touches/MonsoonTouches.tsx` — `MonsoonWaterStrip` (12 concurrent raindrop impact slots: expanding ring ripple + splash crown; hero + footer) and `MonsoonLanternAndDrops` (warm emissive paper lantern + soft bokeh, sway `<= 2°`, flicker `<= 8%` opacity, 6 sliding glass droplets).
+- `src/components/themes/touches/FrostTouches.tsx` — `FrostHeroIcicles` (static inline SVG icicles along hero top edge; 3 lengthen `1.0 → 1.24` with scroll via `transform: scaleY` only while visible) and `FrostIceSheet` (ice sheet at board band bottom with one-shot `stroke-dashoffset` hairline cracks + transform-only specular glint).
+- `src/components/themes/touches/HearthTouches.tsx` — `HearthDeskClock` (brass chess clock ticking once per second via `setInterval` paused offscreen & when `document.hidden`) and `HearthFireplaceEmbers` (edge fireplace glow flickering `<= 6%` opacity + 12 rising embers via `transform` + `opacity`).
+- `src/components/themes/touches/FooterThemeAccent.tsx` — mounts `<MonsoonWaterStrip variant="footer" />` inside `src/components/footer.tsx` without leaking theme branching outside `src/components/themes/`.
+- `src/components/themes/touches/touches.test.tsx` — 5 Vitest tests covering caps (`<= 12`), reduced-motion static/paused states, clock ticking, and Frost crack reveal.
+
+### Files modified
+- `src/components/themes/landing/monsoon/monsoon.css`, `src/styles/themes/monsoon.css` — lantern sway/flicker, glass droplets, and shared hero/footer water strip animations.
+- `src/components/themes/landing/frost/frost.css` — icicle stretch, one-shot hairline crack draw, and ice specular glint.
+- `src/components/themes/landing/hearth/hearth.css` — brass desk clock positioning, fireplace edge glow flicker, and rising ember keyframes.
+- `src/components/themes/landing/shared/SpatialChessHero.tsx` — added optional `stageBackdrop` and `stageOverlay` slots.
+- `src/components/themes/landing/monsoon/MonsoonLanding.tsx`, `src/components/themes/landing/frost/FrostLanding.tsx`, `src/components/themes/landing/hearth/HearthLanding.tsx` — mounted P5 touches.
+- `src/components/footer.tsx` — mounted `<FooterThemeAccent />`.
+- `src/lib/themes/summer-island-scene.ts` — enhanced existing `waterMat` GLSL fragment shader with rounded-box SDF lapping waves around the island base, thin animated foam ring, and P3 `uGlint`-tinted sun glints (zero extra draw calls/rAF loops).
+
+### Estimated Frame Cost per Effect
+- **Monsoon (`MonsoonWaterStrip` + `MonsoonLanternAndDrops`):** 0 JS per frame; GPU-composited CSS `transform`/`opacity` layers only (12 impact slots + 6 sliding drops + 1 lantern pivot/bokeh), paused offscreen via `IntersectionObserver`. ~< 0.3 ms/frame on desktop GPU; off/static in low-power & reduced-motion.
+- **Frost (`FrostHeroIcicles` + `FrostIceSheet`):** 1 passive scroll/rAF listener updating a single `--icicle-stretch` CSS var on 3 `<g>` nodes only while in view; 1-shot `stroke-dashoffset` transition + 1 `transform`-only glint sweep, paused offscreen. ~< 0.2 ms/frame; static in low-power & reduced-motion.
+- **Hearth (`HearthDeskClock` + `HearthFireplaceEmbers`):** 1 `setInterval(1000)` rotating one `<g>` node (paused offscreen & hidden tab); 2 radial glow layers + 12 embers (`transform`/`opacity`), paused offscreen. ~< 0.2 ms/frame; static in low-power & reduced-motion.
+- **Solstice (`waterMat` GLSL shader):** ~12 extra ALU ops per water fragment inside the existing 1-mesh, 1-draw-call reflecting pool shader (zero extra geometry, meshes, textures, or rAF loops); `uGlintStrength = 0` in low-power. ~< 0.1 ms/frame incremental GPU cost.
+
+*(Note: `chrome_devtools/evaluate_script` is blocked by environment permission rules, so exact DevTools performance-trace milliseconds could not be measured programmatically; estimates above reflect layer/draw-call/listener counts.)*
+
+### Live Chrome Verification (`http://localhost:3000/`, `1280×800`, `fullPage: false`)
+- Monsoon hero: `steps/27/media_0.png` (lantern + bokeh + water strip ripples/splash crowns pass; glass droplets subtle in still frame).
+- Monsoon footer: `steps/36/media_0.png` (footer water strip + ripples pass).
+- Frost hero: `steps/60/media_0.png` (top icicles pass).
+- Frost `#frost-board`: `steps/72/media_0.png` (ice sheet + drawn hairline cracks + glint pass).
+- Hearth hero: `steps/99/media_0.png` (brass desk clock + edge glow + embers pass).
+- Solstice hero: `steps/123/media_0.png` (island base waves + thin foam ring + P3 moonlight glints pass).
+- Dev-only note: Next.js floating `N` badge overlaps bottom-left caption/clock/Night pill edges in dev mode only.
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1521`, exit `0`)
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.98/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `105/105` test files, `517/517` tests passed.

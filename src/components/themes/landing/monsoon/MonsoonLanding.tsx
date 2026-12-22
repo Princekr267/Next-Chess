@@ -8,6 +8,7 @@ import { PlayModeLink } from "@/components/PlayModeLink";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import "./monsoon.css";
+import { MonsoonLanternAndDrops, MonsoonWaterStrip } from "../../touches/MonsoonTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -44,6 +45,8 @@ export function MonsoonLanding() {
         reducedMotion={reduced}
         watermark="MONSOON"
         boardSectionId="monsoon-board"
+        stageBackdrop={<MonsoonLanternAndDrops reducedMotion={reduced} />}
+        stageOverlay={<MonsoonWaterStrip variant="hero" reducedMotion={reduced} />}
       />
 
       {/* Open playable-board band (zero enclosing card box) */}

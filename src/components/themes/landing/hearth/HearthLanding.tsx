@@ -16,6 +16,7 @@ import {
 import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import { OPERA_GAME_FRAMES, OPERA_GAME_META } from "@/lib/themes/hearth-story";
 import "./hearth.css";
+import { HearthDeskClock, HearthFireplaceEmbers } from "../../touches/HearthTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -107,6 +108,8 @@ export function HearthLanding() {
         themeId="classic"
         reducedMotion={reduced}
         boardSectionId="hearth-board"
+        stageBackdrop={<HearthFireplaceEmbers reducedMotion={reduced} />}
+        stageOverlay={<HearthDeskClock reducedMotion={reduced} />}
       />
 
       {/* Open playable-board band (zero enclosing card box) */}
