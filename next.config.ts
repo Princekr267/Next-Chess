@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
+const pusherCluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER?.trim();
+const pusherConnectSrc = pusherCluster
+  ? `wss://ws-${pusherCluster}.pusher.com https://sockjs-${pusherCluster}.pusher.com`
+  : "wss://*.pusher.com https://*.pusher.com";
 
 const cspReportOnlyDirectives = [
   "default-src 'self'",
@@ -8,7 +12,7 @@ const cspReportOnlyDirectives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' wss://ws-*.pusher.com https://sockjs-*.pusher.com",
+  `connect-src 'self' ${pusherConnectSrc}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'self'",
   "base-uri 'self'",

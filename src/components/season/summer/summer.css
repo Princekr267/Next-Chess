@@ -657,7 +657,14 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
-  align-items: end;
+  align-items: center;
+}
+
+.summer-card-c1 > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
 }
 
 .summer-card-c2 {
@@ -693,7 +700,7 @@
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  height: 140px;
+  height: 196px;
 }
 
 .summer-step-bar {
