@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { chapterIndex } from "@/lib/scroll/math";
+import { readBrowserPowerSignals, resolvePowerTier } from "@/lib/themes/power-tier";
 import {
   SPATIAL_THEME_PRESETS,
   type SpatialThemeId,
@@ -151,19 +152,29 @@ export function SpatialChessHero({
 
     const boot = async () => {
       try {
+        const power = resolvePowerTier(
+          readBrowserPowerSignals({ reduceMotion: reducedMotion }),
+        );
+        if (power.useSvgFallback) {
+          if (!cancelled) setFallback(true);
+          return;
+        }
+
         const [THREE, sceneMod] = await Promise.all([
           import("three"),
           import("@/lib/themes/spatial-chess-scene"),
         ]);
         if (cancelled || !hostRef.current) return;
 
-        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        const r = new THREE.WebGLRenderer({ antialias: power.tier === "high", alpha: true });
+        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, power.maxDpr));
         r.outputColorSpace = THREE.SRGBColorSpace;
         r.toneMapping = THREE.ACESFilmicToneMapping;
         r.toneMappingExposure = preset.exposure;
-        r.shadowMap.enabled = true;
-        r.shadowMap.type = THREE.PCFShadowMap;
+        r.shadowMap.enabled = power.shadows;
+        if (power.shadows) {
+          r.shadowMap.type = THREE.PCFShadowMap;
+        }
         renderer = r;
 
         onContextLost = (e: Event) => {
