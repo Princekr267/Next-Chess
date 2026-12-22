@@ -23,9 +23,14 @@
   --sh-g3: #f7d7a8;
   --sh-p: 0;
   width: 100%;
-  background: var(--sun-cycle-wash, var(--sh-sand));
+  background: transparent;
   color: var(--sh-ink);
   font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+}
+
+:root[data-theme="summer"] main:has(.summer-home-root) {
+  position: relative;
+  z-index: 1;
 }
 
 :root[data-theme="summer"][data-sun-night="true"] .summer-home-root {
@@ -80,35 +85,21 @@
   overflow: hidden;
 }
 
-/* Full-bleed edge-to-edge sky stage — zero box border, zero inset margins */
+/* Full-bleed transparent stage over shared SolsticeBackdrop (zero seam) */
 .summer-hero-canvas-bg {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(
-      960px 640px at var(--sun-glaze-x, 78%) var(--sun-glaze-y, 12%),
-      color-mix(in oklch, var(--sun-cycle-sun-core, #fffee0) 58%, transparent),
-      transparent 68%
-    ),
-    linear-gradient(
-      168deg,
-      var(--sun-cycle-sky-top, var(--sh-g0)) 0%,
-      var(--sun-cycle-sky-mid, var(--sh-g1)) 38%,
-      var(--sun-cycle-sky-bottom, var(--sh-g2)) 72%,
-      var(--sun-cycle-wash, var(--sh-g3)) 100%
-    );
+  background: transparent;
 }
 
 :root[data-theme="summer"] .summer-dunes {
-  --sh-sunwash: var(--sun-cycle-dune-top, #fdecd1);
-  --sh-dune: var(--sun-cycle-dune-bottom, #f2cb86);
-  --sand-dune: var(--sun-cycle-dune-bottom, #f2cb86);
+  display: none;
 }
 
 :root[data-theme="summer"] .summer-board-section {
-  background: linear-gradient(180deg, var(--sun-cycle-wash, var(--sh-sand)) 0%, color-mix(in oklch, var(--sun-cycle-wash, var(--sh-sand)) 84%, var(--sun-cycle-light, #fff3b0)) 100%);
+  background: transparent;
 }
 
 /* Hero Daylight & Night Control (responsive pill + popover inside Solstice hero) */
@@ -498,18 +489,12 @@
   pointer-events: none;
 }
 
-/* Chapter 1 — playable LandingBoard handed off below the 3D island */
+/* Chapter 1 — playable LandingBoard handed off seamlessly over SolsticeBackdrop */
 .summer-board-section {
   position: relative;
   padding: 56px 24px 32px;
-  background:
-    radial-gradient(
-      720px 360px at var(--sun-glaze-x, 76%) 0%,
-      rgba(255, 252, 245, 0.65) 0%,
-      transparent 72%
-    ),
-    linear-gradient(180deg, var(--sh-sand) 0%, #f5e2bf 100%);
-  border-top: 1px solid rgba(15, 76, 92, 0.14);
+  background: transparent;
+  border-top: 0;
 }
 
 .summer-board-grid {
