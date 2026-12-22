@@ -4,8 +4,9 @@ import { Crystal } from "@/components/festive/Crystal";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 
 /**
- * Shared theme-aware empty-state and loading glyphs for sub-pages (/history,
- * /profile, 404, auth). Pure inline SVG + CSS variables (zero hex literals,
+ * Shared theme-aware empty-state and loading objects for sub-pages (/history,
+ * /profile, 404, auth). Crafted inline SVG with single key-light direction,
+ * soft contact shadows, and material-specific rim highlights (zero hex literals,
  * zero emojis, zero raster assets).
  */
 export function ThemeEmptyGlyph({
@@ -32,7 +33,7 @@ export function ThemeEmptyGlyph({
   }
 
   if (id === "monsoon") {
-    /* Lone umbrella + falling droplet */
+    /* Lone umbrella with canopy seam shading, wet highlight, falling drop, & contact shadow */
     return (
       <svg
         width={size}
@@ -43,31 +44,46 @@ export function ThemeEmptyGlyph({
         data-theme-glyph="monsoon-umbrella"
         className={`mx-auto ${className}`}
       >
+        <ellipse cx="32" cy="54" rx="16" ry="3.5" fill="var(--ink-dark)" opacity="0.16" />
         <path
           d="M12 31 C12 18, 21 10, 32 10 C43 10, 52 18, 52 31 Q46 27 42 31 Q37 27 32 31 Q27 27 22 31 Q18 27 12 31 Z"
           fill="var(--accent-brand)"
           stroke="var(--ink-dark)"
-          strokeWidth="2.2"
+          strokeWidth="2"
           strokeLinejoin="round"
+        />
+        <path
+          d="M32 10 C25 14, 21 21, 20 30 M32 10 C39 14, 43 21, 44 30"
+          stroke="var(--ink-dark)"
+          strokeWidth="1.2"
+          opacity="0.32"
+        />
+        <path
+          d="M17 24 C20 17, 25 13.5, 31 12.5"
+          stroke="var(--ink-light)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          opacity="0.45"
         />
         <path
           d="M32 7 V10 M32 31 V46 C32 50 28 52 25 50 C23 49 23 46 24 45"
           stroke="var(--ink-dark)"
-          strokeWidth="2.6"
+          strokeWidth="2.5"
           strokeLinecap="round"
         />
         <path
-          d="M47 41 C47 41 43 46 43 49 C43 51.2 44.8 53 47 53 C49.2 53 51 51.2 51 49 C51 46 47 41 47 41 Z"
+          d="M47 40 C47 40 43 45.2 43 48.2 C43 50.4 44.8 52.2 47 52.2 C49.2 52.2 51 50.4 51 48.2 C51 45.2 47 40 47 40 Z"
           fill="var(--ink-muted)"
           opacity="0.72"
           className="monsoon-empty-drop"
         />
+        <circle cx="45.6" cy="47.2" r="1.1" fill="var(--ink-light)" opacity="0.7" />
       </svg>
     );
   }
 
   if (id === "summer") {
-    /* Glazed ceramic pool-teal & coral sun-tile medallion */
+    /* Glazed ceramic pool-teal & coral sun-tile with bevel, contact shadow, and rim glint */
     return (
       <svg
         width={size}
@@ -78,6 +94,7 @@ export function ThemeEmptyGlyph({
         data-theme-glyph="solstice-tile"
         className={`mx-auto ${className}`}
       >
+        <ellipse cx="32" cy="57" rx="20" ry="3.2" fill="var(--ink-dark)" opacity="0.18" />
         <rect
           x="10"
           y="10"
@@ -86,25 +103,22 @@ export function ThemeEmptyGlyph({
           rx="12"
           fill="var(--surface-panel-dark)"
           stroke="var(--accent-brand)"
-          strokeWidth="2.5"
+          strokeWidth="2.4"
         />
         <rect
-          x="18"
-          y="18"
-          width="14"
-          height="14"
-          rx="3"
-          fill="var(--board-sq-dark)"
+          x="13"
+          y="13"
+          width="38"
+          height="38"
+          rx="9"
+          stroke="var(--ink-light)"
+          strokeOpacity="0.22"
+          strokeWidth="1.2"
         />
-        <rect
-          x="32"
-          y="32"
-          width="14"
-          height="14"
-          rx="3"
-          fill="var(--board-sq-dark)"
-        />
+        <rect x="18" y="18" width="14" height="14" rx="3" fill="var(--board-sq-dark)" />
+        <rect x="32" y="32" width="14" height="14" rx="3" fill="var(--board-sq-dark)" />
         <circle cx="39" cy="25" r="6" fill="var(--accent-brand)" />
+        <circle cx="37.2" cy="23.2" r="2" fill="var(--ink-light)" opacity="0.48" />
         <path
           d="M17 44 Q24 40 31 44"
           stroke="var(--ink-gold)"
@@ -115,7 +129,7 @@ export function ThemeEmptyGlyph({
     );
   }
 
-  /* Hearth (classic): carved knight silhouette on brass plinth */
+  /* Hearth (classic): carved walnut knight on brass plinth with contact shadow & rim highlight */
   return (
     <svg
       width={size}
@@ -126,12 +140,30 @@ export function ThemeEmptyGlyph({
       data-theme-glyph="hearth-knight"
       className={`mx-auto ${className}`}
     >
+      <ellipse cx="32" cy="57" rx="18" ry="3" fill="var(--ink-dark)" opacity="0.2" />
       <path
         d="M44 52 H20 V47 H44 V52 Z M38 14 L43 20 L39 23 L43 30 V35 H39 L36 42 H41 V45 H23 V42 H28 L25 34 C22 33 20 30 20 27 C20 21 25 16 31 15 L29 14 H38 Z"
         fill="var(--ink-dark)"
-        opacity="0.88"
+        opacity="0.9"
       />
-      <rect x="14" y="53" width="36" height="4" rx="2" fill="var(--accent-brand)" />
+      <path
+        d="M25 27 C25 22.5 28 19 32.5 17.8"
+        stroke="var(--ink-gold)"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.52"
+      />
+      <rect x="14" y="52.5" width="36" height="4" rx="2" fill="var(--accent-brand)" />
+      <line
+        x1="17"
+        y1="53.5"
+        x2="38"
+        y2="53.5"
+        stroke="var(--ink-light)"
+        strokeWidth="1"
+        strokeLinecap="round"
+        opacity="0.4"
+      />
     </svg>
   );
 }
@@ -167,6 +199,7 @@ export function ThemeLoadingGlyph({
             fill="var(--ink-light)"
             opacity="0.88"
           />
+          <circle cx="15.8" cy="18.2" r="1.4" fill="var(--ink-gold)" opacity="0.7" />
         </svg>
       </div>
     );
