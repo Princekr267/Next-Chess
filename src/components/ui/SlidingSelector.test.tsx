@@ -193,7 +193,7 @@ describe("SlidingSelector & Nav integration (SLIDE S1)", () => {
 
     const { rerender } = render(<Nav />);
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
-    const playLink = nav.querySelector('a[href="/modes"]') as HTMLElement;
+    const playLink = nav.querySelector('a[href="/play"]') as HTMLElement;
     const friendsLink = nav.querySelector('a[href="/friends"]') as HTMLElement;
     const indicator = nav.querySelector(".sliding-indicator") as HTMLElement;
 
