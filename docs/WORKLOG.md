@@ -384,3 +384,40 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
 - `tsc --noEmit`: passed.
 - `vitest run`: `106/106` test files, `521/521` tests passed.
+
+---
+
+## 2026-12-22 — P7 Perf, Fallback & Fixes (`integration/themes`)
+
+### Changes
+- **CSP `connect-src` fix (`next.config.ts`):** replaced invalid non-leading wildcards (`wss://ws-*.pusher.com https://sockjs-*.pusher.com`) with exact cluster hosts from `process.env.NEXT_PUBLIC_PUSHER_CLUSTER` when present, else valid leading-label wildcards (`wss://*.pusher.com https://*.pusher.com`). Kept `Content-Security-Policy-Report-Only`.
+- **SummerCards `"Calibrated AI Bots"` fix (`src/components/season/summer/summer.css`):** changed `.summer-card-c1` from `align-items: end` to `align-items: center`, stretched the text column vertically (`justify-content: space-between`), and increased `.summer-steps` height (`140px → 196px`) to eliminate the blank upper half beside `.summer-card-c2`.
+- **Low-power tier (`src/lib/themes/power-tier.ts` + `src/lib/themes/power-tier.test.ts`):** single pure tested function `resolvePowerTier(signals)` returning `{ tier, maxDpr, shadows, particleScale, showP5Touches, lightCount, useSvgFallback }`:
+  - `fallback` (SVG fallback): `hardwareConcurrency <= 2`, `deviceMemoryGb <= 2`, or `measuredAvgFrameMs > 45`.
+  - `low` (`maxDpr: 1`, no shadows, `particleScale: 0`, `showP5Touches: false`, 2 lights): `reduceEffects`, `reduceMotion`, `hardwareConcurrency <= 4`, `deviceMemoryGb <= 4`, `coarsePointer && viewportWidth < 768`, or `measuredAvgFrameMs > 28`.
+  - `high`: `maxDpr: 2`, shadows enabled, `particleScale: 1`, `showP5Touches: true`, 3 lights.
+  - Wired into `src/components/themes/landing/shared/SpatialChessHero.tsx` (DPR cap, shadow toggle, antialias toggle, SVG fallback). `fx.ts`, `sun.ts`, and `SunControl.tsx` untouched.
+
+### Auto-Season Date Table (`src/lib/themes/registry.ts` — awaiting user confirmation)
+- **Dec 1 – Feb 28/29:** `Frost` (`frost`)
+- **Mar 1 – Jun 14:** `Solstice` (`summer`)
+- **Jun 15 – Jun 30:** `Hearth` (`classic`) — *gap between Solstice and Monsoon*
+- **Jul 1 – Sep 30:** `Monsoon` (`monsoon`)
+- **Oct 1 – Nov 30:** `Hearth` (`classic`) — *gap between Monsoon and Frost*
+
+### Measurement Status & Honest Limitations
+- `lighthouse` and `impeccable` CLIs are **not installed** in this environment; `chrome_devtools/evaluate_script` is blocked by user permission rules.
+- Automated measurements completed:
+  - Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.55 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+  - Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.93/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **Manual Perf Checklist (to run in Chrome DevTools):**
+  - [ ] Run Lighthouse (Mobile) on `/` for Hearth, Frost, Monsoon, and Solstice; record LCP, CLS, TBT.
+  - [ ] Record a 4× CPU-throttled Performance trace while scrolling through the hero stage; confirm no long tasks (> 50 ms) from animation and steady frame pacing.
+  - [ ] In DevTools Console (`renderer.info.memory` or WebGL Inspector), switch themes 20× and verify `geometries`, `textures`, and `programs` do not grow monotonically.
+  - [ ] Trigger `WEBGL_lose_context` to verify the SVG fallback renders cleanly.
+  - [ ] Reload `/`, `/modes`, `/history`, and `/sign-in` with `prefers-reduced-motion: reduce` and confirm static complete content and zero CSP console violations (restart dev server first so updated `next.config.ts` headers apply).
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1646`, exit `0`)
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `107/107` test files, `524/524` tests passed.
