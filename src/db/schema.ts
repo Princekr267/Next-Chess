@@ -214,3 +214,66 @@ export const challenges = pgTable(
     index("challenges_from_user_idx").on(table.fromUserId),
   ],
 );
+
+export const savedPuzzles = pgTable(
+  "saved_puzzles",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    puzzleId: text("puzzle_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("saved_puzzles_user_puzzle_idx").on(table.userId, table.puzzleId),
+    index("saved_puzzles_user_idx").on(table.userId),
+  ],
+);
+
+export const puzzleProgress = pgTable(
+  "puzzle_progress",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    puzzleId: text("puzzle_id").notNull(),
+    status: text("status").notNull().default("failed"), // "solved" | "failed"
+    mode: text("mode").notNull().default("independent"), // "independent" | "coach"
+    attempts: integer("attempts").notNull().default(1),
+    hintsUsed: integer("hints_used").notNull().default(0),
+    timeTakenMs: integer("time_taken_ms"),
+    solvedAt: timestamp("solved_at"),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("puzzle_progress_user_puzzle_idx").on(table.userId, table.puzzleId),
+    index("puzzle_progress_user_idx").on(table.userId),
+  ],
+);
+
+export const userPuzzleStats = pgTable("user_puzzle_stats", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: "cascade" }),
+  puzzleRating: integer("puzzle_rating").notNull().default(1000),
+  solvedCount: integer("solved_count").notNull().default(0),
+  streak: integer("streak").notNull().default(0),
+  independentRating: integer("independent_rating").notNull().default(1000),
+  independentSolvedCount: integer("independent_solved_count").notNull().default(0),
+  independentStreak: integer("independent_streak").notNull().default(0),
+  coachRating: integer("coach_rating").notNull().default(1000),
+  coachSolvedCount: integer("coach_solved_count").notNull().default(0),
+  coachStreak: integer("coach_streak").notNull().default(0),
+  themeStats: jsonb("theme_stats").default({}).notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
