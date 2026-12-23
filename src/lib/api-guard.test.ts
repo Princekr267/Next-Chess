@@ -226,16 +226,18 @@ describe("api-guard", () => {
 
   describe("withApiHandler", () => {
     it("passes through normal responses", async () => {
-      const handler = withApiHandler(async (_req: NextRequest) =>
-        NextResponse.json({ ok: true }, { status: 201 }),
-      );
+      const handler = withApiHandler(async (req: NextRequest) => {
+        void req;
+        return NextResponse.json({ ok: true }, { status: 201 });
+      });
       const res = await handler(new NextRequest("http://localhost/api/test"));
       expect(res.status).toBe(201);
     });
 
     it("logs unexpected errors with request id and returns generic 500", async () => {
       const errSpy = vi.spyOn(console, "error").mockImplementation(() => { });
-      const handler = withApiHandler(async (_req: NextRequest) => {
+      const handler = withApiHandler(async (req: NextRequest) => {
+        void req;
         throw new Error("DB connection failed: password invalid");
       });
 
