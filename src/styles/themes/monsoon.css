@@ -1,0 +1,308 @@
+/* ==========================================================================
+   MONSOON THEME — "Rain on Glass" (Jul 1 .. Sep 30, <= 6 KB gzip)
+   Merged from Evergreen's deep green palette + streetlamp glow + subtle warm
+   brass accent (dropped Bitter font and club emblem).
+   ========================================================================== */
+
+:root[data-theme="monsoon"],
+:root[data-monsoon-theme="true"] {
+  /* L2 Light model: overhead warm streetlamp glow through rain-streaked glass */
+  --light-angle: 175deg;
+  --light-color: rgba(238, 245, 239, 0.16);
+  --shadow-hue: 8, 20, 14;
+  --cs-dark: rgba(var(--shadow-hue), 0.6);
+  --cs-mid: rgba(var(--shadow-hue), 0.34);
+  --cs-light: rgba(197, 155, 56, 0.18);
+  --cs-light-sm: rgba(238, 245, 239, 0.14);
+
+  /* L3 Deep green slate palette with restrained warm brass accent */
+  --clay-bg: #122119;
+  --clay-bg-surface: #1b3125;
+  --clay-bg-raised: #223d2e;
+  --base-dark-bg: var(--clay-bg);
+  --base-dark-surface: var(--clay-bg-surface);
+  --base-dark-border: rgba(197, 155, 56, 0.48);
+  --base-text-light: #edf4ef;
+  --base-text-muted: #c2d4c7;
+
+  --surface-well: #0d1a13;
+  --surface-well-deep: #09130e;
+  --surface-panel-dark: #1a2f23;
+  --surface-panel-dark-elevated: #213a2c;
+  --surface-panel-border: rgba(197, 155, 56, 0.28);
+  --surface-canvas-top: #f1f6f2;
+  --surface-canvas-bottom: #e2ebe4;
+  --surface-canvas-border: #b3c8b7;
+  --surface-backdrop: rgba(8, 20, 14, 0.78);
+  --surface-nav: rgba(22, 41, 30, 0.94);
+  --surface-nav-scrolled: rgba(17, 32, 24, 0.98);
+  --surface-footer: #0e1b14;
+
+  --ink-dark: #0f2016;
+  --ink-muted: #3c5646;
+  --ink-warm-accent: #74500c;
+  --ink-label: #30493a;
+  --ink-sub: #1a3425;
+  --ink-dark-muted: #c2d4c7;
+  --ink-light: #edf4ef;
+  --ink-gold: #e0b95e;
+  --ink-placeholder: #5a7564;
+
+  --accent-brand: #c59b38;
+  --accent-brand-hover: #a68027;
+  --theme-color: #122119;
+
+  /* L4 Clean sans display (no Bitter serif) */
+  --font-display: var(--font-display-base), var(--font-body), system-ui, sans-serif;
+
+  /* L5 Board & subtle brass inlay */
+  --board-tray-bg: #14271d;
+  --board-tray-start: #1d3628;
+  --board-tray-end: #0f1e16;
+  --board-tray-trim: rgba(197, 155, 56, 0.3);
+  --board-frame-border: rgba(197, 155, 56, 0.55);
+  --board-grid-border: #0e1c14;
+  --board-sq-light: #dae4d8;
+  --board-sq-dark: #224d37;
+  --board-sq-light-accent: rgba(242, 247, 243, 0.24);
+  --board-sq-dark-accent: rgba(10, 24, 17, 0.26);
+  --board-sq-light-edge: rgba(247, 250, 246, 0.26);
+  --board-sq-dark-edge: rgba(12, 26, 18, 0.28);
+  --board-notation-light: #1b3d2b;
+  --board-notation-dark: #dae4d8;
+  --board-last-move: rgba(217, 155, 38, 0.24);
+  --board-last-move-ring: inset 0 0 0 2px #74500c, inset 0 0 0 3px #e0b95e;
+  --board-selected: rgba(56, 189, 248, 0.3);
+  --board-selected-ring: inset 0 0 0 2px #0f2016, inset 0 0 0 4px #7dd3fc;
+  --board-drop-ring: #c59b38;
+  --board-legal-dot: radial-gradient(circle, #0f2016 22%, #f4f8f5 23%, #f4f8f5 31%, transparent 32%);
+  --board-legal-capture: radial-gradient(circle, transparent 52%, #c53b45 53%, #f4f8f5 66%, transparent 68%);
+  --piece-filter: drop-shadow(0 2px 3px rgba(8, 20, 14, 0.48)) contrast(1.04);
+
+  /* L6 Chrome */
+  --clay-radius-md: 18px;
+  --clay-radius-sm: 12px;
+  --clay-radius-xs: 8px;
+  --selection-bg: #c59b38;
+  --selection-fg: #0f2016;
+  --focus-ring-color: #d9aa42;
+  --caret-color: #c59b38;
+  --slide-pill-bg: linear-gradient(145deg, #e6cb7e 0%, #c59b38 100%);
+  --slide-pill-nav-bg: linear-gradient(145deg, #e6cb7e 0%, #b38928 100%);
+  scrollbar-color: #c59b38 #0d1a13;
+  caret-color: var(--caret-color);
+
+  /* L7 Motion Character: weighted rain-on-glass settle */
+  --theme-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --theme-duration-scale: 1;
+}
+
+:root[data-theme="monsoon"] .camp-card-dark {
+  position: relative;
+  background-color: #1a2f23;
+  background-image: linear-gradient(180deg, rgba(33, 58, 44, 0.96) 0%, rgba(20, 38, 28, 0.99) 100%);
+  color: var(--ink-light);
+  border: 1px solid rgba(197, 155, 56, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(237, 244, 239, 0.08),
+    0 12px 24px rgba(8, 20, 14, 0.56);
+}
+
+:root[data-theme="monsoon"] :is(.snow-cap, .camp-card-dark)::before,
+:root[data-theme="monsoon"] :is(.frost-corners, .camp-card-dark)::after {
+  display: none !important;
+}
+
+:root[data-theme="monsoon"] .camp-board-inlay {
+  border: 1px solid rgba(197, 155, 56, 0.32);
+}
+
+:root[data-theme="monsoon"] .nav-bar-surface,
+:root[data-theme="monsoon"] .nav-bar-mobile {
+  background: var(--surface-nav);
+  border-color: rgba(197, 155, 56, 0.3);
+}
+
+/* Warm streetlamp glow reused from Evergreen's overhead lamp cone */
+.monsoon-lamp-cone {
+  background: radial-gradient(
+    ellipse 68% 60% at 50% 18%,
+    rgba(238, 245, 239, 0.14) 0%,
+    rgba(197, 155, 56, 0.08) 42%,
+    transparent 74%
+  );
+}
+
+/* L8 Moments (<= 650ms single-shot, transform/opacity only) */
+@keyframes monsoonArrive {
+  from {
+    opacity: 0.86;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes monsoonStartSettle {
+  from {
+    opacity: 0.9;
+    transform: scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes monsoonLampPing {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  32% {
+    opacity: 0.92;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+:root[data-theme="monsoon"] .theme-moment-arrive {
+  animation: monsoonArrive 340ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="monsoon"] .theme-moment-start,
+:root[data-theme="monsoon"] .theme-moment-result-win,
+:root[data-theme="monsoon"] .theme-moment-result-draw,
+:root[data-theme="monsoon"] .theme-moment-result-loss {
+  animation: monsoonStartSettle 280ms var(--theme-motion-ease) backwards;
+}
+
+:root[data-theme="monsoon"] .monsoon-check-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: monsoonLampPing 560ms var(--theme-motion-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="monsoon"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .monsoon-check-ring) {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .monsoon-check-ring),
+:root[data-reduce-effects="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .monsoon-check-ring) {
+  animation: none !important;
+}
+
+:root[data-theme="monsoon"] footer.theme-footer {
+  position: relative;
+  overflow: hidden;
+  background-color: #0e1b14;
+  border-top: 1px solid rgba(197, 155, 56, 0.34);
+  box-shadow: inset 0 1px 0 rgba(237, 244, 239, 0.1);
+}
+
+/* Monsoon water strip (shared by hero bottom & footer; <= 12 concurrent impacts) */
+.monsoon-water-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 52, 39, 0.08) 0%,
+    rgba(16, 38, 28, 0.56) 44%,
+    rgba(9, 21, 15, 0.86) 100%
+  );
+  border-top: 1px solid rgba(224, 185, 94, 0.2);
+}
+
+.monsoon-water-strip--hero {
+  height: 46px;
+  z-index: 2;
+}
+
+.monsoon-water-strip--footer {
+  height: 22px;
+  z-index: 0;
+}
+
+.monsoon-water-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(237, 244, 239, 0.06) 25%,
+    rgba(224, 185, 94, 0.08) 52%,
+    rgba(237, 244, 239, 0.05) 78%,
+    transparent 100%
+  );
+}
+
+.monsoon-impact {
+  position: absolute;
+  width: 34px;
+  height: 12px;
+  margin-left: -17px;
+  margin-top: -6px;
+  transform: scale(var(--drop-scale, 1));
+}
+
+.monsoon-ripple {
+  position: absolute;
+  inset: 2px 3px;
+  border-radius: 50%;
+  border: 1px solid rgba(237, 244, 239, 0.58);
+  opacity: 0;
+  transform: scale(0.2);
+  animation: monsoonRippleRing var(--drop-dur, 2.5s) ease-out var(--drop-delay, 0s) infinite;
+}
+
+.monsoon-splash {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 18px;
+  height: 9px;
+  margin-left: -9px;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.2);
+  animation: monsoonSplashCrown var(--drop-dur, 2.5s) ease-out var(--drop-delay, 0s) infinite;
+}
+
+.monsoon-water-strip[data-paused="true"] .monsoon-ripple,
+.monsoon-water-strip[data-paused="true"] .monsoon-splash {
+  animation-play-state: paused;
+}
+
+@keyframes monsoonRippleRing {
+  0% { opacity: 0; transform: scale(0.18); }
+  12% { opacity: 0.7; }
+  62% { opacity: 0; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+@keyframes monsoonSplashCrown {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  8% { opacity: 0.78; transform: scaleY(1); }
+  22% { opacity: 0; transform: scaleY(0.35) translateY(2px); }
+  100% { opacity: 0; transform: scaleY(0.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monsoon-impact { display: none !important; }
+}
+
+:root[data-reduce-motion="true"] .monsoon-impact,
+:root[data-reduce-effects="true"] .monsoon-impact {
+  display: none !important;
+}

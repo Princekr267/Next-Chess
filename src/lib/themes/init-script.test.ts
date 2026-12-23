@@ -5,14 +5,14 @@ import { buildThemeInitScript } from "./init-script";
 import { THEME_STORAGE_KEY } from "./registry";
 import { sunState } from "./sun";
 
-describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
+describe("THEMES-v2 T5 / Roster pre-paint init script", () => {
   beforeEach(() => {
     window.localStorage.clear();
     const root = document.documentElement;
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
     delete root.dataset.summerTheme;
-    delete root.dataset.evergreenTheme;
+    delete root.dataset.monsoonTheme;
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     root.style.removeProperty("background-color");
@@ -28,7 +28,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
     delete root.dataset.summerTheme;
-    delete root.dataset.evergreenTheme;
+    delete root.dataset.monsoonTheme;
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
     root.style.removeProperty("background-color");
@@ -42,7 +42,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
   }
 
   it("applies Frost attributes and theme-color before first paint through Feb 28/29", () => {
-    vi.setSystemTime(new Date(2028, 1, 29, 10, 0, 0)); // Leap day Feb 29
+    vi.setSystemTime(new Date(2028, 1, 29, 10, 0, 0));
     runInitScript();
 
     expect(document.documentElement.dataset.theme).toBe("frost");
@@ -52,12 +52,19 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     ).toBe("#1e2b36");
   });
 
-  it("applies Classic outside winter unless manually pinned to Frost or Evergreen", () => {
-    vi.setSystemTime(new Date(2026, 6, 10, 12, 0, 0));
+  it("applies Monsoon during Jul 1 .. Sep 30 and Hearth during gaps", () => {
+    vi.setSystemTime(new Date(2026, 7, 10, 12, 0, 0));
     runInitScript();
+    expect(document.documentElement.dataset.theme).toBe("monsoon");
+    expect(document.documentElement.dataset.monsoonTheme).toBe("true");
+    expect(
+      document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+    ).toBe("#122119");
 
+    vi.setSystemTime(new Date(2026, 10, 10, 12, 0, 0));
+    runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");
-    expect(document.documentElement.dataset.winterTheme).toBeUndefined();
+    expect(document.documentElement.dataset.monsoonTheme).toBeUndefined();
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
     ).toBe("#43341e");
@@ -75,7 +82,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     expect(document.documentElement.dataset.reduceMotion).toBe("true");
   });
 
-  it("applies Summer and sun variables before first paint during Mar 1 .. Jun 14", () => {
+  it("applies Solstice and sun variables before first paint during Mar 1 .. Jun 14", () => {
     vi.setSystemTime(new Date(2026, 3, 15, 12, 0, 0));
     window.localStorage.setItem(
       "next_chess_summer_sun_v1",
@@ -92,7 +99,7 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
     ).toBe(sunState(0).themeColor);
   });
 
-  it("ignores planned themes, allows live standalone Evergreen, and handles legacy opt-out + bad JSON", () => {
+  it("migrates legacy evergreen to monsoon, ignores removed autumn, and handles bad JSON", () => {
     vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
 
     window.localStorage.setItem(
@@ -100,12 +107,12 @@ describe("THEMES-v2 T5 / SEASONS S1 pre-paint init script", () => {
       JSON.stringify({ mode: "manual", themeId: "evergreen" }),
     );
     runInitScript();
-    expect(document.documentElement.dataset.theme).toBe("evergreen");
-    expect(document.documentElement.dataset.evergreenTheme).toBe("true");
+    expect(document.documentElement.dataset.theme).toBe("monsoon");
+    expect(document.documentElement.dataset.monsoonTheme).toBe("true");
 
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
-      JSON.stringify({ mode: "manual", themeId: "monsoon" }),
+      JSON.stringify({ mode: "manual", themeId: "autumn" }),
     );
     runInitScript();
     expect(document.documentElement.dataset.theme).toBe("classic");

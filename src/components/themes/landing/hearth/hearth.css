@@ -1,0 +1,115 @@
+/* Hearth (`classic`) landing-specific styles (shared 3D hero lives in spatial-hero.css;
+   global study chrome lives in src/app/globals.css). */
+
+.hearth-landing {
+  --hearth-paper: #ece0c8;
+  --hearth-ink-paper: #23180f;
+}
+
+/* Ruled paper scorebook sheet (AA+ ink contrast #23180f on #ece0c8) */
+.hearth-scorebook {
+  border-radius: 12px;
+  background-color: var(--hearth-paper);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 33px,
+    rgba(139, 98, 36, 0.24) 33px 34px
+  );
+  color: var(--hearth-ink-paper);
+  border: 2px solid #8a642c;
+  box-shadow: 0 20px 42px rgba(12, 7, 3, 0.62), inset 0 0 0 1px rgba(255, 248, 232, 0.5);
+}
+
+/* Brass desk chess clock (ticks once per second while visible) */
+.hearth-desk-clock {
+  position: absolute;
+  left: clamp(16px, 4vw, 40px);
+  bottom: 42px;
+  width: clamp(68px, 7vw, 88px);
+  height: auto;
+  aspect-ratio: 84 / 48;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(12, 7, 3, 0.58));
+}
+
+/* Edge fireplace glow (flicker <= 6% opacity) + up to 12 rising embers */
+.hearth-fireplace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.hearth-fire-glow {
+  position: absolute;
+  bottom: -14%;
+  width: clamp(220px, 32vw, 420px);
+  height: clamp(260px, 42vh, 480px);
+  border-radius: 9999px;
+  opacity: 0.24;
+  animation: hearthFireFlicker 4.4s ease-in-out infinite;
+}
+
+.hearth-fire-glow--left {
+  left: -10%;
+  background: radial-gradient(circle, rgba(217, 119, 44, 0.34) 0%, rgba(164, 72, 24, 0.14) 46%, transparent 72%);
+}
+
+.hearth-fire-glow--right {
+  right: -10%;
+  background: radial-gradient(circle, rgba(217, 119, 44, 0.28) 0%, rgba(164, 72, 24, 0.12) 46%, transparent 72%);
+  animation-delay: 1.7s;
+}
+
+.hearth-ember {
+  position: absolute;
+  bottom: 0;
+  border-radius: 9999px;
+  background: #f0b254;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  animation: hearthEmberRise var(--ember-dur, 5s) ease-out var(--ember-delay, 0s) infinite;
+}
+
+.hearth-fireplace[data-paused="true"] .hearth-fire-glow,
+.hearth-fireplace[data-paused="true"] .hearth-ember {
+  animation-play-state: paused;
+}
+
+@keyframes hearthFireFlicker {
+  0%, 100% { opacity: 0.24; }
+  32% { opacity: 0.19; }
+  62% { opacity: 0.23; }
+  84% { opacity: 0.18; }
+}
+
+@keyframes hearthEmberRise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.7); }
+  16% { opacity: 0.72; }
+  82% { opacity: 0.32; }
+  100% { opacity: 0; transform: translate3d(var(--ember-drift, 8px), -42vh, 0) scale(0.35); }
+}
+
+@media (max-width: 640px) {
+  .hearth-desk-clock {
+    bottom: 92px;
+    width: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hearth-fire-glow { animation: none !important; }
+  .hearth-ember { display: none !important; }
+}
+
+:root[data-reduce-motion="true"] .hearth-fire-glow,
+:root[data-reduce-effects="true"] .hearth-fire-glow {
+  animation: none !important;
+}
+
+:root[data-reduce-motion="true"] .hearth-ember,
+:root[data-reduce-effects="true"] .hearth-ember {
+  display: none !important;
+}

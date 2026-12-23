@@ -134,6 +134,9 @@ export function useSlidingIndicator({
     if (typeof ResizeObserver === "function") {
       ro = new ResizeObserver(scheduleMeasure);
       ro.observe(container);
+      container.querySelectorAll<HTMLElement>('[data-slide-item="true"]').forEach((item) => {
+        ro?.observe(item);
+      });
     }
 
     window.addEventListener("resize", scheduleMeasure, { passive: true });
@@ -141,17 +144,22 @@ export function useSlidingIndicator({
 
     let cancelled = false;
     const fontSet = typeof document !== "undefined" ? document.fonts : undefined;
+    const onFontsDone = () => {
+      if (!cancelled) scheduleMeasure();
+    };
     if (fontSet?.ready && typeof fontSet.ready.then === "function") {
       void fontSet.ready.then(() => {
         if (!cancelled) {
-          measureAndApply();
+          scheduleMeasure();
         }
       });
     }
+    fontSet?.addEventListener?.("loadingdone", onFontsDone);
 
     return () => {
       cancelled = true;
       ro?.disconnect();
+      fontSet?.removeEventListener?.("loadingdone", onFontsDone);
       window.removeEventListener("resize", scheduleMeasure);
       container.removeEventListener("scroll", scheduleMeasure);
       if (resizeRafRef.current !== null) {

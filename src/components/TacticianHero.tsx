@@ -3,11 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PlayModeLink } from "@/components/PlayModeLink";
-import { EvergreenBrassCorners } from "@/components/themes/EvergreenEmblem";
-import {
-  EvergreenHeroPlacard,
-  EvergreenLampOverlay,
-} from "@/components/themes/EvergreenHeroPlacard";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
 import {
@@ -51,7 +46,6 @@ export function TacticianHero() {
               </span>
             )}
           </div>
-          <EvergreenHeroPlacard />
         </div>
 
         {/* Main Headline */}
@@ -122,10 +116,8 @@ export function TacticianHero() {
           <div className="perspective-board w-full flex justify-center p-0.5 sm:p-1">
             <div className="board-angle snow-cap snow-cap-board frost-corners relative w-[330px] sm:w-[410px] md:w-[460px] lg:w-[480px] aspect-square bg-[var(--board-tray-bg)] rounded-2xl sm:rounded-3xl p-3 sm:p-5 border-4 sm:border-[6px] border-[var(--board-frame-border)] shadow-[8px_12px_20px_rgba(20,12,4,0.65),inset_2px_2px_5px_rgba(253,248,240,0.22),inset_-3px_-3px_6px_rgba(20,10,3,0.5)]">
               
-              {/* Candlelight / Evergreen Lamp Reflection & Brass Inlays */}
+              {/* Subtle ambient surface reflection */}
               <div className="absolute inset-1.5 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-transparent via-[var(--ink-gold)]/8 to-transparent pointer-events-none z-30" />
-              <EvergreenLampOverlay />
-              <EvergreenBrassCorners />
 
               {/* Ranks 8-1 on the left edge */}
               <div className="absolute left-1 sm:left-1.5 top-3.5 bottom-3.5 flex flex-col justify-around text-[9px] sm:text-[11px] font-black text-[var(--ink-gold)]/45 select-none z-10">

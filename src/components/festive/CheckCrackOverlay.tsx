@@ -15,7 +15,7 @@ export interface CheckCrackOverlayProps {
 /**
  * Pure SVG check-moment overlay positioned above the 8x8 square grid via pointer-events: none.
  * - Frost: radial crystalline fracture lines (stroke-dashoffset draw/fade).
- * - Evergreen: brass corner-bracket ping on checked king square.
+ * - Monsoon: warm streetlamp ring ping on checked king square.
  */
 export function CheckCrackOverlay({
   kingSquare,
@@ -25,8 +25,8 @@ export function CheckCrackOverlay({
   const { isMounted: winterMounted, isActive: winterActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
 
-  const isEvergreen = themeMounted && themeId === "evergreen";
-  const isFrost = winterMounted && winterActive && !isEvergreen;
+  const isMonsoon = themeMounted && themeId === "monsoon";
+  const isFrost = winterMounted && winterActive && !isMonsoon;
 
   const center = useMemo(
     () => (kingSquare ? squareToBoardCenter(kingSquare, orientation) : null),
@@ -42,22 +42,23 @@ export function CheckCrackOverlay({
     return null;
   }
 
-  if (isEvergreen) {
+  if (isMonsoon) {
     return (
       <svg
         viewBox="0 0 800 800"
         aria-hidden="true"
-        data-testid="evergreen-check-overlay"
+        data-testid="monsoon-check-overlay"
         data-king-square={kingSquare}
         className="pointer-events-none absolute inset-0 z-20 w-full h-full overflow-visible"
       >
-        <g key={`${kingSquare}:${triggerKey}`} className="evergreen-check-ring">
-          <path
-            d={`M ${center.x - 36} ${center.y - 20} V ${center.y - 36} H ${center.x - 20} M ${center.x + 20} ${center.y - 36} H ${center.x + 36} V ${center.y - 20} M ${center.x + 36} ${center.y + 20} V ${center.y + 36} H ${center.x + 20} M ${center.x - 20} ${center.y + 36} H ${center.x - 36} V ${center.y + 20}`}
+        <g key={`${kingSquare}:${triggerKey}`} className="monsoon-check-ring">
+          <circle
+            cx={center.x}
+            cy={center.y}
+            r={38}
             fill="none"
             stroke="var(--accent-brand)"
             strokeWidth={4}
-            strokeLinecap="square"
           />
         </g>
       </svg>

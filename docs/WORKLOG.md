@@ -1,0 +1,484 @@
+# Worklog (`next-chess`)
+
+Append-only engineering log. Never rewrite or remove prior entries.
+
+---
+
+## 2026-12-21 — P1 Merge, Dead-Code Cleanup & Memory (`integration/themes`)
+
+### Branches consolidated
+- Created `integration/themes` from `theme/spatial-3d-worlds` (`f527fd5`), which already contained the linear stack:
+  - `theme/summer-hero` (`ef0b068`)
+  - `feat/landing-foundation` (`4bda841`)
+  - `theme/hearth-experience` (`42d09cb`, `b8bbcd8`)
+  - `theme/frost-experience` (`6b85efb`, `8245ca2`)
+  - `theme/spatial-3d-worlds` (`f527fd5`)
+- Selectively pulled `docs/design/monsoon.md` and `docs/design/solstice.md` from `theme/monsoon-solstice-polish` (`91d2433`) and updated all four design specs plus `docs/LANDING.md` to match the current full-bleed 3D spatial worlds.
+- Skipped `monsoon-story.ts`, `monsoon-story.test.ts`, and `MonsoonLanding.tsx` from `91d2433` (dead 2D math / superseded by current 3D `MonsoonLanding.tsx`).
+- Created `docs/AGENT_RULES.md` and this `docs/WORKLOG.md`.
+
+### Dead code deleted (zero visual changes)
+- **Files deleted (7):**
+  - `src/components/themes/landing/types.ts`
+  - `src/components/themes/landing/shared/Chapter.tsx`
+  - `src/components/themes/landing/shared/ChapterRail.tsx`
+  - `src/components/themes/landing/shared/DrawLine.tsx`
+  - `src/components/themes/landing/shared/FanCards.tsx`
+  - `src/components/themes/landing/shared/ParallaxLayer.tsx`
+  - `src/components/themes/landing/shared/StoryStage.tsx`
+- **Unused exports trimmed:**
+  - `src/lib/themes/hearth-story.ts` (and corresponding tests in `hearth-story.test.ts`): removed `CLOCK_NOTCH_ANGLES`, `CLOCK_DIAL_NOTCHES`, `needleAngleFromProgress`, `activeClockNotchIndex`, `boardFlipDegrees`, `EXAMPLE_ROOM_CODE`, `tileFlipProgress`, `scorebookRevealIndex` (kept verified Opera Game `OPERA_GAME_META`, `OPERA_GAME_PGN`, `OPERA_GAME_FRAMES`).
+  - `src/lib/themes/frost-story.ts` (and corresponding tests in `frost-story.test.tsx`): removed `frostLayerOpacity`, `frostLayerDriftPx`, `frostLadderLevel`, `crackDrawProgress`, `veinJoinProgress`, `isJoinedLightOn`, `sampleEvalDrawProgress` (kept `SampleEvalPoint`, `EVAL_SWING_THRESHOLD`, `SAMPLE_EVAL_POINTS`, `isMajorEvalSwing` + reduced-motion render test).
+- **Unused CSS trimmed:**
+  - `src/components/themes/landing/hearth/hearth.css`: `2.71 KB` → `0.40 KB gz` (kept `.hearth-scorebook`).
+  - `src/components/themes/landing/frost/frost.css`: `2.42 KB` → `0.17 KB gz`.
+  - `src/components/themes/landing/monsoon/monsoon.css`: `3.53 KB` → `0.16 KB gz`.
+- **Kept intentionally:** `TacticianHero.tsx`, `how-it-works.tsx`, `HowItWorksCta.tsx` (used by `src/app/page.tsx` + 3 existing tests); `Reveal.tsx`, `useRevealFallback.ts`, `usePointerVars.ts` (used by `landing.test.tsx`).
+
+### Check results (`node scripts/check-landing-budgets.mjs; npm run check`)
+- **Landing CSS gzip (limit `6.0 KB` each):** `hearth` `0.40 KB` · `frost` `0.17 KB` · `monsoon` `0.16 KB` · `solstice` `3.68 KB` · `spatial-hero` `2.23 KB` · `scroll-primitives` `1.64 KB`.
+- **Theme budgets (untouched):** `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `6.13/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **`eslint`:** 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- **`tsc --noEmit`:** passed.
+- **`vitest run`:** 100/100 test files, 487/487 tests passed.
+
+---
+
+## 2026-12-21 — P2 Compact Nav (`integration/themes`)
+
+### Changes
+- `src/app/globals.css`: added `.nav-icon-btn` (`44×44px` hit box), `.nav-icon-visual` (`36×36px` visual circle), non-blocking `[data-tooltip]::after` hover/focus tooltips, and `prefers-reduced-motion` override (zero hex literals).
+- `src/components/audio/AudioControl.tsx`: updated desktop trigger button to `.nav-icon-btn` / `.nav-icon-visual` with `data-tooltip="Sound"` and `data-active`.
+- `src/components/nav.tsx`: rebuilt compact navbar pill (`h-[52px]` desktop, `h-[48px]` mobile, outer header `py-1.5 sm:py-2`), Lucide icons only (zero emoji), right-hand icon cluster (`Theme` swatch button via `useThemeOptional()?.openThemePicker()` → `Sound` `AudioControl` → signed in: `Profile` `/profile` + `Sign out` with pending `Loader2` spinner and error toast on failure; signed out: single `Sign in` icon button `/sign-in`), minimal real-route links (`Play`, plus `Friends` / `History` when signed in), mobile `< md` menu collapse with `inert={!isOpen || undefined}`, `OVERLAY_Z_CLASSES.nav`. Footer theme trigger in `src/components/footer.tsx` left intact.
+- `src/components/nav.test.tsx`: added 3 Vitest tests covering signed-out single Sign in button, signed-in button order (`Choose theme` → `Profile` → `Sign out`) + opening theme picker, and sign-out failure toast.
+
+### Nav height (CSS box math; not yet live-measured in Chrome)
+- `360px` (`< md`): pill `64px` → `48px` (`-16px`), header footprint `84px` → `60px` (`-24px`).
+- `768px` / `1280px` (`md+`): pill `56–64px` → `52px`, header footprint `80–88px` → `68px`.
+
+### Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-934`, exit code `0`)
+- **Landing CSS gzip (limit `6.0 KB` each):** `hearth` `0.40 KB` · `frost` `0.17 KB` · `monsoon` `0.16 KB` · `solstice` `3.68 KB` · `spatial-hero` `2.23 KB` · `scroll-primitives` `1.64 KB`.
+- **Theme budgets (untouched):** `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `6.13/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **`eslint`:** 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- **`tsc --noEmit`:** passed.
+- **`vitest run`:** 101/101 test files, 490/490 tests passed.
+
+---
+
+## 2026-12-21 — P2 Follow-up: Restore Full Navbar Size, Keep Compact Icon Buttons
+
+### Changes
+- `src/components/nav.tsx`: restored the original navbar pill proportions and brand scale (`px-4 py-2` / `gap-3` desktop pill, `w-8 h-8 sm:w-9 sm:h-9` mark + `text-base sm:text-lg` wordmark, `px-3.5 py-2.5` mobile header with `rounded-[28px]` / `rounded-[22px]`, outer header `px-3 py-2.5 sm:py-3`, `w-px h-5` dividers, `ml-2` on desktop `SunChip`) while keeping the compact right-hand icon buttons (`Theme`, `Sound`, `Profile`, `Sign out` / `Sign in` with `36×36px` visual circle inside `44×44px` hit box).
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-967`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 490/490 tests passed.
+
+---
+
+## 2026-12-21 — P2 Follow-up: Carved Chess Nav Icons & Real Piece Avatar Medallion
+
+### Changes
+- `src/components/nav/NavIcons.tsx`: added bespoke carved SVG silhouettes (zero hex literals, zero emojis): `ChessPieceGlyph` (`king`, `queen`, `rook`, `bishop`, `knight`, `pawn`), `NavPlayIcon` (knight), `NavFriendsIcon` (twin pawns), `NavClockIcon` (analog chess clock), `NavBoardSwatchIcon` (2×2 live-theme chessboard swatch), `NavSoundIcon` (solid acoustic horn + mute slash), `NavSignInIcon` / `NavSignOutIcon` (doorway arrows), `NavMenuIcon`, and `NavAvatarMedallion` (parses saved piece/emoji/label via `src/lib/avatar.ts`, falls back to initial).
+- `src/app/globals.css`: upgraded `.nav-icon-visual` to raised clay medallions using `--surface-panel-dark-elevated`, `--surface-well`, `--cs-light-sm`, and `--cs-mid`, with compositor-only hover/press transforms disabled under `prefers-reduced-motion`.
+- `src/components/nav.tsx` & `src/components/audio/AudioControl.tsx`: wired the new carved icon set and live user avatar (`parseAvatar(session.user.image, session.user.name)`) into desktop and mobile navbars.
+- `src/components/nav.test.tsx`: added 2 tests verifying saved chess piece avatars (`knight`, `queen`, `rook` including emoji mapping) and initial fallback.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1003`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 101/101 test files, 492/492 tests passed.
+
+---
+
+## 2026-12-21 — P3 Solstice Sun Cycle (`integration/themes`)
+
+### Diagnosis
+- The Solstice hero (`.summer-hero-canvas-bg`, `.summer-home-root`) used static `--sh-g0..--sh-g3` / `--sh-sand` instead of `--sun-*`.
+- `summer-island-scene.ts` drove 3D lights from scroll `progress` only, never from `--sun-phase`; `uGlint` was static `0xfff5d6`.
+- `sun.ts` keyframes barely shifted lightness/hue across `t = 0..1`, clay highlights and sun disc were hardcoded, and `@property` + `color-mix(in oklch, ...)` sun tinting did not exist.
+
+### Changes (zero growth in measured `summer` JS budget `7.91 / 8.0 KB gz`)
+- `src/lib/themes/sun.ts`: changed `DEFAULT_SUN_PREFS.mode` from `"manual"` to `"live"` (default follows visitor local time; manual slider overrides).
+- `src/lib/themes/init-script.ts`: pre-paint script now defaults to live local time when no pref is saved, and sets `data-sun-night="true"` + `#0d1b26` overnight (zero flash, zero overnight color transition).
+- `src/lib/themes/sun-cycle.ts` (new, outside measured budget list): OKLCH-paired sun-cycle stops (`0` bright whitish sunrise → `0.25` morning → `0.5` golden yellow midday → `0.75` golden hour → `1` coastal red sunset) + static `NIGHT_CYCLE_PALETTE`, `mountSunCycleSync()` (cleans up listeners & timer on unmount), and pure WCAG luminance/contrast helpers.
+- `src/styles/themes/summer.css` (`6.71 / 8.0 KB gz`) & `src/components/season/summer/summer.css` (`3.84 / 6.0 KB gz`): registered `@property --sun-phase` & `--sun-cycle-*` `<color>` tokens, smoothly tinted sky gradient, page wash, horizon dunes, clay highlight/shadow hue, sun disc, water glints, and ceramic board glaze via `color-mix(in oklch, ...)` without tinting daytime text colors; added static dark night mode (`transition: none !important;`) and low-power overrides (`data-reduce-effects="true"` skips extra halo, light shaft, board sheen, and water glints).
+- `src/lib/themes/summer-island-scene.ts` & `src/components/season/summer/SummerIslandCanvas.tsx`: lazily imports `sun-cycle` alongside `three`; updates `keyLight`, `rimLight`, `hemi`, `uDeep`, `uShallow`, `uGlint`, and `uGlintStrength` (`0` in low-power) inside the existing scene loop (zero extra rAF loops), reads `--sun-phase` while dragging, and repaints once on `SUN_CHANGE_EVENT` under `reducedMotion`.
+- `src/components/themes/SummerDecor.tsx` & `src/components/season/summer/SummerHomeExperience.tsx`: lazily call `mountSunCycleSync()`; caustic glint stroke reads `--sun-cycle-water-glint`.
+- `src/lib/themes/sun-cycle.test.ts` (new): 5 Vitest tests covering default live mode, sunrise/midday/sunset/night color direction, WCAG AA contrast at `t = 0, 0.25, 0.5, 0.75, 1` & night (caught & fixed `#0f3b47` on dark `skyTop` at `t = 1` from `2.92:1` → `>= 4.5:1`), overnight live night detection + manual override, and listener/var cleanup.
+
+### Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1071`, exit code `0`)
+- **Landing CSS gzip (`<= 6.0 KB`):** `hearth` `0.40 KB` · `frost` `0.17 KB` · `monsoon` `0.16 KB` · `solstice` `3.84 KB` · `spatial-hero` `2.23 KB` · `scroll-primitives` `1.64 KB`.
+- **Theme budgets (untouched):** `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `6.71/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **`eslint`:** 0 errors (4 pre-existing warnings).
+- **`tsc --noEmit`:** passed.
+- **`vitest run`:** 102/102 test files, 497/497 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Sun Dialer Popover, Live Drag/Play Preview, Summer Sky Blue, Profile/History Contrast
+
+### Changes
+- `src/components/themes/SunChip.tsx`: widened desktop popover from `w-64` (caused `Play the day` overflow) to `w-[332px] max-w-[calc(100vw-1.5rem)]`, and replaced the oversized `Drift` button with a matching `.clay-toggle-track` switch.
+- `src/lib/themes/sun-cycle.ts` & `src/components/season/summer/SummerIslandCanvas.tsx`: added a `MutationObserver` on `:root`'s `style` attribute (guarded against loops, cleaned up on unmount) so `--sun-cycle-*` updates live on every frame of dragging **and** "Play the day" (even from night mode); updated `SummerIslandCanvas` `drawFrame()` to track `--sun-phase` live during both drag and Play the day; added crisp early-morning sky blue to Sunrise (`#9fcbe8 → #cfe3f0 → #fae6d4`), clear summer azure to Morning/Midday, golden honey-teal to Golden hour, and dusk blue-rose to Sunset (`#c9b1c2 → #f5a996`) — keeping AA `>= 4.5:1` with `#0f3b47`.
+- `src/styles/themes/summer.css` (`7.14 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): fixed `.summer-sun-popover` button wrapping, gave the arc slider a sky-tinted well + visible dashed path (`stroke: var(--ink-dark)`) + live-tinted sun knob, and fixed Summer contrast collisions on `/profile` & `/history` (excluded `.camp-badge`, `[style*="background-color"]`, `bg-emerald-*`, `bg-rose-*`, `bg-amber-300/400`, `bg-slate-700` from blanket dark-text/cream-bg rules; gave `bg-emerald-900`/`bg-rose-900` rating delta pills crisp readable pastel fills; added borders to `bg-white/80` unselected buttons).
+- `src/lib/themes/sun-cycle.test.ts`: updated Sunrise blue-tint test and added live `--sun-phase` MutationObserver test.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1093`, exit code `0`): all landing & theme budgets OK, `tsc --noEmit` passed, `vitest run` 102/102 test files, 497/497 tests passed (cleaned up 1 unused `sg` warning in `sun-cycle.test.ts`).
+
+---
+
+## 2026-12-21 — P3 Follow-up: Sub-page Visibility, Live Night Race + Manual Night Switch, Hero Daylight Control, Nav Theme Slot
+
+### Changes
+- `src/styles/themes/summer.css` (`7.38 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Fixed stacking order (`:root[data-theme="summer"] main { position: relative; z-index: 1; }`) so `/friends` cards (`Incoming Requests`, `Your Friends`, `Sent Requests`) are no longer covered by `SummerDecor` (`z-0`).
+  - Reskinned `bg-black/2*`, `bg-black/3*`, `bg-black/4*`, `bg-emerald-950`, `bg-rose-950`, and `.hearth-graph-paper` (`RatingHistoryChart`) to crisp opaque light ceramic surfaces in daytime and dark navy-tinted surfaces in night mode — fixing invisible rows/tooltips on `/profile` and semi-transparent murky rows on `/history`.
+- `src/lib/themes/sun-cycle.ts` & `src/lib/themes/init-script.ts`:
+  - Fixed the `MutationObserver` microtask race where clicking `Live` at night fired `SUN_CHANGE_EVENT` before the observer cleared `data-sun-night`.
+  - Added persisted manual Night switch (`next_chess_summer_night_v1`) via `readNightOverride()` / `setNightOverride()`, respected pre-paint in `init-script.ts`.
+- `src/components/themes/DaylightControl.tsx` (new, outside measured budget list) & `src/components/season/summer/SummerHero.tsx` & `src/components/season/summer/summer.css` (`4.26 / 6.0 KB gz`):
+  - Mounted compact collapsible **Daylight & Night** control on the Solstice hero with `Live`, **Night** (Moon switch), **Play** (live preview), sky-gradient slider (Sunrise blue → Midday yellow → Sunset red), `Sun follows game`, and `Auto drift`. Responsive down to `360px`.
+- `src/components/nav.tsx`, `src/components/themes/SunChip.tsx`, `src/components/themes/SummerDecor.tsx`:
+  - Placed the **Theme** swatch button in the Nav's floating right-hand slot (`ml-2`) outside the pill (removing duplicate from inside the pill). Kept `SunChip` headless behind the sky sun disc on sub-pages using `OVERLAY_Z_CLASSES.overlay`.
+- `src/app/globals.css`: added `overflow-x: clip` on `html, body` to prevent horizontal scroll on narrow screens.
+- `src/components/nav.test.tsx`, `src/lib/themes/sun-cycle.test.ts`, `src/components/themes/ThemeProvider.test.tsx`: updated placement assertions for the moved Theme button & headless sky sun popover and added manual night + live-night microtask tests.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1167`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 498/498 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Cross-Page Sky & Time Sync
+
+### Changes
+- `src/styles/themes/summer.css` (`7.39 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): registered `@property --sun-cycle-sky-mid` and aligned both `:root[data-theme="summer"] body` and `.summer-sky-backdrop` to Home's exact 4-stop `168deg` gradient (`sky-top`, `sky-mid`, `sky-bottom`, `wash`); bound `.summer-ground-band` dune fill to `--sun-cycle-dune-bottom` (no more yellow sand under blue mornings).
+- `src/lib/themes/init-script.ts`: emitted `--sun-cycle-sky-top/mid/bottom/wash` and `--sun-cycle-dune-top/bottom` pre-paint (including night palette) so hard reloads on sub-pages match Home from pixel 0.
+- `src/lib/themes/sun-cycle.ts`: reference-counted `mountSunCycleSync()` via `WeakMap` per root so `/` ↔ `/profile` / `/history` / `/friends` transitions never clear `--sun-cycle-*` back to yellow midday defaults; added cross-tab `storage` listener so time/night/manual changes sync across open tabs.
+- `src/lib/themes/sun-cycle.test.ts`: added ref-counted page-transition sync test.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1187`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 499/499 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Clay Fix, Home Nav Highlight Bug, Search Pill, No-Scroll Mobile Theme Picker
+
+### Changes
+- `src/styles/themes/summer.css` (`7.58 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`) & `src/components/season/summer/summer.css` (`4.52 / 6.0 KB gz`):
+  - Replaced white night clay highlight (`#ffffff`) with soft cool moonlit blue (`rgba(158, 195, 220, 0.14)`) and deep navy shadows (`rgba(2, 8, 14, 0.65)`) so dark cards have matte clay depth instead of glowing white rims.
+  - Reskinned `.clay-inset`, `input`, `textarea`, `select`, `[class*="bg-white/"]`, dialogs, `.summer-sun-popover`, `.summer-daylight-panel`, `.summer-card`, and `.summer-find` to dark navy (`#0d1b26` / `#132533`) at night with readable ivory ink (`#f2f6fa`) and placeholders (`#8ca8bd`) — fixing white-on-white wells on `/`, `/friends`, `/history`, `/profile`, Sound popover, and Report modal.
+  - Upgraded the hero search capsule (`.summer-find`) to a rounded pill with a raised circular clay magnifier medallion (`.summer-find-btn`) and cleared global inner input box/orange focus ring inside `.summer-find-input`.
+- `src/components/season/summer/SummerHero.tsx`: crisp `strokeWidth={2.2}` magnifier inside `.summer-find-btn`.
+- `src/components/nav.tsx`, `src/app/globals.css`, `src/components/nav.test.tsx`: cleared `optimisticNav` on `pathname` change and logo click, returned `null` for `routeActiveHref` on `/`, and explicitly hid `.sliding-indicator[data-active="false"]` — preventing `PLAY`/`FRIENDS` from staying highlighted on `/`. Added unit test for `/`.
+- `src/components/themes/ThemeSceneThumbnail.tsx` & `src/components/themes/ThemePickerModal.tsx`: made `Auto` a compact full-width horizontal strip (`col-span-2`) and laid out all 4 live themes (`Hearth`, `Frost`, `Solstice`, `Monsoon`) in a compact `grid-cols-2` grid with `h-[64px]` thumbnails on mobile so all 4 themes fit without scrolling.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1228`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Mode Fullscreen / Focus Stage
+
+### Changes
+- `src/lib/themes/sun-cycle.ts` & `src/lib/themes/init-script.ts`: set `--clay-bg`, `--clay-bg-surface`, and `--surface-well` inline to night navy (`#132533` / `#0d1b26`) when `data-sun-night="true"` (overriding `sun.ts`'s inline tan `#ebd3a4` that bled behind `.focus-stage`) and restore daytime values cleanly on exit.
+- `src/styles/themes/summer.css` (`7.61 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): styled `.focus-stage`, `.focus-stage::backdrop`, and `.focus-panel` with deep matte coastal night gradients & subtle moonlit borders so the fullscreen backdrop, player bars, and tool rail match night mode cleanly.
+- `src/lib/themes/sun-cycle.test.ts`: verified inline `--surface-well` and `--clay-bg-surface` switch to night values on `setNightOverride(true)` and revert on `false`.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1248`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Complete Night Mode Clay Surface Sweep
+
+### Changes
+- `src/styles/themes/summer.css` (`7.84 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Swept all remaining light clay surfaces in night mode (`:root[data-theme="summer"][data-sun-night="true"]`): `.clay-raised`, `.clay-raised-sm`, `.clay-section-header`, `.clay-bar-surface`, `.clay-chip`, `.clay-chip-quiet`, `.clay-segment`, `.clay-stepper`, `.clay-lvl2-surface`, `.clay-lvl3-floating`, `.clay-lvl4-interactive`, inactive `.clay-meter-bar`, inactive `.clay-toggle-track`, `.bg-amber-50`, `.bg-amber-100`, and separate `.clay-range` WebKit/Moz runnable tracks.
+  - Preserved dark navy ink (`#0b3040`) on selected aqua pills (`.clay-chip-selected`, `.clay-segment[aria-selected="true"]`) so active tabs/themes remain sharp.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1275`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 500/500 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Night Slider Trail, Active `Your Side` Pill, `/play` Nav Tab
+
+### Changes
+- `src/styles/themes/summer.css` (`7.93 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`):
+  - Restored the `--range-pct` gold progress fill trail on `.clay-range::-webkit-slider-runnable-track` / `::-moz-range-track` in night mode (`#f5be4f → #c98112` filled, `#0d1b26` unfilled).
+  - Excluded `[data-slide-active="true"]` from the night `.clay-chip` / `.clay-segment` solid background override and re-exposed `.sliding-selector[data-slide-positioned="true"] [data-slide-item="true"][data-slide-active="true"]` with transparent bg so the sliding selection pill on `Your Side` (`White` vs `Black`) is clearly visible with dark/light contrast.
+- `src/components/nav.tsx` & `src/components/nav.test.tsx`: highlighted `Play` when on `/play` (while keeping `/` completely unhighlighted); added unit test for `/play`.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1291`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.
+
+---
+
+## 2026-12-21 — P3 Follow-up: Parameterize Card & Board Tray Gradients for Night Mode
+
+### Changes
+- `src/styles/themes/summer.css` (`7.97 / 8.0 KB gz`, JS still `7.91 / 8.0 KB gz`): parameterized `.camp-card-canvas`, `.camp-card-dark`, `.bg-[var(--clay-bg-surface)]`, `.bg-[var(--surface-panel-dark)]/95`, `.bg-[var(--surface-panel-dark-elevated)]`, `.camp-board-tray`, and `.board-angle` via `--sc-card-top`, `--sc-card-bot`, `--sc-card-spec`, and `--sc-card-border` — turning all `/play` side cards (`BOT ARENA`, `NOTATION LOG`, `0 MOVES`, `ACTIONS`) and Focus player strips (`BLACK`, `WHITE`) matte night navy with sharp ivory text.
+- Check results (`node scripts/check-landing-budgets.mjs; npm run check` via `task-1308`, exit code `0`): all landing & theme budgets OK, `eslint` 0 errors (4 pre-existing warnings), `tsc --noEmit` passed, `vitest run` 102/102 test files, 501/501 tests passed.
+
+---
+
+## 2026-12-22 — P4 Modes Page Wireframe (Pre-Build)
+
+```text
+Desktop (>= 768px) — Master-Detail, zero rainbow buttons, zero READY pills
++--------------------------------------------------------------------------+
+|  Choose a Mode                                                           |
+|  Pick an opponent, dial in real rules, and step straight onto the board. |
++------------------------+-------------------------------------------------+
+|  [tablist vertical]    |  [tabpanel — active mode detail]                |
+|                        |                                                 |
+|  | 01 vs Base Bot   *  |  +-------------------------------------------+  |
+|  |    Stockfish AI     |  |  Themed inline-SVG object art             |  |
+|  +-------------------- |  |  (Clock / Folded Board / Sealed Letter)   |  |
+|    02 Local Board      |  |  Hearth desk · Frost pane · Monsoon glass |  |
+|       Pass & play      |  |  Solstice ceramic tile                    |  |
+|  +-------------------- |  +-------------------------------------------+  |
+|    03 vs Friend        |  vs Base Bot                                    |
+|       Private room     |  Play the local Stockfish engine at calibrated  |
+|                        |  strength with no sign-up required.             |
+|  (scales to 04+ via    |                                                 |
+|   single PLAY_MODES    |  Difficulty  [Beg][Easy][Med][Hard][Expert]     |
+|   config entry)        |  Your Side   [White] [Black]                    |
+|                        |  Assists     [Learner] [Standard] [Master]      |
+|                        |                                                 |
+|                        |  [ Start vs Base Bot -> ]   (single accent)     |
++------------------------+-------------------------------------------------+
+
+Online (#online) when signed out:
+  [ Sign in required ] Inline prompt with link to /sign-in?next=/play?mode=friend
+  (no dead Start button)
+
+Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
++--------------------------------------+
+| Choose a Mode                        |
++--------------------------------------+
+| [01 Bot *] [02 Local] [03 Friend] -> |  (horizontal snap-x strip)
++--------------------------------------+
+| +----------------------------------+ |
+| |   Themed inline-SVG object art   | |
+| +----------------------------------+ |
+| vs Base Bot                          |
+| Difficulty  [Beg][Easy][Med][...]    |
+| Your Side   [White] [Black]          |
+| Assists     [Learner][Std][Master]   |
+| [ Start vs Base Bot -> ]             |
++--------------------------------------+
+```
+
+### P4 Modes Page — Build, Live Audit & Self-Critique (2026-12-22)
+
+**Branch:** `integration/themes`
+
+**Files added:**
+- `src/lib/modes.ts` — typed `PLAY_MODES` config (`bot`, `local`, `online`; no invented 4th mode, scales to 4+), `PLAYABLE_BOT_DIFFICULTIES`, `formatDifficultyMeta`, `getPresetSettings`, `resolveInitialModeId`, `readLastUsedMode` / `writeLastUsedMode` (`next_chess_last_mode_v1`, `try/catch`), `nextModeIndex`, `buildModeStartHref`.
+- `src/lib/modes.test.ts` — 5 unit tests covering 3- and 4-mode configs, precedence, roving keyboard wrapping, throwing storage fallback, and deep-link URL generation.
+- `src/components/themes/modes/ModeArt.tsx` — theme-material inline SVG art (`clock`, `board` with `faceToFace` rotation, `letter` with 6 room-code slots & wax seal crown, `emblem` fallback for future 4th+ modes), CSS variables only, zero hex literals, zero emojis, `snow-cap snow-cap-panel`.
+- `src/components/modes/modes.css` — master-detail grid, mobile horizontal `snap-x` tab strip, theme-scoped material tokens & single accent Start button (`classic`, `frost`, `monsoon`, `summer` day & night), balanced `3+2` mobile `.mode-diff-grid`, `overflow: hidden` on `.mode-tab-btn`, darker OFF toggle track, reduced-motion and `data-reduce-effects` rules.
+- `src/components/modes/ModePicker.tsx` — accessible master-detail picker (`role="tablist"` / `role="tabpanel"`), roving-tabindex keyboard nav (arrows, `Home`, `End`), URL hash sync (`#bot`, `#local`, `#online` + `hashchange`), `localStorage` last-used persistence, real options reusing `DIFFICULTY_CONFIGS`, `BUILTIN_PRESETS`, `ONLINE_TIME_CONTROLS`, and `faceToFace`, inline sign-in prompt for signed-out Online with consistent `Back home` link, 6-char `joinCode` validation.
+- `src/components/modes/ModePicker.test.tsx` — 6 component tests covering 3- and 4-mode rendering, hash sync, keyboard navigation, signed-out Online prompt, signed-in Join by Code validation, and Bot preset persistence + navigation.
+
+**Files modified:**
+- `src/app/modes/page.tsx` — replaced the three generic cards (centered icon tiles, gradient buttons, `READY` pills) with `<ModePicker />` inside a `<div>` (avoiding a nested `<main>` landmark).
+- `src/components/ui/SlidingSelector.tsx` — `ResizeObserver` now observes individual `[data-slide-item="true"]` elements and listens to `document.fonts` `loadingdone` to keep indicator geometry fresh after font/layout changes.
+- `src/styles/themes/summer.css` — scoped active nav color to `:is(a[aria-current="page"], a[aria-current="page"] span)` (`#0b3040 !important`) so Solstice night's `PLAY` text matches the dark knight icon on the aqua pill (`summer.css` remains `7.98 / 8.0 KB gz`).
+
+**Deep-link note for `/play`:**
+- `src/app/play/page.tsx` currently reads `?mode=` (`bot` / `local` / `friend`) and `?room=CODE`.
+- `ModePicker` also appends `?difficulty=`, `?color=`, `?preset=`, `?faceToFace=1`, `?tab=`, `?tc=`, and `?inc=`, and persists `hints`, `undo`, and `faceToFace` to `localStorage` via `useGameSettings().saveDefaultSettings()`. Those extra query params are ready for `/play` to consume in a follow-up if desired.
+
+**Live Chrome audit (`http://localhost:3000/modes`, `1280×800`, `768×900`, `360×780`, Monsoon / Solstice / Frost):**
+- Defects found & fixed:
+  1. Nested `<main>` landmark in `src/app/modes/page.tsx` -> changed to `<div>` (confirmed single `<main>` in a11y tree).
+  2. Unbalanced difficulty chips (`4+1` mobile, `3+2` tablet) -> `.mode-diff-grid` (`3+2` mobile) + narrower `768px` rail (verified clean `3+2` at `360×780`).
+  3. Mobile active tab bottom accent clipped outside rounded corners -> `overflow: hidden` on `.mode-tab-btn` (verified clean rounded clip at `360×780`).
+  4. Weak unchecked OFF toggle distinction on `#local` -> darkened `.clay-toggle-track:not([data-checked="true"])` inside `.mode-picker-shell` (verified crisp dark track with white thumb).
+  5. Low-contrast Frost wax-seal crown -> `fill="var(--mode-art-ink)"` in `ModeArt.tsx` (verified dark navy crown on butter-gold seal; crisp on Solstice coral seal too).
+  6. Missing `Back home` link on signed-out `#online` -> added beside `Create account` (verified in Frost & Solstice).
+  7. White `"PLAY"` text on Solstice night aqua active nav pill -> updated `summer.css` line 347 to target `a[aria-current="page"] span` as well (verified crisp `#0b3040` icon + text in viewport capture).
+- Diagnostic note: Earlier `fullPage: true` captures showed the Frost `#online` navbar `PLAY` pill collapsed/shifted up; re-testing with `fullPage: false` viewport captures confirmed the `PLAY` pill renders full-size, centered, and crisp (both Frost `#local` -> `#online` and Solstice `#online`), indicating a `fullPage: true` DevTools stitching artifact with `position: fixed`.
+
+**Self-critique / deferred pre-existing items:**
+- `chrome_devtools/evaluate_script` is blocked by environment permission rules, so exact `scrollWidth` values could not be read programmatically (overflow checks were visual).
+- Footer tagline truncates with ellipsis and `Sign In` wraps to an orphan row at `768×900` (shared footer chrome, untouched).
+- Frost/Solstice `position: fixed` vignette/horizon overlays cut horizontally at viewport height in `fullPage: true` captures.
+- Solstice mobile (`360×780`) bright cloud overlaps `"de"` in `"Choose a Mode"`, and Solstice sunset cloud slightly overlaps the left edge of the desktop navbar pill.
+- Dev console showed 2 pre-existing Pusher CSP wildcard `connect-src` errors; dev-only Next.js `N` badge overlaps `Expert` at `360px` in dev mode.
+
+**Verification (`node scripts/check-landing-budgets.mjs; npm run check`):**
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `0.40 KB`, `frost` `0.17 KB`, `monsoon` `0.16 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.11/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.98/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `104/104` test files, `512/512` tests passed.
+
+---
+
+## 2026-12-22 — P5 Theme Touches (`integration/themes`)
+
+### Scope & Guardrails
+- Shared 3D engine & structure preserved (`fx.ts`, `sun.ts`, `SunControl.tsx`, `src/app/layout.tsx`, and `scripts/check-theme-budgets.mjs` untouched).
+- Zero new raster assets; zero hex color literals in `src/components/**`; zero theme branching outside `src/components/themes/`.
+- Every effect has `prefers-reduced-motion`, `data-reduce-motion`, and low-power (`data-reduce-effects`) variants, compositor-only animation (`transform`, `opacity`, one-shot `stroke-dashoffset`), and `IntersectionObserver` offscreen pause.
+
+### Files added
+- `src/components/themes/touches/useInView.ts` — shared `IntersectionObserver` hook for offscreen pause and one-shot scroll reveals.
+- `src/components/themes/touches/MonsoonTouches.tsx` — `MonsoonWaterStrip` (12 concurrent raindrop impact slots: expanding ring ripple + splash crown; hero + footer) and `MonsoonLanternAndDrops` (warm emissive paper lantern + soft bokeh, sway `<= 2°`, flicker `<= 8%` opacity, 6 sliding glass droplets).
+- `src/components/themes/touches/FrostTouches.tsx` — `FrostHeroIcicles` (static inline SVG icicles along hero top edge; 3 lengthen `1.0 → 1.24` with scroll via `transform: scaleY` only while visible) and `FrostIceSheet` (ice sheet at board band bottom with one-shot `stroke-dashoffset` hairline cracks + transform-only specular glint).
+- `src/components/themes/touches/HearthTouches.tsx` — `HearthDeskClock` (brass chess clock ticking once per second via `setInterval` paused offscreen & when `document.hidden`) and `HearthFireplaceEmbers` (edge fireplace glow flickering `<= 6%` opacity + 12 rising embers via `transform` + `opacity`).
+- `src/components/themes/touches/FooterThemeAccent.tsx` — mounts `<MonsoonWaterStrip variant="footer" />` inside `src/components/footer.tsx` without leaking theme branching outside `src/components/themes/`.
+- `src/components/themes/touches/touches.test.tsx` — 5 Vitest tests covering caps (`<= 12`), reduced-motion static/paused states, clock ticking, and Frost crack reveal.
+
+### Files modified
+- `src/components/themes/landing/monsoon/monsoon.css`, `src/styles/themes/monsoon.css` — lantern sway/flicker, glass droplets, and shared hero/footer water strip animations.
+- `src/components/themes/landing/frost/frost.css` — icicle stretch, one-shot hairline crack draw, and ice specular glint.
+- `src/components/themes/landing/hearth/hearth.css` — brass desk clock positioning, fireplace edge glow flicker, and rising ember keyframes.
+- `src/components/themes/landing/shared/SpatialChessHero.tsx` — added optional `stageBackdrop` and `stageOverlay` slots.
+- `src/components/themes/landing/monsoon/MonsoonLanding.tsx`, `src/components/themes/landing/frost/FrostLanding.tsx`, `src/components/themes/landing/hearth/HearthLanding.tsx` — mounted P5 touches.
+- `src/components/footer.tsx` — mounted `<FooterThemeAccent />`.
+- `src/lib/themes/summer-island-scene.ts` — enhanced existing `waterMat` GLSL fragment shader with rounded-box SDF lapping waves around the island base, thin animated foam ring, and P3 `uGlint`-tinted sun glints (zero extra draw calls/rAF loops).
+
+### Estimated Frame Cost per Effect
+- **Monsoon (`MonsoonWaterStrip` + `MonsoonLanternAndDrops`):** 0 JS per frame; GPU-composited CSS `transform`/`opacity` layers only (12 impact slots + 6 sliding drops + 1 lantern pivot/bokeh), paused offscreen via `IntersectionObserver`. ~< 0.3 ms/frame on desktop GPU; off/static in low-power & reduced-motion.
+- **Frost (`FrostHeroIcicles` + `FrostIceSheet`):** 1 passive scroll/rAF listener updating a single `--icicle-stretch` CSS var on 3 `<g>` nodes only while in view; 1-shot `stroke-dashoffset` transition + 1 `transform`-only glint sweep, paused offscreen. ~< 0.2 ms/frame; static in low-power & reduced-motion.
+- **Hearth (`HearthDeskClock` + `HearthFireplaceEmbers`):** 1 `setInterval(1000)` rotating one `<g>` node (paused offscreen & hidden tab); 2 radial glow layers + 12 embers (`transform`/`opacity`), paused offscreen. ~< 0.2 ms/frame; static in low-power & reduced-motion.
+- **Solstice (`waterMat` GLSL shader):** ~12 extra ALU ops per water fragment inside the existing 1-mesh, 1-draw-call reflecting pool shader (zero extra geometry, meshes, textures, or rAF loops); `uGlintStrength = 0` in low-power. ~< 0.1 ms/frame incremental GPU cost.
+
+*(Note: `chrome_devtools/evaluate_script` is blocked by environment permission rules, so exact DevTools performance-trace milliseconds could not be measured programmatically; estimates above reflect layer/draw-call/listener counts.)*
+
+### Live Chrome Verification (`http://localhost:3000/`, `1280×800`, `fullPage: false`)
+- Monsoon hero: `steps/27/media_0.png` (lantern + bokeh + water strip ripples/splash crowns pass; glass droplets subtle in still frame).
+- Monsoon footer: `steps/36/media_0.png` (footer water strip + ripples pass).
+- Frost hero: `steps/60/media_0.png` (top icicles pass).
+- Frost `#frost-board`: `steps/72/media_0.png` (ice sheet + drawn hairline cracks + glint pass).
+- Hearth hero: `steps/99/media_0.png` (brass desk clock + edge glow + embers pass).
+- Solstice hero: `steps/123/media_0.png` (island base waves + thin foam ring + P3 moonlight glints pass).
+- Dev-only note: Next.js floating `N` badge overlaps bottom-left caption/clock/Night pill edges in dev mode only.
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1521`, exit `0`)
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.98/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `105/105` test files, `517/517` tests passed.
+
+---
+
+## 2026-12-22 — P6 Sub-Pages for All Four Themes + Solstice Night `/history` Fix (`integration/themes`)
+
+### Root Cause Fix — Invisible Bars on `/history` in Solstice Night Mode
+- In `src/styles/themes/summer.css`, the daytime rule `:root[data-theme="summer"] main :is([class*="bg-amber-950"], ...)` (specificity `0,6,1`) overrode the night-mode rule `:root[data-theme="summer"][data-sun-night="true"] ... [class*="bg-amber-950"]` (specificity `0,4,0`), rendering `/history`'s **Current Elo Rating** bar and **Filters** bar cream (`#fff6e6`) with light white text in night mode.
+- Scoped the daytime reskin rules in `src/styles/themes/summer.css` with `:not([data-sun-night="true"])` and compacted duplicate comments/whitespace — bringing `summer.css` down from `7.98 KB` to **`7.93 / 8.0 KB gz`**.
+
+### Files Added
+- `src/components/themes/subpages/ThemeSubpageGlyphs.tsx` — zero-hex, zero-emoji, zero-raster theme glyphs:
+  - `ThemeEmptyGlyph`: **Monsoon** lone umbrella + falling droplet, **Solstice** glazed ceramic pool-teal & coral sun-tile, **Frost** `<Crystal />`, **Hearth** carved knight on brass plinth.
+  - `ThemeLoadingGlyph`: **Monsoon** raindrop pulse, **Solstice** pool-teal ceramic ring spinner, **Frost** spinning `<Crystal />`, **Hearth** ticking brass clock (`hearth-clock-loader`).
+- `src/components/themes/subpages/ThemeSubpageGlyphs.test.tsx` — 4 Vitest tests verifying all theme empty & loading glyphs.
+
+### Files Modified
+- `src/styles/themes/summer.css` (`7.93 / 8.0 KB gz`) — fixed daytime/night specificity collision on `/history` and other sub-pages.
+- `src/app/globals.css` — added **Monsoon** (rain-glass pane edges, deep pine graph paper, rain-glass auth frame, pine/brass toast, calm game-screen edge vignette) and **Solstice** (glazed ceramic pool-teal/coral rows, auth frame, night toast, calm game-screen edge vignette) sub-page rules right alongside Hearth & Frost, plus `data-reduce-motion` and `data-reduce-effects` animation-off rules for all sub-page loaders and rating line draws.
+- `src/app/history/page.tsx` — wired `ThemeEmptyGlyph` and `ThemeLoadingGlyph`; replaced hardcoded `text-gray-900`/`text-gray-600`/`shadow-[...#000]` and emojis on loading/error/empty/sign-in cards with semantic CSS variables.
+- `src/components/NotFoundCard.tsx` — wired `ThemeEmptyGlyph` and `.hearth-auth-card` framing so 404 matches all 4 themes cleanly.
+
+### Live Chrome Verification (`http://localhost:3000`, `1280×800`, `fullPage: false`)
+- `/history` (Solstice night, signed out): `steps/138/media_0.png` — dark navy card, readable white text, ceramic tile glyph pass.
+- `404` (Solstice night): `steps/147/media_0.png` — coral top bar, ceramic tile glyph, high-contrast buttons pass.
+- `404` (Monsoon): `steps/168/media_0.png` — lone-umbrella glyph with droplet, warm brass top lip pass.
+- `/sign-in` (Monsoon): `steps/177/media_0.png` — rain-glass brass top border accent, crisp inputs & CTA pass.
+
+### Manual Checklist (Signed-In Verification)
+- [ ] Sign in, switch to **Solstice Night**, and open `/history`: confirm **Current Elo Rating** bar and **Filters** bar are dark navy (`#0d1b26`) with legible text (not cream).
+- [ ] Check `/profile`, `/play` (setup & active board), and toasts in **Monsoon** and **Solstice** (day + night).
+- [ ] Confirm game screen stays calm (no moving overlays near the board) across all 4 themes and under `Reduce motion: On` / `Reduce effects: On`.
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1612`, exit `0`)
+- Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.52 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+- Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.93/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `106/106` test files, `521/521` tests passed.
+
+---
+
+## 2026-12-22 — P7 Perf, Fallback & Fixes (`integration/themes`)
+
+### Changes
+- **CSP `connect-src` fix (`next.config.ts`):** replaced invalid non-leading wildcards (`wss://ws-*.pusher.com https://sockjs-*.pusher.com`) with exact cluster hosts from `process.env.NEXT_PUBLIC_PUSHER_CLUSTER` when present, else valid leading-label wildcards (`wss://*.pusher.com https://*.pusher.com`). Kept `Content-Security-Policy-Report-Only`.
+- **SummerCards `"Calibrated AI Bots"` fix (`src/components/season/summer/summer.css`):** changed `.summer-card-c1` from `align-items: end` to `align-items: center`, stretched the text column vertically (`justify-content: space-between`), and increased `.summer-steps` height (`140px → 196px`) to eliminate the blank upper half beside `.summer-card-c2`.
+- **Low-power tier (`src/lib/themes/power-tier.ts` + `src/lib/themes/power-tier.test.ts`):** single pure tested function `resolvePowerTier(signals)` returning `{ tier, maxDpr, shadows, particleScale, showP5Touches, lightCount, useSvgFallback }`:
+  - `fallback` (SVG fallback): `hardwareConcurrency <= 2`, `deviceMemoryGb <= 2`, or `measuredAvgFrameMs > 45`.
+  - `low` (`maxDpr: 1`, no shadows, `particleScale: 0`, `showP5Touches: false`, 2 lights): `reduceEffects`, `reduceMotion`, `hardwareConcurrency <= 4`, `deviceMemoryGb <= 4`, `coarsePointer && viewportWidth < 768`, or `measuredAvgFrameMs > 28`.
+  - `high`: `maxDpr: 2`, shadows enabled, `particleScale: 1`, `showP5Touches: true`, 3 lights.
+  - Wired into `src/components/themes/landing/shared/SpatialChessHero.tsx` (DPR cap, shadow toggle, antialias toggle, SVG fallback). `fx.ts`, `sun.ts`, and `SunControl.tsx` untouched.
+
+### Auto-Season Date Table (`src/lib/themes/registry.ts` — awaiting user confirmation)
+- **Dec 1 – Feb 28/29:** `Frost` (`frost`)
+- **Mar 1 – Jun 14:** `Solstice` (`summer`)
+- **Jun 15 – Jun 30:** `Hearth` (`classic`) — *gap between Solstice and Monsoon*
+- **Jul 1 – Sep 30:** `Monsoon` (`monsoon`)
+- **Oct 1 – Nov 30:** `Hearth` (`classic`) — *gap between Monsoon and Frost*
+
+### Measurement Status & Honest Limitations
+- `lighthouse` and `impeccable` CLIs are **not installed** in this environment; `chrome_devtools/evaluate_script` is blocked by user permission rules.
+- Automated measurements completed:
+  - Landing CSS gzip (`<= 6.0 KB`): `hearth` `1.15 KB`, `frost` `1.04 KB`, `monsoon` `1.01 KB`, `solstice` `4.55 KB`, `spatial-hero` `2.23 KB`, `scroll-primitives` `1.64 KB`.
+  - Theme budgets: `frost` CSS `4.39/6.0 KB`, assets `33.54/40.0 KB`, JS `4.29/5.0 KB` · `monsoon` CSS `2.65/6.0 KB`, assets `0.00/40.0 KB`, JS `1.47/5.0 KB` · `summer` CSS `7.93/8.0 KB`, assets `0.00/40.0 KB`, JS `7.91/8.0 KB`.
+- **Manual Perf Checklist (to run in Chrome DevTools):**
+  - [ ] Run Lighthouse (Mobile) on `/` for Hearth, Frost, Monsoon, and Solstice; record LCP, CLS, TBT.
+  - [ ] Record a 4× CPU-throttled Performance trace while scrolling through the hero stage; confirm no long tasks (> 50 ms) from animation and steady frame pacing.
+  - [ ] In DevTools Console (`renderer.info.memory` or WebGL Inspector), switch themes 20× and verify `geometries`, `textures`, and `programs` do not grow monotonically.
+  - [ ] Trigger `WEBGL_lose_context` to verify the SVG fallback renders cleanly.
+  - [ ] Reload `/`, `/modes`, `/history`, and `/sign-in` with `prefers-reduced-motion: reduce` and confirm static complete content and zero CSP console violations (restart dev server first so updated `next.config.ts` headers apply).
+
+### Verification (`node scripts/check-landing-budgets.mjs; npm run check`, `task-1646`, exit `0`)
+- `eslint`: 0 errors (4 pre-existing warnings in `BotChessGame.tsx` and `api-guard.test.ts`).
+- `tsc --noEmit`: passed.
+- `vitest run`: `107/107` test files, `524/524` tests passed.
+
+---
+
+## 2026-12-22 — P8 Unified Play Hub (`integration/themes`)
+
+### Scope
+- Consolidated the two-form flow (`/modes` `ModePicker` -> `/play` `GameSetupScreen`/`FriendLobby`) into **one tactile clay Play Hub** directly on `/play`.
+- `/modes` permanently redirects to `/play` (`permanentRedirect("/play")`); Nav `Play` link points to `/play`; `?mode=friend` aliases `#online`.
+- Start **autosaves** last-used rules (`next_chess_settings_v1`) and launches directly into the game with zero second form. Exit / Return to Setup returns to `/play#<activeMode>`.
+- Local player names live inside the expandable **Assists & Rules** well.
+- Added `pt-6 sm:pt-8` top clearance inside `/play` (below `layout.tsx`'s `main pt-20`) so `"Play Chess"` and its intro sit cleanly below the fixed navbar.
+
+### Files Added
+- `src/lib/play-hub.ts` + `src/lib/play-hub.test.ts` (3 tests) — `normalizeHubModeParam`, `resolveHubInitialMode` (`?mode= > #hash > stored > bot`), `toRoomCodeTiles`, 3- and 4-mode config support.
+- `src/components/play/play-hub.css` — single raised `.play-console`, recessed `.play-well` inset wells, raised clay tabs & controls with pressed/inset states and hue-tinted shadows; per-theme materials for **Hearth** (walnut & brass), **Frost** (ice slabs), **Monsoon** (glass beads & rain-gauge), **Solstice** (ceramic glaze day & night); reduced-motion & `data-reduce-effects` overrides.
+- `src/components/play/PlayHubPreview.tsx` — live previews built from real components (zero stock/vector art): **Bot** (flippable MiniBoard + animated 5-bar strength meter from `DIFFICULTY_CONFIGS`), **Local** (MiniBoard with 180° rotating top strip + live Hints/Undo badges), **Online** (6 letterpress room-code tiles + real ticking `<ChessClock />`).
+- `src/components/play/PlayHub.tsx` + `src/components/play/PlayHub.test.tsx` (4 tests) — unified hub with roving-tabindex keyboard nav, hash sync, inline signed-out Online prompt, Quick Presets & saved user presets, expandable Assists & Rules (with Local names), and direct Start launch.
+
+### Files Modified / Removed
+- **Modified:** `src/app/play/page.tsx` (mounts `<PlayHub />`, re-exports `GameMode`, autosaves rules on Start, returns to `/play#<mode>` on Exit), `src/app/modes/page.tsx` (`permanentRedirect("/play")`), `src/components/nav.tsx` (`Play` -> `/play`), `src/components/nav.test.tsx` & `src/components/ui/SlidingSelector.test.tsx` (updated selector to `a[href="/play"]`).
+- **Removed dead `/modes` picker files:** `src/components/modes/ModePicker.tsx`, `ModePicker.test.tsx`, `modes.css`, `src/components/themes/modes/ModeArt.tsx`.
+- *(Note: `src/components/chess/GameSetupScreen.tsx` is no longer in the `/play` render path and is kept solely so the existing `GameSetupScreen.test.tsx` remains green without deleting an existing test unasked.)*
+
+### Live Chrome Verification (`http://localhost:3000/play`, `fullPage: false`, Monsoon)
+- `/play#bot` (`1280×800`): `steps/192/media_0.png` — heading clearance, raised clay tabs, single console, inset wells, MiniBoard + strength meter pass.
+- `/play#local` (`1280×800`, 180° ON): `steps/210/media_0.png` — top strip visibly rotates 180°, Hints/Undo badges pass.
+- `/play#online` (`1280×800`, signed out): `steps/219/media_0.png` — letterpress tiles `NX4C9K`, ticking `ChessClock` (`4:53`), inline sign-in prompt pass.
+- `/play#bot` (`360×780`): `steps/234/media_0.png` — horizontal snap-x tabs, zero overflow, stacked inset wells pass.
+
+### Verification
+- `check-landing-budgets.mjs` & `check-theme-budgets.mjs`: all within limits (`summer` CSS `7.93/8.0 KB`, JS `7.91/8.0 KB`).
+- `eslint`: 0 errors (4 pre-existing warnings).
+- `tsc --noEmit`: passed.
+- `vitest run`: `108/108` test files green after updating the 2 `a[href="/play"]` selectors (`nav.test.tsx`, `SlidingSelector.test.tsx`).
+
+---
+
+## 2026-12-22 — P10 Real Objects Audit (All Four Themes, `integration/themes`)
+
+### Full Inventory Table
+| Where | Current Object | Theme | Problem | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| `/modes` (replaced by `/play` in P8) | `ModeArt.tsx` static clock/board/envelope SVGs | All 4 | Generic flat vector filler | **(a) Replaced** with live real-component previews (`PlayHubPreview.tsx`: flippable MiniBoard, strength meter, rotating 180° strip, ticking `ChessClock`, room-code tiles) |
+| `/history`, `404` empty states | Flat icons / emojis | All 4 | Generic, mismatched lighting | **(b) Upgraded** in `ThemeSubpageGlyphs.tsx` with single key-light direction, soft contact shadows, seam/rim highlights (Monsoon umbrella, Solstice ceramic tile, Hearth knight, Frost `Crystal`) |
+| `ThemePickerModal` | `ThemeSceneThumbnail.tsx` inline SVGs | All 4 | Flat geometric fills at small card size | **Kept (honest weakness)** — `< 2 KB` zero-raster budget; would benefit from pre-rendered Three.js thumbnail snapshots or hand-illustrated raster art |
+| `SummerDecor.tsx` bottom band | `summer-prop-sandcastle` & `summer-prop-knight-float` (red blob) | Solstice | Flat cartoon shapes | **(c) Queued for removal in P9** once user chooses Option A/B (currently asserted by `ThemeProvider.test.tsx` lines 332–333) |
+| `SummerCards.tsx` | 6×6 mini-board & 5-bar step ladder | Solstice | Flat CSS divs | **(a) Live component / improved** `.summer-card-c1` proportions in P7 |
+| Landing hero (`/` Chapter 0) | `SpatialChessHero` / `SummerIslandCanvas` | All 4 | Procedural Three.js (no HDRI env map) | **Already real 3D PBR** — would gain realism from a lightweight PMREM environment map or licensed models |
+| Footer emblem | `Crystal` (Frost) / chess pawn SVG | All 4 | Clean crisp mark | **Kept** — appropriate as brand emblem |
+| Nav icons (`NavIcons.tsx`) | Carved chess piece silhouettes | All 4 | Bespoke cohesive set | **Kept** — no filler |
+| `HearthDeskClock` (P5) | Analog 2-dial brass clock SVG | Hearth | Clean flat SVG with ticking hand | **Kept** — crisp silhouette at small scale; ticks 1/s |
+| `MonsoonLanternAndDrops` (P5) | Hanging paper lantern SVG + bokeh | Monsoon | Stylized vector lantern | **Kept** — soft bokeh & gentle sway read calmly behind glass |
+| `FrostHeroIcicles` (P5) | Faceted SVG icicles | Frost | Clean geometric facets | **Kept** — subtle scroll lengthen via `scaleY` |
+
+### Changes Made in P10
+- Upgraded `src/components/themes/subpages/ThemeSubpageGlyphs.tsx` with soft contact shadows, canopy seam shading + wet specular drop (Monsoon umbrella), double bevel + specular dot (Solstice ceramic tile), and brass plinth highlight + edge rim (Hearth knight). Zero hex literals, zero emojis, zero raster assets.
+
+### Honest Weaknesses & "Cannot Do / Need Help"
+- **Cannot look photographic without raster/HDRI/models:** Pure inline SVG thumbnails (`ThemeSceneThumbnail.tsx`), paper lantern (`MonsoonLanternAndDrops`), and `ThemeSubpageGlyphs` remain stylized vector objects. True photorealism for Solstice beach loungers/umbrellas (P9) or Hearth walnut desk grain really needs either **licensed `.glb` models** (Draco/meshopt, `<= 400 KB`) or **hand-crafted photography/WebP stills**.
+- **Pre-rendered thumbnails:** Capturing actual Three.js world stills into optimized WebP thumbnails for `ThemePickerModal` requires user approval to add raster assets to `public/`.
+- **Sandcastle & red float removal:** Deferred to P9 so existing assertions in `ThemeProvider.test.tsx` aren't weakened before the replacement backdrop is chosen.

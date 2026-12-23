@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useSound } from "@/components/audio/AudioProvider";
 
 interface ChessClockProps {
   /** Remaining time in milliseconds */
@@ -30,10 +31,18 @@ export function ChessClock({
   color,
   compact = false,
 }: ChessClockProps) {
+  const { playSound } = useSound();
+  const playSoundRef = useRef(playSound);
+  useEffect(() => {
+    playSoundRef.current = playSound;
+  }, [playSound]);
   const [displayMs, setDisplayMs] = useState(timeMs);
   const [prevTimeMs, setPrevTimeMs] = useState(timeMs);
   const lastTickRef = useRef<number | null>(null);
   const timedOutRef = useRef(false);
+  // Fire lowTime strictly once per player per game (never re-arm on increment bounce)
+  const lowTimeFiredRef = useRef(false);
+  const lastClockTickSecRef = useRef<number | null>(null);
 
   // Sync display synchronously when external timeMs prop updates
   if (timeMs !== prevTimeMs) {
@@ -61,6 +70,17 @@ export function ChessClock({
 
       setDisplayMs((prev) => {
         const next = Math.max(0, prev - elapsed);
+        if (next > 0 && next <= 10_000 && !lowTimeFiredRef.current) {
+          lowTimeFiredRef.current = true;
+          playSoundRef.current("lowTime");
+        }
+        if (next > 0 && next <= 5_000) {
+          const sec = Math.ceil(next / 1000);
+          if (lastClockTickSecRef.current !== sec) {
+            lastClockTickSecRef.current = sec;
+            playSoundRef.current("clockTick");
+          }
+        }
         if (next <= 0 && !timedOutRef.current) {
           timedOutRef.current = true;
           onTimeout?.();

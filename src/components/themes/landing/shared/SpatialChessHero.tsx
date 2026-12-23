@@ -1,0 +1,434 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { chapterIndex } from "@/lib/scroll/math";
+import { readBrowserPowerSignals, resolvePowerTier } from "@/lib/themes/power-tier";
+import {
+  SPATIAL_THEME_PRESETS,
+  type SpatialThemeId,
+} from "@/lib/themes/spatial-chess-presets";
+import {
+  interpolatePresetBg,
+  type SpatialChessSceneHandle,
+} from "@/lib/themes/spatial-chess-scene";
+import "./spatial-hero.css";
+
+interface SpatialChessHeroProps {
+  themeId: SpatialThemeId;
+  reducedMotion: boolean;
+  watermark?: string;
+  boardSectionId: string;
+  stageBackdrop?: React.ReactNode;
+  stageOverlay?: React.ReactNode;
+}
+
+function SpatialFallbackSvg() {
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 420 260" className="w-full max-w-[420px] h-auto" fill="none">
+        <polygon points="210,72 372,138 210,204 48,138" fill="var(--board-frame-border)" opacity="0.45" />
+        <polygon points="210,60 364,122 210,184 56,122" fill="var(--board-sq-dark)" />
+        <polygon points="210,68 348,122 210,176 72,122" fill="var(--board-sq-light)" />
+        <polygon points="210,68 279,95 210,122 141,95" fill="var(--board-sq-dark)" opacity="0.86" />
+        <polygon points="210,122 279,149 210,176 141,149" fill="var(--board-sq-dark)" opacity="0.86" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Reusable full-bleed scroll-driven 3D Staunton chessboard hero for Hearth, Frost,
+ * and Monsoon — matching Solstice's exact box-free spatial craftsmanship while
+ * reusing the single lazy Three.js dependency.
+ */
+export function SpatialChessHero({
+  themeId,
+  reducedMotion,
+  watermark,
+  boardSectionId,
+  stageBackdrop,
+  stageOverlay,
+}: SpatialChessHeroProps) {
+  const preset = SPATIAL_THEME_PRESETS[themeId];
+  const storyRef = useRef<HTMLElement | null>(null);
+  const bgRef = useRef<HTMLDivElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef(0);
+  const chapterRef = useRef<0 | 1 | 2>(0);
+  const [chapter, setChapter] = useState<0 | 1 | 2>(0);
+  const [fallback, setFallback] = useState(false);
+
+  // Scroll progress tracking (ONE passive scroll/resize + rAF listener, zero per-frame React renders)
+  useEffect(() => {
+    let rafId: number | null = null;
+
+    const applyProgress = () => {
+      rafId = null;
+      const storyEl = storyRef.current;
+      const bgEl = bgRef.current;
+      if (!storyEl || !bgEl) return;
+
+      const total = Math.max(1, storyEl.offsetHeight - window.innerHeight);
+      const rect = storyEl.getBoundingClientRect();
+      const nextP = Math.min(1, Math.max(0, -rect.top / total));
+      progressRef.current = nextP;
+
+      const [g0, g1, g2] = interpolatePresetBg(preset, nextP);
+      bgEl.style.setProperty("--sp-bg0", g0);
+      bgEl.style.setProperty("--sp-bg1", g1);
+      bgEl.style.setProperty("--sp-bg2", g2);
+
+      const nextChapter = chapterIndex(nextP);
+      if (nextChapter !== chapterRef.current) {
+        chapterRef.current = nextChapter;
+        setChapter(nextChapter);
+      }
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(applyProgress);
+    };
+
+    applyProgress();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [preset]);
+
+  // Lazy StrictMode-safe Three.js boot (requestIdleCallback, offscreen pause, full dispose)
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    let cancelled = false;
+    let rafId: number | null = null;
+    let idleHandle: number | null = null;
+    let usedIdle = false;
+    let ro: ResizeObserver | null = null;
+    let io: IntersectionObserver | null = null;
+    let renderer: import("three").WebGLRenderer | null = null;
+    let sceneHandle: SpatialChessSceneHandle | null = null;
+    let onPointerMove: ((e: PointerEvent) => void) | null = null;
+    let onContextLost: ((e: Event) => void) | null = null;
+
+    const cleanup = () => {
+      cancelled = true;
+      if (idleHandle !== null) {
+        if (usedIdle && typeof window.cancelIdleCallback === "function") {
+          window.cancelIdleCallback(idleHandle);
+        } else {
+          window.clearTimeout(idleHandle);
+        }
+        idleHandle = null;
+      }
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      ro?.disconnect();
+      io?.disconnect();
+      if (onPointerMove) window.removeEventListener("pointermove", onPointerMove);
+      if (renderer && onContextLost) {
+        renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      }
+      sceneHandle?.dispose();
+      sceneHandle = null;
+      if (renderer) {
+        renderer.domElement.remove();
+        renderer.dispose();
+        renderer = null;
+      }
+    };
+
+    const boot = async () => {
+      try {
+        const power = resolvePowerTier(
+          readBrowserPowerSignals({ reduceMotion: reducedMotion }),
+        );
+        if (power.useSvgFallback) {
+          if (!cancelled) setFallback(true);
+          return;
+        }
+
+        const [THREE, sceneMod] = await Promise.all([
+          import("three"),
+          import("@/lib/themes/spatial-chess-scene"),
+        ]);
+        if (cancelled || !hostRef.current) return;
+
+        const r = new THREE.WebGLRenderer({ antialias: power.tier === "high", alpha: true });
+        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, power.maxDpr));
+        r.outputColorSpace = THREE.SRGBColorSpace;
+        r.toneMapping = THREE.ACESFilmicToneMapping;
+        r.toneMappingExposure = preset.exposure;
+        r.shadowMap.enabled = power.shadows;
+        if (power.shadows) {
+          r.shadowMap.type = THREE.PCFShadowMap;
+        }
+        renderer = r;
+
+        onContextLost = (e: Event) => {
+          e.preventDefault();
+          if (!cancelled) setFallback(true);
+        };
+        r.domElement.addEventListener("webglcontextlost", onContextLost);
+        hostRef.current.appendChild(r.domElement);
+
+        const handle = sceneMod.createSpatialChessScene(THREE, preset);
+        sceneHandle = handle;
+        const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+
+        let smoothP = progressRef.current;
+        let px = 0;
+        let py = 0;
+        let tx = 0;
+        let ty = 0;
+        let isVisible = true;
+        let pullback = 1;
+        let lastTime = performance.now();
+        const startTime = lastTime;
+
+        const drawFrame = (elapsedSec: number, dtSec: number) => {
+          px += (tx - px) * 0.05;
+          py += (ty - py) * 0.05;
+          handle.cam(camera, smoothP, pullback);
+          handle.update(elapsedSec, dtSec, px, py, smoothP, reducedMotion);
+          r.render(handle.scene, camera);
+        };
+
+        const fit = () => {
+          const el = hostRef.current;
+          if (!el) return;
+          const w = el.clientWidth;
+          const h = el.clientHeight;
+          if (!w || !h) return;
+          r.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          pullback = Math.max(1, 1.15 / camera.aspect);
+          smoothP = progressRef.current;
+          drawFrame((performance.now() - startTime) / 1000, 0);
+        };
+
+        ro = new ResizeObserver(fit);
+        ro.observe(hostRef.current);
+        fit();
+
+        if (!reducedMotion) {
+          onPointerMove = (e: PointerEvent) => {
+            tx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+            ty = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+          };
+          window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+          io = new IntersectionObserver((entries) => {
+            isVisible = Boolean(entries[0]?.isIntersecting);
+          });
+          io.observe(hostRef.current);
+
+          const loop = (now: number) => {
+            if (cancelled) return;
+            rafId = window.requestAnimationFrame(loop);
+            const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+            lastTime = now;
+            if (!isVisible || document.hidden) return;
+            smoothP += (progressRef.current - smoothP) * 0.07;
+            drawFrame((now - startTime) / 1000, dt);
+          };
+          rafId = window.requestAnimationFrame(loop);
+        } else {
+          let prevP = smoothP;
+          const check = () => {
+            if (cancelled) return;
+            rafId = window.requestAnimationFrame(check);
+            if (!document.hidden && Math.abs(progressRef.current - prevP) > 0.001) {
+              prevP = progressRef.current;
+              smoothP = prevP;
+              drawFrame(0, 0);
+            }
+          };
+          rafId = window.requestAnimationFrame(check);
+        }
+      } catch {
+        if (!cancelled) setFallback(true);
+      }
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      usedIdle = true;
+      idleHandle = window.requestIdleCallback(() => {
+        void boot();
+      });
+    } else {
+      usedIdle = false;
+      idleHandle = window.setTimeout(() => {
+        void boot();
+      }, 60);
+    }
+
+    return cleanup;
+  }, [preset, reducedMotion]);
+
+  const jumpToChapter = useCallback(
+    (index: 0 | 1 | 2) => {
+      const storyEl = storyRef.current;
+      if (!storyEl) return;
+      const total = Math.max(0, storyEl.offsetHeight - window.innerHeight);
+      const targetTop = storyEl.offsetTop + ((index + 0.5) / 3) * total;
+      window.scrollTo({
+        top: targetTop,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    },
+    [reducedMotion],
+  );
+
+  const scrollToBoard = () => {
+    const el = document.getElementById(boardSectionId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+  };
+
+  return (
+    <section
+      ref={storyRef}
+      className="spatial-story"
+      aria-label={`${preset.id} 3D chess showcase`}
+    >
+      <div className="spatial-pin">
+        <div
+          ref={bgRef}
+          className="spatial-stage-bg"
+          style={
+            {
+              "--sp-bg0": preset.bgStart[0],
+              "--sp-bg1": preset.bgStart[1],
+              "--sp-bg2": preset.bgStart[2],
+            } as React.CSSProperties
+          }
+        >
+          {watermark && (
+            <span className="spatial-watermark" aria-hidden="true">
+              {watermark}
+            </span>
+          )}
+
+          {stageBackdrop}
+
+          <div className="spatial-canvas-layer">
+            {fallback ? (
+              <SpatialFallbackSvg />
+            ) : (
+              <div
+                ref={hostRef}
+                className="spatial-canvas-host"
+                role="img"
+                aria-label="A full-bleed 3D Staunton chessboard. Scrolling orbits the board and plays an opening sequence."
+              />
+            )}
+          </div>
+
+          <div className="spatial-overlay">
+            <div className="spatial-overlay-top">
+              {preset.chapters.map((item, idx) => {
+                const isActive = chapter === idx;
+                return (
+                  <div
+                    key={item.id}
+                    className={`spatial-chapter${isActive ? " is-active" : ""}`}
+                    aria-hidden={!isActive}
+                  >
+                    {idx === 0 ? (
+                      <>
+                        <h1 className="spatial-h1">
+                          {item.headline}{" "}
+                          {item.emphasis && <strong>{item.emphasis}</strong>}
+                        </h1>
+                        <p className="spatial-lead">{item.lead}</p>
+                      </>
+                    ) : (
+                      <>
+                        <h2 className="spatial-h2">{item.headline}</h2>
+                        <p className="spatial-lead">{item.lead}</p>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="spatial-overlay-bottom">
+              {preset.chapters.map((item, idx) => {
+                const isActive = chapter === idx;
+                return (
+                  <div
+                    key={`${item.id}-cta`}
+                    className={`spatial-chapter-ctrl${isActive ? " is-active" : ""}`}
+                    inert={!isActive || undefined}
+                  >
+                    <div className="spatial-cta-row">
+                      {item.ctaHref && item.ctaLabel && (
+                        <Link
+                          href={item.ctaHref}
+                          className="spatial-cta-primary"
+                          tabIndex={isActive ? 0 : -1}
+                        >
+                          <span>{item.ctaLabel}</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                      {idx === 0 && (
+                        <button
+                          type="button"
+                          onClick={scrollToBoard}
+                          className="spatial-cta-ghost"
+                          tabIndex={isActive ? 0 : -1}
+                        >
+                          <span>Try board below</span>
+                          <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="spatial-dots" role="tablist" aria-label="Story chapters">
+            {preset.chapters.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={chapter === idx}
+                aria-label={item.label}
+                className="spatial-dot-btn"
+                onClick={() => jumpToChapter(idx as 0 | 1 | 2)}
+              >
+                <span className="spatial-dot-pill" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+
+          <div className="spatial-meta">
+            <span>Scroll to orbit the board</span>
+            <span className="hidden sm:inline">Free browser play</span>
+          </div>
+
+          {stageOverlay}
+        </div>
+      </div>
+    </section>
+  );
+}

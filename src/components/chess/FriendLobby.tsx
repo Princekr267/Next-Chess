@@ -159,7 +159,7 @@ export function FriendLobby({ session, onRoomReady }: FriendLobbyProps) {
         myRole: "host" | "guest";
         myColor: "white" | "black";
       }>(`/api/rooms/${joinPreview.code}/join`);
-      toast.success(`Joined room ${joinPreview.code}!`);
+      toast.success("Joined private room!");
       onRoomReady(data.room, data.myRole, data.myColor);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };

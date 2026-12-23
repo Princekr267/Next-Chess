@@ -2,9 +2,7 @@ export type ThemeId =
   | "classic"
   | "frost"
   | "summer"
-  | "monsoon"
-  | "autumn"
-  | "evergreen";
+  | "monsoon";
 
 export type ThemeCategory = "season" | "standalone";
 
@@ -82,6 +80,19 @@ export type ThemeSoundEvent = "move" | "capture" | "check" | "start" | "win" | "
 
 export type ThemeSoundBrief = Record<ThemeSoundEvent, string>;
 
+export type AudioPackId =
+  | "classic"
+  | "frost"
+  | "summer"
+  | "monsoon";
+
+export interface ThemeAudioMeta {
+  /** Pack identifier used to dynamically import music recipes and select SFX timbre. */
+  packId: AudioPackId;
+  /** Human-readable sound pack label shown in UI controls. */
+  label: string;
+}
+
 export interface ThemeDefinition {
   id: ThemeId;
   name: string;
@@ -93,6 +104,7 @@ export interface ThemeDefinition {
   fx: readonly string[];
   soundPack: string;
   soundBrief: ThemeSoundBrief;
+  audio: ThemeAudioMeta;
   voice: ThemeVoiceSlots;
   motion: ThemeMotionProfile;
   palette: ThemeContrastPalette;
