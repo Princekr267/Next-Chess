@@ -12,7 +12,11 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { useSound } from "@/components/audio/AudioProvider";
+import { soundForMoveMeta } from "@/lib/audio/events";
 import { MemoizedChessboard } from "./MemoizedChessboard";
 import { PlayerCard } from "./PlayerCard";
 import { SideCapturedPieces } from "./CapturedPieces";
@@ -72,8 +76,29 @@ export function MatchReplayBoard({
   const moveListContainerRef = useRef<HTMLDivElement | null>(null);
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
 
+  const { prefs: audioPrefs, setReplaySoundOn, playSound } = useSound();
   const safePly = Math.min(ply, maxPly);
   const currentPos = positions[safePly] ?? positions[0];
+
+  const playPositionSound = useCallback(
+    (targetPly: number, source: "step" | "auto" | "scrub") => {
+      if (targetPly <= 0) return;
+      if ((source === "auto" || source === "scrub") && !audioPrefs.replaySoundOn) return;
+      const pos = positions[targetPly];
+      if (!pos) return;
+      playSound(
+        soundForMoveMeta({
+          flags: pos.flags,
+          san: pos.san ?? undefined,
+          isCheckmate: pos.isCheckmate,
+          isStalemate: pos.isStalemate,
+          isDraw: pos.isDraw,
+          inCheck: pos.inCheck,
+        }),
+      );
+    },
+    [audioPrefs.replaySoundOn, playSound, positions],
+  );
 
   const movePairs = useMemo<MovePair[]>(() => {
     const pairs: MovePair[] = [];
@@ -115,6 +140,7 @@ export function MatchReplayBoard({
           return prev;
         }
         const next = prev + 1;
+        playPositionSound(next, "auto");
         if (next >= maxPly) {
           setIsPlaying(false);
         }
@@ -125,7 +151,7 @@ export function MatchReplayBoard({
     return () => {
       window.clearInterval(id);
     };
-  }, [isPlaying, maxPly, speedIdx]);
+  }, [isPlaying, maxPly, speedIdx, playPositionSound]);
 
   // Scroll ONLY inside the moves list box so stepping never scrolls the outer viewport away from the board
   useEffect(() => {
@@ -148,18 +174,27 @@ export function MatchReplayBoard({
 
   const goPrev = useCallback(() => {
     setIsPlaying(false);
-    setPly((prev) => Math.max(0, prev - 1));
-  }, []);
+    setPly((prev) => {
+      const next = Math.max(0, prev - 1);
+      if (next !== prev) playPositionSound(next, "step");
+      return next;
+    });
+  }, [playPositionSound]);
 
   const goNext = useCallback(() => {
     setIsPlaying(false);
-    setPly((prev) => Math.min(maxPly, prev + 1));
-  }, [maxPly]);
+    setPly((prev) => {
+      const next = Math.min(maxPly, prev + 1);
+      if (next !== prev) playPositionSound(next, "step");
+      return next;
+    });
+  }, [maxPly, playPositionSound]);
 
   const goLast = useCallback(() => {
     setIsPlaying(false);
     setPly(maxPly);
-  }, [maxPly]);
+    playPositionSound(maxPly, "step");
+  }, [maxPly, playPositionSound]);
 
   const togglePlay = useCallback(() => {
     if (maxPly === 0) return;
@@ -310,15 +345,34 @@ export function MatchReplayBoard({
             <span className="text-xs font-black uppercase tracking-wider text-amber-200/80">
               Move {safePly} of {maxPly}
             </span>
-            <button
-              type="button"
-              onClick={() => setOrientation((prev) => (prev === "white" ? "black" : "white"))}
-              className="camp-btn camp-btn-slate min-h-[44px] !py-2 !px-3 !text-xs font-black inline-flex items-center gap-1.5"
-              title="Flip board orientation"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Flip</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReplaySoundOn(!audioPrefs.replaySoundOn)}
+                aria-pressed={audioPrefs.replaySoundOn}
+                aria-label={audioPrefs.replaySoundOn ? "Mute autoplay replay sound" : "Enable autoplay replay sound"}
+                title="Replay autoplay/scrubber sound"
+                className={`camp-btn min-h-[44px] !py-2 !px-3 !text-xs font-black inline-flex items-center gap-1.5 ${
+                  audioPrefs.replaySoundOn ? "camp-btn-yellow" : "camp-btn-slate"
+                }`}
+              >
+                {audioPrefs.replaySoundOn ? (
+                  <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>Auto Sound</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrientation((prev) => (prev === "white" ? "black" : "white"))}
+                className="camp-btn camp-btn-slate min-h-[44px] !py-2 !px-3 !text-xs font-black inline-flex items-center gap-1.5"
+                title="Flip board orientation"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Flip</span>
+              </button>
+            </div>
           </div>
 
           {/* Scrubber */}
@@ -334,7 +388,9 @@ export function MatchReplayBoard({
               value={safePly}
               onChange={(e) => {
                 setIsPlaying(false);
-                setPly(Number(e.target.value));
+                const next = Number(e.target.value);
+                setPly(next);
+                playPositionSound(next, "scrub");
               }}
               aria-label={`Move scrubber (${safePly} of ${maxPly})`}
               className="w-full accent-amber-400 cursor-pointer min-h-[28px]"
@@ -483,6 +539,7 @@ export function MatchReplayBoard({
                     onClick={() => {
                       setIsPlaying(false);
                       setPly(pair.white.ply);
+                      playPositionSound(pair.white.ply, "step");
                     }}
                     aria-current={whiteActive ? "step" : undefined}
                     className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${
@@ -501,6 +558,7 @@ export function MatchReplayBoard({
                       onClick={() => {
                         setIsPlaying(false);
                         setPly(pair.black!.ply);
+                        playPositionSound(pair.black!.ply, "step");
                       }}
                       aria-current={blackActive ? "step" : undefined}
                       className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${

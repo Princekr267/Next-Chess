@@ -1,0 +1,539 @@
+/* ==========================================================================
+   P8 Unified Play Hub (/play) — Claymorphism Strictly on Controls & Objects
+   One raised "console" surface per tab, recessed inset wells for form groups,
+   tactile raised clay controls with pressed/inset states & hue-tinted shadows.
+   Per-theme materials: Hearth (walnut & brass), Frost (ice slabs),
+   Monsoon (glass beads & rain-gauge), Solstice (ceramic glaze).
+   ========================================================================== */
+
+.play-hub-shell {
+  --ph-accent: var(--accent-brand, #c97d10);
+  --ph-accent-ink: #1a1108;
+  --ph-ink: var(--ink-light, #fdf3e3);
+  --ph-muted: var(--ink-dark-muted, #cbb493);
+  --ph-console-top: #3e2b19;
+  --ph-console-bot: #291c10;
+  --ph-well-bg: #1c130a;
+  --ph-control-top: #4b351f;
+  --ph-control-bot: #352414;
+  --ph-border: rgba(201, 125, 16, 0.34);
+  --ph-shadow: rgba(10, 6, 3, 0.62);
+  --ph-hi: rgba(255, 224, 160, 0.2);
+  --ph-piece-white: #faf6ef;
+  --ph-piece-black: #16212b;
+
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* Desktop master-detail: vertical mode tabs on left, clay console form on right */
+.play-hub-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .play-hub-layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+}
+
+/* Frost: ice slabs + cool slate shadow + warm lamp amber accent */
+:root[data-theme="frost"] .play-hub-shell,
+:root[data-winter-theme="true"] .play-hub-shell {
+  --ph-accent: #f5e4b0;
+  --ph-accent-ink: #132029;
+  --ph-ink: #eef4f8;
+  --ph-muted: #bdd0dd;
+  --ph-console-top: #2c404e;
+  --ph-console-bot: #1f2e39;
+  --ph-well-bg: #142029;
+  --ph-control-top: #385061;
+  --ph-control-bot: #263845;
+  --ph-border: rgba(220, 232, 240, 0.36);
+  --ph-shadow: rgba(7, 14, 21, 0.62);
+  --ph-hi: rgba(242, 247, 250, 0.24);
+}
+
+/* Monsoon: glass beads & rain-gauge + deep pine shadow + warm brass accent */
+:root[data-theme="monsoon"] .play-hub-shell,
+:root[data-monsoon-theme="true"] .play-hub-shell {
+  --ph-accent: #d4a259;
+  --ph-accent-ink: #0d1b13;
+  --ph-ink: #edf4ef;
+  --ph-muted: #adc4b5;
+  --ph-console-top: #203b2c;
+  --ph-console-bot: #15281e;
+  --ph-well-bg: #0e1c14;
+  --ph-control-top: #2a4d3a;
+  --ph-control-bot: #1b3426;
+  --ph-border: rgba(212, 162, 89, 0.34);
+  --ph-shadow: rgba(5, 12, 8, 0.65);
+  --ph-hi: rgba(237, 244, 239, 0.16);
+}
+
+/* Solstice (day): glazed ceramic + pool-teal & coral accent */
+:root[data-theme="summer"] .play-hub-shell {
+  --ph-accent: #ff6f59;
+  --ph-accent-ink: #0b242e;
+  --ph-ink: #0f3b47;
+  --ph-muted: #3b5b64;
+  --ph-console-top: #fffdf7;
+  --ph-console-bot: #f5ebd4;
+  --ph-well-bg: #e5eff2;
+  --ph-control-top: #ffffff;
+  --ph-control-bot: #eaf0f2;
+  --ph-border: rgba(14, 124, 134, 0.28);
+  --ph-shadow: rgba(11, 48, 64, 0.24);
+  --ph-hi: rgba(255, 255, 255, 0.85);
+}
+
+/* Solstice (night): matte dark coastal ceramic */
+:root[data-theme="summer"][data-sun-night="true"] .play-hub-shell {
+  --ph-accent: #ff816d;
+  --ph-accent-ink: #0b1924;
+  --ph-ink: #f2f6fa;
+  --ph-muted: #b8cbd9;
+  --ph-console-top: #183042;
+  --ph-console-bot: #10212e;
+  --ph-well-bg: #0b1822;
+  --ph-control-top: #213f55;
+  --ph-control-bot: #162c3d;
+  --ph-border: rgba(158, 195, 220, 0.28);
+  --ph-shadow: rgba(2, 8, 14, 0.68);
+  --ph-hi: rgba(158, 195, 220, 0.16);
+}
+
+/* Raised tactile clay mode tabs (horizontal scroll-snap on mobile; vertical rail on desktop) */
+.play-hub-tabs {
+  display: flex;
+  flex-direction: row;
+  gap: 0.6rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0.25rem 0.15rem 0.65rem;
+  scrollbar-width: thin;
+}
+
+@media (min-width: 768px) {
+  .play-hub-tabs {
+    flex-direction: column;
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding: 0;
+    gap: 0.65rem;
+  }
+}
+
+.play-tab-btn {
+  flex: 0 0 auto;
+  min-width: 140px;
+  min-height: 54px;
+  scroll-snap-align: start;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--ph-border);
+  background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
+  color: var(--ph-ink);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 8px 16px -6px var(--ph-shadow),
+    inset 0 1px 0 var(--ph-hi),
+    inset 0 -2px 4px var(--ph-shadow);
+  transition: transform 120ms ease, box-shadow 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+@media (min-width: 768px) {
+  .play-tab-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 68px;
+    padding: 0.95rem 1.05rem;
+  }
+}
+
+.play-tab-btn:hover {
+  transform: translateY(-1px);
+}
+
+.play-tab-btn:active {
+  transform: translateY(1px);
+}
+
+.play-tab-btn[aria-selected="true"] {
+  background: var(--ph-accent);
+  color: var(--ph-accent-ink);
+  border-color: var(--ph-accent);
+  box-shadow:
+    inset 0 3px 8px var(--ph-shadow),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.play-tab-btn:focus-visible,
+.play-seg-btn:focus-visible,
+.play-start-btn:focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+
+.play-tab-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.72;
+}
+
+/* Single raised clay "console" surface per tab */
+.play-console {
+  border-radius: 26px;
+  padding: 1.1rem;
+  background: linear-gradient(160deg, var(--ph-console-top) 0%, var(--ph-console-bot) 100%);
+  border: 1px solid var(--ph-border);
+  box-shadow:
+    0 22px 42px -18px var(--ph-shadow),
+    inset 0 2px 0 var(--ph-hi),
+    inset 0 -4px 10px var(--ph-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .play-console {
+    padding: 1.5rem;
+    gap: 1.15rem;
+  }
+}
+
+/* Recessed inset clay wells for each setting group */
+.play-well {
+  border-radius: 18px;
+  padding: 0.95rem 1.05rem;
+  background: var(--ph-well-bg);
+  border: 1px solid var(--ph-border);
+  box-shadow:
+    inset 0 4px 12px var(--ph-shadow),
+    inset 0 -1px 0 var(--ph-hi);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.play-well-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ph-muted);
+}
+
+/* Tactile raised segmented buttons with pressed/inset active state */
+.play-seg-btn {
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--ph-border);
+  background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
+  color: var(--ph-ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  box-shadow:
+    0 5px 10px -4px var(--ph-shadow),
+    inset 0 1px 0 var(--ph-hi);
+  transition: transform 120ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.play-seg-btn:hover {
+  transform: translateY(-1px);
+}
+
+.play-seg-btn:active {
+  transform: translateY(1px);
+}
+
+.play-seg-btn[aria-pressed="true"] {
+  background: var(--ph-accent);
+  color: var(--ph-accent-ink);
+  border-color: var(--ph-accent);
+  box-shadow:
+    inset 0 3px 6px var(--ph-shadow),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Single primary Start action (one accent per theme) */
+.play-start-btn {
+  min-height: 52px;
+  width: 100%;
+  padding: 0.85rem 1.75rem;
+  border-radius: 16px;
+  border: 0;
+  background: var(--ph-accent);
+  color: var(--ph-accent-ink);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    0 12px 22px -8px var(--ph-shadow),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 6px var(--ph-shadow);
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+@media (min-width: 640px) {
+  .play-start-btn {
+    width: auto;
+    min-width: 240px;
+  }
+}
+
+.play-start-btn:hover {
+  filter: brightness(1.06);
+}
+
+.play-start-btn:active {
+  transform: translateY(1.5px);
+}
+
+.play-start-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Live Preview Well */
+.play-preview-well {
+  border-radius: 20px;
+  padding: 1rem;
+  background: var(--ph-well-bg);
+  border: 1px solid var(--ph-border);
+  box-shadow:
+    inset 0 5px 14px var(--ph-shadow),
+    inset 0 -1px 0 var(--ph-hi);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .play-preview-well {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 1.15rem 1.35rem;
+    gap: 1.5rem;
+  }
+}
+
+/* Real mini chess board inside the live preview */
+.play-mini-board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  shrink: 0;
+}
+
+.play-mini-strip {
+  width: 152px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
+  color: var(--ph-ink);
+  border: 1px solid var(--ph-border);
+  box-shadow: 0 3px 6px -2px var(--ph-shadow), inset 0 1px 0 var(--ph-hi);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.play-mini-strip[data-rotated="true"] {
+  transform: rotate(180deg);
+}
+
+.play-mini-board {
+  width: 152px;
+  height: 152px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--board-frame-border, var(--ph-border));
+  box-shadow: 0 10px 20px -8px var(--ph-shadow);
+}
+
+.play-mini-piece {
+  font-size: 12px;
+  line-height: 1;
+  display: inline-block;
+  user-select: none;
+}
+
+/* Strength meter (5 clickable tactile clay bars) */
+.play-meter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+  width: 100%;
+  height: 92px;
+}
+
+.play-meter-bar {
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
+  border: 1px solid var(--ph-border);
+  opacity: 0.55;
+  cursor: pointer;
+  box-shadow: 0 4px 10px -4px var(--ph-shadow), inset 0 1px 0 var(--ph-hi);
+  transition: opacity 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.play-meter-bar:hover {
+  opacity: 0.88;
+  transform: translateY(-2px);
+}
+
+.play-meter-bar:active {
+  transform: translateY(1px);
+}
+
+.play-meter-bar:focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+
+.play-meter-bar[data-active="true"] {
+  background: var(--ph-accent);
+  border-color: var(--ph-accent);
+  opacity: 1;
+  box-shadow: 0 6px 14px -4px var(--ph-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* Online letterpress clay room-code tiles */
+.play-room-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.play-room-tile {
+  width: 40px;
+  height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
+  border: 1px solid var(--ph-border);
+  color: var(--ph-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 18px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 6px 12px -4px var(--ph-shadow),
+    inset 0 1px 0 var(--ph-hi),
+    inset 0 -2px 3px var(--ph-shadow);
+}
+
+/* Unchecked toggle track clarity */
+.play-hub-shell .clay-toggle-track:not([data-checked="true"]) {
+  background: var(--ph-control-bot);
+  border: 1px solid var(--ph-border);
+}
+
+/* Tactile Play Hub entrance & selection transitions (compositor-only) */
+@keyframes playPanelEnter {
+  from {
+    opacity: 0.65;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes playTilePop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.play-console-enter {
+  animation: playPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-well-enter {
+  animation: playPanelEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-room-tile {
+  animation: playTilePop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play-seg-btn[aria-pressed="true"] {
+  animation: playPanelEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-tab-btn,
+  .play-seg-btn,
+  .play-start-btn,
+  .play-mini-board,
+  .play-mini-strip,
+  .play-meter-bar {
+    transition: none !important;
+  }
+  .play-console-enter,
+  .play-well-enter,
+  .play-room-tile,
+  .play-seg-btn[aria-pressed="true"] {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.play-tab-btn, .play-seg-btn, .play-start-btn, .play-mini-board, .play-mini-strip, .play-meter-bar),
+:root[data-reduce-effects="true"] :is(.play-tab-btn, .play-seg-btn, .play-start-btn, .play-mini-board, .play-mini-strip, .play-meter-bar) {
+  transition: none !important;
+}
+
+:root[data-reduce-motion="true"] :is(.play-console-enter, .play-well-enter, .play-room-tile, .play-seg-btn[aria-pressed="true"]),
+:root[data-reduce-effects="true"] :is(.play-console-enter, .play-well-enter, .play-room-tile, .play-seg-btn[aria-pressed="true"]) {
+  animation: none !important;
+}

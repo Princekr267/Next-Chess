@@ -6,8 +6,8 @@ import { authClient } from "@/lib/auth-client";
 import { Crystal } from "@/components/festive/Crystal";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
-import { EvergreenEmblem } from "@/components/themes/EvergreenEmblem";
 import { useTheme } from "@/components/themes/ThemeProvider";
+import { FooterThemeAccent } from "@/components/themes/touches/FooterThemeAccent";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import { THEME_VOICES } from "@/lib/themes/voice";
 
@@ -33,7 +33,8 @@ export function Footer() {
       data-theme-footer={resolvedId}
       className="theme-footer mt-auto px-5 sm:px-8 py-5 bg-[var(--surface-footer)] border-t border-[var(--surface-panel-border)]"
     >
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <FooterThemeAccent />
+      <div className="relative z-[1] max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         {/* Left: Theme-crafted architectural plate */}
         <div className="flex items-center gap-3 min-w-0">
           <span
@@ -42,8 +43,6 @@ export function Footer() {
           >
             {resolvedId === "frost" ? (
               <Crystal seed="footer-crest" depth={2} size={20} />
-            ) : resolvedId === "evergreen" ? (
-              <EvergreenEmblem size={20} />
             ) : (
               <svg
                 width="18"

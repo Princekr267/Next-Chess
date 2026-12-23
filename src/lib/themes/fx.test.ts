@@ -9,7 +9,7 @@ describe("THEMES-v2 T2 / SUMMER effects registry leak & cleanup", () => {
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.winterTheme;
     delete document.documentElement.dataset.summerTheme;
-    delete document.documentElement.dataset.evergreenTheme;
+    delete document.documentElement.dataset.monsoonTheme;
     delete document.documentElement.dataset.reduceEffects;
     document
       .querySelectorAll('meta[name="theme-color"]')
@@ -60,7 +60,7 @@ describe("THEMES-v2 T2 / SUMMER effects registry leak & cleanup", () => {
       return origClearInterval(...args);
     }) as typeof clearInterval);
 
-    const sequence: ThemeId[] = ["classic", "frost", "summer", "evergreen"];
+    const sequence: ThemeId[] = ["classic", "frost", "summer", "monsoon"];
     for (let i = 0; i < 24; i += 1) {
       const id = sequence[i % sequence.length];
       window.localStorage.setItem(
@@ -80,15 +80,15 @@ describe("THEMES-v2 T2 / SUMMER effects registry leak & cleanup", () => {
         ).toBe("#1e2b36");
       } else if (id === "summer") {
         expect(document.documentElement.dataset.summerTheme).toBe("true");
-      } else if (id === "evergreen") {
-        expect(document.documentElement.dataset.evergreenTheme).toBe("true");
+      } else if (id === "monsoon") {
+        expect(document.documentElement.dataset.monsoonTheme).toBe("true");
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-        ).toBe("#14261c");
+        ).toBe("#122119");
       } else {
         expect(document.documentElement.dataset.winterTheme).toBeUndefined();
         expect(document.documentElement.dataset.summerTheme).toBeUndefined();
-        expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
+        expect(document.documentElement.dataset.monsoonTheme).toBeUndefined();
         expect(
           document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
         ).toBe("#43341e");
@@ -104,7 +104,7 @@ describe("THEMES-v2 T2 / SUMMER effects registry leak & cleanup", () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.documentElement.dataset.winterTheme).toBeUndefined();
     expect(document.documentElement.dataset.summerTheme).toBeUndefined();
-    expect(document.documentElement.dataset.evergreenTheme).toBeUndefined();
+    expect(document.documentElement.dataset.monsoonTheme).toBeUndefined();
     expect(document.documentElement.dataset.reduceEffects).toBeUndefined();
   });
 });

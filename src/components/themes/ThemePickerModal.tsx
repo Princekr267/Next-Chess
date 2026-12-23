@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Gauge, Palette, Sparkles, X } from "lucide-react";
+import { Gauge, Palette, Sparkles, Volume2, X } from "lucide-react";
+import { useSound } from "@/components/audio/AudioProvider";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { OverlayDialog } from "@/components/ui/OverlayPortal";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
@@ -9,88 +10,13 @@ import { getThemeDefinition, THEME_LIST } from "@/lib/themes/registry";
 import type { ThemeId } from "@/lib/themes/types";
 import { useTheme, type ThemeSelectionValue } from "./ThemeProvider";
 import { SunControl } from "./SunControl";
+import { ThemeSceneThumbnail } from "./ThemeSceneThumbnail";
 
 interface ThemePickerModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const MINI_PIECES: Record<string, { glyph: string; lightPiece: boolean }> = {
-  "0-0": { glyph: "♜", lightPiece: false },
-  "0-3": { glyph: "♚", lightPiece: false },
-  "1-2": { glyph: "♟", lightPiece: false },
-  "2-1": { glyph: "♘", lightPiece: true },
-  "3-3": { glyph: "♔", lightPiece: true },
-};
-
-/**
- * Renders a genuine 4x4 miniature board painted strictly with the target
- * theme's registered square, frame, highlight, and piece contrast tokens.
- */
-function ThemeMiniBoard({ themeId }: { themeId: ThemeId }) {
-  const def = getThemeDefinition(themeId);
-  const { palette } = def;
-
-  return (
-    <div
-      data-testid={`theme-mini-board-${themeId}`}
-      data-theme-preview={themeId}
-      aria-hidden="true"
-      className="w-full aspect-[4/3] rounded-xl p-1.5 flex items-center justify-center border"
-      style={{
-        backgroundColor: palette.bg,
-        borderColor: palette.accent,
-      }}
-    >
-      <div
-        className="w-full h-full max-w-[84px] aspect-square rounded-md overflow-hidden grid grid-cols-4 grid-rows-4 border"
-        style={{ borderColor: palette.darkSurface }}
-      >
-        {Array.from({ length: 16 }, (_, idx) => {
-          const row = Math.floor(idx / 4);
-          const col = idx % 4;
-          const isLight = (row + col) % 2 === 0;
-          const isLastMove = (row === 2 && col === 1) || (row === 3 && col === 2);
-          const isLegalDot = row === 1 && col === 3;
-          const piece = MINI_PIECES[`${row}-${col}`];
-
-          return (
-            <div
-              key={`${row}-${col}`}
-              className="relative flex items-center justify-center text-[11px] leading-none font-bold select-none"
-              style={{
-                backgroundColor: isLight ? palette.boardLight : palette.boardDark,
-              }}
-            >
-              {isLastMove && (
-                <span
-                  className="absolute inset-0 opacity-35"
-                  style={{ backgroundColor: palette.highlightLastMove }}
-                />
-              )}
-              {isLegalDot && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: palette.highlightLegalDot }}
-                />
-              )}
-              {piece && (
-                <span
-                  className="relative"
-                  style={{
-                    color: piece.lightPiece ? palette.pieceWhite : palette.pieceBlack,
-                  }}
-                >
-                  {piece.glyph}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 /**
  * Accessible Theme Picker dialog (`OverlayDialog` + keyboard `SlidingSelector`
@@ -109,13 +35,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   } = useTheme();
 
   const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
+  const { prefs: audioPrefs, music, setSfxOn, setMusicOn, playSound } = useSound();
 
   // Preload live theme stylesheets cleanly only once the user opens the Theme Picker
   useEffect(() => {
     if (!isOpen) return;
     void import("@/styles/themes/frost.css");
     void import("@/styles/themes/summer.css");
-    void import("@/styles/themes/evergreen.css");
+    void import("@/styles/themes/monsoon.css");
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -142,9 +69,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
       subtitle: t.blurb,
     })),
   ];
-
-  const gridColsClass =
-    options.length >= 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3";
 
   return (
     <OverlayDialog
@@ -190,19 +114,48 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             ariaLabel="Board and page theme"
             value={selectionValue}
             onChange={selectThemeChoice}
-            className={`clay-inset grid ${gridColsClass} gap-2.5 p-2 rounded-2xl`}
+            className="clay-inset grid grid-cols-2 gap-2 p-2 rounded-2xl"
             options={options.map((opt) => {
               const isSelected = selectionValue === opt.value;
+              const isAuto = opt.value === "auto";
               return {
                 value: opt.value,
                 ariaLabel: `${opt.title}: ${opt.subtitle}`,
                 testId: `theme-option-${opt.value}`,
-                className:
-                  "clay-chip min-h-[44px] p-2.5 flex flex-col items-stretch text-left gap-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
+                wrapperClassName: undefined,
+                className: isAuto
+                  ? "col-span-2 group/thumb clay-chip w-full min-h-[44px] p-2 flex flex-row items-center text-left gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+                  : "group/thumb clay-chip min-h-[44px] p-2 flex flex-col items-stretch text-left gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2",
                 activeClassName: "clay-chip-selected",
-                label: (
-                  <div className="flex flex-col gap-2 w-full">
-                    <ThemeMiniBoard themeId={opt.previewId} />
+                label: isAuto ? (
+                  <div className="flex items-center gap-2.5 w-full min-w-0">
+                    <ThemeSceneThumbnail
+                      themeId={opt.previewId}
+                      isAuto
+                      className="w-14 h-10 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-[var(--ink-dark)] truncate">
+                          {opt.title}
+                        </span>
+                        {isSelected && (
+                          <span className="text-[10px] font-black uppercase text-[var(--ink-warm-accent)] shrink-0">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-[var(--ink-muted)] leading-snug truncate">
+                        {opt.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <ThemeSceneThumbnail
+                      themeId={opt.previewId}
+                      className="w-full h-[64px] sm:h-auto sm:aspect-[4/3]"
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-xs font-black text-[var(--ink-dark)] truncate">
@@ -214,7 +167,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-medium text-[var(--ink-muted)] leading-snug mt-0.5 line-clamp-2">
+                      <p className="hidden sm:block text-[11px] font-medium text-[var(--ink-muted)] leading-snug mt-0.5 line-clamp-2">
                         {opt.subtitle}
                       </p>
                     </div>
@@ -225,6 +178,53 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           />
 
           {themeId === "summer" && <SunControl variant="compact" />}
+
+          <div className="clay-raised-sm p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-sm font-black text-[var(--ink-dark)] flex items-center gap-1.5">
+                  <Volume2 className="w-4 h-4 text-[var(--accent-brand)] shrink-0" aria-hidden="true" />
+                  <span>Sound</span>
+                </span>
+                <p className="text-xs font-medium text-[var(--ink-muted)] truncate">
+                  {activeDef.audio.label}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={audioPrefs.sfxOn}
+                  aria-label="Toggle sound effects"
+                  onClick={() => {
+                    const next = !audioPrefs.sfxOn;
+                    setSfxOn(next);
+                    if (next) playSound("uiClick");
+                  }}
+                  className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black ${
+                    audioPrefs.sfxOn ? "camp-btn-yellow" : "camp-btn-slate"
+                  }`}
+                >
+                  SFX {audioPrefs.sfxOn ? "On" : "Off"}
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={music.isPlaying}
+                  aria-label="Toggle theme music"
+                  onClick={() => setMusicOn(!music.isPlaying)}
+                  className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black ${
+                    music.isPlaying ? "camp-btn-teal" : "camp-btn-slate"
+                  }`}
+                >
+                  Music {music.isPlaying ? "On" : "Off"}
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+              All sounds are synthesized in your browser.
+            </p>
+          </div>
 
           <button
             type="button"
