@@ -45,8 +45,8 @@ const THEME_BUDGET_SPECS = [
     ],
   },
   {
-    id: "evergreen",
-    css: ["src/styles/themes/evergreen.css"],
+    id: "monsoon",
+    css: ["src/styles/themes/monsoon.css"],
     assets: [],
     js: [
       "src/lib/themes/fx.ts",

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Swords, X } from "lucide-react";
+import { useSound } from "@/components/audio/AudioProvider";
 import { useToast } from "@/components/ui/toast";
 import { OverlayToastRegion } from "@/components/ui/OverlayPortal";
 import {
@@ -16,6 +17,11 @@ const MAX_ACTIVE_CHALLENGES = 3;
 export function UserChallengeListenerInner({ userId }: { userId: string }) {
   const router = useRouter();
   const toast = useToast();
+  const { playSound } = useSound();
+  const playSoundRef = useRef(playSound);
+  useEffect(() => {
+    playSoundRef.current = playSound;
+  }, [playSound]);
   const toastRef = useRef(toast);
   useEffect(() => {
     toastRef.current = toast;
@@ -43,7 +49,8 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
 
   useUserChannel(userId, {
     onFriendRequest: (data) => {
-      toastRef.current.info(`${data.fromName} sent you a friend request`);
+      playSoundRef.current("friendRequest");
+      toastRef.current.info(`${data.fromName} sent you a friend request`, { silent: true });
       dispatchFriendsSyncEvent();
     },
     onFriendAccepted: (data) => {
@@ -57,6 +64,8 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
       const expiresMs = Date.parse(payload.expiresAt);
       const remainingMs = expiresMs - Date.now();
       if (!Number.isFinite(expiresMs) || remainingMs <= 0) return;
+
+      playSoundRef.current("challengeReceived");
 
       const existingTimer = timersRef.current.get(payload.roomCode);
       if (existingTimer) clearTimeout(existingTimer);

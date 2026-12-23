@@ -43,7 +43,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
     delete root.dataset.summerTheme;
-    delete root.dataset.evergreenTheme;
+    delete root.dataset.monsoonTheme;
     mockPathname = "/";
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
@@ -58,7 +58,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     delete root.dataset.theme;
     delete root.dataset.winterTheme;
     delete root.dataset.summerTheme;
-    delete root.dataset.evergreenTheme;
+    delete root.dataset.monsoonTheme;
     mockPathname = "/";
     delete root.dataset.reduceEffects;
     delete root.dataset.reduceMotion;
@@ -89,12 +89,12 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(dialog).toBeInTheDocument();
     expect(screen.getByText("Auto: Frost until Feb 28")).toBeInTheDocument();
 
-    // Only live themes are visible; paused/planned seasons remain hidden
+    // Exactly 4 live themes are visible; removed Autumn stays gone
     expect(screen.getAllByTestId("theme-mini-board-frost").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByTestId("theme-mini-board-classic")).toBeInTheDocument();
     expect(screen.getByTestId("theme-mini-board-summer")).toBeInTheDocument();
-    expect(screen.getByTestId("theme-mini-board-evergreen")).toBeInTheDocument();
-    expect(screen.queryByText(/Monsoon|Autumn|Coming soon/i)).toBeNull();
+    expect(screen.getByTestId("theme-mini-board-monsoon")).toBeInTheDocument();
+    expect(screen.queryByText(/Evergreen|Autumn|Coming soon/i)).toBeNull();
 
     // Keyboard arrow navigation switches Auto -> Classic
     const autoRadio = screen.getByTestId("theme-option-auto");
@@ -181,7 +181,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(document.documentElement.dataset.themeSwitching).toBeUndefined();
   });
 
-  it("renders theme-aware 404 headline and Evergreen standalone brass inlays cleanly", async () => {
+  it("renders theme-aware 404 headline and migrates legacy evergreen prefs to Monsoon cleanly", async () => {
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "frost", reduceEffects: false }),
@@ -211,7 +211,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       <MotionProvider>
         <ThemeProvider>
           <BoardWithCoordinates orientation="white">
-            <CheckCrackOverlay kingSquare="d5" triggerKey="chk-ev" />
+            <CheckCrackOverlay kingSquare="d5" triggerKey="chk-mn" />
           </BoardWithCoordinates>
           <GameResultCard
             result="win"
@@ -226,16 +226,15 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     );
 
     await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe("evergreen");
-      expect(screen.getByText("Table not found.")).toBeInTheDocument();
+      expect(document.documentElement.dataset.theme).toBe("monsoon");
+      expect(screen.getByText("Streetlamp went out on that link.")).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("evergreen-brass-corners")).toBeInTheDocument();
-    expect(screen.getByTestId("evergreen-check-overlay")).toHaveAttribute(
+    expect(screen.getByTestId("monsoon-check-overlay")).toHaveAttribute(
       "data-king-square",
       "d5",
     );
-    expect(screen.getByText("Clean sweep on felt.")).toBeInTheDocument();
+    expect(screen.getByText("Clean win before the storm clears.")).toBeInTheDocument();
   });
 
   it("renders SUMMER-3 SLICE A: R1 accessibility-tree parity, SunDecor sky sun, SunChip popover, Drift, and /play hiding sky", async () => {
@@ -294,7 +293,8 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     );
     unmountClassic();
 
-    // 2. Capture Summer accessibility tree -> identical (minus SummerDecor + SunChip)
+    // 2. Capture Summer accessibility tree on inner route (where SummerDecor renders)
+    mockPathname = "/modes";
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "summer", reduceEffects: false }),
@@ -317,7 +317,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("summer");
       expect(screen.getByTestId("summer-decor")).toBeInTheDocument();
-      expect(screen.getByTestId("sun-chip")).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: "Choose theme" }).length).toBeGreaterThanOrEqual(1);
     });
 
     // Q3 SLICE B atmosphere: <= 30 total DOM nodes, light shaft, frond shadows, 3 clouds, ground band + props, corner palms
@@ -345,8 +345,9 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       collectAccessibleNodes(summerRoot.querySelector("header")!),
     ).toEqual(classicNavTree);
 
-    // 3. SunChip & Sky Sun click open the daylight popover + Drift switch
-    await user.click(screen.getByTestId("sun-chip"));
+    // 3. Clicking the sky sun opens the daylight popover (Theme button moved into Nav right slot)
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    await user.click(screen.getByTestId("summer-sky-sun"));
     expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
     const slider = screen.getByRole("slider", { name: "Sun position" });
     slider.focus();
@@ -358,7 +359,6 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     // Esc closes popover; clicking the sky sun reopens it
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("sun-popover")).toBeNull();
-    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
     await user.click(screen.getByTestId("summer-sky-sun"));
     expect(screen.getByTestId("sun-popover")).toBeInTheDocument();
 
@@ -382,7 +382,24 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(screen.queryByTestId("summer-light-shaft")).toBeNull();
     expect(screen.getByTestId("summer-ground-band")).toHaveAttribute("data-static", "true");
     expect(document.documentElement.style.getPropertyValue("--sun-shadow-x")).not.toBe("");
+
+    // / hides SummerDecor so the scroll-driven 3D island hero owns the landing canvas
     mockPathname = "/";
+    rerender(
+      <MotionProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <SummerDecor />
+            <Nav />
+            <main>
+              <TacticianHero />
+              <MoveHistory moves={["e4", "e5"]} />
+            </main>
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+    expect(screen.queryByTestId("summer-decor")).toBeNull();
   });
 
   it("supports SunControl Live fallback, 20s timelapse Esc cancel, and game sun sync", async () => {
@@ -501,7 +518,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
       SUN_STORAGE_KEY,
       JSON.stringify({ phase: 0.25, mode: "manual", gameFollows: false, drift: true }),
     );
-    mockPathname = "/";
+    mockPathname = "/modes";
     let intervalBalance = 0;
     const origSetInterval = globalThis.setInterval;
     const origClearInterval = globalThis.clearInterval;

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 import { frond } from "@/lib/themes/frond";
 import {
   applySunCssVars,
@@ -13,6 +14,7 @@ import {
   SUN_POPOVER_OPEN_EVENT,
   sunState,
 } from "@/lib/themes/sun";
+import { SunChip } from "./SunChip";
 import { useThemeOptional } from "./ThemeProvider";
 
 const DRIFT_HALF_CYCLE_MS = 10 * 60 * 1000; // 10 minutes sunrise -> sunset
@@ -58,9 +60,10 @@ export function SummerDecor() {
   const [isHidden, setIsHidden] = useState(false);
 
   const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
+  const isHomeRoute = pathname === "/";
   const isPlayRoute = Boolean(pathname?.startsWith("/play"));
   const reduced = Boolean(theme?.reduceEffects || reduceMotion);
-  const canDrift = Boolean(isSummer && pathname === "/" && !reduced && !isHidden);
+  const canDrift = Boolean(isSummer && !isHomeRoute && !isPlayRoute && !reduced && !isHidden);
 
   useEffect(() => {
     const onVis = () => setIsHidden(document.hidden);
@@ -68,6 +71,20 @@ export function SummerDecor() {
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
+
+  useEffect(() => {
+    if (!isSummer) return;
+    let disposeSync: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/themes/sun-cycle").then((mod) => {
+      if (cancelled) return;
+      disposeSync = mod.mountSunCycleSync();
+    });
+    return () => {
+      cancelled = true;
+      disposeSync?.();
+    };
+  }, [isSummer]);
 
   useEffect(() => {
     if (!canDrift) {
@@ -123,14 +140,15 @@ export function SummerDecor() {
     };
   }, [canDrift]);
 
-  if (!isSummer) {
+  if (!isSummer || isHomeRoute) {
     return null;
   }
 
   return (
-    <div
-      aria-hidden="true"
-      data-testid="summer-decor"
+    <>
+      <div
+        aria-hidden="true"
+        data-testid="summer-decor"
       data-paused={isHidden || reduced ? "true" : "false"}
       className="summer-decor fixed inset-0 z-0 pointer-events-none overflow-hidden"
     >
@@ -189,8 +207,8 @@ export function SummerDecor() {
           <path
             d="M0 64 Q 180 54 360 64 T 720 62 T 1080 65 T 1200 62"
             fill="none"
-            stroke="var(--glaze-white)"
-            strokeOpacity="0.55"
+            stroke="var(--sun-cycle-water-glint, var(--glaze-white))"
+            strokeOpacity="0.6"
             strokeWidth="2"
             className="summer-water-caustic"
           />
@@ -295,6 +313,14 @@ export function SummerDecor() {
           </>
         )}
       </div>
-    </div>
+      </div>
+
+      {/* Headless popover host triggered by clicking the sky sun disc on sub-pages */}
+      {!isPlayRoute && (
+        <div className={`fixed top-20 right-4 ${OVERLAY_Z_CLASSES.overlay} pointer-events-auto`}>
+          <SunChip variant="desktop" triggerHidden />
+        </div>
+      )}
+    </>
   );
 }

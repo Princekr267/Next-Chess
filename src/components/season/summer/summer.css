@@ -1,0 +1,899 @@
+/* ==========================================================================
+   Summer Full-Bleed Scroll-Driven 3D Chess Hero (loaded ONLY on / in Summer)
+   No outer frame box — full viewport sky canvas with centered 3D Staunton board.
+   ========================================================================== */
+
+:root[data-theme="summer"] main:has(.summer-home-root) {
+  padding-top: 0;
+}
+
+.summer-home-root {
+  --sh-teal: #0f4c5c;
+  --sh-ink: #0f3b47;
+  --sh-muted: #3e5e67;
+  --sh-sand: #f8e8c9;
+  --sh-sea: #14bcc8;
+  --sh-mist: #a6e3d9;
+  --sh-sunwash: #fdecd1;
+  --sh-dune: #f2cb86;
+  --sh-coral: #ff6f5e;
+  --sh-g0: #78d1d4;
+  --sh-g1: #b4e4df;
+  --sh-g2: #f9ebd2;
+  --sh-g3: #f7d7a8;
+  --sh-p: 0;
+  width: 100%;
+  background: var(--sun-cycle-wash, var(--sh-sand));
+  color: var(--sh-ink);
+  font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-home-root {
+  --sh-teal: #dceef7;
+  --sh-ink: #f2f6fa;
+  --sh-muted: #b8cbd9;
+  --sh-sand: #0d1b26;
+  --sh-sunwash: #132635;
+  --sh-dune: #0a1722;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-card {
+  background: linear-gradient(160deg, #172e40 0%, #10212e 100%);
+  border-color: rgba(158, 195, 220, 0.22);
+  box-shadow: 0 18px 36px -18px rgba(2, 8, 14, 0.72), inset 0 1px 0 rgba(158, 195, 220, 0.14);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-card p {
+  color: #b8cbd9;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find {
+  background: rgba(19, 37, 51, 0.94);
+  border-color: rgba(158, 195, 220, 0.28);
+  box-shadow: 0 14px 28px -16px rgba(2, 8, 14, 0.72), inset 0 1px 0 rgba(158, 195, 220, 0.12);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-btn {
+  background: var(--accent-brand);
+  color: #0d1b26;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-input {
+  color: #f2f6fa;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-find-input::placeholder {
+  color: #8ca8bd;
+}
+
+.summer-story {
+  position: relative;
+  height: 330vh;
+}
+
+.summer-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Full-bleed edge-to-edge sky stage — zero box border, zero inset margins */
+.summer-hero-canvas-bg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      960px 640px at var(--sun-glaze-x, 78%) var(--sun-glaze-y, 12%),
+      color-mix(in oklch, var(--sun-cycle-sun-core, #fffee0) 58%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      168deg,
+      var(--sun-cycle-sky-top, var(--sh-g0)) 0%,
+      var(--sun-cycle-sky-mid, var(--sh-g1)) 38%,
+      var(--sun-cycle-sky-bottom, var(--sh-g2)) 72%,
+      var(--sun-cycle-wash, var(--sh-g3)) 100%
+    );
+}
+
+:root[data-theme="summer"] .summer-dunes {
+  --sh-sunwash: var(--sun-cycle-dune-top, #fdecd1);
+  --sh-dune: var(--sun-cycle-dune-bottom, #f2cb86);
+  --sand-dune: var(--sun-cycle-dune-bottom, #f2cb86);
+}
+
+:root[data-theme="summer"] .summer-board-section {
+  background: linear-gradient(180deg, var(--sun-cycle-wash, var(--sh-sand)) 0%, color-mix(in oklch, var(--sun-cycle-wash, var(--sh-sand)) 84%, var(--sun-cycle-light, #fff3b0)) 100%);
+}
+
+/* Hero Daylight & Night Control (responsive pill + popover inside Solstice hero) */
+.summer-daylight-anchor {
+  position: absolute;
+  left: 1rem;
+  bottom: 2.75rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  pointer-events: auto;
+}
+
+.summer-daylight-trigger {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-dark);
+  background: var(--glaze-white);
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: var(--clay-shadow-raised);
+  cursor: pointer;
+}
+
+.summer-daylight-panel {
+  width: min(308px, calc(100vw - 2rem));
+  padding: 0.9rem;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--glaze-white);
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: var(--clay-shadow-board);
+  color: var(--ink-dark);
+}
+
+.summer-daylight-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #9fcbe8 0%, #7fc3ed 24%, #f9e27d 50%, #f5b47c 76%, #e06a60 100%);
+  border: 1px solid rgba(15, 59, 71, 0.25);
+}
+
+.summer-daylight-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--sun-cycle-sun-rim, #f7ca3e);
+  border: 2.5px solid #0f3b47;
+  box-shadow: 0 2px 6px rgba(15, 59, 71, 0.3);
+}
+
+.summer-daylight-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--sun-cycle-sun-rim, #f7ca3e);
+  border: 2.5px solid #0f3b47;
+  box-shadow: 0 2px 6px rgba(15, 59, 71, 0.3);
+}
+
+@media (max-width: 640px) {
+  .summer-daylight-anchor {
+    left: 0.75rem;
+    bottom: 2.35rem;
+  }
+  .summer-daylight-panel {
+    width: min(296px, calc(100vw - 1.5rem));
+  }
+}
+
+.summer-dunes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1%;
+  height: 28%;
+  width: 100%;
+  pointer-events: none;
+  z-index: 1;
+  transform: translate3d(0, calc(var(--sh-p, 0) * 28px), 0);
+}
+
+/* Centered full-viewport 3D stage */
+.summer-stage-full {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.summer-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.summer-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.summer-island-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+/* Editorial overlay split cleanly ABOVE & BELOW the centered chessboard */
+.summer-overlay {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5.25rem 24px 3.25rem;
+  pointer-events: none;
+}
+
+.summer-overlay-top {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  max-width: 720px;
+  width: 100%;
+}
+
+.summer-overlay-bottom {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 480px;
+  pointer-events: auto;
+}
+
+.summer-chapter,
+.summer-chapter-ctrl {
+  grid-area: 1 / 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.42s;
+}
+
+.summer-chapter.is-active,
+.summer-chapter-ctrl.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.06s, 0.06s, 0s;
+}
+
+.summer-hero-h1,
+.summer-hero-h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+  font-weight: 300;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--sh-ink);
+  text-wrap: balance;
+}
+
+.summer-hero-h1 {
+  font-size: clamp(32px, 4.4vw, 56px);
+}
+
+.summer-hero-h2 {
+  font-size: clamp(28px, 3.8vw, 48px);
+}
+
+.summer-hero-h1 strong {
+  font-weight: 700;
+  color: var(--sh-teal);
+}
+
+.summer-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.summer-line > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .summer-line > span {
+    animation: summerLineRise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes summerLineRise {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.summer-lead {
+  max-width: 540px;
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sh-muted);
+}
+
+/* Centered search pill — integrated rounded capsule with circular clay search medallion */
+.summer-find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  padding: 5px 14px 5px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 252, 245, 0.95);
+  border: 1px solid rgba(15, 76, 92, 0.16);
+  box-shadow:
+    0 16px 32px -18px rgba(15, 76, 92, 0.34),
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 6px rgba(15, 76, 92, 0.06);
+}
+
+.summer-find:focus-within {
+  box-shadow:
+    0 18px 36px -18px rgba(15, 76, 92, 0.38),
+    0 0 0 3px rgba(15, 76, 92, 0.28);
+}
+
+.summer-find-btn {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #1b6d80 0%, #0f4c5c 100%);
+  color: #fffcf5;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    0 6px 14px -6px rgba(15, 76, 92, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.summer-find-btn:hover {
+  filter: brightness(1.08);
+}
+
+.summer-find-btn:active {
+  transform: scale(0.95);
+}
+
+.summer-find-input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font: 500 15px var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+  color: var(--sh-ink);
+  min-height: 42px;
+}
+
+.summer-find-input:focus-visible {
+  outline: 0 !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+.summer-find-input::placeholder {
+  color: var(--sh-muted);
+}
+
+/* Primary action button harmonized with Next-Chess clay language */
+.summer-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(155deg, #166478 0%, #0f4c5c 100%);
+  color: #fffcf5;
+  font: 600 15px var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 14px 26px -14px rgba(15, 76, 92, 0.65),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.25);
+  transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.summer-action-btn:hover {
+  background: linear-gradient(155deg, #1a7288 0%, #12586a 100%);
+  box-shadow:
+    0 16px 28px -14px rgba(15, 76, 92, 0.72),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
+  transform: translate3d(0, -1px, 0);
+}
+
+.summer-action-btn:active {
+  transform: translate3d(0, 1px, 0);
+}
+
+/* Chapter indicator dots along right viewport edge (>= 44px hit areas) */
+.summer-dots {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summer-dot-btn {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 9999px;
+}
+
+.summer-dot-pill {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(15, 76, 92, 0.28);
+  transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+}
+
+.summer-dot-btn[aria-selected="true"] .summer-dot-pill {
+  height: 30px;
+  background: var(--sh-teal);
+}
+
+/* Subtle bottom scroll cue */
+.summer-frame-meta {
+  position: absolute;
+  z-index: 3;
+  left: 28px;
+  right: 28px;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-teal);
+  pointer-events: none;
+}
+
+/* Chapter 1 — playable LandingBoard handed off below the 3D island */
+.summer-board-section {
+  position: relative;
+  padding: 56px 24px 32px;
+  background:
+    radial-gradient(
+      720px 360px at var(--sun-glaze-x, 76%) 0%,
+      rgba(255, 252, 245, 0.65) 0%,
+      transparent 72%
+    ),
+    linear-gradient(180deg, var(--sh-sand) 0%, #f5e2bf 100%);
+  border-top: 1px solid rgba(15, 76, 92, 0.14);
+}
+
+.summer-board-grid {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 32px;
+  align-items: center;
+}
+
+.summer-board-copy {
+  grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summer-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-warm-accent);
+}
+
+.summer-eyebrow-rule {
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.summer-board-heading {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--sh-ink);
+}
+
+.summer-board-lead {
+  margin: 0;
+  max-width: 50ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--sh-muted);
+}
+
+.summer-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.summer-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 14px;
+  background: rgba(255, 252, 245, 0.92);
+  color: var(--sh-teal);
+  border: 1px solid rgba(15, 76, 92, 0.28);
+  font: 600 15px var(--font-summer-display), var(--font-body), system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.summer-secondary-btn:hover {
+  background: #ffffff;
+  border-color: rgba(15, 76, 92, 0.52);
+}
+
+.summer-board-ledge {
+  grid-column: span 6;
+  padding: 18px;
+  border-radius: 26px;
+  background: rgba(255, 252, 245, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    calc(var(--sun-shadow-x, 0) * 18px) calc(var(--sun-shadow-y, 0.36) * 28px) 40px -20px rgba(15, 76, 92, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* Below-the-fold asymmetric cards section */
+.summer-cards-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 24px 104px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+.summer-cards-heading {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--sh-ink);
+}
+
+.summer-cards-sub {
+  max-width: 520px;
+  margin: 0 0 40px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--sh-muted);
+}
+
+.summer-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.summer-card {
+  padding: 32px;
+  border-radius: 30px;
+  background: rgba(255, 252, 245, 0.84);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 28px 52px -30px rgba(15, 76, 92, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -3px 10px rgba(15, 76, 92, 0.05);
+  transition: opacity 260ms ease, box-shadow 200ms ease;
+}
+
+.summer-card.is-dimmed {
+  opacity: 0.32;
+}
+
+.summer-card-c1 {
+  grid-column: span 7;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.summer-card-c1 > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.summer-card-c2 {
+  grid-column: span 5;
+}
+
+.summer-card-c3 {
+  grid-column: span 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.summer-card h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--sh-teal);
+}
+
+.summer-card p {
+  margin: 0 0 22px;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--sh-muted);
+}
+
+.summer-steps {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 196px;
+}
+
+.summer-step-bar {
+  flex: 1;
+  border-radius: 12px 12px 6px 6px;
+  background: linear-gradient(180deg, #e8f3ee 0%, #cfe8e2 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 6px 12px -8px rgba(15, 76, 92, 0.25);
+}
+
+.summer-step-bar:last-child {
+  background: linear-gradient(180deg, #2e8c9a 0%, #0f4c5c 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 8px 14px -8px rgba(15, 76, 92, 0.45);
+}
+
+.summer-steps-label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-muted);
+}
+
+.summer-mini-board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 100%;
+  max-width: 224px;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 0 0 22px;
+  box-shadow:
+    0 18px 30px -16px rgba(15, 76, 92, 0.42),
+    0 0 0 4px #ffffff;
+}
+
+.summer-mini-sq {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.summer-mini-sq.is-light {
+  background: #fdf2dc;
+}
+
+.summer-mini-sq.is-dark {
+  background: #3aaeb4;
+}
+
+.summer-mini-sq.is-target {
+  box-shadow: inset 0 0 0 3px var(--sh-coral);
+}
+
+.summer-mini-piece-w {
+  color: #fffcf5;
+  text-shadow: 0 1px 2px rgba(15, 76, 92, 0.72);
+}
+
+.summer-mini-piece-b {
+  color: #0b3440;
+}
+
+.summer-rounds {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.summer-rounds-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #cfe8e2;
+  box-shadow: inset 0 1px 0 #ffffff;
+  flex: none;
+}
+
+.summer-rounds-dot.is-lead {
+  background: var(--sh-teal);
+}
+
+.summer-rounds-line {
+  width: 28px;
+  height: 2px;
+  background: #cfe8e2;
+  flex: none;
+}
+
+.summer-coming-note {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 252, 245, 0.6);
+  border: 1px solid rgba(15, 76, 92, 0.16);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sh-muted);
+}
+
+.summer-clear-btn {
+  margin-left: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--sh-teal);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+@media (max-width: 900px) {
+  .summer-overlay {
+    padding: 4.85rem 16px 3rem;
+  }
+  .summer-hero-h1 {
+    font-size: clamp(28px, 8.2vw, 42px);
+  }
+  .summer-hero-h2 {
+    font-size: clamp(24px, 7.2vw, 36px);
+  }
+  .summer-lead {
+    font-size: 14px;
+  }
+  .summer-frame-meta {
+    left: 16px;
+    right: 16px;
+    bottom: 10px;
+    font-size: 12px;
+  }
+  .summer-dots {
+    right: 2px;
+  }
+  .summer-board-copy,
+  .summer-board-ledge {
+    grid-column: span 12;
+  }
+  .summer-board-section {
+    padding: 44px 16px 24px;
+  }
+  .summer-card-c1,
+  .summer-card-c2 {
+    grid-column: span 12;
+  }
+  .summer-card-c1 {
+    grid-template-columns: 1fr;
+  }
+  .summer-card {
+    padding: 24px;
+    border-radius: 24px;
+  }
+  .summer-cards-section {
+    padding: 56px 16px 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summer-chapter,
+  .summer-chapter.is-active,
+  .summer-chapter-ctrl,
+  .summer-chapter-ctrl.is-active,
+  .summer-dot-pill,
+  .summer-card,
+  .summer-action-btn,
+  .summer-find-btn {
+    transition: none !important;
+  }
+  .summer-line > span {
+    animation: none !important;
+  }
+  .summer-dunes {
+    transform: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.summer-chapter, .summer-chapter.is-active, .summer-chapter-ctrl, .summer-chapter-ctrl.is-active, .summer-dot-pill) {
+  transition: none !important;
+}
+:root[data-reduce-motion="true"] .summer-line > span {
+  animation: none !important;
+}
+:root[data-reduce-motion="true"] .summer-dunes {
+  transform: none !important;
+}

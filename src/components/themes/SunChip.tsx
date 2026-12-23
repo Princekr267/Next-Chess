@@ -14,13 +14,15 @@ import { useThemeOptional } from "./ThemeProvider";
 
 interface SunChipProps {
   variant: "desktop" | "mobile";
+  /** When true, hides the trigger button and opens only via `SUN_POPOVER_OPEN_EVENT` (e.g. sky sun disc). */
+  triggerHidden?: boolean;
 }
 
 /**
  * Single 44px daylight control added for SUMMER-3.
- * Returns null outside Summer so Classic / Frost / Evergreen DOM stays identical.
+ * Returns null outside Solstice so Hearth / Frost / Monsoon DOM stays identical.
  */
-export function SunChip({ variant }: SunChipProps) {
+export function SunChip({ variant, triggerHidden = false }: SunChipProps) {
   const theme = useThemeOptional();
   const isSummer = Boolean(theme?.isMounted && theme.themeId === "summer");
   const [open, setOpen] = useState(false);
@@ -73,6 +75,10 @@ export function SunChip({ variant }: SunChipProps) {
     return null;
   }
 
+  if (triggerHidden && !open) {
+    return null;
+  }
+
   const toggleDrift = () => {
     const current = readSunPreferences();
     const nextDrift = current.drift === false;
@@ -89,25 +95,27 @@ export function SunChip({ variant }: SunChipProps) {
           : "relative"
       }
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid={variant === "desktop" ? "sun-chip" : "sun-chip-mobile"}
-        aria-label="Sun position and daylight settings"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen((prev) => !prev)}
-        className={
-          variant === "desktop"
-            ? "camp-btn camp-btn-white w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
-            : "camp-btn camp-btn-white w-full min-h-[44px] px-3.5 py-2 rounded-xl flex items-center justify-between text-xs font-black cursor-pointer"
-        }
-      >
-        <span className="flex items-center gap-2">
-          <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {variant === "mobile" && <span>Daylight &amp; Sun</span>}
-        </span>
-      </button>
+      {!triggerHidden && (
+        <button
+          ref={triggerRef}
+          type="button"
+          data-testid={variant === "desktop" ? "sun-chip" : "sun-chip-mobile"}
+          aria-label="Sun position and daylight settings"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onClick={() => setOpen((prev) => !prev)}
+          className={
+            variant === "desktop"
+              ? "camp-btn camp-btn-white w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+              : "camp-btn camp-btn-white w-full min-h-[44px] px-3.5 py-2 rounded-xl flex items-center justify-between text-xs font-black cursor-pointer"
+          }
+        >
+          <span className="flex items-center gap-2">
+            <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {variant === "mobile" && <span>Daylight &amp; Sun</span>}
+          </span>
+        </button>
+      )}
 
       {open && (
         <div
@@ -116,14 +124,14 @@ export function SunChip({ variant }: SunChipProps) {
           data-testid="sun-popover"
           className={`summer-sun-popover ${OVERLAY_Z_CLASSES.overlay} ${
             variant === "desktop"
-              ? "fixed md:absolute right-0 top-[calc(100%+10px)] w-64"
+              ? "fixed md:absolute right-0 top-[calc(100%+10px)] w-[332px] max-w-[calc(100vw-1.5rem)]"
               : "mt-2 w-full"
-          } p-3 rounded-[24px] bg-[var(--clay-bg-surface)] space-y-2.5`}
+          } p-3.5 rounded-[24px] bg-[var(--clay-bg-surface)] space-y-2.5`}
         >
           <SunControl variant="compact" />
-          <div className="flex items-center justify-between pt-1 border-t border-[var(--surface-panel-border)]">
+          <div className="flex items-center justify-between px-2 pt-2 border-t border-[var(--surface-panel-border)]">
             <span className="text-xs font-bold text-[var(--ink-dark)]">
-              Drift
+              Auto drift across the day
             </span>
             <button
               type="button"
@@ -131,9 +139,16 @@ export function SunChip({ variant }: SunChipProps) {
               aria-checked={driftOn}
               aria-label="Auto drift sun across the day"
               onClick={toggleDrift}
-              className="camp-btn camp-btn-white min-h-[44px] px-3 py-1.5 text-xs font-black cursor-pointer"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 cursor-pointer text-xs font-black text-[var(--ink-dark)]"
             >
-              {driftOn ? "On" : "Off"}
+              <span
+                className="clay-toggle-track shrink-0"
+                data-checked={driftOn ? "true" : "false"}
+                aria-hidden="true"
+              >
+                <span className="clay-toggle-knob" />
+              </span>
+              <span>{driftOn ? "On" : "Off"}</span>
             </button>
           </div>
         </div>

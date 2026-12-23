@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { useSound } from "@/components/audio/AudioProvider";
 import { OverlayToastRegion } from "@/components/ui/OverlayPortal";
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
@@ -24,6 +25,8 @@ export interface ToastItem {
 export interface ToastOptions {
   description?: string;
   durationMs?: number;
+  /** Suppress the generic toast SFX when a dedicated event sound already played. */
+  silent?: boolean;
 }
 
 export interface ToastContextValue {
@@ -102,6 +105,7 @@ const VARIANT_META: Record<
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { playSound } = useSound();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const counterRef = useRef(0);
@@ -127,6 +131,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const show = useCallback(
     (variant: ToastVariant, title: string, options?: ToastOptions): string => {
+      if (!options?.silent) {
+        playSound("toast");
+      }
       counterRef.current += 1;
       const id = `toast-${counterRef.current}`;
       const durationMs = options?.durationMs ?? (variant === "error" ? 5000 : 3500);
@@ -157,7 +164,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
       return id;
     },
-    [],
+    [playSound],
   );
 
   const value = useMemo<ToastContextValue>(

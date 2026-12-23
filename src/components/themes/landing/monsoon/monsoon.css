@@ -1,0 +1,115 @@
+/* Monsoon (`monsoon`) landing-specific styles (shared 3D hero lives in spatial-hero.css;
+   water strip & global theme tokens live in src/styles/themes/monsoon.css). */
+
+.monsoon-landing {
+  position: relative;
+}
+
+/* Glowing paper lantern behind the rain glass (sway <= 2deg, flicker <= 8% opacity) */
+.monsoon-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.monsoon-lantern-pivot {
+  position: absolute;
+  top: 0;
+  right: clamp(18px, 11vw, 150px);
+  width: 64px;
+  height: 128px;
+  transform-origin: 50% 0%;
+  animation: monsoonLanternSway 6.4s ease-in-out infinite;
+}
+
+.monsoon-lantern-bokeh {
+  position: absolute;
+  top: 18px;
+  left: -58px;
+  width: 180px;
+  height: 180px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(224, 185, 94, 0.26) 0%,
+    rgba(197, 155, 56, 0.1) 42%,
+    transparent 70%
+  );
+  animation: monsoonLanternFlicker 3.9s ease-in-out infinite;
+}
+
+.monsoon-lantern-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+  animation: monsoonLanternFlicker 4.3s ease-in-out infinite;
+}
+
+/* Sliding droplets on the rain glass (transform + opacity only) */
+.monsoon-glass-drops {
+  position: absolute;
+  inset: 0;
+}
+
+.monsoon-glass-drop {
+  position: absolute;
+  top: -16px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: linear-gradient(180deg, rgba(237, 244, 239, 0.1) 0%, rgba(237, 244, 239, 0.52) 100%);
+  transform: translate3d(0, 0, 0);
+  opacity: 0;
+  animation: monsoonGlassSlide var(--glass-dur, 9s) cubic-bezier(0.35, 0.1, 0.35, 0.95) var(--glass-delay, 0s) infinite;
+}
+
+.monsoon-atmosphere[data-paused="true"] .monsoon-lantern-pivot,
+.monsoon-atmosphere[data-paused="true"] .monsoon-lantern-bokeh,
+.monsoon-atmosphere[data-paused="true"] .monsoon-lantern-svg,
+.monsoon-atmosphere[data-paused="true"] .monsoon-glass-drop {
+  animation-play-state: paused;
+}
+
+@keyframes monsoonLanternSway {
+  0%, 100% { transform: rotate(-1.8deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+@keyframes monsoonLanternFlicker {
+  0%, 100% { opacity: 0.92; }
+  38% { opacity: 0.85; }
+  64% { opacity: 0.91; }
+  82% { opacity: 0.84; }
+}
+
+@keyframes monsoonGlassSlide {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  10% { opacity: 0.58; }
+  85% { opacity: 0.42; }
+  100% { opacity: 0; transform: translate3d(0, 78vh, 0); }
+}
+
+/* Reduced-motion & low-power variants */
+@media (prefers-reduced-motion: reduce) {
+  .monsoon-lantern-pivot,
+  .monsoon-lantern-bokeh,
+  .monsoon-lantern-svg {
+    animation: none !important;
+    transform: none !important;
+  }
+  .monsoon-glass-drops {
+    display: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.monsoon-lantern-pivot, .monsoon-lantern-bokeh, .monsoon-lantern-svg),
+:root[data-reduce-effects="true"] :is(.monsoon-lantern-pivot, .monsoon-lantern-bokeh, .monsoon-lantern-svg) {
+  animation: none !important;
+  transform: none !important;
+}
+
+:root[data-reduce-motion="true"] .monsoon-glass-drops,
+:root[data-reduce-effects="true"] .monsoon-glass-drops {
+  display: none !important;
+}

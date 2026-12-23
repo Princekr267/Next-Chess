@@ -18,6 +18,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useReportProblem } from "@/components/report/ReportProblemProvider";
+import { useSound } from "@/components/audio/AudioProvider";
 import { useTheme } from "@/components/themes/ThemeProvider";
 
 import { StockfishEngine, type EngineSearchResult } from "@/lib/engine/StockfishEngine";
@@ -190,6 +191,11 @@ export function BotChessGame({
   const playerName = session?.user?.name || "You";
   const { openReport } = useReportProblem();
   const { openThemePicker } = useTheme();
+  const { playSound, playMoveSound } = useSound();
+  const playMoveSoundRef = useRef(playMoveSound);
+  useEffect(() => {
+    playMoveSoundRef.current = playMoveSound;
+  }, [playMoveSound]);
   const botName = `Base Bot (${DIFFICULTY_CONFIGS[difficulty].label})`;
   const botColor: "white" | "black" = playerColor === "white" ? "black" : "white";
 
@@ -363,11 +369,13 @@ export function BotChessGame({
         }
 
         if (result.move) {
-          game.move({
+          const appliedBotMove = game.move({
             from: result.move.from,
             to: result.move.to,
             promotion: result.move.promotion,
           });
+          // Play bot move sound ONLY when applied to the board (after minThinkDelayMs)
+          playMoveSoundRef.current(appliedBotMove, game);
           setFen(game.fen());
           setMoves(game.history());
           setSelectedSquare(null);
@@ -470,6 +478,7 @@ export function BotChessGame({
       game.undo();
     }
     setUndosUsed((prev) => prev + 1);
+    playSound("takebackAccepted");
     setFen(game.fen());
     setMoves(game.history());
     setSelectedSquare(null);
@@ -506,6 +515,7 @@ export function BotChessGame({
       }
       setHintMove(result.move);
       if (result.move) {
+        playSound("hintUsed");
         setHintsUsed((prev) => prev + 1);
       }
     } catch (err: unknown) {
@@ -533,6 +543,7 @@ export function BotChessGame({
     setPendingPromotion(null);
     setHintMove(null);
     setResigned(true);
+    playSound("resign");
     void saveMatch("loss", "resignation");
   }
 
@@ -556,8 +567,12 @@ export function BotChessGame({
   function commitPlayerMove(from: string, to: string, promotion?: PromotionPiece): boolean {
     try {
       const move = game.move({ from, to, promotion });
-      if (!move) return false;
+      if (!move) {
+        playSound("illegal");
+        return false;
+      }
 
+      playMoveSound(move, game);
       setFen(game.fen());
       setMoves(game.history());
       setSelectedSquare(null);
