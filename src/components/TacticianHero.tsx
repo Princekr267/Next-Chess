@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { PlayModeLink } from "@/components/PlayModeLink";
 import { authClient } from "@/lib/auth-client";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
@@ -10,6 +11,7 @@ import {
   Play,
   Cpu,
   Swords,
+  Puzzle,
 } from "lucide-react";
 
 export function TacticianHero() {
@@ -69,7 +71,9 @@ export function TacticianHero() {
       </div>
 
       {/* ── 2. THE GRAND 3D CLAY WORKSTATION (RESTORED TO FULL RICH SIZE) ──── */}
-      <div className="w-full flex flex-col lg:flex-row items-center justify-center gap-4 sm:gap-6 lg:gap-8 z-10">
+      
+      <div className="w-full flex flex-col lg:flex-row items-center justify-center gap-4 sm:gap-6 lg:gap-8 z-10" 
+      >
         
         {/* ── A) LEFT BENEFIT CARD: BOT SPARRING HIGHLIGHT ──────────────────── */}
         <div
@@ -183,15 +187,24 @@ export function TacticianHero() {
           </div>
 
           {/* Clean Action Ribbon Under Board */}
-          <div className="mt-2.5 w-full max-w-[300px] sm:max-w-[340px] md:max-w-[360px] bg-[var(--clay-bg-surface)] rounded-full px-4 py-1.5 flex items-center justify-between border border-[var(--base-dark-border)]/50 shadow-[6px_10px_20px_rgba(25,15,6,0.45),inset_1.5px_1.5px_3px_rgba(253,248,240,0.25)]">
+          <div className="mt-2.5 w-full max-w-[340px] sm:max-w-[400px] md:max-w-[420px] bg-[var(--clay-bg-surface)] rounded-full px-3 py-1.5 flex items-center justify-between gap-2 border border-[var(--base-dark-border)]/50 shadow-[6px_10px_20px_rgba(25,15,6,0.45),inset_1.5px_1.5px_3px_rgba(253,248,240,0.25)]">
             <button
               onClick={() => setBoardFlipped(!boardFlipped)}
-              className="clay-press px-3.5 py-1 rounded-full bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)] text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="clay-press px-3 py-1 rounded-full bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)] text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Flip Board View"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Flip Board</span>
+              <span>Flip</span>
             </button>
+
+            <Link
+              href="/puzzles"
+              className="clay-press px-3.5 py-1 rounded-full bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-light)] text-xs font-black flex items-center gap-1.5 border border-[var(--base-dark-border)]/40 transition-colors"
+              title="Open Chess Puzzle Hub"
+            >
+              <Puzzle className="w-3.5 h-3.5 text-[var(--ink-gold)]" aria-hidden="true" />
+              <span>Puzzles</span>
+            </Link>
 
             <PlayModeLink
               href="/play?mode=local"
