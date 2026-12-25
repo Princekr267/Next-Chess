@@ -155,8 +155,9 @@ export function SummerCards({ query, onClearQuery }: SummerCardsProps) {
         })}
       </div>
 
-      <p className="summer-coming-note" aria-label="Planned feature">
-        Tactical puzzles are coming soon. Match replay and Stockfish analysis are live in History.
+      <p className="summer-coming-note">
+        <Link href="/puzzles">Solve tactical puzzles</Link>, or replay and analyse your own games in{" "}
+        <Link href="/history">History</Link>.
       </p>
     </section>
   );

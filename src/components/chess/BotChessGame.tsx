@@ -81,11 +81,11 @@ interface BotChessGameProps {
       email?: string | null;
     } | null;
   } | null;
-  /** Pre-game settings configured on GameSetupScreen (defaults to Standard). */
+  /** Pre-game settings chosen on the Play page (defaults to Standard). */
   initialSettings?: GameSettings;
-  /** Pre-game bot difficulty configured on GameSetupScreen. */
+  /** Pre-game bot difficulty chosen on the Play page. */
   initialDifficulty?: BotDifficultyId;
-  /** Pre-game side configured on GameSetupScreen. */
+  /** Pre-game side chosen on the Play page. */
   initialPlayerColor?: "white" | "black";
   /** Return to the prefilled pre-game setup screen (e.g. on New Game). */
   onReturnToSetup?: () => void;
@@ -1009,11 +1009,11 @@ export function BotChessGame({
                   turnColor === "white" ? "camp-badge-yellow" : "camp-badge-slate"
                 }`}
               >
-                {isBotThinking ? "🤖 Bot thinking…" : isPlayerTurn ? "♟ Your turn" : "🤖 Bot turn"}
+                {isBotThinking ? "Bot thinking…" : isPlayerTurn ? "Your turn" : "Bot turn"}
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -1122,7 +1122,7 @@ export function BotChessGame({
               Bot Arena
             </span>
             <span className="camp-badge camp-badge-orange text-[10px] px-2 py-0.5">
-              🤖 vs Bot
+              vs Bot
             </span>
           </div>
 
@@ -1162,8 +1162,8 @@ export function BotChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>

@@ -111,6 +111,12 @@ const GENERIC_THEMES = new Set([
   "superGM",
 ]);
 
+/** What a puzzle trains, without labels such as "advantage" or "short". */
+export function getTacticThemes(puzzle: Pick<PuzzleItem, "themes">): string[] {
+  const tactics = puzzle.themes.filter((theme) => !GENERIC_THEMES.has(theme));
+  return tactics.length > 0 ? tactics : puzzle.themes;
+}
+
 const MATE_THEMES = new Set([
   "mate",
   "mateIn1",

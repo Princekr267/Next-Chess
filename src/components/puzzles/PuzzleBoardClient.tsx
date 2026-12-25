@@ -8,15 +8,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Brain,
   CheckCircle2,
   Clock,
   Eye,
-  GraduationCap,
   Lightbulb,
   Loader2,
   RotateCcw,
-  Sparkles,
+  Target,
   XCircle,
 } from "lucide-react";
 import {
@@ -32,6 +30,7 @@ import {
   DIFFICULTY_META,
   formatThemeLabel,
   getPlayerColorForPuzzle,
+  getTacticThemes,
 } from "@/lib/puzzles/catalog";
 import { buildDefaultMoveFeedback } from "@/lib/puzzles/evaluator";
 import {
@@ -50,6 +49,7 @@ import type {
   RecordedPuzzleMove,
   UserPuzzleState,
 } from "@/lib/puzzles/types";
+import { useSound } from "@/components/audio/AudioProvider";
 import { PuzzleCompletionPanel } from "./PuzzleCompletionPanel";
 import { usePuzzleEngine } from "./usePuzzleEngine";
 import { usePuzzleState } from "./usePuzzleState";
@@ -101,6 +101,7 @@ export function PuzzleBoardClient({
   const activeMode = initialMode ?? preferredMode;
   const isCoachMode = activeMode === "coach";
 
+  const { playMoveSound, playSound } = useSound();
   const playerColor = useMemo(() => getPlayerColorForPuzzle(puzzle), [puzzle]);
   const playerTurnChar = playerColor === "white" ? "w" : "b";
 
@@ -136,9 +137,7 @@ export function PuzzleBoardClient({
     text: string;
   }>({
     kind: "info",
-    text: isCoachMode
-      ? `Coach Mode active: Find the best move for ${playerColor === "white" ? "White" : "Black"}.`
-      : `Independent Mode: Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
+    text: `Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
   });
   const [latestState, setLatestState] = useState<UserPuzzleState | null>(null);
 
@@ -179,9 +178,7 @@ export function PuzzleBoardClient({
     setStatus("playing");
     setFeedback({
       kind: "info",
-      text: isCoachMode
-        ? `Coach Mode active: Find the best move for ${playerColor === "white" ? "White" : "Black"}.`
-        : `Independent Mode: Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
+      text: `Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
     });
 
     const t = setTimeout(() => {
@@ -194,9 +191,10 @@ export function PuzzleBoardClient({
       setSetupApplied(true);
     }, 320);
     timersRef.current.push(t);
-  }, [clearTimers, isCoachMode, playerColor, puzzle.fen, puzzle.setupMove]);
+  }, [clearTimers, playerColor, puzzle.fen, puzzle.setupMove]);
 
   useEffect(() => {
+    startTimeRef.current = Date.now();
     const setupTimer = setTimeout(() => {
       const fresh = new Chess(puzzle.fen);
       const setup = parseUciMove(puzzle.setupMove);
@@ -312,7 +310,7 @@ export function PuzzleBoardClient({
           difficulty: puzzle.difficulty,
         });
 
-        current.move({ from, to, promotion });
+        playMoveSound(current.move({ from, to, promotion }), current);
         setFen(current.fen());
         setLastMove({ from, to });
         setHintSquare(null);
@@ -353,6 +351,7 @@ export function PuzzleBoardClient({
           const reply = parseUciMove(replyUci);
           const applied = gameRef.current.move(reply);
           if (applied) {
+            playMoveSound(applied, gameRef.current);
             setFen(gameRef.current.fen());
             setLastMove({ from: reply.from, to: reply.to });
             setSolutionIndex(nextIdx + 1);
@@ -365,6 +364,7 @@ export function PuzzleBoardClient({
       // 2. Non-expected move: Independent Mode records & lets player retry without coaching
       if (!isCoachMode) {
         setHadMistake(true);
+        playSound("illegal");
         setRecordedMoves((prev) => [
           ...prev,
           {
@@ -379,7 +379,7 @@ export function PuzzleBoardClient({
         ]);
         setFeedback({
           kind: "error",
-          text: "Not the solution — try another move.",
+          text: "Not the solution. Try another move.",
         });
         return;
       }
@@ -489,6 +489,7 @@ export function PuzzleBoardClient({
         }
 
         setHadMistake(true);
+        playSound("illegal");
         setFeedback({
           kind: classification === "missed_opportunity" ? "warning" : "error",
           text: explanation,
@@ -502,6 +503,8 @@ export function PuzzleBoardClient({
       finalizeSolve,
       isCoachMode,
       isEvaluating,
+      playMoveSound,
+      playSound,
       playerTurnChar,
       puzzle.difficulty,
       puzzle.solutionMoves,
@@ -653,7 +656,7 @@ export function PuzzleBoardClient({
 
     setFeedback({
       kind: "error",
-      text: "Solution revealed. Review the analysis below and try the next puzzle.",
+      text: "Solution shown. Play through it below, then try again.",
     });
     void recordOutcome(puzzle.id, "failed", {
       mode: activeMode,
@@ -722,30 +725,12 @@ export function PuzzleBoardClient({
   }, [fen]);
 
   return (
-    <main className="min-h-[calc(100vh-130px)] w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/puzzles"
-          className="inline-flex items-center gap-2 text-sm font-bold text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Puzzle Hub</span>
+        <Link href="/puzzles" className="camp-btn camp-btn-slate min-h-[44px] !px-4 !text-sm">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          All puzzles
         </Link>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[var(--clay-bg-surface)] text-[var(--ink-light)] border border-[var(--base-dark-border)]/40">
-            {isCoachMode ? (
-              <GraduationCap className="w-3.5 h-3.5 text-[var(--ink-gold)]" aria-hidden="true" />
-            ) : (
-              <Brain className="w-3.5 h-3.5 text-[var(--ink-gold)]" aria-hidden="true" />
-            )}
-            <span>{isCoachMode ? "Coach Mode" : "Independent Mode"}</span>
-          </span>
-
-          <span className="px-3 py-1 rounded-full text-xs font-black bg-[var(--clay-bg-surface)] text-[var(--ink-gold)] border border-[var(--base-dark-border)]/40">
-            {isCoachMode ? "Coach" : "Solo"} Rating: {modeRating}
-          </span>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -767,96 +752,65 @@ export function PuzzleBoardClient({
 
         {/* Coach / Info & Completion Column */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-5 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 space-y-4">
+          <section aria-label="This puzzle" className="camp-card-dark space-y-4 rounded-3xl p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="camp-badge camp-badge-yellow text-[11px]">
-                    {DIFFICULTY_META[puzzle.difficulty].label}
-                  </span>
-                  <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
-                    Rating {puzzle.rating} · #{puzzle.id}
-                  </span>
-                </div>
-                <h1 className="text-2xl font-black text-[var(--ink-light)]">
-                  {puzzle.title}
+              <div className="min-w-0">
+                {/* The name gives the tactic away, so solo players see it at the end. */}
+                <h1 className="text-2xl font-black leading-tight text-[var(--ink-light)]">
+                  {isCoachMode || status !== "playing"
+                    ? puzzle.title
+                    : `${playerColor === "white" ? "White" : "Black"} to move`}
                 </h1>
+                <p className="mt-1 text-sm text-[var(--ink-dark-muted)]">
+                  {DIFFICULTY_META[puzzle.difficulty].label}, rated {puzzle.rating}. Your {isCoachMode ? "coach" : "solo"} rating:{" "}
+                  <strong className="font-black tabular-nums text-[var(--ink-light)]">{modeRating}</strong>
+                </p>
               </div>
-
               <button
                 type="button"
+                aria-pressed={isSaved}
                 onClick={() => void toggleSave(puzzle.id)}
-                className={`px-3 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                  isSaved
-                    ? "bg-[var(--ink-gold)]/20 text-[var(--ink-gold)] border-[var(--ink-gold)]/50"
-                    : "bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] border-[var(--base-dark-border)]/40 hover:text-[var(--ink-light)]"
-                }`}
+                className="clay-chip inline-flex min-h-[44px] shrink-0 items-center gap-2 px-4 text-sm font-bold"
               >
-                <Bookmark
-                  className={`w-4 h-4 ${isSaved ? "fill-current" : ""}`}
-                  aria-hidden="true"
-                />
-                <span>{isSaved ? "Saved" : "Save"}</span>
+                <Bookmark className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`} aria-hidden="true" />
+                {isSaved ? "Saved" : "Save"}
               </button>
             </div>
 
-            {/* Live Coach / Feedback Banner */}
             <div
-              className={`p-3.5 rounded-xl border text-sm font-bold flex items-start gap-2.5 ${
-                feedback.kind === "success"
-                  ? "bg-emerald-950/60 border-emerald-700/60 text-emerald-200"
-                  : feedback.kind === "error"
-                    ? "bg-rose-950/60 border-rose-700/60 text-rose-200"
-                    : feedback.kind === "warning"
-                      ? "bg-amber-950/60 border-amber-700/60 text-amber-200"
-                      : "bg-[var(--clay-bg)] border-[var(--base-dark-border)]/40 text-[var(--ink-light)]"
-              }`}
+              role="status"
+              className="mk-alert"
+              data-tone={
+                feedback.kind === "success" ? "ok" : feedback.kind === "info" ? "plain" : "bad"
+              }
             >
               {isEvaluating ? (
-                <Loader2 className="w-5 h-5 shrink-0 text-[var(--ink-gold)] animate-spin mt-0.5" aria-hidden="true" />
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
               ) : feedback.kind === "success" ? (
-                <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400 mt-0.5" aria-hidden="true" />
-              ) : feedback.kind === "error" || feedback.kind === "warning" ? (
-                <XCircle className="w-5 h-5 shrink-0 text-amber-400 mt-0.5" aria-hidden="true" />
+                <CheckCircle2 aria-hidden="true" />
+              ) : feedback.kind === "info" ? (
+                <Target aria-hidden="true" />
               ) : (
-                <Sparkles className="w-5 h-5 shrink-0 text-[var(--ink-gold)] mt-0.5" aria-hidden="true" />
+                <XCircle aria-hidden="true" />
               )}
-              <span className="leading-snug">{feedback.text}</span>
+              <span>{feedback.text}</span>
             </div>
 
-            {/* Active 3-Level Hint Display (Coach Mode) */}
             {activeHint && status === "playing" && (
-              <div className="p-3.5 rounded-xl bg-sky-950/40 border border-sky-700/50 space-y-1">
-                <div className="text-[11px] font-black uppercase tracking-wider text-sky-300">
-                  {activeHint.title}
-                </div>
-                <p className="text-xs text-sky-100 font-medium leading-relaxed">
-                  {activeHint.text}
-                </p>
+              <div className="mk-row px-4 py-3">
+                <h2 className="text-sm font-bold text-[var(--mk-on-dark)]">{activeHint.title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--ink-light)]">{activeHint.text}</p>
               </div>
             )}
 
-            {/* Tactical Themes (hidden during Independent Mode until solved so we don't spoil) */}
             {(isCoachMode || status !== "playing") && (
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-dark-muted)] mb-2">
-                  Tactical Themes
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {puzzle.themes.map((t) => (
-                    <span
-                      key={t}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] border border-[var(--base-dark-border)]/30"
-                    >
-                      {formatThemeLabel(t)}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <p className="text-sm leading-relaxed text-[var(--ink-dark-muted)]">
+                <span className="font-bold text-[var(--ink-light)]">Themes: </span>
+                {getTacticThemes(puzzle).map(formatThemeLabel).join(", ")}
+              </p>
             )}
 
-            {/* Action Buttons */}
-            <div className="pt-2 border-t border-[var(--base-dark-border)]/30 flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3 pt-1">
               {status === "playing" ? (
                 <>
                   {isCoachMode && highestHintLevel < 3 && (
@@ -864,40 +818,33 @@ export function PuzzleBoardClient({
                       type="button"
                       onClick={handleRequestHint}
                       disabled={!setupApplied || cooldownRemaining > 0 || isEvaluating}
-                      className="px-3.5 py-2 rounded-xl bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] disabled:opacity-50 text-[var(--ink-light)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border border-[var(--base-dark-border)]/40"
+                      className="camp-btn camp-btn-yellow min-h-[48px] flex-1 !text-sm"
                     >
                       {cooldownRemaining > 0 ? (
-                        <>
-                          <Clock className="w-3.5 h-3.5 text-[var(--ink-gold)]" aria-hidden="true" />
-                          <span>Hint {highestHintLevel + 1} in {cooldownRemaining}s</span>
-                        </>
+                        <Clock className="h-4 w-4" aria-hidden="true" />
                       ) : (
-                        <>
-                          <Lightbulb className="w-3.5 h-3.5 text-[var(--ink-gold)]" aria-hidden="true" />
-                          <span>Hint {highestHintLevel + 1} / 3</span>
-                        </>
+                        <Lightbulb className="h-4 w-4" aria-hidden="true" />
                       )}
+                      {cooldownRemaining > 0
+                        ? `Hint ${highestHintLevel + 1} in ${cooldownRemaining}s`
+                        : `Hint ${highestHintLevel + 1} of 3`}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={handleRevealSolution}
                     disabled={!setupApplied || isEvaluating}
-                    className="px-3.5 py-2 rounded-xl bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border border-[var(--base-dark-border)]/40"
+                    className="camp-btn camp-btn-slate min-h-[48px] flex-1 !text-sm"
                   >
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Show Solution</span>
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    Show solution
                   </button>
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={resetPuzzle}
-                    className="px-4 py-2.5 rounded-xl bg-[var(--clay-bg)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-light)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border border-[var(--base-dark-border)]/40"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Retry</span>
+                  <button type="button" onClick={resetPuzzle} className="camp-btn camp-btn-slate min-h-[48px] !text-sm">
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Try again
                   </button>
                   {nextRecommendation && (
                     <button
@@ -907,16 +854,16 @@ export function PuzzleBoardClient({
                           `/puzzles/${nextRecommendation.puzzle.id}?difficulty=${nextRecommendation.effectiveDifficulty}&mode=${activeMode}`,
                         )
                       }
-                      className="camp-btn camp-btn-yellow px-5 py-2.5 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer flex-1 justify-center"
+                      className="camp-btn camp-btn-yellow min-h-[48px] flex-1 !text-sm"
                     >
-                      <span>Next Recommended Puzzle</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      Next puzzle
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </>
               )}
             </div>
-          </div>
+          </section>
 
           {/* Post-Puzzle Completion & Analysis Screen */}
           {status !== "playing" && (

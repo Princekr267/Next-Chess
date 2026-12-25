@@ -1,5 +1,6 @@
 "use client";
 
+import { VerdantBolt } from "@/components/themes/verdant/VerdantBolt";
 import { VerdantFoliage } from "@/components/themes/verdant/VerdantFoliage";
 import { VerdantLantern } from "@/components/themes/verdant/VerdantLantern";
 import "@/components/themes/verdant/verdant.css";
@@ -89,6 +90,7 @@ export function MonsoonLanternAndDrops({
       data-paused={paused ? "true" : "false"}
       className="verdant-scene monsoon-atmosphere"
     >
+      <VerdantBolt />
       <VerdantFoliage interactive={!reducedMotion} />
       <VerdantLantern idPrefix="vd-hero-lantern" />
     </div>

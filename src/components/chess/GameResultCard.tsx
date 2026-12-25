@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { LogOut, Sparkles } from "lucide-react";
+import { LogOut, RotateCcw, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 import { useTheme } from "@/components/themes/ThemeProvider";
@@ -70,7 +70,7 @@ export function GameResultCard({
   if (isOverlay) {
     return (
       <div
-        className={`absolute inset-x-4 top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center ${resultMomentClass} animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
+        className={`absolute inset-x-4 mx-auto max-w-2xl top-1/2 -translate-y-1/2 ${OVERLAY_Z_CLASSES.overlay} camp-card-canvas p-4 text-sm font-black text-center ${resultMomentClass} animate-in zoom-in-95 duration-200 motion-reduce:animate-none ${className}`}
       >
         <div className="flex items-center justify-center gap-2 mb-0.5">
           {winterActive && (
@@ -129,7 +129,7 @@ export function GameResultCard({
               onClick={onRematch}
               className="camp-btn camp-btn-yellow text-xs py-2 px-4 font-black flex items-center gap-1.5"
             >
-              <span>↺</span>
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Rematch (same settings)</span>
             </button>
           )}
@@ -140,7 +140,7 @@ export function GameResultCard({
               onRematch ? "camp-btn-white text-gray-900" : "camp-btn-yellow"
             } text-xs py-2 px-4 font-black flex items-center gap-1.5`}
           >
-            {!onRematch && <span>↺</span>}
+            {!onRematch && <RotateCcw className="w-4 h-4" aria-hidden="true" />}
             <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
           </button>
           {onAnalyze && (
@@ -230,7 +230,7 @@ export function GameResultCard({
             onClick={onRematch}
             className="camp-btn camp-btn-yellow text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5"
           >
-            <span>↺</span>
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>Rematch (same settings)</span>
           </button>
         )}
@@ -241,7 +241,7 @@ export function GameResultCard({
             onRematch ? "camp-btn-white text-gray-900" : "camp-btn-yellow"
           } text-xs py-1.5 px-3.5 font-black flex items-center gap-1.5`}
         >
-          {!onRematch && <span>↺</span>}
+          {!onRematch && <RotateCcw className="w-4 h-4" aria-hidden="true" />}
           <span>{onRematch ? "Setup Screen" : "Play Again"}</span>
         </button>
         {onAnalyze && (

@@ -28,7 +28,7 @@ describe("landing content config", () => {
     }
   });
 
-  it("maps live routes cleanly and marks unbuilt features disabled with coming soon", () => {
+  it("links every live feature to a page, puzzles included", () => {
     const live = LANDING_FEATURES.filter((f) => !f.disabled);
     const disabled = LANDING_FEATURES.filter((f) => f.disabled);
 
@@ -37,7 +37,7 @@ describe("landing content config", () => {
       expect(item.href).toMatch(/^\//);
     }
 
-    expect(disabled.length).toBeGreaterThanOrEqual(1);
+    expect(live.find((f) => f.id === "puzzles")?.href).toBe("/puzzles");
     for (const item of disabled) {
       expect(item.href).toBeNull();
       expect(item.ctaLabel.toLowerCase()).toContain("coming soon");

@@ -1,9 +1,10 @@
 import type { AudioPackId } from "@/lib/themes/types";
 import { audioEngine } from "../engine";
-import { isGameEndEvent, type SoundEvent } from "../events";
+import type { SoundEvent } from "../events";
+import type { ScrollNote } from "../scroll-melody";
 import { getSfxTimbre, type SfxTimbre } from "./voices";
 
-const MAX_CONCURRENT_VOICES = 12;
+const MAX_CONCURRENT_VOICES = 24;
 const PITCH_JITTER = 0.03; // +/-3%
 const GAIN_JITTER = 0.03; // +/-3%
 
@@ -16,6 +17,7 @@ class SfxPlayer {
   private noiseBuffer: AudioBuffer | null = null;
   private noiseSampleRate = 0;
   private voices: ActiveVoice[] = [];
+  private echo: { ctx: AudioContext; input: GainNode } | null = null;
 
   getActiveVoiceCount(): number {
     return this.voices.length;
@@ -248,15 +250,130 @@ class SfxPlayer {
     });
   }
 
-  play(event: SoundEvent, packId: AudioPackId = "classic"): void {
+  /** A soft echo shared by melodic sounds, so single notes do not sound dry. */
+  private getEcho(ctx: AudioContext, bus: AudioNode): AudioNode {
+    if (this.echo?.ctx === ctx) return this.echo.input;
+    const input = ctx.createGain();
+    const delay = ctx.createDelay(1);
+    const tone = ctx.createBiquadFilter();
+    const feedback = ctx.createGain();
+    input.gain.value = 0.3;
+    delay.delayTime.value = 0.27;
+    tone.type = "lowpass";
+    tone.frequency.value = 1900;
+    feedback.gain.value = 0.32;
+    input.connect(delay);
+    delay.connect(tone);
+    tone.connect(bus);
+    tone.connect(feedback);
+    feedback.connect(delay);
+    this.echo = { ctx, input };
+    return input;
+  }
+
+  /** One ringing note in the theme's own instrument. */
+  private playNote(
+    ctx: AudioContext,
+    bus: AudioNode,
+    t: SfxTimbre,
+    freq: number,
+    opts: { gain?: number; ring?: number; delay?: number; echo?: boolean } = {},
+  ): void {
+    const { overtone, overtoneGain, attack, ring, gain } = t.note;
+    const level = gain * (opts.gain ?? 1);
+    const length = ring * (opts.ring ?? 1);
+    const targets = opts.echo === false ? [bus] : [bus, this.getEcho(ctx, bus)];
+    const body = { freq, type: "sine" as const, gain: level, attack, duration: length, delay: opts.delay, jitter: false };
+    for (const dest of targets) this.playTone(ctx, dest, body);
+    this.playTone(ctx, bus, {
+      ...body,
+      freq: freq * overtone,
+      gain: level * overtoneGain,
+      duration: Math.max(0.05, length * 0.35),
+    });
+  }
+
+  /** One step of the hero scroll melody; a new chapter adds two notes under it. */
+  playScrollNote({ step, chapter }: ScrollNote, packId: AudioPackId): void {
+    const graph = audioEngine.getGraph();
+    if (!graph) return;
+    const t = getSfxTimbre(packId);
+    const degree = t.melody[step % t.melody.length];
+    try {
+      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[degree]);
+      if (!chapter) return;
+      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[0], { gain: 0.8, ring: 1.9, delay: 0.02 });
+      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[3], { gain: 0.6, ring: 1.7, delay: 0.06 });
+    } catch {
+      // Never throw into the page
+    }
+  }
+
+  /** Distant rolling rumble: a soft crack, a long low swell, then an echo of it. */
+  private playThunder(ctx: AudioContext, dest: AudioNode): void {
+    const length = 4.6 + Math.random() * 1.8;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      data[i] = last * 3.2;
+    }
+    const t0 = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    audioEngine.recordNodesCreated(3);
+    source.buffer = buffer;
+    filter.type = "lowpass";
+    filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(460, t0);
+    filter.frequency.exponentialRampToValueAtTime(120, t0 + 0.7);
+    filter.frequency.exponentialRampToValueAtTime(190, t0 + 1.8);
+    filter.frequency.exponentialRampToValueAtTime(55, t0 + length);
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(0.4, t0 + 0.2);
+    env.gain.linearRampToValueAtTime(0.75, t0 + 0.7);
+    env.gain.exponentialRampToValueAtTime(0.26, t0 + 1.7);
+    env.gain.linearRampToValueAtTime(0.42, t0 + 2.4);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + length - 0.05);
+    source.connect(filter);
+    filter.connect(env);
+    env.connect(dest);
+
+    let cleaned = false;
+    const voice: ActiveVoice = {
+      stop: () => {
+        try {
+          source.stop();
+        } catch {
+          // already stopped
+        }
+      },
+      cleanup: () => {
+        if (cleaned) return;
+        cleaned = true;
+        source.onended = null;
+        source.disconnect();
+        filter.disconnect();
+        env.disconnect();
+        audioEngine.recordNodesDisconnected(3);
+        this.unregisterVoice(voice);
+      },
+    };
+    this.registerVoice(voice);
+    source.onended = voice.cleanup;
+    source.start(t0);
+    source.stop(t0 + length);
+  }
+
+  /** `level` (0..1) sets the pitch of `uiTick`, so a slider climbs as it fills. */
+  play(event: SoundEvent, packId: AudioPackId = "classic", level = 0.5): void {
     const graph = audioEngine.getGraph();
     if (!graph) return;
     const { ctx, sfxBus } = graph;
     const t = getSfxTimbre(packId);
 
-    if (isGameEndEvent(event)) {
-      audioEngine.duckMusic(event === "checkmate" || event === "gameWin" ? 1.8 : 1.2);
-    }
 
     try {
       switch (event) {
@@ -487,6 +604,36 @@ class SfxPlayer {
             gain: 0.12,
             duration: 0.04,
           });
+          break;
+
+        case "uiOn":
+          this.playNote(ctx, sfxBus, t, t.scale[4], { gain: 0.55, ring: 0.3, echo: false });
+          this.playNote(ctx, sfxBus, t, t.scale[6], { gain: 0.6, ring: 0.45, delay: 0.07 });
+          break;
+
+        case "uiOff":
+          this.playNote(ctx, sfxBus, t, t.scale[6], { gain: 0.5, ring: 0.25, echo: false });
+          this.playNote(ctx, sfxBus, t, t.scale[3], { gain: 0.55, ring: 0.35, delay: 0.07, echo: false });
+          break;
+
+        case "uiTab":
+          this.playNote(ctx, sfxBus, t, t.scale[5], { gain: 0.6, ring: 0.35, echo: false });
+          break;
+
+        case "uiTick": {
+          const degree = Math.round(Math.min(1, Math.max(0, level)) * (t.scale.length - 1));
+          this.playNote(ctx, sfxBus, t, t.scale[degree], { gain: 0.42, ring: 0.18, echo: false });
+          break;
+        }
+
+        case "pageTurn":
+          this.playNoise(ctx, sfxBus, { freq: 1500, q: 0.7, gain: 0.05, duration: 0.16 });
+          this.playNote(ctx, sfxBus, t, t.scale[2], { gain: 0.5, ring: 0.5 });
+          this.playNote(ctx, sfxBus, t, t.scale[5], { gain: 0.5, ring: 0.7, delay: 0.08 });
+          break;
+
+        case "thunder":
+          this.playThunder(ctx, sfxBus);
           break;
 
         case "themeSwitch":

@@ -26,6 +26,12 @@ export type SoundEvent =
   | "friendRequest"
   | "toast"
   | "uiClick"
+  | "uiOn"
+  | "uiOff"
+  | "uiTab"
+  | "uiTick"
+  | "pageTurn"
+  | "thunder"
   | "themeSwitch";
 
 export interface MoveSoundInput {
@@ -109,7 +115,3 @@ export const GAME_END_EVENTS: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
   "gameDraw",
   "resign",
 ]);
-
-export function isGameEndEvent(event: SoundEvent): boolean {
-  return GAME_END_EVENTS.has(event);
-}

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette } from "lucide-react";
+import { Bot, Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette, Handshake, RotateCcw, Swords, Users, type LucideIcon } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
 import { useSound } from "./audio/AudioProvider";
 import { useTheme } from "./themes/ThemeProvider";
@@ -46,10 +46,10 @@ import {
 import type { GameMode } from "@/app/play/page";
 
 /** Badge metadata per game mode — scalable: add new modes here. */
-const MODE_BADGE_META: Record<GameMode, { icon: string; label: string; badgeClass: string }> = {
-  local: { icon: "🏠", label: "Local", badgeClass: "camp-badge-teal" },
-  bot:   { icon: "🤖", label: "Bot",   badgeClass: "camp-badge-orange" },
-  friend:{ icon: "⚔️", label: "Friend", badgeClass: "camp-badge-violet" },
+const MODE_BADGE_META: Record<GameMode, { Icon: LucideIcon; label: string; badgeClass: string }> = {
+  local: { Icon: Users, label: "Local", badgeClass: "camp-badge-teal" },
+  bot:   { Icon: Bot, label: "Bot",   badgeClass: "camp-badge-orange" },
+  friend:{ Icon: Swords, label: "Friend", badgeClass: "camp-badge-violet" },
 };
 
 const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
@@ -80,6 +80,7 @@ export function CustomChessGame({
   onReturnToSetup,
   onRematch,
 }: CustomChessGameProps) {
+  const ModeIcon = MODE_BADGE_META[gameMode].Icon;
   const router = useRouter();
   const game = useMemo(() => new Chess(), []);
   const [fen, setFen] = useState(game.fen());
@@ -437,7 +438,7 @@ export function CustomChessGame({
     const acceptingPlayer = drawOffer === "White" ? playerTwo : playerOne;
     setDrawOffer(null);
     setManualResult("draw");
-    setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer} 🤝`);
+    setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer}`);
     playSound("gameDraw");
     saveMatch("draw", "draw_agreement");
   }
@@ -858,7 +859,7 @@ export function CustomChessGame({
               "0 12px 36px rgba(0,0,0,0.6), inset -3px -3px 8px rgba(0,0,0,0.1), inset 3px 3px 8px rgba(255,255,255,0.7)",
           }}
         >
-          <div className="text-2xl mb-1">🤝</div>
+          <Handshake className="mx-auto mb-1 h-7 w-7" aria-hidden="true" />
           <h4 className="text-base font-black text-gray-900 mb-1">Draw Offered</h4>
           <p className="text-xs text-gray-600 mb-3 font-medium">
             <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?
@@ -939,14 +940,14 @@ export function CustomChessGame({
       {
         key: "draw",
         label: "Offer Draw",
-        icon: <span>🤝</span>,
+        icon: <Handshake className="w-4 h-4" aria-hidden="true" />,
         onClick: handleOfferDraw,
         disabled: !gameHasStarted || !!result,
       },
       {
         key: "new",
         label: confirmReset ? "Confirm Reset?" : "New Game",
-        icon: <span>↺</span>,
+        icon: <RotateCcw className="w-4 h-4" aria-hidden="true" />,
         onClick: handleNewGame,
         tone: confirmReset ? "danger" : "yellow",
         keepMenuOpen: gameHasStarted && !result && !confirmReset,
@@ -1137,8 +1138,8 @@ export function CustomChessGame({
                 ♟ {turn} to move
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -1203,7 +1204,7 @@ export function CustomChessGame({
               className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Offer mutual draw"
             >
-              <span>🤝</span>
+              <Handshake className="w-4 h-4" aria-hidden="true" />
               <span>Draw</span>
             </button>
 
@@ -1236,7 +1237,7 @@ export function CustomChessGame({
                 confirmReset ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-yellow"
               }`}
             >
-              <span>↺</span>
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>{confirmReset ? "Reset?" : "New Game"}</span>
             </button>
           </div>
@@ -1267,7 +1268,7 @@ export function CustomChessGame({
               Match Console
             </span>
             <span className={`camp-badge text-[10px] px-2 py-0.5 ${MODE_BADGE_META[gameMode].badgeClass}`}>
-              {MODE_BADGE_META[gameMode].icon} {MODE_BADGE_META[gameMode].label}
+              <ModeIcon className="h-3.5 w-3.5" aria-hidden="true" /> {MODE_BADGE_META[gameMode].label}
             </span>
           </div>
 
@@ -1300,8 +1301,8 @@ export function CustomChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>
@@ -1342,7 +1343,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={() => handleUndo()}
                 disabled={undoDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Undo last move"
               >
                 <Undo2 className="w-3.5 h-3.5 shrink-0" />
@@ -1353,7 +1354,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={handleRedo}
                 disabled={redoDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Redo move"
               >
                 <Redo2 className="w-3.5 h-3.5 shrink-0" />
@@ -1364,7 +1365,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={() => void handleHint()}
                 disabled={hintDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Get Stockfish hint"
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
@@ -1381,7 +1382,7 @@ export function CustomChessGame({
                 className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 disabled:opacity-40"
                 title="Offer a mutual draw to opponent"
               >
-                <span>🤝</span>
+                <Handshake className="w-4 h-4" aria-hidden="true" />
                 <span>Offer Draw</span>
               </button>
 
@@ -1421,7 +1422,7 @@ export function CustomChessGame({
                     : "camp-btn-yellow"
                 }`}
               >
-                <span>↺</span>
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>{confirmReset ? "Reset Board?" : "New Game"}</span>
               </button>
             </div>

@@ -35,7 +35,7 @@ export function ThunderToggle({ forcedOff }: { forcedOff: boolean }) {
         <span id="thunder-toggle-note" className="text-xs font-medium text-[var(--ink-muted)] leading-snug">
           {locked
             ? "Off while motion or effects are reduced."
-            : "A soft glow in the sky now and then. Rumbles when theme music is on."}
+            : "Distant lightning now and then, with a low rumble."}
         </span>
       </span>
       <span className="flex items-center gap-2 shrink-0" aria-hidden="true">

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useSound } from "@/components/audio/AudioProvider";
 import { ThemedRange } from "@/components/ui/ThemedRange";
 import {
   areSettingsEqual,
@@ -82,7 +81,6 @@ export function AssistPresetSlider({
   onApply: (next: GameSettings) => void;
   onDeletePreset: (id: string) => void;
 }) {
-  const { playSound } = useSound();
   const builtinIndex = BUILTIN_PRESETS.findIndex(
     (p) => p.id === resolveActivePresetId(settings, []),
   );
@@ -101,7 +99,6 @@ export function AssistPresetSlider({
   };
   const moveTo = (index: number) => {
     if (index === value) return;
-    playSound("uiClick");
     const preset = BUILTIN_PRESETS[index];
     if (preset) {
       setChosen(false);

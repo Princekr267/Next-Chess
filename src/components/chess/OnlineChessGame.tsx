@@ -2614,8 +2614,8 @@ export function OnlineChessGame({
                 ♟ {currentTurnLabel} to move
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -2757,7 +2757,7 @@ export function OnlineChessGame({
             </span>
             <div className="flex items-center gap-2">
               <span className="camp-badge camp-badge-violet text-[10px] px-2 py-0.5">
-                ⚔️ Friend Duel
+                Friend duel
               </span>
               <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[var(--surface-well)] border border-amber-900/40 px-2 py-0.5 rounded-lg">
                 <button
@@ -2824,8 +2824,8 @@ export function OnlineChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>

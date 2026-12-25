@@ -1,12 +1,5 @@
 export type OverlayLayer = "nav" | "focus" | "overlay" | "toast";
 
-export const Z_INDEX_VARS: Record<OverlayLayer, string> = {
-  nav: "--z-nav",
-  focus: "--z-focus",
-  overlay: "--z-overlay",
-  toast: "--z-toast",
-};
-
 export const OVERLAY_Z_CLASSES: Record<OverlayLayer, string> = {
   nav: "z-[var(--z-nav)]",
   focus: "z-[var(--z-focus)]",

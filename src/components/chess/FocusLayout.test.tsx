@@ -48,6 +48,32 @@ function HookHarness({ onReady }: { onReady?: () => void }) {
 }
 
 describe("FocusLayout", () => {
+  it("shows Check beside the board, outside the layout flow, so the board cannot move", () => {
+    const layout = (isCheck: boolean) => (
+      <FocusLayout
+        onExit={vi.fn()}
+        isMobile={false}
+        isLandscape
+        boardSizePx={600}
+        topPlayer={<div>Top</div>}
+        board={<div>Board</div>}
+        bottomPlayer={<div>Bottom</div>}
+        isCheck={isCheck}
+        toolbarActions={[]}
+        menuActions={[]}
+        drawerOpen={false}
+        onToggleDrawer={vi.fn()}
+      />
+    );
+    const { rerender } = render(layout(false));
+    const gutter = screen.getByTestId("focus-status-gutter");
+    const rows = gutter.parentElement!.parentElement!.children.length;
+    rerender(layout(true));
+    expect(gutter).toHaveTextContent("Check!");
+    expect(gutter).toHaveClass("absolute");
+    expect(gutter.parentElement!.parentElement!.children).toHaveLength(rows);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     document.body.style.overflow = "";

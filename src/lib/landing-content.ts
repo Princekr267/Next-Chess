@@ -85,11 +85,9 @@ export const LANDING_FEATURES: readonly LandingFeatureCard[] = [
   {
     id: "puzzles",
     title: "Tactical puzzles",
-    description: "Timed tactical motifs built from your own positions.",
-    href: null,
-    ctaLabel: "Coming soon",
-    badge: "Coming soon",
-    disabled: true,
+    description: "Hand-picked Lichess puzzles from beginner to advanced. Solve alone, or with a coach that explains each mistake.",
+    href: "/puzzles",
+    ctaLabel: "Solve puzzles",
   },
 ];
 

@@ -2,7 +2,7 @@
 
 import React, { useId } from "react";
 import dynamic from "next/dynamic";
-import { Clock } from "lucide-react";
+import { Clock, Dices } from "lucide-react";
 import type { OnlineMatchRules } from "@/lib/online-room-rules";
 import { SlidingSelector } from "@/components/ui/SlidingSelector";
 
@@ -235,7 +235,7 @@ export function OnlineMatchConfigFields({
               activeClassName: "clay-chip-selected",
               label: (
                 <>
-                  <span className="text-sm leading-none">🎲</span>
+                  <Dices className="h-4 w-4" aria-hidden="true" />
                   <span className="text-xs font-black text-[var(--ink-dark)]">Random</span>
                 </>
               ),

@@ -1,7 +1,5 @@
 import {
-  BUILTIN_PRESETS,
   type BuiltinPresetId,
-  type GameSettings,
 } from "./game-settings";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "./engine/difficulty";
 
@@ -26,14 +24,6 @@ export interface PlayModeDef {
 }
 
 export type PlayableBotDifficulty = Exclude<DifficultyId, "full">;
-
-export const PLAYABLE_BOT_DIFFICULTIES: readonly PlayableBotDifficulty[] = [
-  "beginner",
-  "easy",
-  "medium",
-  "hard",
-  "expert",
-] as const;
 
 export const LAST_USED_MODE_KEY = "next_chess_last_mode_v1";
 
@@ -118,19 +108,6 @@ export function formatDifficultyMeta(id: PlayableBotDifficulty): string {
   }
   const depthText = cfg.searchLimit.type === "depth" ? ` · d${cfg.searchLimit.depth}` : "";
   return `Skill ${cfg.skillLevel}${depthText}`;
-}
-
-export function getPresetSettings(
-  presetId: BuiltinPresetId,
-  faceToFace: boolean,
-): GameSettings {
-  const preset = BUILTIN_PRESETS.find((p) => p.id === presetId) ?? BUILTIN_PRESETS[1];
-  return {
-    ...preset.settings,
-    hints: { ...preset.settings.hints },
-    undo: { ...preset.settings.undo },
-    faceToFace,
-  };
 }
 
 /**

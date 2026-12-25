@@ -30,9 +30,9 @@ export function usePuzzleState() {
   const [state, setState] = useState<UserPuzzleState>(() => createEmptyPuzzleState());
   const [loading, setLoading] = useState(true);
   const [preferredDifficulty, setPreferredDifficultyState] =
-    useState<PuzzleDifficulty>(() => loadPreferredDifficulty());
+    useState<PuzzleDifficulty>("beginner");
   const [preferredMode, setPreferredModeState] =
-    useState<PuzzleSolvingMode>(() => loadPreferredMode());
+    useState<PuzzleSolvingMode>("coach");
 
   useEffect(() => {
     if (sessionPending) return;
@@ -40,6 +40,9 @@ export function usePuzzleState() {
 
     async function load() {
       setLoading(true);
+      // Read after mount, so the server and the browser draw the same first page.
+      setPreferredDifficultyState(loadPreferredDifficulty());
+      setPreferredModeState(loadPreferredMode());
       if (isSignedIn) {
         try {
           const { data } = await http.get<UserPuzzleState>("/api/puzzles/state");

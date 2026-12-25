@@ -27,7 +27,7 @@ export default function GlobalError({
             onClick={reset}
             className="rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-sm px-5 py-3 border-2 border-black shadow-[2px_2px_0px_#000]"
           >
-            ↺ Reload Next-Chess
+            Reload Next-Chess
           </button>
         </div>
       </body>
