@@ -133,16 +133,6 @@
   border-color: rgba(197, 155, 56, 0.3);
 }
 
-/* Warm streetlamp glow reused from Evergreen's overhead lamp cone */
-.monsoon-lamp-cone {
-  background: radial-gradient(
-    ellipse 68% 60% at 50% 18%,
-    rgba(238, 245, 239, 0.14) 0%,
-    rgba(197, 155, 56, 0.08) 42%,
-    transparent 74%
-  );
-}
-
 /* L8 Moments (<= 650ms single-shot, transform/opacity only) */
 @keyframes monsoonArrive {
   from {

@@ -36,7 +36,7 @@ export function MonsoonLanding() {
   const theme = useThemeOptional();
   const domReduced = useSyncExternalStore(NOOP_SUB, getDomReduced, () => false);
   const reduced = Boolean(reduceMotion || theme?.reduceEffects || domReduced);
-  const puzzlesFeature = LANDING_FEATURES.find((f) => f.disabled);
+  const puzzlesFeature = LANDING_FEATURES.find((f) => f.id === "puzzles");
 
   return (
     <div className="spatial-home-root monsoon-landing">
@@ -125,13 +125,13 @@ export function MonsoonLanding() {
           </Link>
         </div>
 
-        {puzzlesFeature && (
-          <div className="spatial-open-row opacity-70">
-            <span className="col-span-4 text-sm font-bold text-[var(--ink-dark-muted)]">{puzzlesFeature.title}</span>
+        {puzzlesFeature?.href && (
+          <div className="spatial-open-row">
+            <span className="col-span-4 text-sm font-bold text-[var(--ink-gold)]">04 · {puzzlesFeature.title}</span>
             <p className="col-span-6 text-sm text-[var(--ink-dark-muted)]">{puzzlesFeature.description}</p>
-            <span className="col-span-2 text-xs font-bold uppercase tracking-wider text-[var(--ink-dark-muted)] lg:text-right">
-              {puzzlesFeature.badge}
-            </span>
+            <Link href={puzzlesFeature.href} className="col-span-2 text-sm font-bold text-[var(--ink-light)] hover:text-[var(--ink-gold)] lg:text-right">
+              Solve →
+            </Link>
           </div>
         )}
       </section>

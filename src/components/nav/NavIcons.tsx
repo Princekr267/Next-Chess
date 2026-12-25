@@ -128,6 +128,14 @@ export function NavFriendsIcon({ className = "w-4 h-4" }: IconProps) {
 }
 
 /** History link icon: classic analog chess clock with twin plungers. */
+export function NavPuzzleIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M9.6 4.9a2.4 2.4 0 1 1 4.8 0c0 .5-.15.95-.4 1.35h4.2A1.8 1.8 0 0 1 20 8.05v3.7a2.4 2.4 0 1 0 0 4.5v3.7a1.8 1.8 0 0 1-1.8 1.8h-3.7a2.4 2.4 0 1 0-4.5 0H5.8A1.8 1.8 0 0 1 4 19.95v-4.2a2.4 2.4 0 1 1 0-3.9v-3.8a1.8 1.8 0 0 1 1.8-1.8H10a2.5 2.5 0 0 1-.4-1.35Z" />
+    </svg>
+  );
+}
+
 export function NavClockIcon({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">

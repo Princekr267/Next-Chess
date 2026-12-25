@@ -1,19 +1,12 @@
 /**
- * Lazy singleton Web Audio engine shared by raw Web Audio SFX and Tone.js music.
+ * Lazy singleton Web Audio engine for all synthesized sound effects.
  *
- * Signal graph:
- *   sfxBus   --+
- *              +--> masterGain --> limiter (DynamicsCompressorNode, ~ -3 dBFS) --> destination
- *   musicBus --+
- *
- * IMPORTANT: Tone.js `setContext(ctx)` overwrites `ctx.onstatechange`, so this module
- * attaches listeners exclusively with `ctx.addEventListener("statechange", ...)`.
+ *   sfxBus --> masterGain --> limiter (about -3 dBFS) --> destination
  */
 
 export interface AudioGraph {
   ctx: AudioContext;
   sfxBus: GainNode;
-  musicBus: GainNode;
   masterGain: GainNode;
   limiter: DynamicsCompressorNode;
 }
@@ -49,10 +42,7 @@ const IDLE_SUSPEND_DELAY_MS = 30_000;
 
 class AudioEngine {
   private graph: AudioGraph | null = null;
-  private stateListener: (() => void) | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  private musicActive = false;
-  private musicVolumeTarget = 0.25;
   private activeSfxVoices = 0;
   private createdNodes = 0;
   private disconnectedNodes = 0;
@@ -76,7 +66,6 @@ class AudioEngine {
 
       const ctx = new Ctor({ latencyHint: "interactive" });
       const sfxBus = ctx.createGain();
-      const musicBus = ctx.createGain();
       const masterGain = ctx.createGain();
       const limiter = ctx.createDynamicsCompressor();
 
@@ -87,23 +76,15 @@ class AudioEngine {
       limiter.release.value = DEFAULT_LIMITER.release;
 
       sfxBus.gain.value = 0.7;
-      musicBus.gain.value = 0.25;
       masterGain.gain.value = 1;
 
       sfxBus.connect(masterGain);
-      musicBus.connect(masterGain);
       masterGain.connect(limiter);
       limiter.connect(ctx.destination);
 
-      this.createdNodes += 4;
+      this.createdNodes += 3;
 
-      const onStateChange = () => {
-        // Keep hookable via addEventListener so Tone.setContext cannot overwrite it
-      };
-      ctx.addEventListener?.("statechange", onStateChange);
-      this.stateListener = onStateChange;
-
-      this.graph = { ctx, sfxBus, musicBus, masterGain, limiter };
+      this.graph = { ctx, sfxBus, masterGain, limiter };
       return this.graph;
     } catch {
       return null;
@@ -163,46 +144,6 @@ class AudioEngine {
     }
   }
 
-  setMusicVolume(volume: number): void {
-    const clamped = Math.min(1, Math.max(0, volume));
-    this.musicVolumeTarget = clamped;
-    const graph = this.graph;
-    if (!graph) return;
-    const now = graph.ctx.currentTime;
-    try {
-      graph.musicBus.gain.cancelScheduledValues(now);
-      graph.musicBus.gain.setTargetAtTime(clamped, now, 0.03);
-    } catch {
-      graph.musicBus.gain.value = clamped;
-    }
-  }
-
-  /** Briefly ducks music bus by ~-8 dB under game-end jingles. */
-  duckMusic(durationSec = 1.6): void {
-    const graph = this.graph;
-    if (!graph || !this.musicActive) return;
-    const now = graph.ctx.currentTime;
-    const target = this.musicVolumeTarget;
-    if (target <= 0.001) return;
-    const ducked = target * Math.pow(10, -8 / 20);
-    try {
-      graph.musicBus.gain.cancelScheduledValues(now);
-      graph.musicBus.gain.setTargetAtTime(ducked, now, 0.04);
-      graph.musicBus.gain.setTargetAtTime(target, now + Math.max(0.2, durationSec), 0.25);
-    } catch {
-      // ignore
-    }
-  }
-
-  setMusicActive(active: boolean): void {
-    this.musicActive = active;
-    if (active) {
-      this.clearIdleTimer();
-    } else {
-      this.scheduleIdleSuspend();
-    }
-  }
-
   recordNodesCreated(count: number): void {
     this.createdNodes += count;
   }
@@ -213,7 +154,7 @@ class AudioEngine {
 
   setActiveSfxVoices(count: number): void {
     this.activeSfxVoices = count;
-    if (count === 0 && !this.musicActive) {
+    if (count === 0) {
       this.scheduleIdleSuspend();
     } else {
       this.clearIdleTimer();
@@ -242,7 +183,7 @@ class AudioEngine {
     this.clearIdleTimer();
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null;
-      if (!this.musicActive && this.activeSfxVoices === 0) {
+      if (this.activeSfxVoices === 0) {
         void this.suspend();
       }
     }, IDLE_SUSPEND_DELAY_MS);
@@ -254,19 +195,13 @@ class AudioEngine {
     const graph = this.graph;
     if (!graph) return;
     this.graph = null;
-    this.musicActive = false;
     this.activeSfxVoices = 0;
 
     try {
-      if (this.stateListener) {
-        graph.ctx.removeEventListener?.("statechange", this.stateListener);
-        this.stateListener = null;
-      }
       graph.sfxBus.disconnect();
-      graph.musicBus.disconnect();
       graph.masterGain.disconnect();
       graph.limiter.disconnect();
-      this.disconnectedNodes += 4;
+      this.disconnectedNodes += 3;
       await graph.ctx.close();
     } catch {
       // ignore close errors

@@ -2,18 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Bookmark,
-  Brain,
-  CheckCircle2,
-  Flame,
-  GraduationCap,
-  Play,
-  Sparkles,
-  Target,
-  Trash2,
-  TrendingUp,
-} from "lucide-react";
+import { Bookmark, CheckCircle2, Play } from "lucide-react";
 import {
   DIFFICULTY_META,
   formatThemeLabel,
@@ -21,6 +10,7 @@ import {
   getPuzzleById,
   getPuzzleCountsByDifficulty,
   getPuzzlesByDifficulty,
+  getTacticThemes,
 } from "@/lib/puzzles/catalog";
 import { getWeakThemes, recommendNextPuzzle } from "@/lib/puzzles/recommender";
 import { getRatingForMode, getStreakForMode } from "@/lib/puzzles/storage";
@@ -30,6 +20,7 @@ import {
   type PuzzleItem,
 } from "@/lib/puzzles/types";
 import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
+import { PuzzleThumb } from "./PuzzleThumb";
 import { usePuzzleState } from "./usePuzzleState";
 
 type HubTab = "practice" | "saved";
@@ -50,10 +41,6 @@ export function PuzzleHubClient() {
 
   const activeRating = getRatingForMode(state, preferredMode);
   const activeStreak = getStreakForMode(state, preferredMode);
-  const activeSolvedCount =
-    preferredMode === "independent"
-      ? state.independentSolvedCount
-      : state.coachSolvedCount;
   const weakThemes = useMemo(
     () => Array.from(getWeakThemes(state.themeStats)),
     [state.themeStats],
@@ -103,7 +90,7 @@ export function PuzzleHubClient() {
   const availableThemes = useMemo(() => {
     const freq = new Map<string, number>();
     for (const p of tierPuzzles) {
-      for (const t of p.themes) {
+      for (const t of getTacticThemes(p)) {
         freq.set(t, (freq.get(t) ?? 0) + 1);
       }
     }
@@ -127,498 +114,210 @@ export function PuzzleHubClient() {
     return list;
   }, [state.savedIds]);
 
+  const listed = activeTab === "saved" ? savedPuzzles : filteredTierPuzzles;
+  const modeName = preferredMode === "coach" ? "Coach" : "Solo";
+  const solveHref = (puzzle: PuzzleItem, difficulty: PuzzleDifficulty) =>
+    `/puzzles/${puzzle.id}?difficulty=${difficulty}&mode=${preferredMode}`;
+
   return (
-    <main className="min-h-[calc(100vh-130px)] w-full max-w-6xl mx-auto px-4 py-8 sm:py-10">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-        <div>
-          <span className="camp-badge camp-badge-yellow mb-3">
-            Lichess Curated Tactics
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)]">
-            Puzzle Hub
-          </h1>
-          <p className="text-sm sm:text-base text-[var(--ink-dark-muted)] mt-1.5 max-w-xl font-medium">
-            Sharpen your tactical vision with {totalPuzzles} curated puzzles from the Lichess database, organized by rating and adapted to your progress.
-          </p>
-        </div>
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+      <header className="mb-7">
+        <h1 className="text-3xl font-black tracking-tight text-[var(--ink-light)] sm:text-4xl">Puzzles</h1>
+        <p className="mt-2 max-w-[56ch] text-base leading-relaxed text-[var(--ink-dark-muted)]">
+          {totalPuzzles} positions from real Lichess games. Find the winning move, and the next puzzle adjusts to how you did.
+        </p>
+      </header>
 
-        {/* Performance Stats Strip */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2.5 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex items-center gap-2.5 shadow-sm">
-            <TrendingUp className="w-4 h-4 text-[var(--ink-gold)]" aria-hidden="true" />
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-dark-muted)]">
-                {preferredMode === "coach" ? "Coach Rating" : "Independent Rating"}
-              </div>
-              <div className="text-base font-black text-[var(--ink-light)]">
-                {loading ? "—" : activeRating}
-              </div>
-            </div>
-          </div>
-
-          <div className="px-4 py-2.5 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex items-center gap-2.5 shadow-sm">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-dark-muted)]">
-                Solved ({preferredMode === "coach" ? "Coach" : "Solo"})
-              </div>
-              <div className="text-base font-black text-[var(--ink-light)]">
-                {loading ? "—" : `${activeSolvedCount} / ${totalPuzzles}`}
-              </div>
-            </div>
-          </div>
-
-          <div className="px-4 py-2.5 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex items-center gap-2.5 shadow-sm">
-            <Flame className="w-4 h-4 text-amber-400" aria-hidden="true" />
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-dark-muted)]">
-                Streak
-              </div>
-              <div className="text-base font-black text-[var(--ink-light)]">
-                {loading ? "—" : activeStreak}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Hub Tabs: Practice Puzzles | Saved Puzzles */}
-      <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
-        <SlidingTabGroup
-          activeKey={activeTab}
-          variant="clay"
-          className="inline-flex p-1 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40"
-        >
-          <button
-            type="button"
-            data-slide-key="practice"
-            onClick={() => setActiveTab("practice")}
-            className={`relative z-10 px-5 py-2 rounded-xl text-sm font-black transition-colors cursor-pointer flex items-center gap-2 ${
-              activeTab === "practice"
-                ? "text-[var(--ink-warm-accent)]"
-                : "text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
-            }`}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        {recommendation && (
+          <section
+            aria-labelledby="next-puzzle"
+            className="camp-card-canvas grid items-center gap-6 rounded-3xl p-5 sm:grid-cols-[minmax(0,18.5rem)_minmax(0,1fr)] sm:p-7"
           >
-            <Target className="w-4 h-4" aria-hidden="true" />
-            <span>Practice Puzzles</span>
-          </button>
-          <button
-            type="button"
-            data-slide-key="saved"
-            onClick={() => setActiveTab("saved")}
-            className={`relative z-10 px-5 py-2 rounded-xl text-sm font-black transition-colors cursor-pointer flex items-center gap-2 ${
-              activeTab === "saved"
-                ? "text-[var(--ink-warm-accent)]"
-                : "text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
-            }`}
-          >
-            <Bookmark className="w-4 h-4" aria-hidden="true" />
-            <span>Saved Puzzles ({savedPuzzles.length})</span>
-          </button>
-        </SlidingTabGroup>
-      </div>
-
-      {activeTab === "practice" ? (
-        <div className="space-y-8">
-          {/* Step 1: Solving Mode (Independent vs Coach Mode) */}
-          <section aria-labelledby="mode-heading">
-            <div className="flex items-center justify-between mb-3">
-              <h2
-                id="mode-heading"
-                className="text-lg font-black text-[var(--ink-light)]"
-              >
-                1. Choose Solving Mode
+            <PuzzleThumb puzzle={recommendation.puzzle} />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-[var(--mk-ink-soft)]">Next for you</p>
+              <h2 id="next-puzzle" className="mt-1 text-2xl font-black leading-tight text-[var(--mk-ink)]">
+                {recommendation.puzzle.title}
               </h2>
-              <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
-                Independent & Coach ratings are tracked separately
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => setPreferredMode("coach")}
-                className={`text-left p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
-                  preferredMode === "coach"
-                    ? "bg-[var(--clay-bg-raised)] border-[var(--ink-gold)] ring-2 ring-[var(--ink-gold)]/40 shadow-lg"
-                    : "bg-[var(--clay-bg-surface)] border-[var(--base-dark-border)]/40 hover:border-[var(--ink-gold)]/50"
-                }`}
-              >
-                <span className="w-11 h-11 rounded-xl bg-[var(--ink-gold)] text-[var(--ink-warm-accent)] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-6 h-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-base font-black text-[var(--ink-light)]">
-                      Coach Mode
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/70 text-emerald-300 border border-emerald-700/50">
-                      Stockfish + AI Mentor
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--ink-dark-muted)] leading-relaxed font-medium">
-                    Get real-time move feedback, recognition of valid alternative strategies, mistake explanations, and 3-level progressive hints.
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPreferredMode("independent")}
-                className={`text-left p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
-                  preferredMode === "independent"
-                    ? "bg-[var(--clay-bg-raised)] border-[var(--ink-gold)] ring-2 ring-[var(--ink-gold)]/40 shadow-lg"
-                    : "bg-[var(--clay-bg-surface)] border-[var(--base-dark-border)]/40 hover:border-[var(--ink-gold)]/50"
-                }`}
-              >
-                <span className="w-11 h-11 rounded-xl bg-[var(--clay-bg)] text-[var(--ink-gold)] border border-[var(--base-dark-border)]/40 flex items-center justify-center shrink-0">
-                  <Brain className="w-6 h-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-base font-black text-[var(--ink-light)]">
-                      Independent Mode
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] border border-[var(--base-dark-border)]/40">
-                      Unassisted
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--ink-dark-muted)] leading-relaxed font-medium">
-                    Solve on your own without live coaching. Every move is recorded and reviewed in a full post-puzzle analysis screen upon completion.
-                  </p>
-                </div>
-              </button>
-            </div>
-          </section>
-
-          {/* Step 2: Select Preferred Difficulty */}
-          <section aria-labelledby="difficulty-heading">
-            <div className="flex items-center justify-between mb-3">
-              <h2
-                id="difficulty-heading"
-                className="text-lg font-black text-[var(--ink-light)]"
-              >
-                2. Choose Your Difficulty
-              </h2>
-              <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
-                Categorized by Lichess Puzzle Rating
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {PUZZLE_DIFFICULTIES.map((diff) => {
-                const meta = DIFFICULTY_META[diff];
-                const selected = preferredDifficulty === diff;
-                const tierSolved = solvedByDifficulty[diff];
-                const tierTotal = counts[diff];
-
-                return (
-                  <button
-                    key={diff}
-                    type="button"
-                    onClick={() => {
-                      setPreferredDifficulty(diff);
-                      setThemeFilter("all");
-                    }}
-                    className={`text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-                      selected
-                        ? "bg-[var(--clay-bg-raised)] border-[var(--ink-gold)] ring-2 ring-[var(--ink-gold)]/40 shadow-lg"
-                        : "bg-[var(--clay-bg-surface)] border-[var(--base-dark-border)]/40 hover:border-[var(--ink-gold)]/50"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-lg font-black text-[var(--ink-light)]">
-                          {meta.label}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)] border border-[var(--base-dark-border)]/40">
-                          {meta.ratingRangeLabel}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--ink-dark-muted)] leading-relaxed font-medium">
-                        {meta.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-[var(--base-dark-border)]/30 flex items-center justify-between text-xs font-bold text-[var(--ink-dark-muted)]">
-                      <span>{tierTotal} puzzles</span>
-                      <span className="text-emerald-400">
-                        {tierSolved} / {tierTotal} solved
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Step 2: Adaptive Recommendation CTA */}
-          {recommendation && (
-            <section className="p-6 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--ink-gold)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-md">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[var(--ink-gold)] text-[var(--ink-warm-accent)]">
-                    <Sparkles className="w-3 h-3" aria-hidden="true" />
-                    Recommended Next
-                  </span>
-                  {recommendation.steppedUpFrom && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-700/50">
-                      Stepped up to {DIFFICULTY_META[recommendation.effectiveDifficulty].label} based on your rating
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-xl font-black text-[var(--ink-light)]">
-                  {recommendation.puzzle.title}
-                </h3>
-                <div className="text-xs font-bold text-[var(--ink-dark-muted)]">
-                  Rating {recommendation.puzzle.rating} · #{recommendation.puzzle.id}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {recommendation.puzzle.themes.slice(0, 4).map((t) => (
-                    <span
-                      key={t}
-                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] border border-[var(--base-dark-border)]/30"
-                    >
-                      {formatThemeLabel(t)}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <Link
-                href={`/puzzles/${recommendation.puzzle.id}?difficulty=${preferredDifficulty}&mode=${preferredMode}`}
-                className="camp-btn camp-btn-yellow px-6 py-3 text-sm font-black inline-flex items-center justify-center gap-2 shrink-0"
-              >
-                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                <span>Start Practice ({preferredMode === "coach" ? "Coach" : "Independent"})</span>
-              </Link>
-            </section>
-          )}
-
-          {weakThemes.length > 0 && (
-            <section className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs font-bold text-[var(--ink-dark-muted)]">
-                Focus areas detected from your recent puzzles:
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {weakThemes.slice(0, 5).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setThemeFilter(t)}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)] border border-[var(--ink-gold)]/40 cursor-pointer hover:brightness-110"
-                  >
-                    Practice {formatThemeLabel(t)}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Step 3: Browse Selected Tier */}
-          <section aria-labelledby="browse-heading">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <h2
-                id="browse-heading"
-                className="text-lg font-black text-[var(--ink-light)]"
-              >
-                {DIFFICULTY_META[preferredDifficulty].label} Collection ({filteredTierPuzzles.length})
-              </h2>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setThemeFilter("all")}
-                  className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                    themeFilter === "all"
-                      ? "bg-[var(--ink-gold)] text-[var(--ink-warm-accent)]"
-                      : "bg-[var(--clay-bg-surface)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
-                  }`}
-                >
-                  All Themes
-                </button>
-                {availableThemes.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setThemeFilter(t)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                      themeFilter === t
-                        ? "bg-[var(--ink-gold)] text-[var(--ink-warm-accent)]"
-                        : "bg-[var(--clay-bg-surface)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
-                    }`}
-                  >
-                    {formatThemeLabel(t)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredTierPuzzles.map((puzzle) => {
-                const progress = state.progressById[puzzle.id];
-                const isSolved = progress?.status === "solved";
-                const isSaved = state.savedIds.includes(puzzle.id);
-
-                return (
-                  <div
-                    key={puzzle.id}
-                    className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-sm font-black text-[var(--ink-light)] truncate">
-                          {puzzle.title}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {isSolved && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
-                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                              Solved
-                            </span>
-                          )}
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)]">
-                            {puzzle.rating}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {puzzle.themes.slice(0, 3).map((t) => (
-                          <span
-                            key={t}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--clay-bg)] text-[var(--ink-dark-muted)]"
-                          >
-                            {formatThemeLabel(t)}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--base-dark-border)]/30">
-                      <button
-                        type="button"
-                        onClick={() => void toggleSave(puzzle.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                          isSaved
-                            ? "bg-[var(--ink-gold)]/20 text-[var(--ink-gold)]"
-                            : "bg-[var(--clay-bg)] text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
-                        }`}
-                        aria-label={isSaved ? "Unsave puzzle" : "Save puzzle"}
-                      >
-                        <Bookmark
-                          className={`w-3.5 h-3.5 ${isSaved ? "fill-current" : ""}`}
-                          aria-hidden="true"
-                        />
-                        <span>{isSaved ? "Saved" : "Save"}</span>
-                      </button>
-
-                      <Link
-                        href={`/puzzles/${puzzle.id}?difficulty=${preferredDifficulty}&mode=${preferredMode}`}
-                        className="px-3.5 py-1.5 rounded-xl bg-[var(--clay-bg-raised)] hover:brightness-110 text-[var(--ink-gold)] text-xs font-black inline-flex items-center gap-1.5 transition"
-                      >
-                        <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                        <span>Solve</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      ) : (
-        /* Saved Puzzles Tab */
-        <section aria-label="Saved Puzzles">
-          {savedPuzzles.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 text-center">
-              <Bookmark
-                className="w-10 h-10 text-[var(--ink-gold)] mx-auto mb-3 opacity-80"
-                aria-hidden="true"
-              />
-              <h2 className="text-xl font-black text-[var(--ink-light)] mb-1">
-                No Saved Puzzles Yet
-              </h2>
-              <p className="text-sm text-[var(--ink-dark-muted)] max-w-md mx-auto mb-5">
-                Bookmark any puzzle from Practice Puzzles or while solving on the board to revisit it here later.
+              <p className="mt-2 text-sm leading-relaxed text-[var(--mk-ink-soft)]">
+                Rated {recommendation.puzzle.rating}, {getTacticThemes(recommendation.puzzle).slice(0, 3).map(formatThemeLabel).join(", ").toLowerCase()}.
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab("practice")}
-                className="camp-btn camp-btn-yellow px-5 py-2.5 text-sm font-black cursor-pointer"
+              {recommendation.steppedUpFrom && (
+                <p className="mt-2 text-sm font-semibold text-[var(--mk-good)]">
+                  You are ready for {DIFFICULTY_META[recommendation.effectiveDifficulty].label.toLowerCase()} puzzles.
+                </p>
+              )}
+              <Link
+                href={solveHref(recommendation.puzzle, preferredDifficulty)}
+                className="camp-btn camp-btn-yellow mt-5 min-h-[52px] w-full sm:w-auto"
               >
-                Browse Practice Puzzles
-              </button>
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                Solve this puzzle
+              </Link>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {savedPuzzles.map((puzzle) => {
-                const isSolved = state.progressById[puzzle.id]?.status === "solved";
-                return (
-                  <div
-                    key={puzzle.id}
-                    className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-sm font-black text-[var(--ink-light)] truncate">
-                          {puzzle.title}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-[var(--clay-bg)] text-[var(--ink-dark-muted)]">
-                            {DIFFICULTY_META[puzzle.difficulty].label}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)]">
-                            {puzzle.rating}
-                          </span>
-                        </div>
-                      </div>
+          </section>
+        )}
 
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {puzzle.themes.slice(0, 4).map((t) => (
-                          <span
-                            key={t}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--clay-bg)] text-[var(--ink-dark-muted)]"
-                          >
-                            {formatThemeLabel(t)}
-                          </span>
-                        ))}
-                      </div>
-
-                      {isSolved && (
-                        <div className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          Solved
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--base-dark-border)]/30">
-                      <button
-                        type="button"
-                        onClick={() => void toggleSave(puzzle.id)}
-                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 bg-[var(--clay-bg)] text-rose-300 hover:text-rose-200 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Remove</span>
-                      </button>
-
-                      <Link
-                        href={`/puzzles/${puzzle.id}?difficulty=${puzzle.difficulty}&mode=${preferredMode}`}
-                        className="px-3.5 py-1.5 rounded-xl bg-[var(--ink-gold)] text-[var(--ink-warm-accent)] text-xs font-black inline-flex items-center gap-1.5"
-                      >
-                        <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                        <span>Solve Puzzle</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
+        <section aria-label="Puzzle settings" className="camp-card-dark flex flex-col gap-5 rounded-3xl p-5 sm:p-6">
+          <ChoiceGroup
+            label="How you solve"
+            value={preferredMode}
+            options={[
+              { id: "coach", label: "With coach" },
+              { id: "independent", label: "On my own" },
+            ]}
+            note={
+              preferredMode === "coach"
+                ? "Each move gets feedback, with up to three hints."
+                : "No help while you solve. The review comes at the end."
+            }
+            onChange={setPreferredMode}
+          />
+          <ChoiceGroup
+            label="Difficulty"
+            value={preferredDifficulty}
+            options={PUZZLE_DIFFICULTIES.map((id) => ({ id, label: DIFFICULTY_META[id].label }))}
+            note={`${DIFFICULTY_META[preferredDifficulty].ratingRangeLabel}. ${DIFFICULTY_META[preferredDifficulty].description}`}
+            onChange={(next) => {
+              setPreferredDifficulty(next);
+              setThemeFilter("all");
+            }}
+          />
+          <dl className="mk-ledger">
+            <div>
+              <dt>{modeName} rating</dt>
+              <dd>{loading ? "…" : activeRating}</dd>
             </div>
-          )}
+            <div>
+              <dt>Solved at this level</dt>
+              <dd>{loading ? "…" : `${solvedByDifficulty[preferredDifficulty]} of ${counts[preferredDifficulty]}`}</dd>
+            </div>
+            <div>
+              <dt>Streak</dt>
+              <dd>{loading ? "…" : activeStreak}</dd>
+            </div>
+          </dl>
         </section>
-      )}
+      </div>
+
+      <section aria-label="All puzzles" className="mt-10">
+        <SlidingTabGroup activeKey={activeTab} variant="clay" className="clay-inset relative mb-5 inline-flex gap-1 p-1.5">
+          {(["practice", "saved"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              data-slide-key={tab}
+              aria-pressed={activeTab === tab}
+              onClick={() => setActiveTab(tab)}
+              className="clay-segment min-h-[44px] px-5 text-sm"
+            >
+              {tab === "practice" ? DIFFICULTY_META[preferredDifficulty].label : `Saved (${savedPuzzles.length})`}
+            </button>
+          ))}
+        </SlidingTabGroup>
+
+        {activeTab === "practice" && (
+          <div role="group" aria-label="Filter by theme" className="mb-5 flex flex-wrap gap-2.5">
+            {["all", ...new Set([...weakThemes.slice(0, 3), ...availableThemes])].map((theme) => (
+              <button
+                key={theme}
+                type="button"
+                aria-pressed={themeFilter === theme}
+                onClick={() => setThemeFilter(theme)}
+                className="clay-chip min-h-[44px] px-4 text-sm font-bold"
+              >
+                {theme === "all" ? "All themes" : formatThemeLabel(theme)}
+                {weakThemes.includes(theme) && <span className="font-semibold"> (needs practice)</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {listed.length === 0 ? (
+          <div className="camp-card-dark rounded-3xl px-6 py-10 text-center">
+            <h2 className="text-xl font-black text-[var(--ink-light)]">
+              {activeTab === "saved" ? "No saved puzzles yet" : "No puzzles for this theme"}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-dark-muted)]">
+              {activeTab === "saved"
+                ? "Save a puzzle with its bookmark and it waits for you here."
+                : "Pick another theme, or change the difficulty above."}
+            </p>
+          </div>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {listed.map((puzzle) => {
+              const isSaved = state.savedIds.includes(puzzle.id);
+              return (
+                <li key={puzzle.id} className="mk-row flex items-center gap-2 py-2 pl-4 pr-2">
+                  <Link
+                    href={solveHref(puzzle, activeTab === "saved" ? puzzle.difficulty : preferredDifficulty)}
+                    className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl"
+                  >
+                    <span className="w-11 shrink-0 text-lg font-black tabular-nums text-[var(--mk-on-dark)]">{puzzle.rating}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-[var(--ink-light)]">{puzzle.title}</span>
+                      <span className="block truncate text-xs text-[var(--ink-dark-muted)]">
+                        {getTacticThemes(puzzle).slice(0, 3).map(formatThemeLabel).join(", ")}
+                      </span>
+                    </span>
+                    {solvedIds.has(puzzle.id) && (
+                      <span className="mk-on-dark-good inline-flex shrink-0 items-center gap-1 text-xs font-bold">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        Solved
+                      </span>
+                    )}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-pressed={isSaved}
+                    aria-label={`Save ${puzzle.title}, rated ${puzzle.rating}`}
+                    onClick={() => void toggleSave(puzzle.id)}
+                    className="clay-chip flex h-11 w-11 shrink-0 items-center justify-center"
+                  >
+                    <Bookmark className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </main>
+  );
+}
+
+function ChoiceGroup<T extends string>({
+  label,
+  value,
+  options,
+  note,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { id: T; label: string }[];
+  note: string;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div>
+      <h2 className="mb-2 text-sm font-bold text-[var(--ink-light)]">{label}</h2>
+      <div role="group" aria-label={label} className="clay-inset flex gap-1 p-1.5">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={value === option.id}
+            onClick={() => onChange(option.id)}
+            className="clay-segment min-h-[44px] min-w-0 flex-1 px-2 text-xs sm:text-sm"
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--ink-dark-muted)]">{note}</p>
+    </div>
   );
 }

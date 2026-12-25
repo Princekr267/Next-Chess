@@ -1,5 +1,3 @@
-import type { ToneModuleApi } from "../music/tone-bridge";
-
 function makeParam(initial = 1) {
   const p = {
     value: initial,
@@ -89,6 +87,9 @@ export function createMockAudioContext(): MockAudioTracker {
           Q: makeParam(1),
         });
       }
+      createDelay() {
+        return this.makeNode({ delayTime: makeParam(0) });
+      }
       createBuffer(_channels: number, length: number) {
         const data = new Float32Array(length);
         return { getChannelData: () => data };
@@ -123,145 +124,5 @@ export function createMockAudioContext(): MockAudioTracker {
       }
     } as unknown as new (opts?: AudioContextOptions) => AudioContext,
   };
-  return tracker;
-}
-
-export interface MockToneTracker {
-  setContextCalls: number;
-  startCalls: number;
-  createdToneNodes: number;
-  disposedToneNodes: number;
-  lookAhead: number;
-  transportState: "started" | "paused" | "stopped";
-  mockTone: ToneModuleApi;
-  reset: () => void;
-}
-
-export function createMockTone(): MockToneTracker {
-  const tracker: MockToneTracker = {
-    setContextCalls: 0,
-    startCalls: 0,
-    createdToneNodes: 0,
-    disposedToneNodes: 0,
-    lookAhead: 0.1,
-    transportState: "stopped",
-    mockTone: {} as ToneModuleApi,
-    reset() {
-      tracker.setContextCalls = 0;
-      tracker.startCalls = 0;
-      tracker.createdToneNodes = 0;
-      tracker.disposedToneNodes = 0;
-      tracker.lookAhead = 0.1;
-      tracker.transportState = "stopped";
-    },
-  };
-
-  const makeDisposable = (extra: Record<string, unknown> = {}) => {
-    tracker.createdToneNodes += 1;
-    let isDisposed = false;
-    return {
-      ...extra,
-      connect() {
-        return this;
-      },
-      disconnect() {
-        return this;
-      },
-      dispose() {
-        if (!isDisposed) {
-          isDisposed = true;
-          tracker.disposedToneNodes += 1;
-        }
-      },
-    };
-  };
-
-  const transport = {
-    bpm: { value: 120 },
-    get state() {
-      return tracker.transportState;
-    },
-    start() {
-      tracker.transportState = "started";
-    },
-    pause() {
-      tracker.transportState = "paused";
-    },
-    stop() {
-      tracker.transportState = "stopped";
-    },
-    cancel() {},
-  };
-
-  const contextObj = {
-    get lookAhead() {
-      return tracker.lookAhead;
-    },
-    set lookAhead(v: number) {
-      tracker.lookAhead = v;
-    },
-  };
-
-  tracker.mockTone = {
-    setContext: (() => {
-      tracker.setContextCalls += 1;
-    }) as unknown as ToneModuleApi["setContext"],
-    getContext: (() => contextObj) as unknown as ToneModuleApi["getContext"],
-    getTransport: (() => transport) as unknown as ToneModuleApi["getTransport"],
-    start: (async () => {
-      tracker.startCalls += 1;
-    }) as unknown as ToneModuleApi["start"],
-    Synth: class {
-      constructor() {
-        return makeDisposable({ triggerAttackRelease() {} });
-      }
-    } as unknown as ToneModuleApi["Synth"],
-    FMSynth: class {
-      constructor() {
-        return makeDisposable({ triggerAttackRelease() {} });
-      }
-    } as unknown as ToneModuleApi["FMSynth"],
-    PolySynth: class {
-      constructor() {
-        return makeDisposable({ maxPolyphony: 4, triggerAttackRelease() {} });
-      }
-    } as unknown as ToneModuleApi["PolySynth"],
-    NoiseSynth: class {
-      constructor() {
-        return makeDisposable({ triggerAttackRelease() {} });
-      }
-    } as unknown as ToneModuleApi["NoiseSynth"],
-    Noise: class {
-      constructor() {
-        return makeDisposable({ start() {}, stop() {} });
-      }
-    } as unknown as ToneModuleApi["Noise"],
-    Filter: class {
-      constructor() {
-        return makeDisposable({});
-      }
-    } as unknown as ToneModuleApi["Filter"],
-    Reverb: class {
-      constructor() {
-        return makeDisposable({ ready: Promise.resolve() });
-      }
-    } as unknown as ToneModuleApi["Reverb"],
-    FeedbackDelay: class {
-      constructor() {
-        return makeDisposable({});
-      }
-    } as unknown as ToneModuleApi["FeedbackDelay"],
-    Gain: class {
-      constructor(initial = 1) {
-        return makeDisposable({ gain: makeParam(initial) });
-      }
-    } as unknown as ToneModuleApi["Gain"],
-    Loop: class {
-      constructor() {
-        return makeDisposable({ start() {}, stop() {} });
-      }
-    } as unknown as ToneModuleApi["Loop"],
-  };
-
   return tracker;
 }

@@ -407,7 +407,7 @@ export function sanitizeForOnline(settings: GameSettings): GameSettings {
   };
 }
 
-/** Format a live one-line setup summary for the top of GameSetupScreen. */
+/** Format a live one-line setup summary for the match setup. */
 export function formatSetupSummaryLine(params: {
   variant: "bot" | "local" | "online";
   settings: GameSettings;

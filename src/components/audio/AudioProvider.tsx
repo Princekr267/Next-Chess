@@ -10,7 +10,6 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import {
   DEFAULT_AUDIO_PREFS,
@@ -19,7 +18,8 @@ import {
   type AudioPrefs,
 } from "@/lib/audio/prefs";
 import type { SoundEvent, MoveSoundInput, GameStateSoundInput } from "@/lib/audio/events";
-import type { MusicSnapshot } from "@/lib/audio/music/types";
+import type { ScrollNote } from "@/lib/audio/scroll-melody";
+import { uiSoundFor } from "@/lib/audio/ui-sounds";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import type { AudioPackId } from "@/lib/themes/types";
 import {
@@ -33,53 +33,34 @@ import {
 export interface AudioContextValue {
   isMounted: boolean;
   prefs: AudioPrefs;
-  music: MusicSnapshot;
-  playSound: (event: SoundEvent, opts?: { packId?: AudioPackId }) => void;
+  playSound: (event: SoundEvent, opts?: { packId?: AudioPackId; level?: number }) => void;
   playMoveSound: (
     move: MoveSoundInput | null | undefined,
     game: GameStateSoundInput | null | undefined,
   ) => void;
+  playScrollNote: (note: ScrollNote) => void;
   toggleMute: () => void;
   setSfxOn: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setClockTickOn: (enabled: boolean) => void;
-  setMusicOn: (enabled: boolean) => void;
-  setMusicVolume: (volume: number) => void;
-  setMuteWhenHidden: (enabled: boolean) => void;
+  setUiSoundOn: (enabled: boolean) => void;
+  setScrollSoundOn: (enabled: boolean) => void;
   setReplaySoundOn: (enabled: boolean) => void;
-  newVariation: () => void;
-  previousVariation: () => void;
 }
-
-const DEFAULT_MUSIC_SNAPSHOT: MusicSnapshot = {
-  isPlaying: false,
-  packId: "classic",
-  seed: 1,
-  nowPlaying: "",
-  canGoPrevious: false,
-  liteMode: false,
-  activeToneNodes: 0,
-  createdToneNodes: 0,
-  disposedToneNodes: 0,
-  activePieceCount: 0,
-};
 
 const NOOP_AUDIO_CONTEXT: AudioContextValue = {
   isMounted: false,
   prefs: DEFAULT_AUDIO_PREFS,
-  music: DEFAULT_MUSIC_SNAPSHOT,
   playSound: () => {},
   playMoveSound: () => {},
+  playScrollNote: () => {},
   toggleMute: () => {},
   setSfxOn: () => {},
   setSfxVolume: () => {},
   setClockTickOn: () => {},
-  setMusicOn: () => {},
-  setMusicVolume: () => {},
-  setMuteWhenHidden: () => {},
+  setUiSoundOn: () => {},
+  setScrollSoundOn: () => {},
   setReplaySoundOn: () => {},
-  newVariation: () => {},
-  previousVariation: () => {},
 };
 
 const AudioContext = createContext<AudioContextValue>(NOOP_AUDIO_CONTEXT);
@@ -106,33 +87,30 @@ interface LoadedAudioRuntime {
   soundForMove: typeof import("@/lib/audio/events").soundForMove;
 }
 
-interface LoadedMusicRuntime {
-  musicManager: typeof import("@/lib/audio/music/manager").musicManager;
+/** Browsers only allow sound after the first click, tap or key press. */
+function pageMayPlay(): boolean {
+  return navigator.userActivation?.hasBeenActive ?? true;
 }
+
+/** Fastest repeat of the slider tick. */
+const TICK_GAP_MS = 45;
 
 /**
  * Root client audio coordinator.
- * - Reads `next_chess_audio_prefs_v1` in a `useEffect` after mount (zero SSR/hydration mismatch).
- * - Dynamically imports `engine.ts`, `sfx/*`, `events.ts` only on first sound interaction.
- * - Dynamically imports `music/*` and `tone` only when music is first enabled.
- * - Wraps every call so audio failures never throw into or block gameplay.
+ * - Reads `next_chess_audio_prefs_v1` after mount, so server and client markup match.
+ * - Loads the engine and sounds on the first sound that is wanted.
+ * - Wraps every call, so an audio failure never reaches gameplay.
  */
 export function AudioProvider({ children }: { children: ReactNode }) {
-  const { themeId, reduceEffects, isMounted: themeMounted } = useTheme();
-  const { reduceMotion } = useReduceMotionPreference();
+  const { themeId, isMounted: themeMounted } = useTheme();
 
   const [isMounted, setIsMounted] = useState(false);
   const [prefs, setPrefs] = useState<AudioPrefs>(DEFAULT_AUDIO_PREFS);
-  const [music, setMusic] = useState<MusicSnapshot>(DEFAULT_MUSIC_SNAPSHOT);
 
   const prefsRef = useRef<AudioPrefs>(DEFAULT_AUDIO_PREFS);
   const themeIdRef = useRef(themeId);
-  const liteModeRef = useRef(Boolean(reduceEffects || reduceMotion));
   const audioRuntimeRef = useRef<LoadedAudioRuntime | null>(null);
   const audioLoadPromiseRef = useRef<Promise<LoadedAudioRuntime> | null>(null);
-  const musicRuntimeRef = useRef<LoadedMusicRuntime | null>(null);
-  const musicLoadPromiseRef = useRef<Promise<LoadedMusicRuntime> | null>(null);
-  const musicUnsubRef = useRef<(() => void) | null>(null);
   const prevThemeRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -142,12 +120,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     themeIdRef.current = themeId;
   }, [themeId]);
-
-  const liteMode = Boolean(reduceEffects || reduceMotion);
-  useEffect(() => {
-    liteModeRef.current = liteMode;
-    musicRuntimeRef.current?.musicManager.setLiteMode(liteMode);
-  }, [liteMode]);
 
   // Read persisted prefs strictly after mount
   useEffect(() => {
@@ -181,7 +153,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         audioEngine.ensureGraph();
         audioEngine.setMasterMuted(p.muted);
         audioEngine.setSfxVolume(p.sfxVolume);
-        audioEngine.setMusicVolume(p.musicVolume);
         const runtime: LoadedAudioRuntime = { audioEngine, sfxPlayer, soundForMove };
         audioRuntimeRef.current = runtime;
         return runtime;
@@ -190,45 +161,33 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     return audioLoadPromiseRef.current;
   }, []);
 
-  const ensureMusicRuntime = useCallback(async (): Promise<LoadedMusicRuntime> => {
-    if (musicRuntimeRef.current) return musicRuntimeRef.current;
-    if (!musicLoadPromiseRef.current) {
-      musicLoadPromiseRef.current = (async () => {
-        await ensureAudioRuntime();
-        const { musicManager } = await import("@/lib/audio/music/manager");
-        musicUnsubRef.current?.();
-        musicUnsubRef.current = musicManager.subscribe((snap) => {
-          setMusic(snap);
-        });
-        const runtime: LoadedMusicRuntime = { musicManager };
-        musicRuntimeRef.current = runtime;
-        return runtime;
-      })();
-    }
-    return musicLoadPromiseRef.current;
-  }, [ensureAudioRuntime]);
-
-  const playSound = useCallback(
-    (event: SoundEvent, opts?: { packId?: AudioPackId }) => {
-      if (MOMENT_SOUNDS.has(event)) publishGameMoment();
-      const p = prefsRef.current;
-      if (p.muted || !p.sfxOn) return;
-      if (event === "clockTick" && !p.clockTickOn) return;
-
-      const packId = opts?.packId ?? getThemeDefinition(themeIdRef.current).audio.packId;
+  /** Shared path for every sound: checks the settings, wakes the engine, plays. */
+  const withPlayer = useCallback(
+    (play: (rt: LoadedAudioRuntime, packId: AudioPackId) => void) => {
+      if (prefsRef.current.muted || !prefsRef.current.sfxOn) return;
+      const packId = getThemeDefinition(themeIdRef.current).audio.packId;
       void (async () => {
         try {
           const rt = await ensureAudioRuntime();
           await rt.audioEngine.resume();
           rt.audioEngine.setMasterMuted(prefsRef.current.muted);
           rt.audioEngine.setSfxVolume(prefsRef.current.sfxVolume);
-          rt.sfxPlayer.play(event, packId);
+          play(rt, packId);
         } catch {
           // Audio must never throw into gameplay
         }
       })();
     },
     [ensureAudioRuntime],
+  );
+
+  const playSound = useCallback(
+    (event: SoundEvent, opts?: { packId?: AudioPackId; level?: number }) => {
+      if (MOMENT_SOUNDS.has(event)) publishGameMoment();
+      if (event === "clockTick" && !prefsRef.current.clockTickOn) return;
+      withPlayer((rt, packId) => rt.sfxPlayer.play(event, opts?.packId ?? packId, opts?.level));
+    },
+    [withPlayer],
   );
 
   const playMoveSound = useCallback(
@@ -237,51 +196,57 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       game: GameStateSoundInput | null | undefined,
     ) => {
       if (isCriticalMove(move, game)) publishGameMoment();
-      const p = prefsRef.current;
-      if (p.muted || !p.sfxOn) return;
-      const packId = getThemeDefinition(themeIdRef.current).audio.packId;
-      void (async () => {
-        try {
-          const rt = await ensureAudioRuntime();
-          await rt.audioEngine.resume();
-          rt.audioEngine.setMasterMuted(prefsRef.current.muted);
-          rt.audioEngine.setSfxVolume(prefsRef.current.sfxVolume);
-          const event = rt.soundForMove(move, game);
-          rt.sfxPlayer.play(event, packId);
-        } catch {
-          // Audio must never throw into gameplay
-        }
-      })();
+      withPlayer((rt, packId) => rt.sfxPlayer.play(rt.soundForMove(move, game), packId));
     },
-    [ensureAudioRuntime],
+    [withPlayer],
   );
 
-  // Sync interactive theme switches (crossfade music + play new themeSwitch SFX)
+  const playScrollNote = useCallback(
+    (note: ScrollNote) => {
+      if (!prefsRef.current.scrollSoundOn || !pageMayPlay()) return;
+      withPlayer((rt, packId) => rt.sfxPlayer.playScrollNote(note, packId));
+    },
+    [withPlayer],
+  );
+
+  // A theme introduces itself with its own sound when it is picked.
   useEffect(() => {
     if (!themeMounted || !isMounted) return;
     const prev = prevThemeRef.current;
     prevThemeRef.current = themeId;
     if (prev === null || prev === themeId) return;
-
-    const def = getThemeDefinition(themeId);
-    const savedSeed = prefsRef.current.lastSeedByTheme[def.audio.packId];
-
-    // Update / crossfade music if loaded & active
-    if (musicRuntimeRef.current) {
-      void musicRuntimeRef.current.musicManager.switchTheme(
-        def.audio.packId,
-        def.name,
-        { seed: savedSeed, liteMode: liteModeRef.current },
-      );
-    }
-
-    // Play the NEW theme's themeSwitch sound if SFX is on (whether or not music is on)
-    if (!prefsRef.current.muted && prefsRef.current.sfxOn) {
-      playSound("themeSwitch", { packId: def.audio.packId });
-    }
+    playSound("themeSwitch", { packId: getThemeDefinition(themeId).audio.packId });
   }, [themeId, themeMounted, isMounted, playSound]);
 
-  // Thunder follows its flash of light, through the ambience already playing.
+  // One listener gives every button, tab, switch, slider and link its sound.
+  useEffect(() => {
+    let lastTickAt = 0;
+    const onClick = (e: MouseEvent) => {
+      if (!prefsRef.current.uiSoundOn) return;
+      const event = uiSoundFor(e.target);
+      if (event) playSound(event);
+    };
+    const onInput = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement) || el.type !== "range") return;
+      if (!prefsRef.current.uiSoundOn || el.closest('[data-sound="off"]')) return;
+      const now = performance.now();
+      if (now - lastTickAt < TICK_GAP_MS) return;
+      lastTickAt = now;
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      playSound("uiTick", { level: max > min ? (Number(el.value) - min) / (max - min) : 0 });
+    };
+    // Capture: a switch must be read before its click changes it.
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("input", onInput, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("input", onInput, true);
+    };
+  }, [playSound]);
+
+  // Thunder follows its flash of light.
   useEffect(() => {
     let pending: ReturnType<typeof setTimeout> | null = null;
     const cancel = () => {
@@ -293,10 +258,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       const { soundDelayMs } = (e as CustomEvent<WeatherThunderDetail>).detail;
       pending = setTimeout(() => {
         pending = null;
-        const manager = musicRuntimeRef.current?.musicManager;
-        if (!manager || prefsRef.current.muted || document.hidden) return;
-        const snap = manager.getSnapshot();
-        if (snap.isPlaying && snap.packId === "monsoon") manager.triggerAmbienceOneShot("thunder");
+        if (!document.hidden && pageMayPlay()) playSound("thunder");
       }, soundDelayMs);
     };
     window.addEventListener(WEATHER_THUNDER_EVENT, onThunder);
@@ -306,33 +268,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(WEATHER_THUNDER_EVENT, onThunder);
       window.removeEventListener(GAME_MOMENT_EVENT, cancel);
     };
-  }, []);
+  }, [playSound]);
 
-  // Tab visibility handling
+  // A hidden tab makes no sound; the next sound wakes the engine again.
   useEffect(() => {
-    if (!isMounted || typeof document === "undefined") return;
     const onVisibility = () => {
-      const hidden = document.hidden;
-      const muteHidden = prefsRef.current.muteWhenHidden;
-      if (musicRuntimeRef.current) {
-        musicRuntimeRef.current.musicManager.handleVisibilityChange(hidden, muteHidden);
-      } else if (hidden && muteHidden && audioRuntimeRef.current) {
-        void audioRuntimeRef.current.audioEngine.suspend();
-      }
+      if (document.hidden) void audioRuntimeRef.current?.audioEngine.suspend();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [isMounted]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      musicUnsubRef.current?.();
-      musicUnsubRef.current = null;
-      musicRuntimeRef.current?.musicManager.dispose();
-    };
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -366,49 +310,16 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     [persistPrefs],
   );
 
-  const setMusicOn = useCallback(
+  const setUiSoundOn = useCallback(
     (enabled: boolean) => {
-      persistPrefs((prev) => ({ ...prev, musicOn: enabled }));
-      const def = getThemeDefinition(themeIdRef.current);
-
-      void (async () => {
-        try {
-          if (!enabled) {
-            musicRuntimeRef.current?.musicManager.pause();
-            return;
-          }
-          const rt = await ensureMusicRuntime();
-          const savedSeed = prefsRef.current.lastSeedByTheme[def.audio.packId];
-          const snap = await rt.musicManager.play({
-            packId: def.audio.packId,
-            themeName: def.name,
-            seed: savedSeed,
-            liteMode: liteModeRef.current,
-          });
-          persistPrefs((prev) => ({
-            ...prev,
-            lastSeedByTheme: { ...prev.lastSeedByTheme, [def.audio.packId]: snap.seed },
-          }));
-        } catch {
-          // Never throw into UI
-        }
-      })();
-    },
-    [ensureMusicRuntime, persistPrefs],
-  );
-
-  const setMusicVolume = useCallback(
-    (volume: number) => {
-      const clamped = Math.min(1, Math.max(0, volume));
-      persistPrefs((prev) => ({ ...prev, musicVolume: clamped }));
-      audioRuntimeRef.current?.audioEngine.setMusicVolume(clamped);
+      persistPrefs((prev) => ({ ...prev, uiSoundOn: enabled }));
     },
     [persistPrefs],
   );
 
-  const setMuteWhenHidden = useCallback(
+  const setScrollSoundOn = useCallback(
     (enabled: boolean) => {
-      persistPrefs((prev) => ({ ...prev, muteWhenHidden: enabled }));
+      persistPrefs((prev) => ({ ...prev, scrollSoundOn: enabled }));
     },
     [persistPrefs],
   );
@@ -420,71 +331,34 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     [persistPrefs],
   );
 
-  const newVariation = useCallback(() => {
-    void (async () => {
-      try {
-        const rt = await ensureMusicRuntime();
-        const snap = await rt.musicManager.newVariation();
-        persistPrefs((prev) => ({
-          ...prev,
-          musicOn: true,
-          lastSeedByTheme: { ...prev.lastSeedByTheme, [snap.packId]: snap.seed },
-        }));
-      } catch {
-        // ignore
-      }
-    })();
-  }, [ensureMusicRuntime, persistPrefs]);
-
-  const previousVariation = useCallback(() => {
-    void (async () => {
-      try {
-        const rt = await ensureMusicRuntime();
-        const snap = await rt.musicManager.previousVariation();
-        persistPrefs((prev) => ({
-          ...prev,
-          lastSeedByTheme: { ...prev.lastSeedByTheme, [snap.packId]: snap.seed },
-        }));
-      } catch {
-        // ignore
-      }
-    })();
-  }, [ensureMusicRuntime, persistPrefs]);
-
   const value = useMemo<AudioContextValue>(
     () => ({
       isMounted,
       prefs,
-      music,
       playSound,
       playMoveSound,
+      playScrollNote,
       toggleMute,
       setSfxOn,
       setSfxVolume,
       setClockTickOn,
-      setMusicOn,
-      setMusicVolume,
-      setMuteWhenHidden,
+      setUiSoundOn,
+      setScrollSoundOn,
       setReplaySoundOn,
-      newVariation,
-      previousVariation,
     }),
     [
       isMounted,
       prefs,
-      music,
       playSound,
       playMoveSound,
+      playScrollNote,
       toggleMute,
       setSfxOn,
       setSfxVolume,
       setClockTickOn,
-      setMusicOn,
-      setMusicVolume,
-      setMuteWhenHidden,
+      setUiSoundOn,
+      setScrollSoundOn,
       setReplaySoundOn,
-      newVariation,
-      previousVariation,
     ],
   );
 

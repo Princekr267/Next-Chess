@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createThunderScheduler,
+  firstThunderGap,
   nextThunderGap,
   planThunder,
   swellDurationMs,
@@ -18,19 +19,21 @@ const plans = (gameRoute: boolean) => {
 };
 
 describe("thunder rules", () => {
-  it("spaces events 25 to 70 seconds apart", () => {
-    expect(nextThunderGap(0)).toBe(25_000);
-    expect(nextThunderGap(1)).toBe(70_000);
+  it("spaces events 16 to 44 seconds apart, with an earlier first one", () => {
+    expect(nextThunderGap(0)).toBe(16_000);
+    expect(nextThunderGap(1)).toBe(44_000);
+    expect(firstThunderGap(0)).toBe(8000);
+    expect(firstThunderGap(1)).toBe(15_000);
   });
 
-  it("blocks the first 15 s and the 8 s after a check or result", () => {
-    expect(thunderBlockedMs(14_000, Infinity)).toBe(1000);
+  it("blocks the first 8 s and the 8 s after a check or result", () => {
+    expect(thunderBlockedMs(7000, Infinity)).toBe(1000);
     expect(thunderBlockedMs(60_000, 3000)).toBe(5000);
     expect(thunderBlockedMs(60_000, 8000)).toBe(0);
   });
 
   it("plans at most two pulses, a capped peak and a 0.3-2 s sound delay", () => {
-    for (const [gameRoute, cap] of [[false, 0.22], [true, 0.08]] as const) {
+    for (const [gameRoute, cap] of [[false, 0.28], [true, 0.08]] as const) {
       const all = plans(gameRoute);
       for (const plan of all) {
         expect(plan.pulses.length).toBeLessThanOrEqual(THUNDER.maxPulses);
@@ -87,15 +90,17 @@ describe("createThunderScheduler", () => {
     return { at, scheduler };
   };
 
-  it("keeps every gap inside 25-70 s over an hour", () => {
+  it("keeps every later gap inside 16-44 s over an hour", () => {
     const { at, scheduler } = start();
     vi.advanceTimersByTime(3_600_000);
     expect(at.length).toBeGreaterThan(50);
+    expect(at[0]).toBeGreaterThanOrEqual(8000);
+    expect(at[0]).toBeLessThanOrEqual(15_000);
     at.reduce((previous, t) => {
-      expect(t - previous).toBeGreaterThanOrEqual(25_000);
-      expect(t - previous).toBeLessThanOrEqual(70_000);
+      expect(t - previous).toBeGreaterThanOrEqual(16_000);
+      expect(t - previous).toBeLessThanOrEqual(44_000);
       return t;
-    }, 0);
+    });
     scheduler.dispose();
   });
 
@@ -120,13 +125,14 @@ describe("createThunderScheduler", () => {
     vi.advanceTimersByTime(600_000);
     expect(at).toEqual([]);
     scheduler.setVisible(true);
-    vi.advanceTimersByTime(24_999);
+    vi.advanceTimersByTime(15_999);
     expect(at).toEqual([]);
-    vi.advanceTimersByTime(46_000);
-    expect(at.length).toBe(1);
+    vi.advanceTimersByTime(28_002);
+    expect(at.length).toBeGreaterThanOrEqual(1);
+    const heard = at.length;
     scheduler.setVisible(false);
     vi.advanceTimersByTime(600_000);
-    expect(at.length).toBe(1);
+    expect(at.length).toBe(heard);
     scheduler.dispose();
   });
 

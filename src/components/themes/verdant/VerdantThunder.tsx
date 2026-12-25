@@ -17,7 +17,8 @@ import {
 } from "@/lib/themes/weather/thunder-events";
 
 /**
- * Occasional distant thunder: one slow swell of sky light, then the sound.
+ * Occasional distant thunder: one slow swell of sky light and a far-off bolt
+ * (VerdantBolt), then the rumble.
  * Reduced motion and reduced effects turn it off; low-power devices keep the
  * sound and skip the light.
  */
@@ -47,7 +48,8 @@ export function VerdantThunder({
           swell?.cancel();
           swell = skyRef.current?.animate?.(swellKeyframes(plan), swellDurationMs(plan));
         }
-        publishThunder({ soundDelayMs: plan.soundDelayMs });
+        const calm = lowPower || window.location.pathname.startsWith("/play");
+        publishThunder({ soundDelayMs: plan.soundDelayMs, bolt: calm ? undefined : plan });
       },
     });
     const onMoment = () => {

@@ -101,7 +101,7 @@ export function HearthLanding() {
   const [ply, setPly] = useState(0);
 
   const activeFrame = OPERA_GAME_FRAMES[ply] ?? OPERA_GAME_FRAMES[0]!;
-  const puzzlesFeature = LANDING_FEATURES.find((f) => f.disabled);
+  const puzzlesFeature = LANDING_FEATURES.find((f) => f.id === "puzzles");
 
   return (
     <div className="spatial-home-root hearth-landing">
@@ -258,13 +258,13 @@ export function HearthLanding() {
               Open →
             </Link>
           </div>
-          {puzzlesFeature && (
-            <div className="spatial-open-row opacity-70">
-              <span className="col-span-4 text-sm font-bold text-[var(--ink-dark-muted)]">{puzzlesFeature.title}</span>
+          {puzzlesFeature?.href && (
+            <div className="spatial-open-row">
+              <span className="col-span-4 text-sm font-bold text-[var(--ink-gold)]">{puzzlesFeature.title}</span>
               <p className="col-span-6 text-sm text-[var(--ink-dark-muted)]">{puzzlesFeature.description}</p>
-              <span className="col-span-2 text-xs font-bold uppercase tracking-wider text-[var(--ink-dark-muted)] lg:text-right">
-                {puzzlesFeature.badge}
-              </span>
+              <Link href={puzzlesFeature.href} className="col-span-2 text-sm font-bold text-[var(--ink-light)] hover:text-[var(--ink-gold)] lg:text-right">
+                Solve →
+              </Link>
             </div>
           )}
         </div>

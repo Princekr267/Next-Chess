@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHeroScrollSound } from "@/components/audio/useHeroScrollSound";
 import { storyScroll, storyTrack } from "@/lib/scroll/math";
 import { mountSmoothStory } from "@/lib/scroll/smooth-story";
 import {
@@ -30,6 +31,7 @@ export function useScrollStory(reducedMotion: boolean): ScrollStoryState {
   const exitRef = useRef(0);
   const chapterRef = useRef<0 | 1 | 2>(0);
   const [chapter, setChapter] = useState<0 | 1 | 2>(0);
+  useHeroScrollSound(storyRef);
 
   useEffect(() => {
     let shownStep = -1;

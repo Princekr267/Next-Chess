@@ -1,3 +1,5 @@
+import type { ThunderPlan } from "./thunder";
+
 /** Window events and the saved preference that tie thunder, audio and games together. */
 
 export const WEATHER_THUNDER_EVENT = "weather:thunder";
@@ -8,6 +10,8 @@ const THUNDER_PREF_EVENT = "next-chess:thunder-pref";
 
 export interface WeatherThunderDetail {
   soundDelayMs: number;
+  /** Light curve of a visible strike; absent on game pages and low-power devices. */
+  bolt?: ThunderPlan;
 }
 
 export function publishThunder(detail: WeatherThunderDetail): void {

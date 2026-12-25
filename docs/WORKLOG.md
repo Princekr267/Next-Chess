@@ -691,3 +691,33 @@ P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current 
 - The contrast scan cannot see canvas or WebGL backgrounds. Verdant's links over the lantern were found by eye, so similar spots may remain.
 - Emoji remain in the local game, the draw offer and the mode badges.
 - Not tested: Firefox, Safari, a real phone, a low-end device, a real signed-in account, or a production build. Smoothness was judged in a hidden browser pane, not measured on a display.
+
+## 2026-12-25 — Clay everywhere, scroll melody, thunder, puzzles joined in (`integration/themes`)
+
+### Changed
+- Merged `main` (puzzles) and redesigned the puzzle pages. Puzzles are in the nav and on every landing page.
+- One matte clay recipe in `src/styles/materials.css` for buttons, chips, badges, fields, cards and the Play, landing and nav controls. Streaks, rims and Frost's scratched card texture are gone.
+- Full screen: the board has its own centred row, and "Check!" sits beside it. Before, the check row pushed the board down, and each turn moved it 1.6 px.
+- Verdant: thunder every 16 to 44 s, the first after 8 to 15 s, with a faint far-off bolt and a rumble. Low-power devices get only the sound; reduced motion or effects turns it off.
+- All music and the `tone` dependency are removed. Scrolling the hero plays a melody per theme, and controls have soft sounds from the same scale.
+- CI jobs have time limits. The migration check once hung for six hours.
+
+### Fixed in the merged puzzle code
+- The solve time counted from 1970 on the first try.
+- Looking at the solution was reviewed as a "clean solve".
+- The saved difficulty made the server and browser draw different pages.
+- The puzzle tables had no migration: added `drizzle/20261225144140_add_puzzles`.
+
+### Removed as unused
+- `GameSetupScreen`, `SunTile`, `Reveal`, `useRevealFallback`, `usePointerVars`, their tests, and old CSS rules.
+
+### Tests changed on purpose
+- `thunder.test.ts`: new gaps, a separate first gap, and a 0.28 light cap instead of 0.22.
+- `prefs.test.ts`, `landing-content.test.ts`, `landing.test.tsx`: music settings, "coming soon" and the removed helpers are gone.
+
+### Honest self-critique
+- The sounds were checked by counting notes, not by ear.
+- "Sun follows the game" in Solstice's sun menu does nothing: no board calls `useGameSunSync`.
+- In-game panels still have some hard-coded amber and stone colours.
+- The migration was not run against any database.
+- Not tested: Firefox, Safari, a real phone or a real signed-in account.

@@ -4,16 +4,17 @@
  */
 
 export const THUNDER = {
-  minGapMs: 25_000,
-  maxGapMs: 70_000,
-  /** Nothing in the first 15 s after the page settles. */
-  quietStartMs: 15_000,
+  minGapMs: 16_000,
+  maxGapMs: 44_000,
+  /** The first strike comes sooner than the usual gap, but never right away. */
+  firstGapMs: [8_000, 15_000],
+  quietStartMs: 8_000,
   /** Nothing this soon after a check, checkmate or result. */
   momentGuardMs: 8_000,
   riseMs: 120,
   decayMs: 900,
   secondPulseAfterMs: 250,
-  maxPeak: 0.22,
+  maxPeak: 0.28,
   /** Quieter light on the game route. */
   maxGamePeak: 0.08,
   maxPulses: 2,
@@ -30,6 +31,10 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.max(0, Math
 
 export function nextThunderGap(roll: number): number {
   return lerp(THUNDER.minGapMs, THUNDER.maxGapMs, roll);
+}
+
+export function firstThunderGap(roll: number): number {
+  return lerp(THUNDER.firstGapMs[0], THUNDER.firstGapMs[1], roll);
 }
 
 /** Milliseconds until thunder is allowed again; 0 means it may happen now. */
@@ -122,7 +127,7 @@ export function createThunderScheduler(options: ThunderSchedulerOptions): Thunde
     arm(nextThunderGap(rand()));
   }
 
-  if (options.visible) arm(nextThunderGap(rand()));
+  if (options.visible) arm(firstThunderGap(rand()));
 
   return {
     noteMoment: () => {

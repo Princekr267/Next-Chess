@@ -15,16 +15,6 @@ export const MOTION_EASE = {
   exit: [0.4, 0, 1, 1] as const,
 };
 
-export const MOTION_SPRING = {
-  snappy: { type: "spring", stiffness: 420, damping: 32 } as const,
-  gentle: { type: "spring", stiffness: 320, damping: 28 } as const,
-};
-
-export const MOTION_VIEWPORT = {
-  once: true,
-  amount: 0.2,
-} as const;
-
 export function readReduceMotionPreference(): boolean {
   if (typeof window === "undefined") return false;
   try {

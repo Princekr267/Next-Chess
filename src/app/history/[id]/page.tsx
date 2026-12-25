@@ -226,10 +226,10 @@ export default function MatchReplayPage() {
                   }`}
                 >
                   {match.opponentType === "bot"
-                    ? `🤖 Bot${match.botDifficulty ? ` · ${match.botDifficulty}` : ""}`
+                    ? `Bot${match.botDifficulty ? ` · ${match.botDifficulty}` : ""}`
                     : match.opponentType === "friend"
-                      ? "⚔️ Friend Duel"
-                      : "🏠 Local"}
+                      ? "Friend Duel"
+                      : "Local"}
                 </span>
 
                 {reasonLabel && (

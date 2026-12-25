@@ -62,6 +62,8 @@ desktop.ini
 
 # backups & temp
 drizzle_backup_*
+*.orig
+*.rej
 *.bak
 *.tmp
 
@@ -78,3 +80,10 @@ AGENTS.md
 /.claude/
 /.trae/
 /.windsurf/
+
+# local database dumps, certificates and design scratch files
+*.sql.gz
+*.dump
+*.key
+*.p12
+/tmp/

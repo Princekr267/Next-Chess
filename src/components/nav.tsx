@@ -16,6 +16,7 @@ import {
   NavFriendsIcon,
   NavMenuIcon,
   NavPlayIcon,
+  NavPuzzleIcon,
   NavSignInIcon,
   NavSignOutIcon,
 } from "@/components/nav/NavIcons";
@@ -25,6 +26,7 @@ import { useToast } from "@/components/ui/toast";
 
 const NAV_LINKS = [
   { href: "/play", label: "Play", Icon: NavPlayIcon },
+  { href: "/puzzles", label: "Puzzles", Icon: NavPuzzleIcon },
   { href: "/friends", label: "Friends", Icon: NavFriendsIcon },
   { href: "/history", label: "History", Icon: NavClockIcon },
 ] as const;
@@ -165,7 +167,7 @@ export function Nav() {
           <path d="M12 3a2.75 2.75 0 0 0-2.75 2.75c0 1 .55 1.88 1.36 2.35-.72.42-1.26 1.07-1.45 1.85h5.68c-.19-.78-.73-1.43-1.45-1.85A2.74 2.74 0 0 0 14.75 5.75 2.75 2.75 0 0 0 12 3Zm-2.5 8.5-.9 4.5h6.8l-.9-4.5h-5Zm-2.5 6v2.25A1.25 1.25 0 0 0 8.25 21h7.5A1.25 1.25 0 0 0 17 19.75V17.5H7Z" />
         </svg>
       </span>
-      <span className="text-base sm:text-lg font-black tracking-tight leading-none text-[var(--ink-light)] whitespace-nowrap">
+      <span className="text-base sm:text-lg font-black tracking-tight leading-none text-[var(--ink-light)] whitespace-nowrap md:hidden lg:inline">
         <span className="text-[var(--ink-gold)]">NEXT-</span>CHESS
       </span>
     </Link>

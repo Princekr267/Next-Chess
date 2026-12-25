@@ -119,13 +119,13 @@
   z-index: 2;
 }
 
-:root[data-theme="frost"] :is(.frost-corners, .camp-card-dark),
-:root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark) {
+:root[data-theme="frost"] .frost-corners,
+:root[data-winter-theme="true"] .frost-corners {
   position: relative;
 }
 
-:root[data-theme="frost"] :is(.frost-corners, .camp-card-dark)::after,
-:root[data-winter-theme="true"] :is(.frost-corners, .camp-card-dark)::after {
+:root[data-theme="frost"] .frost-corners::after,
+:root[data-winter-theme="true"] .frost-corners::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -218,9 +218,7 @@
   }
 }
 
-:root[data-theme="frost"] .camp-card-dark,
 :root[data-theme="frost"] .ice-showcase-card,
-:root[data-winter-theme="true"] .camp-card-dark,
 :root[data-winter-theme="true"] .ice-showcase-card {
   position: relative;
   contain: layout style;
@@ -330,7 +328,7 @@
 
 :root[data-reduce-effects="true"] .winter-specks-layer,
 :root[data-reduce-effects="true"] :is(.snow-cap, .camp-card-dark)::before,
-:root[data-reduce-effects="true"] :is(.frost-corners, .camp-card-dark)::after {
+:root[data-reduce-effects="true"] .frost-corners::after {
   display: none !important;
 }
 

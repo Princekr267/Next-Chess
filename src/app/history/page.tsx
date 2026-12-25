@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
-import { Bot, Play, Swords, Users } from "lucide-react";
+import { Bot, Play, Swords, TrendingUp, Users } from "lucide-react";
 import { ThemeEmptyGlyph, ThemeLoadingGlyph } from "@/components/themes/subpages/ThemeSubpageGlyphs";
 import { ThemeCard } from "@/components/themes/forms/ThemeCard";
 import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
@@ -262,7 +262,7 @@ export default function HistoryPage() {
               <span className="w-9 h-9 rounded-xl bg-amber-200 flex items-center justify-center text-amber-900 font-black text-sm shrink-0"
                 style={{ boxShadow: "3px 3px 8px rgba(28,18,6,0.4), inset -2px -2px 5px rgba(28,18,6,0.25), inset 2px 2px 5px rgba(255,215,140,0.5)" }}
               >
-                ⭐
+                <TrendingUp className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
                 <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
@@ -485,17 +485,17 @@ export default function HistoryPage() {
                             <ResultBadge result={match.result} />
                             {match.opponentType === "bot" && (
                               <span className="camp-badge camp-badge-orange text-[10px] px-2">
-                                🤖 Bot{match.botDifficulty ? ` · ${match.botDifficulty}` : ""}
+                                Bot{match.botDifficulty ? ` · ${match.botDifficulty}` : ""}
                               </span>
                             )}
                             {match.opponentType === "local" && (
                               <span className="camp-badge camp-badge-teal text-[10px] px-2">
-                                🏠 Local
+                                Local
                               </span>
                             )}
                             {match.opponentType === "friend" && (
                               <span className="camp-badge camp-badge-violet text-[10px] px-2">
-                                ⚔️ Friend Duel
+                                Friend Duel
                               </span>
                             )}
                           </div>

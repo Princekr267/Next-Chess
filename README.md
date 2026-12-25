@@ -19,7 +19,8 @@
 | Match history, profile, Elo chart & interactive match replay (`/history/[id]`) | ✅ Ready |
 | Post-game Stockfish Analysis (win%, accuracy, move labels, eval graph) | ✅ Ready |
 | AI Coach (Groq JSON-mode explanations + engine template fallback & daily quota) | ✅ Ready |
-| Tactical Puzzles | 🗓 Planned |
+| Puzzles (100 rated Lichess positions, solo or with a coach, saved list and separate ratings) | ✅ Ready |
+| Four themes with their own weather, sounds and scroll melody | ✅ Ready |
 
 ---
 
@@ -33,6 +34,7 @@
 | Engine | [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) (Web Worker) |
 | Auth & Email | [better-auth](https://www.better-auth.com), [Brevo](https://www.brevo.com) transactional email |
 | Database & ORM | PostgreSQL ([Neon](https://neon.tech)), [Drizzle ORM](https://orm.drizzle.team) |
+| 3D & sound | [Three.js](https://threejs.org) landing boards, Web Audio synthesis (no audio files) |
 | Real-time & HTTP | [Pusher](https://pusher.com) presence channels, lightweight `fetch` wrapper (`src/lib/http.ts`) |
 | Testing | Vitest + React Testing Library + jsdom |
 
@@ -102,6 +104,8 @@ Use your **own personal dev database / Neon branch**, then apply the reviewed SQ
 npx drizzle-kit migrate
 ```
 
+Run it again after every pull that adds a folder to `drizzle/`. Puzzle progress for signed-in players needs the `add_puzzles` migration; without it, guests can still solve puzzles.
+
 ### 4. Start the app
 
 ```bash
@@ -147,9 +151,9 @@ npm run check      # ESLint + TypeScript check + Vitest unit/component suite
 ## Architecture Overview
 
 - **Browser Stockfish Workers (`public/engine/` & `src/lib/engine/StockfishEngine.ts`):** Runs single-threaded Stockfish 19 Lite WASM in a Web Worker for Bot/Hint play and uses a separate cancellable instance for post-game position analysis (`src/lib/analysis/`).
-- **App Router & API Routes (`src/app/api/`):** Node runtime routes for auth (`/api/auth/[...all]`), local/bot/history matches (`/api/matches`, `/api/matches/[id]`, `/api/matches/[id]/analysis`), Friends & Challenges (`/api/friends`, `/api/friends/me`, `/api/friends/request`, `/api/friends/[userId]/{respond,challenge}`), online Friend Duel rooms (`/api/rooms/**`), Pusher presence & private-user auth (`/api/pusher/auth`), AI Coach (`/api/coach/status`, `/api/coach`), profile, forgot-password, and container health (`/api/health`).
+- **App Router & API Routes (`src/app/api/`):** Node runtime routes for auth (`/api/auth/[...all]`), local/bot/history matches (`/api/matches`, `/api/matches/[id]`, `/api/matches/[id]/analysis`), Friends & Challenges (`/api/friends`, `/api/friends/me`, `/api/friends/request`, `/api/friends/[userId]/{respond,challenge}`), online Friend Duel rooms (`/api/rooms/**`), Pusher presence & private-user auth (`/api/pusher/auth`), Puzzles (`/api/puzzles/{state,progress,saved,coach}`), AI Coach (`/api/coach/status`, `/api/coach`), profile, forgot-password, and container health (`/api/health`).
 - **Real-time Sync (`src/lib/pusher-server.ts`, `src/lib/pusher-client.ts`, `src/components/friends/useUserChannel.ts`):** Private room channels (`presence-room-<CODE>`) broadcast moves/takebacks/draws backed by PostgreSQL optimistic concurrency (`version`), while `private-user-<userId>` delivers live friend requests and duel challenges (with 10s polling fallback).
-- **Database Tables (`src/db/schema.ts`):** `user` (with `friend_code`), `session`, `account`, `verification`, `friendships` (`user_low_id < user_high_id`), `game_rooms`, `matches` (with `pgn`, `analysis`, `coach_reports`, `opening_*`, `result_reason`, `move_count`), and `ai_usage`.
+- **Database Tables (`src/db/schema.ts`):** `user` (with `friend_code`), `session`, `account`, `verification`, `friendships` (`user_low_id < user_high_id`), `game_rooms`, `matches` (with `pgn`, `analysis`, `coach_reports`, `opening_*`, `result_reason`, `move_count`), `ai_usage`, `puzzle_progress`, `saved_puzzles`, and `user_puzzle_stats`.
 
 See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends & Challenges architecture note.
 
@@ -207,6 +211,7 @@ docker compose up --build
 
 - **Stockfish Engine (`node_modules/stockfish`, `public/engine/`):** Licensed under **GNU General Public License v3.0 (GPL-3.0)**.
 - **Openings Dataset (`src/data/openings.json`):** Built from `lichess-org/chess-openings`, released under **CC0 1.0 Universal (Public Domain)**.
+- **Puzzles (`puzzle.json`):** A 100-row sample of the Lichess puzzle database, released under **CC0 1.0 Universal (Public Domain)**.
 - **Chess Piece Sprites (`public/pieces/v1/*.webp`):** Custom `.webp` piece assets committed in the repository; no separate third-party license file is present in `public/pieces/` — confirm asset ownership/terms before external commercial redistribution.
 
 ---
@@ -219,26 +224,27 @@ docker compose up --build
 
 ---
 
-## Seasons & Theme Picker
+## Themes
 
-Next-Chess includes a seasonal material theme system resolved in the viewer's local time (`src/lib/themes/registry.ts`):
+Four themes share one layout and one clay form; each brings its own colours, weather, 3D landing board and sounds. Visitors pick one in the footer or the in-game **More** menu, or leave it on **Auto**, which follows the season (`src/lib/themes/registry.ts`).
 
-- **Seasonal Auto Windows:**
-  - **Frost (Winter, Live):** **December 1 through February 28/29** (`src/lib/festive.ts`, `src/styles/themes/frost.css`)
-  - **Summer (Spring/Summer, Live):** **March 1 through June 14** (`src/lib/themes/sun.ts`, `src/styles/themes/summer.css`)
-  - **Verdant (Rainy season, Live):** **July 1 through September 30** (internal id `monsoon`, `src/styles/themes/monsoon.css`)
-- **Standalone Themes:** **Classic** and **Evergreen** (`window: null`, selectable manually in the picker without auto-activating).
-- **Ice Material, Snow Caps & Frost Corners (Frost):** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`), corner rime grain (`public/frost-grain.webp`, `.frost-corners`), pale frost & glacier board squares (`src/components/chess/board-styles.ts`), 6-fold `<Crystal />` SVG glyphs, and sparse lower-screen drift specks on calm screens (`FestiveLayer`).
-- **True Directional Clay & Revolving Sun (Summer / SUMMER-3):**
-  - **Structure Parity (R1/R2/R3):** Keeps 100% of Classic's components, layout geometry, fonts, and copy verbatim (zero non-theme branching); adds only `<SummerDecor />` (`<= 30` DOM nodes, `aria-hidden="true"`, outside `<main>`) and the 44 px `<SunChip />` popover trigger in `Nav`.
-  - **4-Layer Sun-Driven Clay Recipe:** `sunState(phase)` interpolates five OKLCH keyframes (`Sunrise`, `Morning`, `Midday`, `Golden hour`, `Sunset`), updating `--sun-shadow-x/y`, `--shade-hue` (Deep Teal → Dusk Violet), `RAISED` (`k=6`), `PLATEAU` (`k=12`), `FRAME` (`k=18`), inset-only `WELL` (`18px` / raked-sand notation log), `120 ms` press collapse, coral primary actions (`#FF6F59` on `#0B3040` ink), glazed sand/teal board tiles with static `±2%` variation, and the 25-phase Surface × Text Contrast Manifest (`>= 4.5:1` text, `>= 3:1` tiles & pieces).
-  - **Revolving Elliptical Sun & Atmosphere:** On calm routes (`/`..`/profile`), the golden clay sun disc (`110 px` mobile / `200 px` desktop) travels an elliptical arc with gentle 10-minute ping-pong Drift (`1 s` sky transform, `30 s` eased shadows), flanked by a soft solar light shaft, procedural `frond()` opposite-corner shadows (`2° / 9 s` sway), three slow clay clouds, bottom dune + caustic water ground band (Sandcastle Rook & bobbing Inflatable Knight float), and cropped corner palm leaves. `/play` hides the sky & sun disc and freezes the ground band and lighting phase.
-  - **`<SunControl />` Daylight Popover:** Open from the 44 px nav `<SunChip />`, by clicking the sky sun, via the Theme Picker, or via Focus More → Theme (keyboard slider, **Live** `06:00–18:30` mode, **Drift** switch, **Sun follows the game**, and 20 s **Play the day** timelapse).
-- **Unified Picker & No-Flash Init:** One `>= 44 px` footer control (**Theme: \<active\>**) and the in-game Focus **More** menu open the keyboard-accessible **Theme Picker** (`Auto`, live themes, **Reduce effects** switch, and **Reduce motion** switch). A `beforeInteractive` head script (`src/lib/themes/init-script.ts`) applies `[data-theme]`, `--sun-*` variables, and `<meta name="theme-color">` before first paint. Everything restores cleanly outside active windows.
+| Theme | Internal id | Look |
+|---|---|---|
+| Hearth | `classic` | Walnut and lamplight |
+| Frost | `frost` | Snow, fog and cracked ice |
+| Solstice | `summer` | A sky where the sun crosses from left to right, and a moonlit night |
+| Verdant | `monsoon` | Rain, moving leaves, a lantern, and distant thunder |
 
-### Visual Review Matrix (Manual Chromium Checklist)
+- **Clay form:** `src/styles/materials.css` holds the one recipe for buttons, chips, badges, fields and cards. Themes only set colours.
+- **Calm options:** *Reduce effects* and *Reduce motion* turn off weather, thunder and movement. Low-power devices get lighter versions by themselves.
+- **No flash:** a small head script (`src/lib/themes/init-script.ts`) applies the theme before first paint.
 
-- Capture and compare side-by-side **Classic vs Summer** (`1440×900` & `390×844` plus `240 px` grayscale/squint sheet) at **Sunrise (`06:00`)**, **Midday (`12:15`)**, and **Sunset (`18:30`)** across `/`, `/play` Setup, `/play` Bot game (including Check ripple & Result ring), `/friends`, `/history`, `/profile`, and `/sign-in` (plus verifying `<= ±2 px` box delta with the Console R5 script and `4×` CPU drag FPS).
+## Sounds
+
+Everything is synthesized in the browser. Scrolling the landing hero plays the theme's melody, one note per step, and scrolling back plays it in reverse. Buttons, switches, sliders and links have soft sounds taken from the same scale, and Verdant's lightning is followed by a low rumble. The speaker button in the nav has a volume slider and a switch for each kind. Browsers block sound until the first click, tap or key press. Details: [docs/AUDIO.md](./docs/AUDIO.md).
+
+---
+
 ## Bug & Idea Reports
 
 Users can submit bug reports or feature ideas from the footer (**Report a problem**) or the in-game **More** menu (which pre-fills the active mode and room code).

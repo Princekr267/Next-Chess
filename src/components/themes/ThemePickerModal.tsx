@@ -36,7 +36,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   } = useTheme();
 
   const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
-  const { prefs: audioPrefs, music, setSfxOn, setMusicOn, playSound } = useSound();
+  const { prefs: audioPrefs, setSfxOn, setScrollSoundOn, playSound } = useSound();
 
   // Preload live theme stylesheets cleanly only once the user opens the Theme Picker
   useEffect(() => {
@@ -211,14 +211,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={music.isPlaying}
-                  aria-label="Toggle theme music"
-                  onClick={() => setMusicOn(!music.isPlaying)}
+                  aria-checked={audioPrefs.scrollSoundOn}
+                  aria-label="Toggle scroll melody"
+                  onClick={() => setScrollSoundOn(!audioPrefs.scrollSoundOn)}
                   className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black ${
-                    music.isPlaying ? "camp-btn-teal" : "camp-btn-slate"
+                    audioPrefs.scrollSoundOn ? "camp-btn-teal" : "camp-btn-slate"
                   }`}
                 >
-                  Music {music.isPlaying ? "On" : "Off"}
+                  Scroll melody {audioPrefs.scrollSoundOn ? "On" : "Off"}
                 </button>
               </div>
             </div>
