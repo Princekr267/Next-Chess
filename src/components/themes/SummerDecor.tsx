@@ -14,6 +14,8 @@ import {
   SUN_POPOVER_OPEN_EVENT,
   sunState,
 } from "@/lib/themes/sun";
+import { SolsticeSky } from "./solstice/SolsticeSky";
+import { SolsticeSunArt } from "./solstice/SolsticeSunArt";
 import { SunChip } from "./SunChip";
 import { useThemeOptional } from "./ThemeProvider";
 
@@ -48,8 +50,9 @@ function pingPongPhase(
 /**
  * Single atmospheric DOM container for SUMMER-3 (<= 30 DOM nodes total):
  * - Calm pages: fixed sky backdrop, revolving clay sun disc, soft light shaft,
- *   procedural opposite-corner palm frond shadows, 3 clay clouds, coastal dune & water
+ *   procedural opposite-corner palm frond shadows, coastal dune & water
  *   ground band (with Inflatable Knight float & Sandcastle Rook), and corner palm leaves.
+ * - Clouds and gulls live in the sibling `SolsticeSky` layer, on every page.
  * - /play: static ground band only (no sky backdrop or sun disc).
  * - Pauses when document.hidden or Reduce motion / Reduce effects is enabled.
  */
@@ -163,7 +166,9 @@ export function SummerDecor() {
             onClick={() => window.dispatchEvent(new CustomEvent(SUN_POPOVER_OPEN_EVENT))}
             className="summer-sky-sun pointer-events-auto cursor-pointer"
             title="Adjust sun position"
-          />
+          >
+            <SolsticeSunArt />
+          </div>
 
           {/* b) Single soft light shaft aligned to sun angle (<= 6% opacity) */}
           <div data-testid="summer-light-shaft" className="summer-light-shaft" />
@@ -182,15 +187,10 @@ export function SummerDecor() {
               className="summer-frond-sway-b"
             />
           </svg>
-
-          {/* d) Three soft stacked-radial clay clouds drifting >= 100s at upper margins */}
-          <div data-testid="summer-cloud-a" className="summer-cloud summer-cloud-a" />
-          <div data-testid="summer-cloud-b" className="summer-cloud summer-cloud-b" />
-          <div data-testid="summer-cloud-c" className="summer-cloud summer-cloud-c" />
         </>
       )}
 
-      {/* e) Bottom Ground Band (2 sand dunes, water strip with caustic highlight, 2 clay props) */}
+      {/* d) Bottom Ground Band (2 sand dunes, water strip with caustic highlight, 2 clay props) */}
       <div
         data-testid="summer-ground-band"
         data-static={isPlayRoute || reduced ? "true" : "false"}
@@ -277,7 +277,7 @@ export function SummerDecor() {
 
         {!isPlayRoute && (
           <>
-            {/* f) Cropped clay corner palm-leaf clusters behind footer edges */}
+            {/* e) Cropped clay corner palm-leaf clusters behind footer edges */}
             <svg
               data-testid="summer-palm-corner-left"
               viewBox="0 0 90 90"
@@ -314,6 +314,8 @@ export function SummerDecor() {
         )}
       </div>
       </div>
+
+      <SolsticeSky variant="page" reduceEffects={Boolean(theme?.reduceEffects)} />
 
       {/* Headless popover host triggered by clicking the sky sun disc on sub-pages */}
       {!isPlayRoute && (

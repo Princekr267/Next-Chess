@@ -5,6 +5,7 @@ import {
   interpolateKeyframes,
   lerp,
   segmentProgress,
+  storyScroll,
 } from "./math";
 
 describe("scroll math primitives", () => {
@@ -45,5 +46,18 @@ describe("scroll math primitives", () => {
     expect(segmentProgress(0.5, 0.3, 0.7)).toBeCloseTo(0.5);
     expect(segmentProgress(0.9, 0.3, 0.7)).toBe(1);
     expect(lerp(10, 50, 0.25)).toBeCloseTo(20);
+  });
+});
+
+describe("storyScroll", () => {
+  it("runs the story first, then the hand-over, over a pinned section", () => {
+    expect(storyScroll(0, 4000, 1000)).toEqual({ progress: 0, exit: 0 });
+    expect(storyScroll(1050, 4000, 1000)).toEqual({ progress: 0.5, exit: 0 });
+    expect(storyScroll(2550, 4000, 1000)).toEqual({ progress: 1, exit: 0.5 });
+    expect(storyScroll(9999, 4000, 1000)).toEqual({ progress: 1, exit: 1 });
+  });
+
+  it("stays on the first chapter when reduced motion unpins the hero", () => {
+    expect(storyScroll(500, 820, 1000)).toEqual({ progress: 0, exit: 0 });
   });
 });

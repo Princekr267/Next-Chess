@@ -140,8 +140,8 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
   },
   monsoon: {
     id: "monsoon",
-    name: "Monsoon",
-    blurb: "Deep rain-washed green slate, warm streetlamp glow, and subtle brass.",
+    name: "Verdant",
+    blurb: "Rain-washed leaves at dusk, one warm paper lantern, and wet stone.",
     category: "season",
     status: "live",
     themeColor: "#122119",
@@ -149,7 +149,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     fx: ["monsoon-meta", "monsoon-rain"],
     soundPack: "monsoon",
     soundBrief: THEME_SOUND_BRIEFS.monsoon,
-    audio: { packId: "monsoon", label: "Rain, Thunder & Lo-Fi Rhodes" },
+    audio: { packId: "monsoon", label: "Kalimba, Rain & Thunder" },
     voice: THEME_VOICES.monsoon,
     motion: {
       character: "weighted-and-damp",
@@ -209,7 +209,7 @@ export function getThemeDefinition(id: ThemeId): ThemeDefinition {
  * Resolves the active live theme from preferences and viewer local date.
  * - "off" always yields "classic" (Hearth).
  * - "manual" migrates legacy "evergreen" -> "monsoon".
- * - "auto": Frost (Dec 1-Feb 29), Solstice (Mar 1-Jun 14), Monsoon (Jul 1-Sep 30), else Hearth.
+ * - "auto": Frost (Dec 1-Feb 29), Solstice (Mar 1-Jun 14), Verdant (Jul 1-Sep 30), else Hearth.
  */
 export function resolveTheme(
   prefs: ThemePreferences = { mode: "auto" },

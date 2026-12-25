@@ -1,9 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { FrostLake } from "@/components/themes/frost/FrostLake";
+import { isPlaySetupOpen, subscribePlaySetup } from "@/lib/play-setup";
 import { useTheme } from "@/components/themes/ThemeProvider";
-import { MonsoonWaterStrip } from "./MonsoonTouches";
+import { SolsticeShoreline } from "../solstice/SolsticeShoreline";
+import { VerdantPond } from "../verdant/VerdantPond";
 
 const NOOP_SUB = () => () => {};
 function getDomReduced(): boolean {
@@ -24,10 +28,17 @@ function getDomReduced(): boolean {
 export function FooterThemeAccent() {
   const { isMounted, themeId, reduceEffects } = useTheme();
   const { reduceMotion } = useReduceMotionPreference();
+  const pathname = usePathname();
   const domReduced = useSyncExternalStore(NOOP_SUB, getDomReduced, () => false);
 
-  if (!isMounted || themeId !== "monsoon") return null;
+  const isChoosing = useSyncExternalStore(subscribePlaySetup, isPlaySetupOpen, () => false);
 
   const reduced = Boolean(reduceMotion || reduceEffects || domReduced);
-  return <MonsoonWaterStrip variant="footer" reducedMotion={reduced} />;
+  // Nothing moves beside a game in progress; the setup screen is not one yet.
+  const still = reduced || Boolean(pathname?.startsWith("/play") && !isChoosing);
+  if (!isMounted) return null;
+  if (themeId === "frost") return <FrostLake still={still} />;
+  if (themeId === "summer") return <SolsticeShoreline />;
+  if (themeId !== "monsoon") return null;
+  return <VerdantPond still={still} />;
 }

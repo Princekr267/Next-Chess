@@ -332,14 +332,14 @@ export function LandingBoard({
                     aria-hidden="true"
                     className={`relative text-[clamp(20px,6.2vw,34px)] leading-none select-none ${
                       piece.startsWith("w")
-                        ? "text-[var(--surface-canvas-top)]"
-                        : "text-[var(--ink-dark)]"
+                        ? "text-[var(--piece-ink-light,var(--surface-canvas-top))]"
+                        : "text-[var(--piece-ink-dark,var(--ink-dark))]"
                     }`}
                     style={{
                       filter: "var(--piece-filter)",
                       WebkitTextStroke: piece.startsWith("w")
                         ? "1.1px rgba(var(--shadow-hue), 0.85)"
-                        : "0.6px rgba(245, 228, 176, 0.5)",
+                        : "1.4px rgba(245, 228, 176, 0.85)",
                       paintOrder: "stroke fill",
                       textShadow: piece.startsWith("w")
                         ? "0 1px 2px rgba(var(--shadow-hue), 0.72)"

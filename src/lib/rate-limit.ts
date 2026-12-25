@@ -4,6 +4,8 @@ interface Bucket {
 }
 
 const DEFAULT_MAX_BUCKETS = 1000;
+/** Past this many live keys the oldest are dropped, so a flood cannot grow memory without end. */
+const HARD_MAX_BUCKETS = 10_000;
 
 /**
  * Best-effort bounded fixed-window in-memory rate limiter for API routes.
@@ -30,6 +32,11 @@ export function checkFixedWindowRateLimit(
     }
   }
 
+  if (store.size >= HARD_MAX_BUCKETS && !store.has(key)) {
+    const oldest = store.keys().next().value;
+    if (oldest !== undefined) store.delete(oldest);
+  }
+
   const existing = store.get(key);
   if (!existing || existing.resetAt <= nowMs) {
     store.set(key, { count: 1, resetAt: nowMs + windowMs });
@@ -45,14 +52,4 @@ export function checkFixedWindowRateLimit(
 
   existing.count += 1;
   return { allowed: true };
-}
-
-/** Extract best-effort client IP from Next.js request headers. */
-export function getClientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip")?.trim() || "unknown";
 }

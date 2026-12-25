@@ -43,6 +43,7 @@ import { PlayerCard } from "./PlayerCard";
 import { SideCapturedPieces } from "./CapturedPieces";
 import { OpeningChip } from "./OpeningChip";
 import { useOpening } from "./useOpening";
+import { useRoomMatchId } from "./useRoomMatchId";
 import { computeCaptureSummary } from "@/lib/captured";
 import { formatSanMovetext } from "@/lib/match-records";
 import { findCheckedKingSquare } from "@/lib/crystal";
@@ -1627,6 +1628,10 @@ export function OnlineChessGame({
       ? room.guestName || "Opponent (Waiting...)"
       : room.hostName || "Host";
   const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
+  const savedMatchId = useRoomMatchId(
+    roomCode,
+    showAnalysisOverlay && gameOverResult !== null && Boolean(session?.user),
+  );
   const openAnalysisOverlay = useCallback(async () => {
     await exitFocusMode();
     setShowAnalysisOverlay(true);
@@ -2536,6 +2541,10 @@ export function OnlineChessGame({
                   playerColor={myColor}
                   playerName={session?.user?.name || "You"}
                   opponentName={opponentName}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={gameOverResult ?? undefined}
+                  resultReason={gameOverReason}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -2614,8 +2623,8 @@ export function OnlineChessGame({
                 ♟ {currentTurnLabel} to move
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -2757,7 +2766,7 @@ export function OnlineChessGame({
             </span>
             <div className="flex items-center gap-2">
               <span className="camp-badge camp-badge-violet text-[10px] px-2 py-0.5">
-                ⚔️ Friend Duel
+                Friend duel
               </span>
               <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-300/90 bg-[var(--surface-well)] border border-amber-900/40 px-2 py-0.5 rounded-lg">
                 <button
@@ -2824,8 +2833,8 @@ export function OnlineChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>
@@ -2948,6 +2957,10 @@ export function OnlineChessGame({
           playerColor={myColor}
           playerName={session?.user?.name || "You"}
           opponentName={opponentName}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={gameOverResult ?? undefined}
+          resultReason={gameOverReason}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

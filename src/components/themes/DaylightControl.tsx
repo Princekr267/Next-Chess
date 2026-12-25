@@ -250,7 +250,7 @@ export function DaylightControl({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close daylight controls"
-              className="min-w-[36px] min-h-[36px] rounded-full inline-flex items-center justify-center border border-[var(--surface-panel-border)] text-[var(--ink-dark)] cursor-pointer hover:opacity-80"
+              className="clay-chip h-11 w-11 shrink-0 inline-flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -262,11 +262,7 @@ export function DaylightControl({
               type="button"
               onClick={handleLive}
               aria-pressed={isLiveActive}
-              className={`min-h-[40px] px-2 rounded-xl text-[11px] font-black inline-flex items-center justify-center gap-1 border cursor-pointer whitespace-nowrap transition-colors ${
-                isLiveActive
-                  ? "bg-[var(--accent-teal)] text-[var(--base-text-light)] border-transparent"
-                  : "border-[var(--surface-panel-border)] text-[var(--ink-dark)]"
-              }`}
+              className="clay-chip min-h-[44px] px-2 text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Live</span>
@@ -277,11 +273,7 @@ export function DaylightControl({
               onClick={handleToggleNight}
               aria-pressed={snapshot.isNight}
               aria-label={snapshot.isNight ? "Switch to day" : "Switch to night"}
-              className={`min-h-[40px] px-2 rounded-xl text-[11px] font-black inline-flex items-center justify-center gap-1 border cursor-pointer whitespace-nowrap transition-colors ${
-                snapshot.isNight
-                  ? "bg-[var(--accent-brand)] text-[var(--ink-dark)] border-transparent"
-                  : "border-[var(--surface-panel-border)] text-[var(--ink-dark)]"
-              }`}
+              className="clay-chip min-h-[44px] px-2 text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Night</span>
@@ -290,7 +282,7 @@ export function DaylightControl({
             <button
               type="button"
               onClick={handlePlayDay}
-              className="min-h-[40px] px-2 rounded-xl text-[11px] font-black inline-flex items-center justify-center gap-1 border border-[var(--surface-panel-border)] text-[var(--ink-dark)] cursor-pointer whitespace-nowrap"
+              className="clay-chip min-h-[44px] px-2 text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
             >
               {isPlaying ? (
                 <>

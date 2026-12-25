@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   OVERLAY_Z_CLASSES,
@@ -12,6 +12,10 @@ import {
   subscribeOverlayContainer,
 } from "@/lib/overlay";
 import { useDialogA11y } from "@/components/ui/useDialogA11y";
+import { isMotionAllowed } from "@/lib/motion";
+
+/** Matches `veilOut` and `panelOut` in styles/motion.css. */
+const CLOSE_MS = 180;
 
 const subscribeServer = () => () => {};
 const getServerSnapshot = () => null;
@@ -69,6 +73,14 @@ export function OverlayDialog({
   );
   const internalRef = useRef<HTMLDialogElement>(null);
 
+  // A closed dialog stays for one short exit. It is already inert, and focus is back on the page.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    setIsClosing(!isOpen && isMotionAllowed());
+  }
+
   const supportsShowModal =
     typeof HTMLDialogElement !== "undefined" &&
     typeof HTMLDialogElement.prototype.showModal === "function";
@@ -112,6 +124,14 @@ export function OverlayDialog({
     };
   }, [isOpen, container, supportsShowModal]);
 
+  // Declared after the effect above, so this runs once `close()` has cleared `open`.
+  useEffect(() => {
+    if (!isClosing) return;
+    internalRef.current?.setAttribute("open", "");
+    const timer = setTimeout(() => setIsClosing(false), CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [isClosing]);
+
   // Enforce Tab trap, Escape handling, and initial focus inside dialog
   useDialogA11y({
     isOpen: Boolean(isOpen && container),
@@ -122,13 +142,16 @@ export function OverlayDialog({
     restoreFocus: false,
   });
 
-  if (!isOpen || !container) return null;
+  if ((!isOpen && !isClosing) || !container) return null;
 
   return createPortal(
     <dialog
       ref={internalRef}
       role={role}
-      aria-modal="true"
+      aria-modal={isClosing ? undefined : "true"}
+      aria-hidden={isClosing || undefined}
+      inert={isClosing}
+      data-closing={isClosing ? "" : undefined}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       open={!supportsShowModal ? true : undefined}
@@ -141,7 +164,7 @@ export function OverlayDialog({
           onClose();
         }
       }}
-      className={`fixed inset-0 m-0 max-w-none max-h-none w-full h-full border-0 bg-transparent ${OVERLAY_Z_CLASSES.overlay} hidden ${layoutClassName}`}
+      className={`overlay-dialog fixed inset-0 m-0 max-w-none max-h-none w-full h-full border-0 bg-transparent ${OVERLAY_Z_CLASSES.overlay} hidden ${layoutClassName}`}
     >
       {children}
     </dialog>,

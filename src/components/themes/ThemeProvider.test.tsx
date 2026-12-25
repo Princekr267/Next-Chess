@@ -181,7 +181,7 @@ describe("SEASONS S1 ThemeProvider, Picker, Custom Footer & Conformance", () => 
     expect(document.documentElement.dataset.themeSwitching).toBeUndefined();
   });
 
-  it("renders theme-aware 404 headline and migrates legacy evergreen prefs to Monsoon cleanly", async () => {
+  it("renders theme-aware 404 headline and migrates legacy evergreen prefs to Verdant cleanly", async () => {
     window.localStorage.setItem(
       THEME_STORAGE_KEY,
       JSON.stringify({ mode: "manual", themeId: "frost", reduceEffects: false }),

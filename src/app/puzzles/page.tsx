@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { PuzzleHubClient } from "@/components/puzzles/PuzzleHubClient";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Puzzle Hub | Next-Chess",
-  description:
-    "Practice curated Lichess chess puzzles across Beginner, Intermediate, and Advanced levels.",
-};
-
+/** Puzzles are a tab of the Play page; old links still arrive here. */
 export default function PuzzlesPage() {
-  return <PuzzleHubClient />;
+  redirect("/play?mode=puzzles");
 }

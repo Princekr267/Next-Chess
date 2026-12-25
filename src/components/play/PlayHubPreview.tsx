@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { BOT_DIFFICULTIES, type BotDifficultyId } from "@/components/chess/bot-helpers";
 import { ChessClock } from "@/components/chess/ChessClock";
 import { DIFFICULTY_CONFIGS } from "@/lib/engine/difficulty";
@@ -41,11 +41,12 @@ function MiniBoard({
               <span
                 aria-hidden="true"
                 className="play-mini-piece"
-                style={{
-                  color: piece.startsWith("w")
-                    ? "var(--ph-piece-white)"
-                    : "var(--ph-piece-black)",
-                }}
+                style={
+                  {
+                    color: piece.startsWith("w") ? "var(--ph-piece-white)" : "var(--ph-piece-black)",
+                    "--piece-line": piece.startsWith("w") ? "var(--ph-piece-black)" : "var(--ph-piece-white)",
+                  } as CSSProperties
+                }
               >
                 {PIECE_GLYPHS[piece]}
               </span>
@@ -233,7 +234,7 @@ export function PlayHubPreview({
                 onClick={() => onSelectDifficulty?.(id)}
                 data-active={idx <= botIdx ? "true" : "false"}
                 className="play-meter-bar"
-                style={{ height: `${barPcts[idx] ?? 50}%` }}
+                style={{ height: `${barPcts[idx] ?? 50}%`, "--bar": idx } as CSSProperties}
               />
             );
           })}

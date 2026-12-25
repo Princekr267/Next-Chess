@@ -206,14 +206,14 @@ describe("BotChessGame", () => {
     });
   });
 
-  it("enforces Master preset and decrements limited hint counts cleanly with read-only rules sheet", async () => {
+  it("enforces Expert preset and decrements limited hint counts cleanly with read-only rules sheet", async () => {
     const fakeEngine = new FakeBotEngine(async () => ({
       move: { from: "d2", to: "d4", uci: "d2d4" },
       scoreCp: 35,
     }));
     const user = userEvent.setup();
     const standardSettings = BUILTIN_PRESETS.find((p) => p.id === "standard")!.settings;
-    const masterSettings = BUILTIN_PRESETS.find((p) => p.id === "master")!.settings;
+    const expertSettings = BUILTIN_PRESETS.find((p) => p.id === "expert")!.settings;
 
     const { rerender } = render(
       <BotChessGame
@@ -238,11 +238,11 @@ describe("BotChessGame", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(/Active Match Rules/i);
     await user.click(screen.getByRole("button", { name: /close active rules sheet/i }));
 
-    // Re-render with Master preset -> Hint & Undo disabled
+    // Re-render with Expert preset -> Hint & Undo disabled
     rerender(
       <BotChessGame
         session={null}
-        initialSettings={masterSettings}
+        initialSettings={expertSettings}
         createEngine={() => fakeEngine}
         minThinkDelayMs={0}
       />,

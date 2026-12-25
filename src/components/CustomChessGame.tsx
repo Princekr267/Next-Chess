@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Chess, Square } from "chess.js";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette } from "lucide-react";
+import { Bot, Bug, FlipVertical2, Maximize2, History, Undo2, Redo2, LogOut, Lightbulb, Lock, Palette, Handshake, RotateCcw, Swords, Users, type LucideIcon } from "lucide-react";
 import { useReportProblem } from "./report/ReportProblemProvider";
 import { useSound } from "./audio/AudioProvider";
 import { useTheme } from "./themes/ThemeProvider";
@@ -46,10 +46,10 @@ import {
 import type { GameMode } from "@/app/play/page";
 
 /** Badge metadata per game mode — scalable: add new modes here. */
-const MODE_BADGE_META: Record<GameMode, { icon: string; label: string; badgeClass: string }> = {
-  local: { icon: "🏠", label: "Local", badgeClass: "camp-badge-teal" },
-  bot:   { icon: "🤖", label: "Bot",   badgeClass: "camp-badge-orange" },
-  friend:{ icon: "⚔️", label: "Friend", badgeClass: "camp-badge-violet" },
+const MODE_BADGE_META: Record<GameMode, { Icon: LucideIcon; label: string; badgeClass: string }> = {
+  local: { Icon: Users, label: "Local", badgeClass: "camp-badge-teal" },
+  bot:   { Icon: Bot, label: "Bot",   badgeClass: "camp-badge-orange" },
+  friend:{ Icon: Swords, label: "Friend", badgeClass: "camp-badge-violet" },
 };
 
 const DEFAULT_BOARD_STYLE: React.CSSProperties = { maxWidth: "min(98vw, 560px)" };
@@ -80,6 +80,7 @@ export function CustomChessGame({
   onReturnToSetup,
   onRematch,
 }: CustomChessGameProps) {
+  const ModeIcon = MODE_BADGE_META[gameMode].Icon;
   const router = useRouter();
   const game = useMemo(() => new Chess(), []);
   const [fen, setFen] = useState(game.fen());
@@ -102,6 +103,7 @@ export function CustomChessGame({
 
   // Guard so we only ever save once per finished game
   const savedRef = useRef(false);
+  const [savedMatchId, setSavedMatchId] = useState<number | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const isRestoredRef = useRef(false);
@@ -248,6 +250,7 @@ export function CustomChessGame({
           if (data.playerTwo) setPlayerTwo(data.playerTwo);
           if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
           if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
+          if (typeof data.savedMatchId === "number") setSavedMatchId(data.savedMatchId);
           if (
             data.manualResult === "win" ||
             data.manualResult === "loss" ||
@@ -305,6 +308,7 @@ export function CustomChessGame({
           playerTwo,
           loggedInPlayerColor,
           savedRef: savedRef.current,
+          savedMatchId,
           manualResult,
           manualReason,
           hintsUsed,
@@ -314,7 +318,7 @@ export function CustomChessGame({
     } catch (err) {
       console.error("Failed to persist game state:", err);
     }
-  }, [fen, playerOne, playerTwo, loggedInPlayerColor, manualResult, manualReason, hintsUsed, undosUsed, game]);
+  }, [fen, playerOne, playerTwo, loggedInPlayerColor, savedMatchId, manualResult, manualReason, hintsUsed, undosUsed, game]);
 
   // Sync Player 1 name when user logs in
   useEffect(() => {
@@ -387,6 +391,9 @@ export function CustomChessGame({
       if (!res.ok) throw new Error("Failed to save match");
 
       const data = await res.json();
+      // The game may have been reset or taken back while it was saving.
+      if (!savedRef.current) return;
+      setSavedMatchId(data.match?.id ?? null);
       // capture rating change if backend returned it
       if (data.match?.ratingBefore != null && data.match?.ratingAfter != null) {
         setRatingChange({ before: data.match.ratingBefore, after: data.match.ratingAfter });
@@ -437,7 +444,7 @@ export function CustomChessGame({
     const acceptingPlayer = drawOffer === "White" ? playerTwo : playerOne;
     setDrawOffer(null);
     setManualResult("draw");
-    setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer} 🤝`);
+    setManualReason(`Draw agreed mutually between ${offeringPlayer} and ${acceptingPlayer}`);
     playSound("gameDraw");
     saveMatch("draw", "draw_agreement");
   }
@@ -453,6 +460,7 @@ export function CustomChessGame({
     setTurn("White");
     setSelectedSquare(null);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     setRatingChange(null);
     setConfirmReset(false);
@@ -531,6 +539,7 @@ export function CustomChessGame({
     setTurn(game.turn() === "w" ? "White" : "Black");
     setSelectedSquare(null);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     setManualResult(null);
     setManualReason(null);
@@ -811,10 +820,10 @@ export function CustomChessGame({
       type="button"
       onClick={() => setShowRulesSheet(true)}
       aria-label="View active match rules"
-      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--surface-well)] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+      className="camp-btn camp-btn-slate min-h-[44px] w-full !justify-between !px-3.5 !py-1.5 !text-xs"
     >
       <span className="flex items-center gap-1.5 truncate">
-        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="truncate">
           Rules · W H:{formatQuotaSummary(settings.hints, hintsUsed.white)} U:
           {formatQuotaSummary(settings.undo, undosUsed.white)} · B H:
@@ -822,7 +831,7 @@ export function CustomChessGame({
           {formatQuotaSummary(settings.undo, undosUsed.black)}
         </span>
       </span>
-      <span className="text-[11px] font-black text-amber-300 shrink-0">View</span>
+      <span className="shrink-0 underline underline-offset-4">View</span>
     </button>
   );
 
@@ -858,7 +867,7 @@ export function CustomChessGame({
               "0 12px 36px rgba(0,0,0,0.6), inset -3px -3px 8px rgba(0,0,0,0.1), inset 3px 3px 8px rgba(255,255,255,0.7)",
           }}
         >
-          <div className="text-2xl mb-1">🤝</div>
+          <Handshake className="mx-auto mb-1 h-7 w-7" aria-hidden="true" />
           <h4 className="text-base font-black text-gray-900 mb-1">Draw Offered</h4>
           <p className="text-xs text-gray-600 mb-3 font-medium">
             <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?
@@ -939,14 +948,14 @@ export function CustomChessGame({
       {
         key: "draw",
         label: "Offer Draw",
-        icon: <span>🤝</span>,
+        icon: <Handshake className="w-4 h-4" aria-hidden="true" />,
         onClick: handleOfferDraw,
         disabled: !gameHasStarted || !!result,
       },
       {
         key: "new",
         label: confirmReset ? "Confirm Reset?" : "New Game",
-        icon: <span>↺</span>,
+        icon: <RotateCcw className="w-4 h-4" aria-hidden="true" />,
         onClick: handleNewGame,
         tone: confirmReset ? "danger" : "yellow",
         keepMenuOpen: gameHasStarted && !result && !confirmReset,
@@ -1079,6 +1088,10 @@ export function CustomChessGame({
                   playerColor={loggedInPlayerColor}
                   playerName={playerOne}
                   opponentName={playerTwo}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={result ?? undefined}
+                  resultReason={deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" })}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -1137,8 +1150,8 @@ export function CustomChessGame({
                 ♟ {turn} to move
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -1203,7 +1216,7 @@ export function CustomChessGame({
               className="camp-btn camp-btn-slate text-xs py-2 px-3 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
               title="Offer mutual draw"
             >
-              <span>🤝</span>
+              <Handshake className="w-4 h-4" aria-hidden="true" />
               <span>Draw</span>
             </button>
 
@@ -1236,7 +1249,7 @@ export function CustomChessGame({
                 confirmReset ? "camp-btn-red bg-rose-500 text-white animate-pulse" : "camp-btn-yellow"
               }`}
             >
-              <span>↺</span>
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>{confirmReset ? "Reset?" : "New Game"}</span>
             </button>
           </div>
@@ -1267,7 +1280,7 @@ export function CustomChessGame({
               Match Console
             </span>
             <span className={`camp-badge text-[10px] px-2 py-0.5 ${MODE_BADGE_META[gameMode].badgeClass}`}>
-              {MODE_BADGE_META[gameMode].icon} {MODE_BADGE_META[gameMode].label}
+              <ModeIcon className="h-3.5 w-3.5" aria-hidden="true" /> {MODE_BADGE_META[gameMode].label}
             </span>
           </div>
 
@@ -1300,8 +1313,8 @@ export function CustomChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>
@@ -1342,7 +1355,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={() => handleUndo()}
                 disabled={undoDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Undo last move"
               >
                 <Undo2 className="w-3.5 h-3.5 shrink-0" />
@@ -1353,7 +1366,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={handleRedo}
                 disabled={redoDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Redo move"
               >
                 <Redo2 className="w-3.5 h-3.5 shrink-0" />
@@ -1364,7 +1377,7 @@ export function CustomChessGame({
                 type="button"
                 onClick={() => void handleHint()}
                 disabled={hintDisabled}
-                className="camp-btn camp-btn-slate text-xs py-2.5 px-2 font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
+                className="camp-btn camp-btn-slate !text-xs !py-2.5 !px-2 !tracking-normal font-black flex items-center justify-center gap-1.5 disabled:opacity-40"
                 title="Get Stockfish hint"
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
@@ -1381,7 +1394,7 @@ export function CustomChessGame({
                 className="camp-btn camp-btn-slate text-xs py-2.5 px-3 font-black flex items-center justify-center gap-2 disabled:opacity-40"
                 title="Offer a mutual draw to opponent"
               >
-                <span>🤝</span>
+                <Handshake className="w-4 h-4" aria-hidden="true" />
                 <span>Offer Draw</span>
               </button>
 
@@ -1421,7 +1434,7 @@ export function CustomChessGame({
                     : "camp-btn-yellow"
                 }`}
               >
-                <span>↺</span>
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>{confirmReset ? "Reset Board?" : "New Game"}</span>
               </button>
             </div>
@@ -1470,6 +1483,10 @@ export function CustomChessGame({
           playerColor={loggedInPlayerColor}
           playerName={playerOne}
           opponentName={playerTwo}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={result ?? undefined}
+          resultReason={deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" })}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

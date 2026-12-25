@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import {
   buildFriendInviteEmailHtml,
   sendEmail,
@@ -109,6 +110,11 @@ export const POST = withApiHandler(
   const limit = checkInviteRateLimit(upperCode, now);
   if (!limit.allowed) {
     return NextResponse.json({ error: limit.reason }, { status: 429 });
+  }
+  // Rooms are cheap to open, so the sender has a limit of their own.
+  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsInvite);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec, "You have sent a lot of invites. Copy the link instead.");
   }
 
   const baseUrl = (

@@ -10,6 +10,7 @@ import {
   formatAssistLabel,
   loadSettingsStore,
   MAX_USER_PRESETS,
+  normalizeBuiltinPresetId,
   ONLINE_MAX_HINTS,
   ONLINE_MAX_UNDOS,
   parseStoredSettings,
@@ -57,6 +58,32 @@ describe("game-settings", () => {
       lastUsed: DEFAULT_GAME_SETTINGS,
       presets: [],
     });
+  });
+
+  it("migrates a stored \"master\" to \"expert\", in any position it could take", () => {
+    expect(normalizeBuiltinPresetId("master")).toBe("expert");
+    expect(normalizeBuiltinPresetId("standard")).toBe("standard");
+    expect(normalizeBuiltinPresetId("grandmaster")).toBeNull();
+    expect(normalizeBuiltinPresetId(null)).toBeNull();
+
+    const store = parseStoredSettings(
+      JSON.stringify({
+        version: SETTINGS_STORAGE_VERSION,
+        lastUsed: "master",
+        presets: [
+          { id: "master", name: "Old", settings: "master" },
+          { id: "user-1", name: "Master", settings: BUILTIN_PRESETS[0].settings },
+        ],
+      }),
+    );
+    expect(resolveActivePresetId(store.lastUsed, [])).toBe("expert");
+    expect(store.presets[0].id).toBe("expert");
+    expect(store.presets[0].settings).toEqual(BUILTIN_PRESETS[2].settings);
+    // A name the player typed is theirs, so it stays.
+    expect(store.presets[1].name).toBe("Master");
+    expect(parseStoredSettings('{"version":1,"lastUsed":"master"').lastUsed).toEqual(
+      DEFAULT_GAME_SETTINGS,
+    );
   });
 
   it("clamps assist limits to 1..20 and drops unknown fields during sanitization", () => {
@@ -107,7 +134,7 @@ describe("game-settings", () => {
   it("resolves built-in presets and enforces max 5 named user presets + deletion", () => {
     expect(resolveActivePresetId(BUILTIN_PRESETS[0].settings, [])).toBe("learner");
     expect(resolveActivePresetId(BUILTIN_PRESETS[1].settings, [])).toBe("standard");
-    expect(resolveActivePresetId(BUILTIN_PRESETS[2].settings, [])).toBe("master");
+    expect(resolveActivePresetId(BUILTIN_PRESETS[2].settings, [])).toBe("expert");
 
     let list = loadSettingsStore().presets;
     for (let i = 1; i <= MAX_USER_PRESETS; i += 1) {

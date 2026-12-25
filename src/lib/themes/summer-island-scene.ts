@@ -5,6 +5,7 @@ import {
   SUMMER_CHESS_COLORS,
 } from "./summer-island-config";
 
+import { createSlabGeometry } from "./slab-geometry";
 import type { SunCyclePalette } from "./sun-cycle";
 
 export interface SummerIslandSceneHandle {
@@ -19,7 +20,13 @@ export interface SummerIslandSceneHandle {
     sun?: SunCyclePalette,
     lowPower?: boolean,
   ) => void;
-  cam: (camera: ThreeNamespace.PerspectiveCamera, progress: number, pullback: number) => void;
+  /** `exit` 0..1 lifts the camera overhead as the playable board takes over. */
+  cam: (
+    camera: ThreeNamespace.PerspectiveCamera,
+    progress: number,
+    pullback: number,
+    exit?: number,
+  ) => void;
   dispose: () => void;
 }
 
@@ -55,9 +62,10 @@ function lerp(a: number, b: number, u: number): number {
   return a + (b - a) * u;
 }
 
-function smoothstep(p: number, edge0: number, edge1: number): number {
+/** Softer than smoothstep: the camera also starts and stops accelerating gently. */
+function glide(p: number, edge0: number, edge1: number): number {
   const x = Math.min(1, Math.max(0, (p - edge0) / (edge1 - edge0)));
-  return x * x * (3 - 2 * x);
+  return x * x * x * (x * (x * 6 - 15) + 10);
 }
 
 function mixTriples(
@@ -80,8 +88,8 @@ export function computeIslandCameraPose(
   progress: number,
   pullback: number,
 ): { position: [number, number, number]; target: [number, number, number] } {
-  const u = smoothstep(progress, 0.16, 0.42);
-  const v = smoothstep(progress, 0.58, 0.84);
+  const u = glide(progress, 0.08, 0.46);
+  const v = glide(progress, 0.54, 0.92);
   const pos = mixTriples(CAMERA_POSITIONS, u, v);
   const target = mixTriples(CAMERA_TARGETS, u, v);
   return {
@@ -187,6 +195,10 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
     return tex;
   };
 
+  /** 0..1: how far the board has turned to face the reader squarely. */
+  let squareUp = 0;
+  /** Camera angle around the board, so the light can follow the view. */
+  let viewYaw = 0;
   const world = new T.Group();
   scene.add(world);
 
@@ -238,10 +250,10 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
           float c = pow(max(0.0, clamp(r / 3.0, 0.0, 1.0)), 8.0);
           vec3 col = mix(uDeep, uShallow, smoothstep(0.08, 0.92, d));
           col = mix(col, mix(uShallow, uGlint, 0.45), wave * waveBand * 0.24);
-          col = mix(col, mix(vec3(0.96, 0.98, 1.0), uGlint, 0.35), foam * 0.72);
+          col = mix(col, mix(vec3(0.96, 0.98, 1.0), uGlint, 0.35), foam * 0.4);
           col += uGlint * c * uGlintStrength;
           float baseAlpha = (1.0 - smoothstep(0.62, 0.98, d)) * 0.38;
-          float alpha = max(baseAlpha, foam * 0.62 * (1.0 - smoothstep(0.84, 0.98, d)));
+          float alpha = max(baseAlpha, foam * 0.34 * (1.0 - smoothstep(0.84, 0.98, d)));
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -265,15 +277,15 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
   const plinthSideMat = makeStdMat(SUMMER_CHESS_COLORS.plinthSide, { roughness: 0.84, metalness: 0.02 });
   const brassMat = makeStdMat(SUMMER_CHESS_COLORS.brassTrim, { roughness: 0.28, metalness: 0.78 });
 
-  world.add(makeMesh(new T.BoxGeometry(6.1, 0.28, 6.1), plinthSideMat, 0, -0.44, 0));
-  world.add(makeMesh(new T.BoxGeometry(5.84, 0.22, 5.84), plinthTopMat, 0, -0.19, 0));
+  world.add(makeMesh(createSlabGeometry(T, 6.16, 0.24, 0.26, 0.09), plinthSideMat, 0, -0.45, 0));
+  world.add(makeMesh(createSlabGeometry(T, 5.9, 0.26, 0.2, 0.1), plinthTopMat, 0, -0.21, 0));
 
   // Tournament beveled wooden board frame + thin brushed brass inlay
   const boardGroup = new T.Group();
   world.add(boardGroup);
 
   const frameMat = makeStdMat(SUMMER_CHESS_COLORS.boardFrame, { roughness: 0.42, metalness: 0.06 });
-  boardGroup.add(makeMesh(new T.BoxGeometry(BOARD_SPAN + 0.62, 0.28, BOARD_SPAN + 0.62), frameMat, 0, 0.06, 0));
+  boardGroup.add(makeMesh(createSlabGeometry(T, BOARD_SPAN + 0.62, 0.28, 0.12, 0.045), frameMat, 0, 0.06, 0));
   boardGroup.add(makeMesh(new T.BoxGeometry(BOARD_SPAN + 0.14, 0.06, BOARD_SPAN + 0.14), brassMat, 0, 0.205, 0, false));
 
   // Procedural 1024px chessboard surface with subtle satin stone/wood grain
@@ -424,15 +436,15 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
 
   const knightHeadGeo = track(
     new T.ExtrudeGeometry(horseShape, {
-      depth: 0.11,
+      depth: 0.13,
       bevelEnabled: true,
       bevelSize: 0.032,
-      bevelThickness: 0.032,
+      bevelThickness: 0.055,
       bevelSegments: 4,
       curveSegments: 16,
     }),
   );
-  knightHeadGeo.translate(-0.02, 0.21, -0.055);
+  knightHeadGeo.translate(-0.02, 0.21, -0.065);
 
   const sharedGeos = {
     pawnHead: track(new T.SphereGeometry(0.118, 28, 22)),
@@ -670,31 +682,52 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
 
   return {
     scene,
-    cam(camera, progress, pullback) {
+    cam(camera, progress, pullback, exit = 0) {
       const pose = computeIslandCameraPose(progress, pullback);
       camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
-      camera.lookAt(pose.target[0], pose.target[1], pose.target[2]);
+      squareUp = glide(exit, 0, 0.62);
+      const dx = camera.position.x - pose.target[0];
+      const dz = camera.position.z - pose.target[2];
+      viewYaw = Math.atan2(dx, dz) * (1 - squareUp);
+      // On wide screens the playable board waits on the right, so drift that way.
+      const aside = camera.aspect > 1.1 ? -2.9 : 0;
+      const [x, y, z] = pose.target;
+      camera.position.set(
+        lerp(camera.position.x, aside, squareUp),
+        lerp(camera.position.y, 11.5 * pullback, squareUp),
+        lerp(camera.position.z, 1.1, squareUp),
+      );
+      camera.lookAt(lerp(x, aside, squareUp), lerp(y, 0, squareUp), lerp(z, 0, squareUp));
     },
     update(elapsedSec, dtSec, pointerX, pointerY, progress, reducedMotion, sun, lowPower) {
       const p = Math.min(1, Math.max(0, progress));
       // Subtle centered turntable drift + gentle pointer parallax
       world.position.y = reducedMotion ? 0 : Math.sin(elapsedSec * 0.75) * 0.04;
-      world.rotation.y =
-        -0.14 + (reducedMotion ? 0 : Math.sin(elapsedSec * 0.16) * 0.08 + pointerX * 0.18);
-      world.rotation.x = reducedMotion ? 0 : pointerY * 0.04;
+      const sway = reducedMotion ? 0 : Math.sin(elapsedSec * 0.16) * 0.08 + pointerX * 0.18;
+      world.rotation.y = (sway - 0.14) * (1 - squareUp);
+      world.rotation.x = reducedMotion ? 0 : pointerY * 0.04 * (1 - squareUp);
       waterUniforms.uTime.value = elapsedSec;
       waterUniforms.uGlintStrength.value = lowPower ? 0 : 0.36;
       motes.rotation.y = reducedMotion ? 0 : elapsedSec * 0.025;
 
       if (sun) {
-        keyLight.position.set(sun.keyPosition[0], sun.keyPosition[1], sun.keyPosition[2]);
+        // The sun hangs in the sky behind the board and stays put on screen while
+        // the camera orbits. Turning the light with the view keeps every shadow
+        // falling away from the sun the reader can see.
+        const [sunX, sunY, sunZ] = sun.keyPosition;
+        const cos = Math.cos(viewYaw);
+        const sin = Math.sin(viewYaw);
+        keyLight.position.set(sunX * cos + sunZ * sin, sunY, sunZ * cos - sunX * sin);
+        // Sky light from the reader's side keeps the shaded faces readable.
+        rimLight.position.set(-sunX * 0.5 * cos + 7 * sin, 5, 7 * cos + sunX * 0.5 * sin);
         keyLight.color.set(sun.keyLight);
-        keyLight.intensity = sun.keyIntensity;
+        keyLight.intensity = sun.keyIntensity * 1.5;
         rimLight.color.set(sun.rimLight);
-        rimLight.intensity = sun.rimIntensity;
+        rimLight.intensity = sun.rimIntensity * 0.62;
         hemi.color.set(sun.hemiSky);
         hemi.groundColor.set(sun.hemiGround);
-        hemi.intensity = sun.hemiIntensity;
+        // Low enough that the cast shadows read clearly.
+        hemi.intensity = sun.hemiIntensity * 0.56;
         waterUniforms.uDeep.value.set(sun.waterDeep);
         waterUniforms.uShallow.value.set(sun.waterShallow);
         waterUniforms.uGlint.value.set(sun.waterGlint);

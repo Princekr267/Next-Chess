@@ -3,9 +3,11 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
-import { FieldError } from "@/components/ui/field-error";
+import { ThemeCard, ThemeCardPage } from "@/components/themes/forms/ThemeCard";
+import { FormAlert, FormHeader, PasswordField } from "@/components/ui/form-kit";
 import { validateConfirmPassword, validatePasswordField } from "@/lib/form-validation";
 
 function ResetPasswordContent() {
@@ -17,7 +19,6 @@ function ResetPasswordContent() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -70,139 +71,59 @@ function ResetPasswordContent() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative animate-in fade-in zoom-in-95 duration-200">
-        <div className="absolute -top-5 left-1/2 -translate-x-1/2">
-          <span className="camp-badge camp-badge-teal shadow-[3px_3px_0px_#000000] text-xs px-4 py-1 text-white">
-            🔑 NEW PASSWORD
-          </span>
-        </div>
-
-        <div className="text-center mt-2 mb-7">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-950">
-            Reset Password
-          </h1>
-          <p className="text-gray-600 text-xs sm:text-sm font-medium mt-1">
-            Choose a new password for your Next-Chess account
-          </p>
-        </div>
+    <ThemeCardPage>
+      <ThemeCard>
+        <FormHeader icon={KeyRound} title="Reset your password">
+          {isInvalidLink ? null : "Choose a new password for your Next-Chess account."}
+        </FormHeader>
 
         {isInvalidLink ? (
-          <div className="space-y-4 text-center">
-            <div className="p-4 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs sm:text-sm font-bold">
-              This password reset link is invalid or has expired.
-            </div>
-            <Link
-              href="/forgot-password"
-              className="camp-btn camp-btn-yellow w-full py-3 text-sm font-black block text-center"
-            >
-              Request New Reset Link
+          <div className="space-y-5">
+            <FormAlert tone="bad">This password reset link is invalid or has expired.</FormAlert>
+            <Link href="/forgot-password" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+              Request a new link
             </Link>
           </div>
         ) : (
-          <>
-            {error && (
-              <div className="mb-5 p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_#ef4444]">
-                <span className="text-base">⚠️</span>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <div>
-                <label
-                  htmlFor="new-password"
-                  className="block text-xs font-extrabold uppercase tracking-wider text-gray-800 mb-1.5"
-                >
-                  New Password (min. 8 characters)
-                </label>
-                <div className="relative">
-                  <input
-                    id="new-password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      if (fieldErrors.newPassword) {
-                        setFieldErrors((prev) => ({ ...prev, newPassword: null }));
-                      }
-                    }}
-                    aria-invalid={!!fieldErrors.newPassword}
-                    className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all pr-12 ${
-                      fieldErrors.newPassword ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
-                    }`}
-                    style={{
-                      boxShadow:
-                        "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)",
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-900 font-bold text-xs p-1"
-                    tabIndex={-1}
-                  >
-                    {showPassword ? "HIDE" : "SHOW"}
-                  </button>
-                </div>
-                <FieldError message={fieldErrors.newPassword} />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="confirm-password"
-                  className="block text-xs font-extrabold uppercase tracking-wider text-gray-800 mb-1.5"
-                >
-                  Confirm New Password
-                </label>
-                <input
-                  id="confirm-password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    if (fieldErrors.confirmPassword) {
-                      setFieldErrors((prev) => ({ ...prev, confirmPassword: null }));
-                    }
-                  }}
-                  aria-invalid={!!fieldErrors.confirmPassword}
-                  className={`w-full px-4 py-3 rounded-2xl bg-white/80 text-gray-900 font-semibold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 transition-all ${
-                    fieldErrors.confirmPassword ? "ring-2 ring-rose-400" : "focus:ring-emerald-400/50"
-                  }`}
-                  style={{
-                    boxShadow:
-                      "inset 3px 3px 8px rgba(28,18,6,0.2), inset -3px -3px 8px rgba(255,220,160,0.6)",
-                  }}
-                />
-                <FieldError message={fieldErrors.confirmPassword} />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="camp-btn camp-btn-teal w-full py-3.5 text-base font-black tracking-wide flex items-center justify-center gap-2"
-              >
-                {loading ? "Updating Password..." : "Update Password ➔"}
-              </button>
-            </form>
-          </>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {error && <FormAlert tone="bad">{error}</FormAlert>}
+            <PasswordField
+              id="new-password"
+              label="New password (min. 8 characters)"
+              autoComplete="new-password"
+              placeholder="Choose a password"
+              value={newPassword}
+              error={fieldErrors.newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                if (fieldErrors.newPassword) setFieldErrors((prev) => ({ ...prev, newPassword: null }));
+              }}
+            />
+            <PasswordField
+              id="confirm-password"
+              label="Confirm new password"
+              autoComplete="new-password"
+              placeholder="Type it again"
+              value={confirmPassword}
+              error={fieldErrors.confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: null }));
+              }}
+            />
+            <button type="submit" disabled={loading} className="camp-btn camp-btn-yellow min-h-[52px] w-full text-base">
+              {loading ? "Updating password..." : "Update password"}
+            </button>
+          </form>
         )}
-      </div>
-    </div>
+      </ThemeCard>
+    </ThemeCardPage>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-12 text-center text-amber-300 text-sm font-black uppercase tracking-wider">
-          Loading Reset Form...
-        </div>
-      }
-    >
+    <Suspense fallback={<ThemeCardPage><p className="text-center text-sm font-bold text-[var(--ink-light)]">Loading...</p></ThemeCardPage>}>
       <ResetPasswordContent />
     </Suspense>
   );

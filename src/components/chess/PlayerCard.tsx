@@ -102,7 +102,7 @@ export function PlayerCard({
       <div className="flex items-center gap-2 shrink-0">
         {accessorySlot}
 
-        <div className="min-w-[66px] sm:min-w-[92px] flex justify-end shrink-0">
+        <div className="min-w-[66px] sm:min-w-[92px] h-[26px] flex items-center justify-end shrink-0">
           {isTurn ? (
             <span
               data-turn-pill="active"
@@ -123,7 +123,7 @@ export function PlayerCard({
           ) : (
             <span
               data-turn-pill="waiting"
-              className="text-[10px] font-bold text-stone-500 px-2 py-0.5 uppercase tracking-wider shrink-0"
+              className="text-[10px] font-bold text-[var(--ink-dark-muted)] px-2 py-0.5 uppercase tracking-wider shrink-0"
             >
               Waiting
             </span>

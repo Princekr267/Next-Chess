@@ -13,40 +13,40 @@ describe("audio prefs", () => {
     vi.restoreAllMocks();
   });
 
-  it("defaults music off, clockTick off, replaySound off, sfx on, muted false", () => {
-    expect(DEFAULT_AUDIO_PREFS.musicOn).toBe(false);
+  it("defaults to effects and button sounds on, clock tick and replay off", () => {
     expect(DEFAULT_AUDIO_PREFS.clockTickOn).toBe(false);
     expect(DEFAULT_AUDIO_PREFS.replaySoundOn).toBe(false);
     expect(DEFAULT_AUDIO_PREFS.sfxOn).toBe(true);
     expect(DEFAULT_AUDIO_PREFS.muted).toBe(false);
-    expect(DEFAULT_AUDIO_PREFS.musicVolume).toBeLessThan(DEFAULT_AUDIO_PREFS.sfxVolume);
+    expect(DEFAULT_AUDIO_PREFS.uiSoundOn).toBe(true);
   });
 
-  it("keeps muted separate from sfxOn and musicOn", () => {
+  it("keeps muted separate from the other switches", () => {
     const saved = {
       ...DEFAULT_AUDIO_PREFS,
       muted: true,
       sfxOn: true,
-      musicOn: true,
-      lastSeedByTheme: { frost: 7 },
+      uiSoundOn: false,
     };
     writeAudioPrefs(saved);
     const loaded = readAudioPrefs();
     expect(loaded.muted).toBe(true);
     expect(loaded.sfxOn).toBe(true);
-    expect(loaded.musicOn).toBe(true);
-    expect(loaded.lastSeedByTheme.frost).toBe(7);
+    expect(loaded.uiSoundOn).toBe(false);
   });
 
-  it("migrates partial objects and clamps out-of-range volumes", () => {
+  it("reads settings saved by older versions", () => {
     const parsed = parseAudioPrefs({
       sfxVolume: 9,
-      musicVolume: -2,
-      lastSeedByTheme: { classic: 5, bad: 0, neg: -1 },
+      musicOn: true,
+      scrollSoundOn: true,
+      musicVolume: 0.4,
+      lastSeedByTheme: { classic: 5 },
     });
     expect(parsed.sfxVolume).toBe(1);
-    expect(parsed.musicVolume).toBe(0);
-    expect(parsed.lastSeedByTheme).toEqual({ classic: 5 });
+    expect(parsed).not.toHaveProperty("musicOn");
+    expect(parsed).not.toHaveProperty("scrollSoundOn");
+    expect(parsed).not.toHaveProperty("lastSeedByTheme");
     expect(parsed.sfxOn).toBe(true);
     expect(parsed.clockTickOn).toBe(false);
   });

@@ -11,6 +11,8 @@ import type { ThemeId } from "@/lib/themes/types";
 import { useTheme, type ThemeSelectionValue } from "./ThemeProvider";
 import { SunControl } from "./SunControl";
 import { ThemeSceneThumbnail } from "./ThemeSceneThumbnail";
+import { RainControl } from "./verdant/RainControl";
+import { ThunderToggle } from "./verdant/ThunderToggle";
 
 interface ThemePickerModalProps {
   isOpen: boolean;
@@ -35,7 +37,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   } = useTheme();
 
   const { reduceMotion, toggleReduceMotion } = useReduceMotionPreference();
-  const { prefs: audioPrefs, music, setSfxOn, setMusicOn, playSound } = useSound();
+  const { prefs: audioPrefs, setSfxOn, playSound } = useSound();
 
   // Preload live theme stylesheets cleanly only once the user opens the Theme Picker
   useEffect(() => {
@@ -44,8 +46,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     void import("@/styles/themes/summer.css");
     void import("@/styles/themes/monsoon.css");
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const activeDef = getThemeDefinition(themeId);
   const liveThemes = THEME_LIST.filter((t) => t.status === "live");
@@ -178,6 +178,11 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           />
 
           {themeId === "summer" && <SunControl variant="compact" />}
+          {themeId === "monsoon" && (
+            <div className="clay-raised-sm rain-control-card p-3.5">
+              <RainControl paused={reduceEffects || reduceMotion} />
+            </div>
+          )}
 
           <div className="clay-raised-sm p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -207,24 +212,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                 >
                   SFX {audioPrefs.sfxOn ? "On" : "Off"}
                 </button>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={music.isPlaying}
-                  aria-label="Toggle theme music"
-                  onClick={() => setMusicOn(!music.isPlaying)}
-                  className={`camp-btn min-h-[44px] !py-1.5 !px-3 !text-xs font-black ${
-                    music.isPlaying ? "camp-btn-teal" : "camp-btn-slate"
-                  }`}
-                >
-                  Music {music.isPlaying ? "On" : "Off"}
-                </button>
               </div>
             </div>
             <p className="text-[11px] font-medium text-[var(--ink-muted)]">
               All sounds are synthesized in your browser.
             </p>
           </div>
+
+          {themeId === "monsoon" && <ThunderToggle forcedOff={reduceEffects || reduceMotion} />}
 
           <button
             type="button"

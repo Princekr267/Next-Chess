@@ -81,11 +81,11 @@ interface BotChessGameProps {
       email?: string | null;
     } | null;
   } | null;
-  /** Pre-game settings configured on GameSetupScreen (defaults to Standard). */
+  /** Pre-game settings chosen on the Play page (defaults to Standard). */
   initialSettings?: GameSettings;
-  /** Pre-game bot difficulty configured on GameSetupScreen. */
+  /** Pre-game bot difficulty chosen on the Play page. */
   initialDifficulty?: BotDifficultyId;
-  /** Pre-game side configured on GameSetupScreen. */
+  /** Pre-game side chosen on the Play page. */
   initialPlayerColor?: "white" | "black";
   /** Return to the prefilled pre-game setup screen (e.g. on New Game). */
   onReturnToSetup?: () => void;
@@ -150,6 +150,7 @@ export function BotChessGame({
 
   // Match persistence
   const savedRef = useRef(false);
+  const [savedMatchId, setSavedMatchId] = useState<number | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   // Capture summary & opening book (lazy chunk loaded after first move)
@@ -280,6 +281,10 @@ export function BotChessGame({
           }),
         });
         if (!res.ok) throw new Error("Failed to save match");
+        const data = (await res.json().catch(() => null)) as { match?: { id?: number } } | null;
+        // A new game may have started while this one was saving.
+        if (!savedRef.current) return;
+        setSavedMatchId(data?.match?.id ?? null);
         setSaveStatus("saved");
       } catch (err) {
         console.error("Failed to save bot match:", err);
@@ -438,6 +443,7 @@ export function BotChessGame({
     setConfirmResign(false);
     setConfirmExit(false);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     if (engineStatus === "ready") {
       setEngineError(null);
@@ -721,16 +727,16 @@ export function BotChessGame({
       type="button"
       onClick={() => setShowRulesSheet(true)}
       aria-label="View active match rules"
-      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--surface-well)] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+      className="camp-btn camp-btn-slate min-h-[44px] w-full !justify-between !px-3.5 !py-1.5 !text-xs"
     >
       <span className="flex items-center gap-1.5 truncate">
-        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="truncate">
           Rules · Hints: {formatQuotaSummary(settings.hints, hintsUsed)} · Undo:{" "}
           {formatQuotaSummary(settings.undo, undosUsed)}
         </span>
       </span>
-      <span className="text-[11px] font-black text-amber-300 shrink-0">View</span>
+      <span className="shrink-0 underline underline-offset-4">View</span>
     </button>
   );
 
@@ -951,6 +957,10 @@ export function BotChessGame({
                   playerColor={playerColor}
                   playerName={playerName}
                   opponentName={botName}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={outcome?.result}
+                  resultReason={deriveClientReasonCode(game, { resigned })}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -1009,11 +1019,11 @@ export function BotChessGame({
                   turnColor === "white" ? "camp-badge-yellow" : "camp-badge-slate"
                 }`}
               >
-                {isBotThinking ? "🤖 Bot thinking…" : isPlayerTurn ? "♟ Your turn" : "🤖 Bot turn"}
+                {isBotThinking ? "Bot thinking…" : isPlayerTurn ? "Your turn" : "Bot turn"}
               </span>
               {isCheck && (
-                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                  ⚠️ Check!
+                <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                  Check!
                 </span>
               )}
             </div>
@@ -1122,7 +1132,7 @@ export function BotChessGame({
               Bot Arena
             </span>
             <span className="camp-badge camp-badge-orange text-[10px] px-2 py-0.5">
-              🤖 vs Bot
+              vs Bot
             </span>
           </div>
 
@@ -1162,8 +1172,8 @@ export function BotChessGame({
             </div>
 
             {isCheck && (
-              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1 animate-bounce">
-                ⚠️ Check!
+              <span className="camp-badge camp-badge-red text-xs px-2.5 py-1">
+                Check!
               </span>
             )}
           </div>
@@ -1297,6 +1307,10 @@ export function BotChessGame({
           playerColor={playerColor}
           playerName={playerName}
           opponentName={botName}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={outcome?.result}
+          resultReason={deriveClientReasonCode(game, { resigned })}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

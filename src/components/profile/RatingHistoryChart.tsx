@@ -27,7 +27,7 @@ export function RatingHistoryChart({
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center text-amber-100/70">
+      <div className="flex flex-col items-center justify-center p-8 text-center text-[var(--ink-dark-muted)]">
         <p className="text-sm">No rating history available yet.</p>
       </div>
     );
@@ -114,32 +114,20 @@ export function RatingHistoryChart({
   return (
     <div className="w-full">
       {/* Chart Header Info */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-2">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
-          <span className="text-xs font-black uppercase tracking-wider text-amber-200/90">
-            Performance Progression
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-dark-muted)]">
+          <span className="mk-row px-2.5 py-1">
+            Peak: <strong className="text-[var(--mk-on-dark)] font-black">{peakRating}</strong>
           </span>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-          <span className="px-2.5 py-1 rounded-xl bg-black/25 border border-amber-900/40">
-            Peak: <strong className="text-amber-300 font-black">{peakRating}</strong>
-          </span>
-          <span className="px-2.5 py-1 rounded-xl bg-black/25 border border-amber-900/40">
-            Current: <strong className="text-emerald-400 font-black">{currentRating}</strong>
+          <span className="mk-row px-2.5 py-1">
+            Current: <strong className="mk-on-dark-good font-black">{currentRating}</strong>
           </span>
         </div>
       </div>
 
       {/* SVG Canvas Container */}
       <div
-        className="hearth-graph-paper relative w-full rounded-2xl overflow-hidden p-2 sm:p-4"
-        style={{
-          background: "linear-gradient(145deg, rgba(35, 23, 10, 0.7) 0%, rgba(22, 14, 6, 0.85) 100%)",
-          boxShadow: "inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(255,200,120,0.05)",
-          border: "1px solid rgba(180, 130, 70, 0.15)",
-        }}
+        className="rating-chart hearth-graph-paper mk-row relative w-full overflow-hidden p-2 sm:p-4"
       >
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -170,7 +158,7 @@ export function RatingHistoryChart({
                   y1={y}
                   x2={padLeft + chartW}
                   y2={y}
-                  stroke={isBaseline ? "rgba(251, 191, 36, 0.35)" : "rgba(255, 255, 255, 0.07)"}
+                  stroke={isBaseline ? "var(--chart-stroke)" : "color-mix(in oklch, var(--ink-dark-muted) 26%, transparent)"}
                   strokeDasharray={isBaseline ? "4 3" : "2 3"}
                   strokeWidth={isBaseline ? "1.5" : "1"}
                 />
@@ -178,7 +166,7 @@ export function RatingHistoryChart({
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  fill={isBaseline ? "var(--chart-stroke)" : "rgba(220, 200, 175, 0.5)"}
+                  fill={isBaseline ? "var(--chart-stroke)" : "var(--ink-dark-muted)"}
                   fontSize="11"
                   fontWeight={isBaseline ? "800" : "600"}
                   fontFamily="inherit"
@@ -190,7 +178,7 @@ export function RatingHistoryChart({
           })}
 
           {/* Area fill */}
-          <path d={areaPath} fill="url(#clayRatingGradient)" />
+          <path d={areaPath} fill="url(#clayRatingGradient)" className="rating-area" />
 
           {/* Line path */}
           <path
@@ -256,7 +244,7 @@ export function RatingHistoryChart({
               y1={padTop}
               x2={activePoint.x}
               y2={padTop + chartH}
-              stroke="rgba(255, 220, 160, 0.25)"
+              stroke="color-mix(in oklch, var(--ink-dark-muted) 45%, transparent)"
               strokeDasharray="2 2"
               strokeWidth="1"
               pointerEvents="none"
@@ -266,17 +254,17 @@ export function RatingHistoryChart({
 
         {/* Floating Tooltip Card */}
         {activePoint && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-amber-900/30 text-xs text-slate-200 clay-fade-in motion-reduce:animate-none">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 p-3 mk-row text-xs text-[var(--ink-dark-muted)] clay-fade-in motion-reduce:animate-none">
             <div className="flex items-center gap-2">
               <span
                 className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
                   activePoint.result === "win"
-                    ? "bg-emerald-500 text-emerald-950"
+                    ? "bg-emerald-700 text-white"
                     : activePoint.result === "loss"
-                    ? "bg-rose-500 text-white"
+                    ? "bg-rose-700 text-white"
                     : activePoint.result === "draw"
                     ? "bg-amber-400 text-black"
-                    : "bg-slate-600 text-amber-200"
+                    : "bg-slate-600 text-white"
                 }`}
               >
                 {activePoint.result === "win"
@@ -285,28 +273,28 @@ export function RatingHistoryChart({
                   ? "L"
                   : activePoint.result === "draw"
                   ? "D"
-                  : "♟"}
+                  : "S"}
               </span>
               <div>
-                <span className="font-bold text-white">
-                  {activePoint.id === 0 ? "Account Initial Rating" : activePoint.opponent}
+                <span className="font-bold text-[var(--ink-light)]">
+                  {activePoint.id === 0 ? "Starting rating" : activePoint.opponent}
                 </span>
-                <span className="text-[11px] text-slate-400 block">
+                <span className="text-[11px] text-[var(--ink-dark-muted)] block">
                   {formatPointDate(activePoint.date)}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-amber-200 font-extrabold text-sm">
+              <span className="text-[var(--mk-on-dark)] font-extrabold text-sm">
                 Rating: {activePoint.rating}
               </span>
               {typeof activePoint.delta === "number" && activePoint.delta !== 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full font-black text-[11px] ${
                     activePoint.delta > 0
-                      ? "bg-emerald-900/80 text-emerald-300 border border-emerald-700/60"
-                      : "bg-rose-900/80 text-rose-300 border border-rose-700/60"
+                      ? "mk-on-dark-good"
+                      : "mk-on-dark-bad"
                   }`}
                 >
                   {activePoint.delta > 0 ? `+${activePoint.delta}` : activePoint.delta}
@@ -318,8 +306,8 @@ export function RatingHistoryChart({
       </div>
 
       {data.length <= 1 && (
-        <p className="text-xs text-amber-200/60 text-center mt-2.5 font-medium">
-          💡 Play rated local games to track match-by-match rating volatility on this chart!
+        <p className="text-xs text-[var(--ink-dark-muted)] text-center mt-2.5 font-medium">
+          Play a rated game and the line starts here.
         </p>
       )}
     </div>

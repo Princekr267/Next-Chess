@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Calendar, AlertTriangle, Palette, Check } from "lucide-react";
+import { AlertTriangle, ArrowRight, Calendar, Check, Loader2, UserRound } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/toast";
+import { ThemeCard, ThemeCardPage, ThemeCardScenery } from "@/components/themes/forms/ThemeCard";
+import { ChessPieceGlyph, resolveChessPieceKind } from "@/components/nav/NavIcons";
+import { FormHeader } from "@/components/ui/form-kit";
 import { validateRequiredText } from "@/lib/form-validation";
 import { RatingHistoryChart, RatingPoint } from "@/components/profile/RatingHistoryChart";
 import {
@@ -53,19 +56,28 @@ interface UserProfileData {
 // Tactical Chess Tier based on Elo
 function getChessTier(rating: number) {
   if (rating >= 1800) {
-    return { name: "Grandmaster Tactician", icon: "👑", badgeColor: "camp-badge-yellow", desc: "Elite tactical command" };
+    return { name: "Grandmaster Tactician", badgeColor: "camp-badge-yellow", desc: "Elite tactical command" };
   }
   if (rating >= 1600) {
-    return { name: "Commander", icon: "🏰", badgeColor: "camp-badge-violet", desc: "Advanced strategist" };
+    return { name: "Commander", badgeColor: "camp-badge-violet", desc: "Advanced strategist" };
   }
   if (rating >= 1400) {
-    return { name: "Tactician", icon: "⚔️", badgeColor: "camp-badge-teal", desc: "Experienced club player" };
+    return { name: "Tactician", badgeColor: "camp-badge-teal", desc: "Experienced club player" };
   }
   if (rating >= 1200) {
-    return { name: "Knight Fighter", icon: "♟", badgeColor: "camp-badge-orange", desc: "Standard rated player" };
+    return { name: "Knight Fighter", badgeColor: "camp-badge-orange", desc: "Standard rated player" };
   }
-  return { name: "Apprentice", icon: "🪵", badgeColor: "camp-badge-slate", desc: "Learning the craft" };
+  return { name: "Apprentice", badgeColor: "camp-badge-slate", desc: "Learning the craft" };
 }
+
+/** Drawn piece for stored avatars; falls back to the player's initial. */
+function AvatarGlyph({ piece, label, className }: { piece: string; label: string; className: string }) {
+  const kind = resolveChessPieceKind(piece, label);
+  return kind ? <ChessPieceGlyph kind={kind} className={className} /> : <>{piece}</>;
+}
+
+const messageTone = (type: "success" | "error") =>
+  type === "success" ? "text-[var(--mk-good)]" : "text-[var(--mk-bad)]";
 
 export default function ProfilePage() {
   const toast = useToast();
@@ -224,50 +236,30 @@ export default function ProfilePage() {
   // ── Not Signed In State ──
   if (!sessionLoading && !session) {
     return (
-      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md camp-card-canvas p-8 text-center animate-in fade-in zoom-in-95 duration-200">
-          <div
-            className="w-16 h-16 rounded-3xl bg-amber-200 flex items-center justify-center mx-auto mb-4 text-3xl font-black"
-            style={{
-              boxShadow:
-                "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)",
-            }}
-          >
-            ♟
-          </div>
-          <h1 className="text-2xl font-black text-gray-950 mb-2">Tactician Profile</h1>
-          <p className="text-sm text-gray-600 mb-6 font-medium">
-            Sign in to inspect your Elo rating, review your historical chart, and customize your profile.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/sign-in" className="camp-btn camp-btn-yellow font-black text-sm py-2.5 px-6">
-              Sign In
+      <ThemeCardPage>
+        <ThemeCard>
+          <FormHeader icon={UserRound} title="Your player profile">
+            Sign in to see your rating, review its history, and edit your profile.
+          </FormHeader>
+          <div className="flex flex-col gap-3.5">
+            <Link href="/sign-in" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+              Sign in
             </Link>
-            <Link href="/sign-up" className="camp-btn camp-btn-white font-black text-sm py-2.5 px-6">
-              Create Account
+            <Link href="/sign-up" className="camp-btn camp-btn-white min-h-[46px] w-full text-sm">
+              Create an account
             </Link>
           </div>
-        </div>
-      </div>
+        </ThemeCard>
+      </ThemeCardPage>
     );
   }
 
   // ── Loading Skeleton State ──
   if (sessionLoading || loading) {
     return (
-      <div className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center gap-4 py-20">
-        <div
-          className="w-14 h-14 rounded-3xl bg-amber-200 flex items-center justify-center text-3xl font-black animate-bounce"
-          style={{
-            boxShadow:
-              "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)",
-          }}
-        >
-          ♟
-        </div>
-        <span className="text-amber-200 text-sm font-black uppercase tracking-wider animate-pulse">
-          Loading Profile & Tactical Elo…
-        </span>
+      <div role="status" className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center gap-3 py-20">
+        <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin motion-reduce:animate-none text-[var(--mk-on-dark)]" />
+        <span className="text-sm font-bold text-[var(--ink-light)]">Loading your profile</span>
       </div>
     );
   }
@@ -310,482 +302,272 @@ export default function ProfilePage() {
     year: "numeric",
   });
 
+  const tally: Array<{ label: string; value: string | number; tone?: string }> = [
+    { label: "Matches", value: stats.totalGames },
+    { label: "Won", value: stats.wins, tone: "mk-on-dark-good" },
+    { label: "Lost", value: stats.losses, tone: "mk-on-dark-bad" },
+    { label: "Win rate", value: `${stats.winRate}%` },
+  ];
+
   return (
     <div className="min-h-[calc(100vh-130px)] px-4 py-8 max-w-5xl mx-auto w-full">
-      {/* ── Page Header ── */}
-      <div className="text-center mb-8">
-        <span className="camp-badge camp-badge-yellow mb-2 shadow-[2px_2px_0px_#000000]">
-          👤 TACTICIAN DOSSIER
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight clay-fade-in motion-reduce:animate-none">
-          Player Profile & Rating
+      <header className="mb-10">
+        <h1 className="text-3xl sm:text-4xl font-black text-[var(--ink-light)] tracking-tight rise-in">
+          Your profile
         </h1>
-        <p className="text-sm text-slate-400 mt-1 font-medium">
-          Live Elo calculations, battle metrics, and tactical performance history.
+        <p className="text-sm text-[var(--ink-dark-muted)] mt-1.5 font-medium">
+          Your rating, how it moved, and the piece other players see beside your name.
         </p>
-      </div>
+      </header>
 
-      {/* ── Profile Top Grid (Identity + Big Rating Card) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        {/* Left: Player Identity Card */}
-        <div className="lg:col-span-2 camp-card-canvas p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden clay-fade-in motion-reduce:animate-none">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            {/* Clay Avatar */}
-            <div
-              className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl font-black shrink-0 select-none"
-              style={{
-                backgroundColor: avatar.bg,
-                color: avatar.textColor,
-                boxShadow:
-                  "6px 6px 14px rgba(28,18,6,0.35), inset -4px -4px 8px rgba(28,18,6,0.2), inset 4px 4px 8px rgba(255,255,255,0.7)",
-              }}
-            >
-              {avatar.piece}
-            </div>
-
-            {/* User Meta */}
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h2 className="text-2xl font-black text-gray-950 tracking-tight truncate">
-                  {user.name}
-                </h2>
-                <span className={`camp-badge ${tier.badgeColor} text-[11px]`}>
-                  {tier.icon} {tier.name}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-gray-600 font-semibold truncate mb-2">
-                {user.email}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-700">
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
-                  <span>Member since {memberSince}</span>
-                </span>
-                <span>·</span>
-                {user.emailVerified ? (
-                  <span className="text-emerald-700 font-extrabold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Verified</span>
-                  </span>
-                ) : (
-                  <span className="text-amber-800 font-extrabold flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Unverified</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Avatar Customization Section */}
-          <div className="mt-6 pt-5 border-t border-amber-900/10">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <span className="text-xs font-black text-gray-900 flex items-center gap-1.5">
-                  <Palette className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
-                  <span>Chess Piece Avatar</span>
-                </span>
-                <span className="text-[11px] text-gray-600 font-medium">
-                  Choose your battle piece and clay color palette
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleSaveAvatar}
-                disabled={savingAvatar}
-                className="camp-btn camp-btn-yellow text-xs py-1.5 px-4 font-black shadow-[2px_2px_0px_#000] disabled:opacity-50"
+        {/* Identity */}
+        <div className="theme-card-frame lg:col-span-2">
+        <ThemeCardScenery size="console">
+          <section aria-label="Your details" className="camp-card-canvas h-full p-6 sm:p-8 rise-in [--rise:70ms]">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <div
+                aria-hidden="true"
+                className="mk-avatar w-20 h-20 rounded-3xl flex items-center justify-center text-4xl font-black shrink-0 select-none"
+                style={{ backgroundColor: avatar.bg, color: avatar.textColor }}
               >
-                {savingAvatar ? "Saving…" : "Save Avatar"}
-              </button>
-            </div>
-
-            {/* Piece Picker */}
-            <div className="mb-3">
-              <span className="text-[10px] font-extrabold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Select Piece
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {CHESS_PIECE_OPTIONS.map((p) => {
-                  const isSelected = avatar.piece === p.piece;
-                  return (
-                    <button
-                      key={p.piece}
-                      type="button"
-                      onClick={() => setAvatar((prev) => ({ ...prev, piece: p.piece, label: p.label }))}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-2xl text-xs font-black transition-colors ${
-                        isSelected
-                          ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                          : "bg-white/80 text-gray-700 hover:bg-white"
-                      }`}
-                      style={{
-                        boxShadow: isSelected
-                          ? "3px 3px 8px rgba(0,0,0,0.15), inset -2px -2px 4px rgba(0,0,0,0.1), inset 2px 2px 4px rgba(255,255,255,0.6)"
-                          : "2px 2px 5px rgba(0,0,0,0.08)",
-                      }}
-                    >
-                      <span className="text-base leading-none">{p.piece}</span>
-                      <span>{p.label}</span>
-                    </button>
-                  );
-                })}
+                <AvatarGlyph piece={avatar.piece} label={avatar.label} className="w-11 h-11" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <h2 className="text-2xl font-black text-[var(--mk-ink)] tracking-tight truncate">{user.name}</h2>
+                  <span className={`camp-badge ${tier.badgeColor}`}>{tier.name}</span>
+                </div>
+                <p className="text-sm text-[var(--mk-ink-soft)] font-semibold truncate mb-2">{user.email}</p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-bold text-[var(--mk-ink-soft)]">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    Member since {memberSince}
+                  </span>
+                  {user.emailVerified ? (
+                    <span className="flex items-center gap-1.5 text-[var(--mk-good)]">
+                      <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      Email verified
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-[var(--mk-link)]">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      Email not verified
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Color Palette Picker */}
-            <div>
-              <span className="text-[10px] font-extrabold text-gray-500 uppercase tracking-wider block mb-1.5">
-                Clay Color Palette
-              </span>
-              <div className="flex flex-wrap gap-2 items-center">
+            <form onSubmit={handleUpdateName} noValidate className="mk-rule mt-6 pt-5">
+              <label htmlFor="displayName" className="mk-label mb-1.5">Display name</label>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  id="displayName"
+                  type="text"
+                  autoComplete="nickname"
+                  value={editName}
+                  onChange={(e) => {
+                    setEditName(e.target.value);
+                    if (updateMessage?.type === "error") setUpdateMessage(null);
+                  }}
+                  maxLength={50}
+                  aria-invalid={updateMessage?.type === "error"}
+                  aria-describedby={updateMessage ? "display-name-message" : undefined}
+                  className="min-h-[46px] min-w-0 flex-1 px-4 font-bold text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={updatingName || editName.trim() === user.name}
+                  className="camp-btn camp-btn-yellow min-h-[46px] px-5 text-sm shrink-0 disabled:opacity-50"
+                >
+                  {updatingName ? "Saving…" : "Update name"}
+                </button>
+              </div>
+              {updateMessage && (
+                <p id="display-name-message" role="status" className={`text-xs font-bold mt-2 ${messageTone(updateMessage.type)}`}>
+                  {updateMessage.text}
+                </p>
+              )}
+            </form>
+
+            <div className="mk-rule mt-6 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h3 className="text-sm font-black text-[var(--mk-ink)]">Your piece</h3>
+                <button
+                  type="button"
+                  onClick={handleSaveAvatar}
+                  disabled={savingAvatar}
+                  className="camp-btn camp-btn-white min-h-[44px] px-4 text-sm disabled:opacity-50"
+                >
+                  {savingAvatar ? "Saving…" : "Save piece"}
+                </button>
+              </div>
+              <div role="group" aria-label="Piece" className="flex flex-wrap gap-2 mb-4">
+                {CHESS_PIECE_OPTIONS.map((p) => (
+                  <button
+                    key={p.piece}
+                    type="button"
+                    aria-pressed={avatar.piece === p.piece}
+                    onClick={() => setAvatar((prev) => ({ ...prev, piece: p.piece, label: p.label }))}
+                    className="clay-chip min-h-[44px] px-3.5 inline-flex items-center gap-2 text-xs font-black cursor-pointer"
+                  >
+                    <AvatarGlyph piece={p.piece} label={p.label} className="w-4 h-4" />
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label="Clay colour" className="flex flex-wrap gap-2">
                 {AVATAR_COLOR_PALETTES.map((c) => {
                   const isSelected = avatar.bg === c.bg;
                   return (
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => setAvatar((prev) => ({ ...prev, bg: c.bg, textColor: c.textColor }))}
+                      aria-label={c.label}
+                      aria-pressed={isSelected}
                       title={c.label}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                        isSelected ? "ring-2 ring-amber-950 shadow-[2px_2px_0px_#000]" : "hover:brightness-105"
-                      }`}
-                      style={{
-                        backgroundColor: c.bg,
-                        boxShadow:
-                          "2px 2px 5px rgba(0,0,0,0.2), inset -1px -1px 2px rgba(0,0,0,0.15), inset 1px 1px 2px rgba(255,255,255,0.6)",
-                      }}
+                      onClick={() => setAvatar((prev) => ({ ...prev, bg: c.bg, textColor: c.textColor }))}
+                      className="mk-swatch w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+                      style={{ backgroundColor: c.bg, color: c.textColor }}
                     >
-                      {isSelected && <span className="text-[10px] font-black" style={{ color: c.textColor }}>✓</span>}
+                      {isSelected && <Check aria-hidden="true" className="w-4 h-4" strokeWidth={3} />}
                     </button>
                   );
                 })}
               </div>
+              {avatarMsg && (
+                <p role="status" className={`text-xs font-bold mt-2.5 ${messageTone(avatarMsg.type)}`}>
+                  {avatarMsg.text}
+                </p>
+              )}
             </div>
-
-            {avatarMsg && (
-              <p
-                className={`clay-fade-in motion-reduce:animate-none text-xs font-bold mt-2.5 ${
-                  avatarMsg.type === "success" ? "text-emerald-700" : "text-rose-700"
-                }`}
-              >
-                {avatarMsg.text}
-              </p>
-            )}
-          </div>
-
-          {/* Quick Edit Display Name */}
-          <div className="mt-6 pt-5 border-t border-amber-900/10">
-            <form onSubmit={handleUpdateName} noValidate className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-              <div className="flex-1">
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => {
-                    setEditName(e.target.value);
-                    if (updateMessage?.type === "error") setUpdateMessage(null);
-                  }}
-                  placeholder="Change display name"
-                  maxLength={50}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/90 text-gray-900 font-bold placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
-                  style={{
-                    boxShadow: "inset 2px 2px 6px rgba(28,18,6,0.18), inset -2px -2px 6px rgba(255,220,160,0.5)",
-                  }}
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={updatingName || editName.trim() === user.name}
-                className="camp-btn camp-btn-yellow text-xs py-2.5 px-5 font-black shrink-0 disabled:opacity-50"
-              >
-                {updatingName ? "Saving…" : "Update Name"}
-              </button>
-            </form>
-
-            {updateMessage && (
-              <p
-                className={`clay-fade-in motion-reduce:animate-none text-xs font-bold mt-2 ${
-                  updateMessage.type === "success" ? "text-emerald-700" : "text-rose-700"
-                }`}
-              >
-                {updateMessage.text}
-              </p>
-            )}
-          </div>
+          </section>
+        </ThemeCardScenery>
         </div>
 
-        {/* Right: Big Tactical Rating Card */}
-        <div
+        {/* Rating and record */}
+        <section
+          aria-label="Rating"
           style={{ animationDelay: "80ms" }}
-          className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 flex flex-col justify-between text-center relative"
+          className="rise-in [--rise:140ms] camp-card-dark p-6 sm:p-8 flex flex-col"
         >
-          <div className="absolute top-3 right-3 opacity-15 text-6xl font-black select-none pointer-events-none">
-            ♟
-          </div>
-
-          <div>
-            <span className="camp-badge camp-badge-yellow mb-2 text-[10px]">
-              CURRENT ELO RATING
-            </span>
-            <div className="my-2">
-              <span className="text-5xl sm:text-6xl font-black text-amber-200 tracking-tight drop-shadow-[0_2px_8px_rgba(251,191,36,0.3)]">
-                {user.rating}
-              </span>
-            </div>
-            <p className="text-xs text-amber-100/70 font-semibold">
-              {tier.desc}
-            </p>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-amber-900/30 grid grid-cols-2 gap-2 text-xs">
-            <div className="p-2 rounded-xl bg-black/20 border border-amber-900/20">
-              <span className="text-[11px] text-slate-400 block font-medium">Peak Elo</span>
-              <strong className="text-amber-300 font-black text-sm">{stats.peakRating}</strong>
-            </div>
-            <div className="p-2 rounded-xl bg-black/20 border border-amber-900/20">
-              <span className="text-[11px] text-slate-400 block font-medium">Rated Games</span>
-              <strong className="text-white font-black text-sm">{stats.ratedGamesCount}</strong>
-            </div>
-          </div>
-        </div>
+          <h2 className="text-sm font-bold text-[var(--ink-dark-muted)]">Rating</h2>
+          <p className="mt-1 text-6xl font-black tracking-tight tabular-nums text-[var(--mk-on-dark)]">{user.rating}</p>
+          <p className="mt-2 text-sm font-medium text-[var(--ink-dark-muted)]">
+            {tier.desc}. Peak {stats.peakRating} over {stats.ratedGamesCount} rated{" "}
+            {stats.ratedGamesCount === 1 ? "game" : "games"}.
+          </p>
+          <dl className="mk-ledger mt-auto pt-6">
+            {tally.map((row) => (
+              <div key={row.label}>
+                <dt>{row.label}</dt>
+                <dd className={row.tone}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
 
-      {/* ── Stats Summary Row (4 mini clay cards) ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="camp-card-canvas p-4 text-center">
-          <span className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1">
-            Total Matches
-          </span>
-          <span className="text-2xl sm:text-3xl font-black text-gray-950">
-            {stats.totalGames}
-          </span>
-        </div>
-
-        <div className="camp-card-canvas p-4 text-center">
-          <span className="text-xs font-black text-emerald-800 uppercase tracking-wider block mb-1">
-            Victories 🏆
-          </span>
-          <span className="text-2xl sm:text-3xl font-black text-emerald-700">
-            {stats.wins}
-          </span>
-        </div>
-
-        <div className="camp-card-canvas p-4 text-center">
-          <span className="text-xs font-black text-rose-800 uppercase tracking-wider block mb-1">
-            Defeats 💀
-          </span>
-          <span className="text-2xl sm:text-3xl font-black text-rose-700">
-            {stats.losses}
-          </span>
-        </div>
-
-        <div className="camp-card-canvas p-4 text-center">
-          <span className="text-xs font-black text-amber-800 uppercase tracking-wider block mb-1">
-            Win Rate
-          </span>
-          <span className="text-2xl sm:text-3xl font-black text-amber-700">
-            {stats.winRate}%
-          </span>
-        </div>
-      </div>
-
-      {/* ── Rating History Chart Section ── */}
       <section
         style={{ animationDelay: "120ms" }}
-        className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 mb-8"
+        className="rise-in [--rise:210ms] camp-card-dark p-6 sm:p-8 mb-8"
       >
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-900/30 pb-4">
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xl font-black text-white flex items-center gap-2">
-              📈 Elo Progression Chart
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Visual track of your rating curve over completed local and rated matches.
-            </p>
+            <h2 className="text-xl font-black text-[var(--ink-light)]">Rating history</h2>
+            <p className="text-sm text-[var(--ink-dark-muted)] mt-0.5">One point for each rated game.</p>
           </div>
-
-          <Link
-            href="/modes"
-            className="camp-btn camp-btn-yellow text-xs py-2 px-4 font-black self-start sm:self-auto"
-          >
-            Play Rated Match ♟
+          <Link href="/play" className="camp-btn camp-btn-yellow min-h-[44px] px-5 text-sm self-start sm:self-auto">
+            Play a rated game
           </Link>
         </div>
-
-        {/* The SVG Line Chart */}
-        <RatingHistoryChart
-          data={ratingHistory}
-          currentRating={user.rating}
-          peakRating={stats.peakRating}
-        />
+        <RatingHistoryChart data={ratingHistory} currentRating={user.rating} peakRating={stats.peakRating} />
       </section>
 
-      {/* ── Recent Matches & Account Details ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Matches (2 cols) */}
-        <div className="lg:col-span-2 camp-card-canvas p-6 sm:p-7">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-amber-900/10">
-            <h3 className="text-lg font-black text-gray-950 flex items-center gap-2">
-              ⚔️ Recent Encounters
-            </h3>
-            <Link
-              href="/history"
-              className="text-xs font-extrabold text-amber-900 hover:text-amber-700 transition-colors"
-            >
-              View Full History →
+        <section className="lg:col-span-2 camp-card-canvas p-6 sm:p-7">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h2 className="text-lg font-black text-[var(--mk-ink)]">Recent games</h2>
+            <Link href="/history" className="mk-link inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold">
+              Full history <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {profileData?.recentMatches && profileData.recentMatches.length > 0 ? (
-            <div className="space-y-2.5">
+            <ul>
               {profileData.recentMatches.map((m) => {
                 const delta =
-                  m.ratingAfter !== null && m.ratingBefore !== null
-                    ? m.ratingAfter - m.ratingBefore
-                    : null;
-                const isWin = m.result === "win";
-                const isLoss = m.result === "loss";
-
+                  m.ratingAfter !== null && m.ratingBefore !== null ? m.ratingAfter - m.ratingBefore : null;
+                const outcome = m.result === "win" ? "Won" : m.result === "loss" ? "Lost" : "Drew";
                 return (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between p-3 rounded-2xl bg-white/70 hover:bg-white/90 transition-colors"
-                    style={{
-                      boxShadow: "2px 2px 6px rgba(28,18,6,0.1), inset 1px 1px 2px rgba(255,255,255,0.7)",
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black ${
-                          isWin
-                            ? "bg-emerald-200 text-emerald-900"
-                            : isLoss
-                            ? "bg-rose-200 text-rose-900"
-                            : "bg-amber-200 text-amber-900"
-                        }`}
-                      >
-                        {isWin ? "🏆" : isLoss ? "💀" : "🤝"}
-                      </span>
-                      <div>
-                        <span className="text-xs font-black text-gray-900 block">
-                          {m.opponentType === "friend"
-                            ? `vs ${m.player2Name || "Friend"} (Friend Duel)`
-                            : m.opponentType === "local"
-                              ? `vs ${m.player2Name || "Local Player"}`
-                              : `vs Base Bot (${m.botDifficulty || "Normal"})`}
-                        </span>
-                        <span className="text-[11px] text-gray-500 font-medium">
-                          Playing as {m.playerColor}
-                        </span>
-                      </div>
+                  <li key={m.id} className="mk-rule flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-black text-[var(--mk-ink)] truncate">
+                        <span className={m.result === "win" ? "text-[var(--mk-good)]" : m.result === "loss" ? "text-[var(--mk-bad)]" : undefined}>
+                          {outcome}
+                        </span>{" "}
+                        {m.opponentType === "friend"
+                          ? `vs ${m.player2Name || "Friend"} (friend duel)`
+                          : m.opponentType === "local"
+                            ? `vs ${m.player2Name || "Local player"}`
+                            : `vs Base Bot (${m.botDifficulty || "Normal"})`}
+                      </p>
+                      <p className="text-xs text-[var(--mk-ink-soft)] font-medium">
+                        {`Played ${m.playerColor}, `}
+                        {new Date(m.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                      </p>
                     </div>
-
-                    <div className="text-right">
-                      {m.ratingAfter !== null ? (
-                        <div className="flex items-center gap-1.5 justify-end">
-                          <span className="text-xs font-black text-gray-900">{m.ratingAfter}</span>
-                          {delta !== null && (
-                            <span
-                              className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                                delta >= 0
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-rose-100 text-rose-800"
-                              }`}
-                            >
-                              {delta >= 0 ? `+${delta}` : delta}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-gray-400 font-bold">Unrated</span>
+                    <p className="shrink-0 text-right text-sm font-black tabular-nums text-[var(--mk-ink)]">
+                      {m.ratingAfter ?? <span className="text-xs font-bold text-[var(--mk-ink-soft)]">Unrated</span>}
+                      {delta !== null && (
+                        <span className={`ml-2 text-xs ${delta >= 0 ? "text-[var(--mk-good)]" : "text-[var(--mk-bad)]"}`}>
+                          {delta >= 0 ? `+${delta}` : delta}
+                        </span>
                       )}
-                      <span className="text-[10px] text-gray-400 block font-medium">
-                        {new Date(m.createdAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </span>
-                    </div>
-                  </div>
+                    </p>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : (
-            <div className="py-8 text-center text-gray-500 text-xs font-bold">
-              No matches recorded yet. Play a game from{" "}
-              <Link href="/modes" className="text-amber-800 underline">
-                Play Modes
-              </Link>
-              !
+            <p className="py-8 text-sm font-medium text-[var(--mk-ink-soft)]">
+              No games recorded yet. <Link href="/play" className="mk-link font-bold">Play your first one</Link>.
+            </p>
+          )}
+        </section>
+
+        <section className="camp-card-canvas p-6 sm:p-7">
+          <h2 className="text-lg font-black text-[var(--mk-ink)] mb-1.5">Account email</h2>
+          <p className="text-sm text-[var(--mk-ink-soft)] font-medium mb-4">
+            A verified address lets you recover the account if you forget your password.
+          </p>
+          <p className="text-sm font-black text-[var(--mk-ink)] break-words">{user.email}</p>
+          <p className={`mt-0.5 text-xs font-bold ${user.emailVerified ? "text-[var(--mk-good)]" : "text-[var(--mk-link)]"}`}>
+            {user.emailVerified ? "Verified" : "Not verified yet"}
+          </p>
+
+          {!user.emailVerified && (
+            <div className="mt-5" aria-live="polite">
+              <button
+                type="button"
+                onClick={handleVerifyEmail}
+                disabled={verifyStatus === "sending" || verifyStatus === "sent"}
+                className="w-full camp-btn camp-btn-yellow min-h-[46px] text-sm"
+              >
+                {verifyStatus === "sending" ? "Sending link…" : verifyStatus === "sent" ? "Link sent" : "Send verification email"}
+              </button>
+              {verifyStatus === "sent" && (
+                <p className="text-xs text-[var(--mk-good)] font-bold mt-2">Check your inbox for the confirmation link.</p>
+              )}
+              {verifyStatus === "error" && (
+                <p className="text-xs text-[var(--mk-bad)] font-bold mt-2">
+                  Could not send the email. Please try again shortly.
+                </p>
+              )}
             </div>
           )}
-        </div>
-
-        {/* Security & Email Verification (1 col) */}
-        <div className="camp-card-canvas p-6 sm:p-7 flex flex-col justify-between">
-          <div>
-            <h3 className="text-lg font-black text-gray-950 mb-3 flex items-center gap-2">
-              🛡️ Account Security
-            </h3>
-            <p className="text-xs text-gray-600 font-medium mb-4">
-              Keep your credentials verified for tactical ranking leaderboards and account recovery.
-            </p>
-
-            <div className="p-3.5 rounded-2xl bg-white/70 mb-4"
-              style={{ boxShadow: "inset 2px 2px 5px rgba(28,18,6,0.1)" }}
-            >
-              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                Email Status
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-gray-900 truncate max-w-[140px]">
-                  {user.email}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                    user.emailVerified
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-amber-100 text-amber-800"
-                  }`}
-                >
-                  {user.emailVerified ? "Verified ✓" : "Unverified ⚠️"}
-                </span>
-              </div>
-            </div>
-
-            {!user.emailVerified && (
-              <div>
-                <button
-                  type="button"
-                  onClick={handleVerifyEmail}
-                  disabled={verifyStatus === "sending" || verifyStatus === "sent"}
-                  className="w-full camp-btn camp-btn-yellow text-xs py-2 font-black"
-                >
-                  {verifyStatus === "sending"
-                    ? "Sending Link…"
-                    : verifyStatus === "sent"
-                    ? "Verification Sent!"
-                    : "Send Verification Email"}
-                </button>
-                {verifyStatus === "sent" && (
-                  <p className="text-[11px] text-emerald-700 font-bold mt-1.5 text-center">
-                    Check your inbox for the confirmation link.
-                  </p>
-                )}
-                {verifyStatus === "error" && (
-                  <p className="text-[11px] text-rose-700 font-bold mt-1.5 text-center">
-                    Could not send verification email. Please try again shortly.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-amber-900/10 text-center">
-            <span className="text-[11px] text-gray-500 font-semibold block">
-              Logged in as <strong className="text-gray-900">{user.name}</strong>
-            </span>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );

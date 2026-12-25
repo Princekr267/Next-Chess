@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AnalysisView } from "./AnalysisView";
+import { setCachedSessionAnalysis } from "@/lib/analysis/analyzer";
 import type { GameAnalysisResult } from "@/lib/analysis/types";
 
 vi.mock("next/navigation", () => ({
@@ -237,5 +238,20 @@ describe("AnalysisView", () => {
       "data-highlighted",
       "g2,g3,g4",
     );
+  });
+
+  it("stores an analysis that finished before the match was saved", async () => {
+    setCachedSessionAnalysis("1. f3 e5 2. g4 Qh4#", MOCK_SAVED_ANALYSIS.speed, MOCK_SAVED_ANALYSIS);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    const game = { pgn: "1. f3 e5 2. g4 Qh4#", playerColor: "white", canPersist: true } as const;
+
+    const { rerender } = render(<AnalysisView {...game} matchId={null} />);
+    expect(await screen.findByText("Accuracy (simplified)")).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    rerender(<AnalysisView {...game} matchId={77} />);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    expect(fetchSpy.mock.calls[0][0]).toBe("/api/matches/77/analysis");
+    fetchSpy.mockRestore();
   });
 });

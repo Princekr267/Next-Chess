@@ -210,10 +210,10 @@ export default function MatchReplayPage() {
                   }`}
                 >
                   {match.result === "win"
-                    ? "🏆 Victory"
+                    ? "Victory"
                     : match.result === "loss"
-                      ? "💀 Defeat"
-                      : "🤝 Draw"}
+                      ? "Defeat"
+                      : "Draw"}
                 </span>
 
                 <span
@@ -226,10 +226,10 @@ export default function MatchReplayPage() {
                   }`}
                 >
                   {match.opponentType === "bot"
-                    ? `🤖 Bot${match.botDifficulty ? ` · ${match.botDifficulty}` : ""}`
+                    ? `Bot${match.botDifficulty ? ` · ${match.botDifficulty}` : ""}`
                     : match.opponentType === "friend"
-                      ? "⚔️ Friend Duel"
-                      : "🏠 Local"}
+                      ? "Friend Duel"
+                      : "Local"}
                 </span>
 
                 {reasonLabel && (
@@ -265,19 +265,19 @@ export default function MatchReplayPage() {
             {/* Rating Delta / Unrated */}
             <div className="shrink-0 sm:text-right">
               {match.ratingBefore != null && match.ratingAfter != null ? (
-                <div className="inline-flex items-center gap-1.5 text-sm font-black bg-[#160f08] px-3 py-1.5 rounded-xl border border-amber-900/40">
-                  <span className="text-slate-400">{match.ratingBefore}</span>
-                  <span className="text-slate-500">→</span>
+                <div className="inline-flex items-center gap-1.5 text-sm font-black mk-row px-3 py-1.5 tabular-nums">
+                  <span className="text-[var(--ink-dark-muted)]">{match.ratingBefore}</span>
+                  <span className="text-[var(--ink-dark-muted)]">→</span>
                   <span
                     className={
                       match.ratingAfter >= match.ratingBefore
-                        ? "text-emerald-400"
-                        : "text-rose-400"
+                        ? "mk-on-dark-good"
+                        : "mk-on-dark-bad"
                     }
                   >
                     {match.ratingAfter}
                   </span>
-                  <span className="text-xs text-amber-300">
+                  <span className="text-xs text-[var(--ink-dark-muted)]">
                     ({match.ratingAfter >= match.ratingBefore ? "+" : ""}
                     {match.ratingAfter - match.ratingBefore})
                   </span>

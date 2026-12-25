@@ -99,7 +99,7 @@ export function UserChallengeListenerInner({ userId }: { userId: string }) {
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-amber-300 text-amber-950 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[var(--mk-1-b)] text-[var(--mk-1-ink)] flex items-center justify-center shrink-0">
                 <Swords className="w-4 h-4" />
               </span>
               <div className="min-w-0">

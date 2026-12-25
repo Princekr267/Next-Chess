@@ -1,0 +1,159 @@
+/* Notched slider layout. Only transforms move; materials are in styles/range.css. */
+.themed-range {
+  --range-ink: var(--ph-ink, var(--ink-light));
+  --range-muted: var(--ph-muted, var(--ink-dark-muted));
+  width: 100%;
+}
+
+.themed-range-rail {
+  position: relative;
+  height: 44px;
+}
+.themed-range-groove {
+  position: absolute;
+  inset: calc((44px - var(--groove-h)) / 2) 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--groove);
+  border: 1px solid var(--groove-edge);
+}
+/* The inner shadow sits over the fill, so the fill lies inside the well. */
+.themed-range-groove::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--groove-shade);
+}
+.themed-range-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% - var(--knob));
+  background: var(--fill);
+  transform: translate3d(calc((var(--range-at) - 1) * 100% + var(--knob) / 2), 0, 0);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.themed-range-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(100% - 1px) 0 calc(var(--knob) * -1);
+  background: inherit;
+}
+.themed-range-mark {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--knob) / 2 + var(--range-at) * (100% - var(--knob)));
+  width: var(--mark-w);
+  height: var(--mark-h);
+  margin: calc(var(--mark-h) / -2) 0 0 calc(var(--mark-w) / -2);
+  border-radius: 4px;
+  background: var(--mark);
+  box-shadow: 1px 0 0 var(--mark-edge);
+}
+
+.themed-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.themed-range-input:focus { outline: none; }
+/* Native parts keep the knob's exact size, so the pointer always grabs it. */
+.themed-range-input::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+.themed-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--knob);
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+.themed-range-input::-moz-range-track { height: 44px; background: transparent; }
+.themed-range-input::-moz-range-thumb {
+  width: var(--knob);
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* As wide as the knob's travel, so 100% of its own width is the full trip. */
+.themed-range-carrier {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% - var(--knob));
+  pointer-events: none;
+  transform: translate3d(calc(var(--range-at) * 100%), 0, 0);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.themed-range-knob {
+  position: absolute;
+  top: calc((44px - var(--knob-h)) / 2);
+  left: 0;
+  width: var(--knob);
+  height: var(--knob-h);
+  border-radius: var(--knob-round);
+  background: var(--knob-face);
+  border: var(--knob-line) solid var(--knob-edge);
+  box-shadow: var(--knob-shade);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.themed-range-input:active ~ .themed-range-carrier .themed-range-knob {
+  transform: scale(0.93);
+  box-shadow: var(--knob-press);
+}
+.themed-range-input:focus-visible ~ .themed-range-carrier .themed-range-knob {
+  outline: 3px solid var(--range-ink);
+  outline-offset: 3px;
+}
+
+.themed-range-labels {
+  position: relative;
+  height: 44px;
+}
+.themed-range-label {
+  position: absolute;
+  top: 0;
+  left: calc(var(--knob) / 2 + var(--range-at) * (100% - var(--knob)));
+  min-width: 44px;
+  height: 44px;
+  padding: 0 4px;
+  transform: translateX(-50%);
+  background: none;
+  border: 0;
+  color: var(--range-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.themed-range-label[data-edge="start"] { left: 0; transform: none; text-align: left; }
+.themed-range-label[data-edge="end"] { left: auto; right: 0; transform: none; text-align: right; }
+.themed-range-label[data-active="true"] {
+  color: var(--range-ink);
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 400px) {
+  .themed-range-label { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.themed-range-fill, .themed-range-carrier, .themed-range-knob) { transition: none; }
+}
+:root:is([data-reduce-motion="true"], [data-reduce-effects="true"]) :is(.themed-range-fill, .themed-range-carrier, .themed-range-knob) {
+  transition: none;
+}
+/* High-contrast mode drops the drawn parts, so the native ones come back. */
+@media (forced-colors: active) {
+  .themed-range-input { appearance: auto; -webkit-appearance: auto; }
+  .themed-range-input::-webkit-slider-thumb { -webkit-appearance: auto; }
+  :is(.themed-range-groove, .themed-range-carrier, .themed-range-mark) { display: none; }
+}

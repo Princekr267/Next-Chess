@@ -393,7 +393,10 @@ export function MatchReplayBoard({
                 playPositionSound(next, "scrub");
               }}
               aria-label={`Move scrubber (${safePly} of ${maxPly})`}
-              className="w-full accent-amber-400 cursor-pointer min-h-[28px]"
+              className="clay-range"
+              style={
+                { "--range-pct": `${maxPly > 0 ? (safePly / maxPly) * 100 : 0}%` } as React.CSSProperties
+              }
             />
           </div>
 
@@ -542,11 +545,7 @@ export function MatchReplayBoard({
                       playPositionSound(pair.white.ply, "step");
                     }}
                     aria-current={whiteActive ? "step" : undefined}
-                    className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${
-                      whiteActive
-                        ? "bg-amber-300 text-amber-950 font-black"
-                        : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                    }`}
+                    className="mk-move justify-center"
                   >
                     {pair.white.san}
                   </button>
@@ -561,11 +560,7 @@ export function MatchReplayBoard({
                         playPositionSound(pair.black!.ply, "step");
                       }}
                       aria-current={blackActive ? "step" : undefined}
-                      className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold transition-transform duration-150 motion-reduce:transition-none truncate ${
-                        blackActive
-                          ? "bg-amber-300 text-amber-950 font-black"
-                          : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                      }`}
+                      className="mk-move justify-center"
                     >
                       {pair.black.san}
                     </button>

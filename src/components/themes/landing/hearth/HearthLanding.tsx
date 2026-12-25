@@ -17,6 +17,7 @@ import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import { OPERA_GAME_FRAMES, OPERA_GAME_META } from "@/lib/themes/hearth-story";
 import "./hearth.css";
 import { HearthDeskClock, HearthFireplaceEmbers } from "../../touches/HearthTouches";
+import { HearthRoom } from "../../hearth/HearthRoom";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -71,7 +72,7 @@ function OperaMiniBoard({ fen }: { fen: string }) {
                 style={{
                   WebkitTextStroke: piece.startsWith("w")
                     ? "0.9px rgba(var(--shadow-hue), 0.85)"
-                    : "0.45px rgba(239, 209, 142, 0.52)",
+                    : "1.2px rgba(239, 209, 142, 0.82)",
                   paintOrder: "stroke fill",
                 }}
               >
@@ -100,7 +101,7 @@ export function HearthLanding() {
   const [ply, setPly] = useState(0);
 
   const activeFrame = OPERA_GAME_FRAMES[ply] ?? OPERA_GAME_FRAMES[0]!;
-  const puzzlesFeature = LANDING_FEATURES.find((f) => f.disabled);
+  const puzzlesFeature = LANDING_FEATURES.find((f) => f.id === "puzzles");
 
   return (
     <div className="spatial-home-root hearth-landing">
@@ -108,7 +109,12 @@ export function HearthLanding() {
         themeId="classic"
         reducedMotion={reduced}
         boardSectionId="hearth-board"
-        stageBackdrop={<HearthFireplaceEmbers reducedMotion={reduced} />}
+        stageBackdrop={
+          <>
+            <HearthRoom />
+            <HearthFireplaceEmbers reducedMotion={reduced} />
+          </>
+        }
         stageOverlay={<HearthDeskClock reducedMotion={reduced} />}
       />
 
@@ -252,13 +258,13 @@ export function HearthLanding() {
               Open →
             </Link>
           </div>
-          {puzzlesFeature && (
-            <div className="spatial-open-row opacity-70">
-              <span className="col-span-4 text-sm font-bold text-[var(--ink-dark-muted)]">{puzzlesFeature.title}</span>
+          {puzzlesFeature?.href && (
+            <div className="spatial-open-row">
+              <span className="col-span-4 text-sm font-bold text-[var(--ink-gold)]">{puzzlesFeature.title}</span>
               <p className="col-span-6 text-sm text-[var(--ink-dark-muted)]">{puzzlesFeature.description}</p>
-              <span className="col-span-2 text-xs font-bold uppercase tracking-wider text-[var(--ink-dark-muted)] lg:text-right">
-                {puzzlesFeature.badge}
-              </span>
+              <Link href={puzzlesFeature.href} className="col-span-2 text-sm font-bold text-[var(--ink-light)] hover:text-[var(--ink-gold)] lg:text-right">
+                Solve →
+              </Link>
             </div>
           )}
         </div>

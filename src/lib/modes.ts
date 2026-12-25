@@ -1,7 +1,5 @@
 import {
-  BUILTIN_PRESETS,
   type BuiltinPresetId,
-  type GameSettings,
 } from "./game-settings";
 import { DIFFICULTY_CONFIGS, type DifficultyId } from "./engine/difficulty";
 
@@ -27,19 +25,11 @@ export interface PlayModeDef {
 
 export type PlayableBotDifficulty = Exclude<DifficultyId, "full">;
 
-export const PLAYABLE_BOT_DIFFICULTIES: readonly PlayableBotDifficulty[] = [
-  "beginner",
-  "easy",
-  "medium",
-  "hard",
-  "expert",
-] as const;
-
 export const LAST_USED_MODE_KEY = "next_chess_last_mode_v1";
 
 /**
  * Single source of truth for `/modes`.
- * Adding a fourth mode later requires only appending one entry here.
+ * Adding a mode later requires only appending one entry here.
  */
 export const PLAY_MODES: readonly PlayModeDef[] = [
   {
@@ -84,6 +74,19 @@ export const PLAY_MODES: readonly PlayModeDef[] = [
     ctaLabel: "Open Room Lobby",
     options: { kind: "online" },
   },
+  {
+    id: "puzzles",
+    hash: "puzzles",
+    title: "Puzzles",
+    shortLine: "Rated tactics",
+    description: "Find the winning move in positions from real games, with a coach or on your own.",
+    href: "/play?mode=puzzles",
+    preloadMode: "bot",
+    requiresAuth: false,
+    art: "emblem",
+    ctaLabel: "Solve a Puzzle",
+    options: { kind: "none" },
+  },
 ] as const;
 
 export interface ModeDraftSelections {
@@ -118,19 +121,6 @@ export function formatDifficultyMeta(id: PlayableBotDifficulty): string {
   }
   const depthText = cfg.searchLimit.type === "depth" ? ` · d${cfg.searchLimit.depth}` : "";
   return `Skill ${cfg.skillLevel}${depthText}`;
-}
-
-export function getPresetSettings(
-  presetId: BuiltinPresetId,
-  faceToFace: boolean,
-): GameSettings {
-  const preset = BUILTIN_PRESETS.find((p) => p.id === presetId) ?? BUILTIN_PRESETS[1];
-  return {
-    ...preset.settings,
-    hints: { ...preset.settings.hints },
-    undo: { ...preset.settings.undo },
-    faceToFace,
-  };
 }
 
 /**

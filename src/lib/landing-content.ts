@@ -85,11 +85,9 @@ export const LANDING_FEATURES: readonly LandingFeatureCard[] = [
   {
     id: "puzzles",
     title: "Tactical puzzles",
-    description: "Timed tactical motifs built from your own positions.",
-    href: null,
-    ctaLabel: "Coming soon",
-    badge: "Coming soon",
-    disabled: true,
+    description: "Hand-picked Lichess puzzles from beginner to advanced. Solve alone, or with a coach that explains each mistake.",
+    href: "/puzzles",
+    ctaLabel: "Solve puzzles",
   },
 ];
 
@@ -117,8 +115,8 @@ export const LANDING_THEME_HEADLINES = {
     lead: "Play a friend, spar against local Stockfish, or share one board across the table.",
   },
   monsoon: {
-    eyebrow: "Monsoon · Rain on Glass",
+    eyebrow: "Verdant · Rain on Glass",
     title: "Calm chess behind the evening rain.",
-    lead: "A quiet deep-green board lit by one warm streetlamp against local Stockfish.",
+    lead: "A quiet deep-green board lit by one warm lantern against local Stockfish.",
   },
 } as const;

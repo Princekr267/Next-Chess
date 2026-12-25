@@ -80,18 +80,24 @@ export function isRoomUnrated(rules: Pick<OnlineMatchRules, "hintsLimit" | "take
 }
 
 /**
- * Allow only safe same-origin relative redirect paths (mirrors `sanitizeCallbackUrl`
- * in `verify-email/page.tsx`) so invite URLs survive sign-in / sign-up safely.
+ * Allow only safe same-origin relative redirect paths so invite URLs survive sign-in / sign-up safely.
  */
 export function sanitizeNextPath(raw: string | null | undefined, fallback = "/"): string {
   if (!raw || typeof raw !== "string") {
     return fallback;
   }
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+  if (!trimmed.startsWith("/")) return fallback;
+  // Resolve it the way a browser does: "/\\host", "/<tab>/host" and "/.//host" all leave the site.
+  const base = "http://same-origin.invalid";
+  let url: URL;
+  try {
+    url = new URL(trimmed, base);
+  } catch {
     return fallback;
   }
-  return trimmed;
+  if (url.origin !== base || url.pathname.startsWith("//")) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export function resolveActiveTurnFromRoom(currentFen: string, pgn?: string | null): PlayerColor {

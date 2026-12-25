@@ -1,0 +1,35 @@
+/* The garden pond on Verdant's footer (VerdantPond.tsx). Text starts below the
+   open water, over ground colour the shader has settled into. */
+:root[data-theme="monsoon"] footer.theme-footer {
+  --ground-h: 128px;
+  --ground-shore: 34px;
+  padding-top: calc(var(--ground-h) + 0.25rem);
+  border-top: 0;
+  background: linear-gradient(180deg, transparent 0, var(--ft-ground-bottom) 18px);
+}
+.verdant-pond {
+  position: absolute;
+  inset: calc(var(--ground-shore) * -1) 0 0;
+  pointer-events: none;
+}
+.pond-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Before the shader is ready, and where there is no WebGL */
+.pond-water:not([data-ready]) {
+  background:
+    radial-gradient(120px 90px at 88.5% 62px, rgba(236, 168, 82, 0.4), transparent),
+    linear-gradient(180deg, transparent 0, #173229 38px, #10231f 90px, var(--ft-ground-bottom) 150px);
+}
+.pond-bank { position: absolute; }
+.pond-bank--left { left: -34px; top: -78px; width: 230px; height: 230px; }
+.pond-bank--right { right: -40px; top: -58px; width: 200px; height: 200px; }
+
+@media (max-width: 767px) {
+  :root[data-theme="monsoon"] footer.theme-footer { --ground-h: 112px; }
+  .pond-bank--left { left: -22px; top: -26px; width: 128px; height: 128px; }
+  .pond-bank--right { right: -26px; top: -20px; width: 116px; height: 116px; }
+}

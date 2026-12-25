@@ -99,6 +99,22 @@ describe("CoachPanel", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("never asks a signed-in player to sign in when the game is not saved yet", () => {
+    render(
+      <CoachPanel
+        pgn="1. f3"
+        analysis={MOCK_ANALYSIS}
+        playerColor="white"
+        matchId={null}
+        isSignedIn
+        onJumpToPly={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/sign in/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/not in your history yet/i)).toBeInTheDocument();
+  });
+
   it("fetches /api/coach/status when opened, handles Explain click, updates quota, and jumps to moment ply", async () => {
     const user = userEvent.setup();
     const onJump = vi.fn();

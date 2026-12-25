@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
-import { Play } from "lucide-react";
+import { Bot, Play, Swords, TrendingUp, Users } from "lucide-react";
 import { ThemeEmptyGlyph, ThemeLoadingGlyph } from "@/components/themes/subpages/ThemeSubpageGlyphs";
-import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
+import { ThemeCard } from "@/components/themes/forms/ThemeCard";
+import { ThemedSwitch } from "@/components/ui/ThemedSwitch";
 
 interface Match {
   id: number;
@@ -25,16 +26,21 @@ interface Match {
 
 function ResultBadge({ result }: { result: Match["result"] }) {
   const map = {
-    win: { label: "Victory", cls: "bg-emerald-400 text-emerald-950 border-emerald-700", icon: "🏆" },
-    loss: { label: "Defeat", cls: "bg-rose-500 text-white border-rose-800", icon: "💀" },
-    draw: { label: "Draw", cls: "bg-amber-400 text-black border-amber-700", icon: "🤝" },
+    win: { label: "Victory", cls: "camp-badge-teal" },
+    loss: { label: "Defeat", cls: "camp-badge-red" },
+    draw: { label: "Draw", cls: "camp-badge-yellow" },
   } as const;
-  const { label, cls, icon } = map[result];
+  const { label, cls } = map[result];
   return (
-    <span className={`camp-badge ${cls} text-[11px] px-3 py-1 shadow-[2px_2px_0px_#000000]`}>
-      {icon} {label}
+    <span className={`camp-badge ${cls} text-[11px] px-3 py-1`}>
+      {label}
     </span>
   );
+}
+
+function OpponentIcon({ type }: { type: Match["opponentType"] }) {
+  const Icon = { bot: Bot, friend: Swords, local: Users }[type];
+  return <Icon className="w-5 h-5" strokeWidth={2.4} aria-hidden="true" />;
 }
 
 function ColorPip({ color }: { color: Match["playerColor"] }) {
@@ -56,16 +62,10 @@ function RatingDelta({ before, after }: { before: number; after: number }) {
   const positive = delta >= 0;
   return (
     <div className="flex items-center gap-1.5 text-xs font-black">
-      <span className="text-slate-400">{before}</span>
-      <span className="text-slate-600">→</span>
-      <span className={positive ? "text-emerald-400" : "text-rose-400"}>{after}</span>
-      <span
-        className={`text-[11px] px-1.5 py-0.5 rounded-full border font-black ${
-          positive
-            ? "bg-emerald-900/60 border-emerald-700 text-emerald-400"
-            : "bg-rose-900/60 border-rose-700 text-rose-400"
-        }`}
-      >
+      <span className="text-[var(--ink-dark-muted)]">{before}</span>
+      <span className="text-[var(--ink-dark-muted)]">→</span>
+      <span className={positive ? "mk-on-dark-good" : "mk-on-dark-bad"}>{after}</span>
+      <span className="mk-row !rounded-full text-[11px] px-1.5 py-0.5 font-black">
         {positive ? "+" : ""}
         {delta}
       </span>
@@ -172,14 +172,11 @@ export default function HistoryPage() {
 
       {/* ── Page Header ── */}
       <div className="mb-8 text-center">
-        <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
-          📜 MATCH RECORDS
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2 clay-fade-in motion-reduce:animate-none">
-          Your Battle History
+        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)] rise-in">
+          Your games
         </h1>
-        <p className="text-slate-400 text-sm mt-1.5 font-medium">
-          Every game recorded, every rating point tracked.
+        <p className="text-[var(--ink-dark-muted)] text-sm mt-1.5 font-medium">
+          Replay a finished game or check how your rating moved.
         </p>
       </div>
 
@@ -195,17 +192,19 @@ export default function HistoryPage() {
 
       {/* ── Not signed in ── */}
       {!loading && error === "not-signed-in" && (
-        <div className="hearth-empty-shelf camp-card-canvas p-8 text-center max-w-md mx-auto">
-          <div className="mb-3">
-            <ThemeEmptyGlyph seed="history-signin" size={44} />
-          </div>
-          <h2 className="text-xl font-black text-[var(--ink-dark)] mb-2">Sign In to View History</h2>
-          <p className="text-[var(--ink-muted)] text-sm mb-5 font-medium">
-            Your match history is private. Sign in to access your records.
-          </p>
-          <Link href="/sign-in" className="camp-btn camp-btn-yellow min-h-[44px] text-sm py-2 px-6 font-black inline-flex items-center justify-center">
-            Sign In
-          </Link>
+        <div className="max-w-md mx-auto pt-6">
+          <ThemeCard className="text-center">
+            <div className="mk-medal" aria-hidden="true">
+              <ThemeEmptyGlyph seed="history-signin" size={36} />
+            </div>
+            <h2 className="mk-title">Your games are private</h2>
+            <p className="mk-lead">Sign in to replay them and see how your rating moved.</p>
+            <div className="mt-7 flex flex-col gap-3.5">
+              <Link href="/sign-in?next=%2Fhistory" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+                Sign in
+              </Link>
+            </div>
+          </ThemeCard>
         </div>
       )}
 
@@ -234,7 +233,7 @@ export default function HistoryPage() {
         <>
           {/* Stats Bar */}
           {total > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 clay-fade-in motion-reduce:animate-none">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 rise-cascade">
               {[
                 { label: "Matches", value: total, cls: "text-white" },
                 { label: "Wins", value: wins, cls: "text-emerald-400" },
@@ -257,13 +256,13 @@ export default function HistoryPage() {
           {/* Current Rating */}
           {latestRating != null && (
             <div
-              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40 clay-fade-in motion-reduce:animate-none"
+              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40 rise-in"
               style={{ boxShadow: "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.08)" }}
             >
               <span className="w-9 h-9 rounded-xl bg-amber-200 flex items-center justify-center text-amber-900 font-black text-sm shrink-0"
                 style={{ boxShadow: "3px 3px 8px rgba(28,18,6,0.4), inset -2px -2px 5px rgba(28,18,6,0.25), inset 2px 2px 5px rgba(255,215,140,0.5)" }}
               >
-                ⭐
+                <TrendingUp className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
                 <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
@@ -298,95 +297,44 @@ export default function HistoryPage() {
             <div>
               {/* ── Filters Bar ── */}
               <div
-                className="mb-6 p-4 rounded-2xl bg-amber-950/40 border border-amber-900/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                style={{
-                  boxShadow:
-                    "4px 4px 12px rgba(28,18,6,0.35), inset -2px -2px 6px rgba(28,18,6,0.2), inset 2px 2px 6px rgba(255,210,130,0.06)",
-                }}
+                className="mk-row mb-6 p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4"
               >
                 {/* Result Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
                     Result:
                   </span>
-                  <SlidingTabGroup
-                    activeKey={resultFilter}
-                    layoutKey={matches.length}
-                    variant="chips"
-                    role="group"
-                    aria-label="Filter matches by result"
-                    className="flex items-center gap-1.5 flex-wrap"
-                  >
-                    {(
-                      [
-                        { id: "all", label: `All (${matches.length})` },
-                        { id: "win", label: `Wins (${wins})` },
-                        { id: "loss", label: `Losses (${losses})` },
-                        { id: "draw", label: `Draws (${draws})` },
-                      ] as const
-                    ).map((tab) => {
-                      const isActive = resultFilter === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          data-slide-key={tab.id}
-                          data-slide-active={isActive ? "true" : "false"}
-                          aria-pressed={isActive}
-                          onClick={() => handleResultFilterChange(tab.id)}
-                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
-                            isActive
-                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </SlidingTabGroup>
+                  <ThemedSwitch
+                    label="Filter matches by result"
+                    value={resultFilter}
+                    options={[
+                      { value: "all", label: `All (${matches.length})` },
+                      { value: "win", label: `Wins (${wins})` },
+                      { value: "loss", label: `Losses (${losses})` },
+                      { value: "draw", label: `Draws (${draws})` },
+                    ]}
+                    onChange={handleResultFilterChange}
+                    className="w-full sm:w-auto"
+                  />
                 </div>
 
                 {/* Opponent Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
                     Mode:
                   </span>
-                  <SlidingTabGroup
-                    activeKey={opponentFilter}
-                    variant="chips"
-                    role="group"
-                    aria-label="Filter matches by mode"
-                    className="flex items-center gap-1.5 flex-wrap"
-                  >
-                    {(
-                      [
-                        { id: "all", label: "All Modes" },
-                        { id: "local", label: "Local" },
-                        { id: "bot", label: "Bot" },
-                        { id: "friend", label: "Friend" },
-                      ] as const
-                    ).map((tab) => {
-                      const isActive = opponentFilter === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          data-slide-key={tab.id}
-                          data-slide-active={isActive ? "true" : "false"}
-                          aria-pressed={isActive}
-                          onClick={() => handleOpponentFilterChange(tab.id)}
-                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
-                            isActive
-                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </SlidingTabGroup>
+                  <ThemedSwitch
+                    label="Filter matches by mode"
+                    value={opponentFilter}
+                    options={[
+                      { value: "all", label: "All Modes" },
+                      { value: "local", label: "Local" },
+                      { value: "bot", label: "Bot" },
+                      { value: "friend", label: "Friend" },
+                    ]}
+                    onChange={handleOpponentFilterChange}
+                    className="w-full sm:w-auto"
+                  />
                 </div>
               </div>
 
@@ -412,7 +360,7 @@ export default function HistoryPage() {
                       setOpponentFilter("all");
                       setCurrentPage(1);
                     }}
-                    className="text-[11px] text-amber-400 hover:text-amber-200 underline font-extrabold"
+                    className="min-h-[44px] px-2 text-xs font-bold underline underline-offset-4 text-[var(--mk-on-dark)]"
                   >
                     Reset Filters
                   </button>
@@ -450,11 +398,11 @@ export default function HistoryPage() {
                     <div
                       key={match.id}
                       style={{
-                        animationDelay: `${i * 30}ms`,
+                        animationDelay: `${Math.min(i, 8) * 45}ms`,
                         boxShadow:
                           "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.06)",
                       }}
-                      className={`hearth-scorebook-row clay-fade-in motion-reduce:animate-none relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
+                      className={`hearth-scorebook-row rise-in relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
                         match.result === "win"
                           ? "bg-emerald-950/40"
                           : match.result === "loss"
@@ -468,17 +416,17 @@ export default function HistoryPage() {
                         <div
                           className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xl ${
                             match.result === "win"
-                              ? "bg-emerald-400"
+                              ? "bg-emerald-400 text-emerald-950"
                               : match.result === "loss"
-                              ? "bg-rose-500"
-                              : "bg-amber-300"
+                              ? "bg-rose-700 text-[var(--mk-6-ink)]"
+                              : "bg-amber-300 text-amber-950"
                           }`}
                           style={{
                             boxShadow:
                               "3px 3px 8px rgba(28,18,6,0.4), inset -2px -2px 5px rgba(28,18,6,0.25), inset 2px 2px 5px rgba(255,215,140,0.4)",
                           }}
                         >
-                          {match.result === "win" ? "🏆" : match.result === "loss" ? "💀" : "🤝"}
+                          <OpponentIcon type={match.opponentType} />
                         </div>
 
                         <div className="min-w-0">
@@ -486,17 +434,17 @@ export default function HistoryPage() {
                             <ResultBadge result={match.result} />
                             {match.opponentType === "bot" && (
                               <span className="camp-badge camp-badge-orange text-[10px] px-2">
-                                🤖 Bot{match.botDifficulty ? ` · ${match.botDifficulty}` : ""}
+                                Bot{match.botDifficulty ? ` · ${match.botDifficulty}` : ""}
                               </span>
                             )}
                             {match.opponentType === "local" && (
                               <span className="camp-badge camp-badge-teal text-[10px] px-2">
-                                🏠 Local
+                                Local
                               </span>
                             )}
                             {match.opponentType === "friend" && (
                               <span className="camp-badge camp-badge-violet text-[10px] px-2">
-                                ⚔️ Friend Duel
+                                Friend Duel
                               </span>
                             )}
                           </div>
@@ -508,7 +456,7 @@ export default function HistoryPage() {
                                 vs {match.player2Name}
                               </span>
                             )}
-                            <span className="text-[10px] text-slate-500 font-medium">
+                            <span className="text-[10px] text-[var(--ink-dark-muted)] font-medium">
                               {formatDate(match.createdAt)}
                             </span>
                           </div>
@@ -521,7 +469,7 @@ export default function HistoryPage() {
                                 </span>
                               )}
                               {match.moveCount != null && match.moveCount > 0 && (
-                                <span className="text-slate-300/80 font-mono text-[11px]">
+                                <span className="text-[var(--ink-dark-muted)] font-mono text-[11px]">
                                   {Math.ceil(match.moveCount / 2)}{" "}
                                   {Math.ceil(match.moveCount / 2) === 1 ? "move" : "moves"}
                                 </span>
@@ -537,7 +485,7 @@ export default function HistoryPage() {
                           {match.ratingBefore != null && match.ratingAfter != null ? (
                             <RatingDelta before={match.ratingBefore} after={match.ratingAfter} />
                           ) : (
-                            <span className="text-[10px] text-slate-600 font-medium italic">
+                            <span className="text-[10px] text-[var(--ink-dark-muted)] font-medium italic">
                               Unrated
                             </span>
                           )}

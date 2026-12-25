@@ -24,4 +24,12 @@ describe("checkFixedWindowRateLimit", () => {
       allowed: true,
     });
   });
+
+  it("stays bounded under a flood of new keys, without forgetting who is over the limit", () => {
+    const store = new Map<string, { count: number; resetAt: number }>();
+    const options = { limit: 1, windowMs: 60_000, nowMs: 1_000, store };
+    for (let i = 0; i < 10_050; i += 1) checkFixedWindowRateLimit(`ip:${i}`, options);
+    expect(store.size).toBe(10_000);
+    expect(checkFixedWindowRateLimit("ip:10049", options).allowed).toBe(false);
+  });
 });

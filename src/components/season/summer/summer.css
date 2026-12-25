@@ -10,7 +10,7 @@
 .summer-home-root {
   --sh-teal: #0f4c5c;
   --sh-ink: #0f3b47;
-  --sh-muted: #3e5e67;
+  --sh-muted: #2c4f59;
   --sh-sand: #f8e8c9;
   --sh-sea: #14bcc8;
   --sh-mist: #a6e3d9;
@@ -23,7 +23,6 @@
   --sh-g3: #f7d7a8;
   --sh-p: 0;
   width: 100%;
-  background: var(--sun-cycle-wash, var(--sh-sand));
   color: var(--sh-ink);
   font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
 }
@@ -47,6 +46,19 @@
   color: #b8cbd9;
 }
 
+:root[data-theme="summer"][data-sun-night="true"] .summer-board-ledge {
+  --piece-ink-light: #fffdf6;
+  --piece-ink-dark: #0b2732;
+  background: linear-gradient(160deg, #1c384c 0%, #12263a 100%);
+  border-color: rgba(158, 195, 220, 0.3);
+  box-shadow: 0 26px 44px -22px rgba(2, 8, 14, 0.8), inset 0 1.5px 0 rgba(190, 218, 236, 0.22);
+}
+
+:root[data-theme="summer"][data-sun-night="true"] .summer-secondary-btn {
+  background: #1a3346;
+  border-color: rgba(158, 195, 220, 0.4);
+}
+
 :root[data-theme="summer"][data-sun-night="true"] .summer-find {
   background: rgba(19, 37, 51, 0.94);
   border-color: rgba(158, 195, 220, 0.28);
@@ -58,7 +70,8 @@
   color: #0d1b26;
 }
 
-:root[data-theme="summer"][data-sun-night="true"] .summer-find-input {
+:root[data-theme="summer"][data-sun-night="true"] .summer-find .summer-find-input {
+  background: transparent !important;
   color: #f2f6fa;
 }
 
@@ -66,10 +79,12 @@
   color: #8ca8bd;
 }
 
+/* 330vh of story, then a stretch where the 3D board turns into the real one. */
 .summer-story {
   position: relative;
-  height: 330vh;
+  height: 420vh;
 }
+.summer-scene { height: 100%; }
 
 .summer-pin {
   position: sticky;
@@ -80,16 +95,17 @@
   overflow: hidden;
 }
 
-/* Full-bleed edge-to-edge sky stage — zero box border, zero inset margins */
-.summer-hero-canvas-bg {
-  position: relative;
-  width: 100%;
-  height: 100%;
+/* One fixed sky, sea haze and dunes behind the hero and the sections below. */
+.summer-world {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
+  pointer-events: none;
   background:
     radial-gradient(
-      960px 640px at var(--sun-glaze-x, 78%) var(--sun-glaze-y, 12%),
-      color-mix(in oklch, var(--sun-cycle-sun-core, #fffee0) 58%, transparent),
+      960px 640px at var(--sun-vx, 50vw) 20%,
+      color-mix(in oklch, var(--sun-cycle-sun-core, #fffee0) 46%, transparent),
       transparent 68%
     ),
     linear-gradient(
@@ -107,8 +123,30 @@
   --sand-dune: var(--sun-cycle-dune-bottom, #f2cb86);
 }
 
-:root[data-theme="summer"] .summer-board-section {
-  background: linear-gradient(180deg, var(--sun-cycle-wash, var(--sh-sand)) 0%, color-mix(in oklch, var(--sun-cycle-wash, var(--sh-sand)) 84%, var(--sun-cycle-light, #fff3b0)) 100%);
+/* Bright sand haze keeps text readable over the scenery once the hero has gone. */
+.summer-world-haze {
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--sp-exit, 0) * 0.86);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--sun-cycle-wash, #f8e8c9) 74%, transparent) 0%,
+    var(--sun-cycle-wash, #f8e8c9) 46%,
+    color-mix(in oklch, var(--sun-cycle-wash, #f8e8c9) 88%, transparent) 100%
+  );
+}
+
+.summer-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.summer-stage :is(.summer-overlay, .summer-dots, .summer-daylight-anchor) {
+  opacity: calc(1 - var(--sp-exit, 0) * 6.5);
+}
+.summer-scene[data-exiting="true"] :is(.summer-overlay, .summer-dots, .summer-daylight-anchor) {
+  visibility: hidden;
 }
 
 /* Hero Daylight & Night Control (responsive pill + popover inside Solstice hero) */
@@ -209,12 +247,16 @@
   position: absolute;
   inset: 0;
   z-index: 2;
+  opacity: calc(1 - max(0, var(--sp-exit, 0) - 0.42) * 2.2);
 }
 
 .summer-canvas-host {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
 }
+.summer-canvas-host[data-ready="true"] { opacity: 1; }
 
 .summer-canvas-host canvas {
   display: block;
@@ -240,7 +282,7 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 5.25rem 24px 3.25rem;
+  padding: clamp(6.5rem, 14svh, 7.5rem) 24px 3.25rem;
   pointer-events: none;
 }
 
@@ -271,9 +313,9 @@
   visibility: hidden;
   transform: translate3d(0, 18px, 0);
   transition:
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s 0.42s;
+    opacity 0.55s cubic-bezier(0.33, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.55s;
 }
 
 .summer-chapter.is-active,
@@ -281,7 +323,7 @@
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition-delay: 0.06s, 0.06s, 0s;
+  transition-delay: 0.16s, 0.1s, 0s;
 }
 
 .summer-hero-h1,
@@ -339,7 +381,7 @@
   font-size: 15.5px;
   font-weight: 400;
   line-height: 1.5;
-  color: var(--sh-muted);
+  color: var(--sh-ink); /* Muted ink drops under 4.5:1 on open sky. */
 }
 
 /* Centered search pill — integrated rounded capsule with circular clay search medallion */
@@ -472,7 +514,7 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: rgba(15, 76, 92, 0.28);
+  background: color-mix(in srgb, var(--sh-ink) 55%, transparent);
   transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
 }
 
@@ -481,35 +523,13 @@
   background: var(--sh-teal);
 }
 
-/* Subtle bottom scroll cue */
-.summer-frame-meta {
-  position: absolute;
-  z-index: 3;
-  left: 28px;
-  right: 28px;
-  bottom: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sh-teal);
-  pointer-events: none;
-}
-
-/* Chapter 1 — playable LandingBoard handed off below the 3D island */
+/* Playable board. It rises over the last of the hero to take the 3D board's place. */
 .summer-board-section {
   position: relative;
+  z-index: 2;
+  margin-top: -70vh;
+  margin-top: -70svh;
   padding: 56px 24px 32px;
-  background:
-    radial-gradient(
-      720px 360px at var(--sun-glaze-x, 76%) 0%,
-      rgba(255, 252, 245, 0.65) 0%,
-      transparent 72%
-    ),
-    linear-gradient(180deg, var(--sh-sand) 0%, #f5e2bf 100%);
-  border-top: 1px solid rgba(15, 76, 92, 0.14);
 }
 
 .summer-board-grid {
@@ -764,7 +784,8 @@
 
 .summer-mini-piece-w {
   color: #fffcf5;
-  text-shadow: 0 1px 2px rgba(15, 76, 92, 0.72);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.6px #0b3440;
 }
 
 .summer-mini-piece-b {
@@ -804,12 +825,13 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: 12px;
-  background: rgba(255, 252, 245, 0.6);
-  border: 1px solid rgba(15, 76, 92, 0.16);
+  background: color-mix(in srgb, var(--surface-canvas-top) 82%, transparent);
+  border: 1px solid var(--surface-canvas-border);
   font-size: 13.5px;
-  font-weight: 500;
-  color: var(--sh-muted);
+  font-weight: 600;
+  color: var(--sh-ink);
 }
+.summer-coming-note a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .summer-clear-btn {
   margin-left: 10px;
@@ -826,7 +848,7 @@
 
 @media (max-width: 900px) {
   .summer-overlay {
-    padding: 4.85rem 16px 3rem;
+    padding: clamp(6.5rem, 14svh, 7.5rem) 16px 3rem;
   }
   .summer-hero-h1 {
     font-size: clamp(28px, 8.2vw, 42px);
@@ -836,12 +858,6 @@
   }
   .summer-lead {
     font-size: 14px;
-  }
-  .summer-frame-meta {
-    left: 16px;
-    right: 16px;
-    bottom: 10px;
-    font-size: 12px;
   }
   .summer-dots {
     right: 2px;
@@ -869,7 +885,13 @@
   }
 }
 
+@media (max-width: 640px) {
+  /* Leave the sun control its own row under the call to action. */
+  .summer-overlay { padding-bottom: 6.4rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .summer-canvas-host,
   .summer-chapter,
   .summer-chapter.is-active,
   .summer-chapter-ctrl,
@@ -888,7 +910,7 @@
   }
 }
 
-:root[data-reduce-motion="true"] :is(.summer-chapter, .summer-chapter.is-active, .summer-chapter-ctrl, .summer-chapter-ctrl.is-active, .summer-dot-pill) {
+:root[data-reduce-motion="true"] :is(.summer-canvas-host, .summer-chapter, .summer-chapter.is-active, .summer-chapter-ctrl, .summer-chapter-ctrl.is-active, .summer-dot-pill) {
   transition: none !important;
 }
 :root[data-reduce-motion="true"] .summer-line > span {

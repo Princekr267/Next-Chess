@@ -12,14 +12,14 @@ import {
   type PlayModeDef,
 } from "./modes";
 
-const FOUR_MODES: readonly PlayModeDef[] = [
+const FIVE_MODES: readonly PlayModeDef[] = [
   ...PLAY_MODES,
   {
     id: "sandbox",
     hash: "sandbox",
     title: "Sandbox",
-    shortLine: "Fourth slot test",
-    description: "Verifies adding a fourth mode takes one config entry.",
+    shortLine: "Extra slot test",
+    description: "Verifies adding a mode takes one config entry.",
     href: "/play?mode=local",
     preloadMode: "local",
     requiresAuth: false,
@@ -34,12 +34,12 @@ describe("modes config & pure helpers", () => {
     window.localStorage.clear();
   });
 
-  it("exposes exactly the 3 real play modes today and scales cleanly to 4+", () => {
-    expect(PLAY_MODES.map((m) => m.id)).toEqual(["bot", "local", "online"]);
-    expect(FOUR_MODES.length).toBe(4);
-    expect(resolveInitialModeId(FOUR_MODES, "#sandbox", null)).toBe("sandbox");
-    expect(nextModeIndex(3, "ArrowDown", FOUR_MODES.length)).toBe(0);
-    expect(nextModeIndex(0, "ArrowUp", FOUR_MODES.length)).toBe(3);
+  it("exposes exactly the 4 real play modes today and scales cleanly to 5+", () => {
+    expect(PLAY_MODES.map((m) => m.id)).toEqual(["bot", "local", "online", "puzzles"]);
+    expect(FIVE_MODES.length).toBe(5);
+    expect(resolveInitialModeId(FIVE_MODES, "#sandbox", null)).toBe("sandbox");
+    expect(nextModeIndex(4, "ArrowDown", FIVE_MODES.length)).toBe(0);
+    expect(nextModeIndex(0, "ArrowUp", FIVE_MODES.length)).toBe(4);
   });
 
   it("resolves initial mode: hash > stored last-used > bot", () => {
@@ -81,9 +81,9 @@ describe("modes config & pure helpers", () => {
       ...DEFAULT_MODE_SELECTIONS,
       difficulty: "hard",
       playerColor: "black",
-      presetId: "master",
+      presetId: "expert",
     });
-    expect(botHref).toBe("/play?mode=bot&difficulty=hard&color=black&preset=master");
+    expect(botHref).toBe("/play?mode=bot&difficulty=hard&color=black&preset=expert");
 
     const localHref = buildModeStartHref(PLAY_MODES[1], {
       ...DEFAULT_MODE_SELECTIONS,

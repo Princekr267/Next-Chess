@@ -5,22 +5,20 @@
   position: relative;
 }
 
-/* Icicles along top edge of hero stage (3 lengthen slightly with scroll via transform) */
+/* Icicles along the top edge of the hero, drawn 1:1 and cropped from the centre. */
 .frost-icicles-bar {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 92px;
+  left: 50%;
+  width: max(100%, 2560px);
+  height: 132px;
   z-index: 3;
   pointer-events: none;
-  overflow: hidden;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 4px rgba(6, 14, 21, 0.45));
 }
-
-.frost-icicles-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+@media (max-width: 767px) {
+  .frost-icicles-bar { transform: translateX(-50%) scale(0.62); transform-origin: 50% 0; }
 }
 
 .frost-icicle-grow {
@@ -29,13 +27,16 @@
 }
 
 /* Ice sheet strip at bottom of the board band */
+.frost-shelf { position: relative; max-width: 1120px; margin: 64px auto 40px; }
+.frost-shelf-snow { position: absolute; top: -4px; left: -8px; right: -8px; height: 96px; pointer-events: none; }
+.frost-shelf-snow svg { overflow: visible; }
+
 .frost-ice-sheet {
   position: relative;
-  margin-top: 36px;
-  height: 54px;
+  height: 46px;
   width: 100%;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 6px 6px 16px 16px;
   background: linear-gradient(
     180deg,
     rgba(220, 232, 240, 0.14) 0%,

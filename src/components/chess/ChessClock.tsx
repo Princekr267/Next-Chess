@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Timer } from "lucide-react";
 import { useSound } from "@/components/audio/AudioProvider";
 
 interface ChessClockProps {
@@ -111,8 +112,8 @@ export function ChessClock({
                 ? "bg-amber-300 text-amber-950"
                 : "bg-slate-700 text-amber-100"
           : isWhite
-            ? "bg-amber-300/40 text-amber-200/70"
-            : "bg-slate-800/60 text-slate-400"
+            ? "bg-amber-300/20 text-amber-100"
+            : "bg-slate-800/60 text-slate-200"
       }`}
       style={{
         boxShadow: isActive
@@ -120,7 +121,7 @@ export function ChessClock({
           : "1px 2px 4px rgba(0,0,0,0.2)",
       }}
     >
-      <span className="text-xs opacity-60">⏱</span>
+      <Timer className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
       <span className="min-w-[4.5ch] text-right">{formatTime(displayMs)}</span>
     </div>
   );

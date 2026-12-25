@@ -10,7 +10,7 @@ import {
 } from "./registry";
 import { THEME_VOICES } from "./voice";
 
-describe("Theme roster: Hearth, Frost, Solstice, Monsoon", () => {
+describe("Theme roster: Hearth, Frost, Solstice, Verdant", () => {
   it("declares exactly 4 live themes and seasonal date windows including leap day", () => {
     expect(THEME_LIST.map((t) => t.id)).toEqual([
       "classic",
@@ -22,9 +22,9 @@ describe("Theme roster: Hearth, Frost, Solstice, Monsoon", () => {
     expect(THEME_REGISTRY.classic.name).toBe("Hearth");
     expect(THEME_REGISTRY.frost.name).toBe("Frost");
     expect(THEME_REGISTRY.summer.name).toBe("Solstice");
-    expect(THEME_REGISTRY.monsoon.name).toBe("Monsoon");
+    expect(THEME_REGISTRY.monsoon.name).toBe("Verdant");
 
-    // Gaps -> Hearth; Frost Dec 1 - Feb 28/29; Solstice Mar 1 - Jun 14; Monsoon Jul 1 - Sep 30
+    // Gaps -> Hearth; Frost Dec 1 - Feb 28/29; Solstice Mar 1 - Jun 14; Verdant Jul 1 - Sep 30
     expect(resolveTheme({ mode: "auto" }, new Date(2026, 10, 30, 23, 59))).toBe("classic");
     expect(resolveTheme({ mode: "auto" }, new Date(2026, 11, 1, 0, 0))).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 0, 8, 0, 0))).toBe("frost");
@@ -73,12 +73,12 @@ describe("Theme roster: Hearth, Frost, Solstice, Monsoon", () => {
     expect(resolveTheme(readThemePreferences(), dec15)).toBe("classic");
   });
 
-  it("formats Auto label accurately for Frost, Solstice, Monsoon, and Hearth gaps", () => {
+  it("formats Auto label accurately for Frost, Solstice, Verdant, and Hearth gaps", () => {
     expect(formatAutoThemeLabel(new Date(2026, 11, 15))).toBe("Auto: Frost until Feb 28");
     expect(formatAutoThemeLabel(new Date(2027, 11, 15))).toBe("Auto: Frost until Feb 29");
     expect(formatAutoThemeLabel(new Date(2028, 1, 10))).toBe("Auto: Frost until Feb 29");
     expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Solstice until Jun 14");
-    expect(formatAutoThemeLabel(new Date(2026, 7, 15))).toBe("Auto: Monsoon until Sep 30");
+    expect(formatAutoThemeLabel(new Date(2026, 7, 15))).toBe("Auto: Verdant until Sep 30");
     expect(formatAutoThemeLabel(new Date(2026, 5, 20))).toBe("Auto: Hearth");
     expect(formatAutoThemeLabel(new Date(2026, 10, 1))).toBe("Auto: Hearth");
   });

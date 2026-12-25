@@ -20,7 +20,7 @@ export interface GameSettings {
   faceToFace?: boolean;
 }
 
-export type BuiltinPresetId = "learner" | "standard" | "master";
+export type BuiltinPresetId = "learner" | "standard" | "expert";
 
 export interface BuiltinPreset {
   id: BuiltinPresetId;
@@ -79,8 +79,8 @@ export const BUILTIN_PRESETS: readonly BuiltinPreset[] = [
     },
   },
   {
-    id: "master",
-    label: "Master",
+    id: "expert",
+    label: "Expert",
     description: "Strict play — no hints, no undo, and no helpers",
     settings: {
       hints: { mode: "off", limit: 1 },
@@ -93,6 +93,12 @@ export const BUILTIN_PRESETS: readonly BuiltinPreset[] = [
     },
   },
 ] as const;
+
+/** Reads a stored built-in preset id; "expert" was called "master" before P15. */
+export function normalizeBuiltinPresetId(raw: unknown): BuiltinPresetId | null {
+  const id = raw === "master" ? "expert" : raw;
+  return BUILTIN_PRESETS.find((preset) => preset.id === id)?.id ?? null;
+}
 
 export function cloneSettings(settings: GameSettings): GameSettings {
   return {
@@ -140,6 +146,11 @@ function sanitizeAssistQuota(raw: unknown, fallback: AssistQuota): AssistQuota {
  * and falling back field-by-field to `DEFAULT_GAME_SETTINGS`.
  */
 export function sanitizeSettings(raw: unknown): GameSettings {
+  if (typeof raw === "string") {
+    const id = normalizeBuiltinPresetId(raw);
+    const preset = BUILTIN_PRESETS.find((p) => p.id === id);
+    return cloneSettings(preset?.settings ?? DEFAULT_GAME_SETTINGS);
+  }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return cloneSettings(DEFAULT_GAME_SETTINGS);
   }
@@ -181,7 +192,8 @@ function sanitizePreset(raw: unknown): SavedPreset | null {
   if (typeof item.id !== "string" || typeof item.name !== "string") {
     return null;
   }
-  const id = item.id.trim();
+  const rawId = item.id.trim();
+  const id = normalizeBuiltinPresetId(rawId) ?? rawId;
   const name = item.name.trim().slice(0, 28);
   if (!id || !name) {
     return null;
@@ -395,7 +407,7 @@ export function sanitizeForOnline(settings: GameSettings): GameSettings {
   };
 }
 
-/** Format a live one-line setup summary for the top of GameSetupScreen. */
+/** Format a live one-line setup summary for the match setup. */
 export function formatSetupSummaryLine(params: {
   variant: "bot" | "local" | "online";
   settings: GameSettings;

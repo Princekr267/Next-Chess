@@ -452,24 +452,25 @@ export function FocusLayout({
       className="w-full h-full flex items-center justify-center p-4 relative"
     >
       {focusFrostBackdrop}
-      <div className="relative z-[1] flex flex-col items-center justify-center gap-2.5 max-w-full">
-        {(statusChip || isCheck) && (
+      {/* Equal outer rows keep the board centred whatever the player cards do. */}
+      <div className="relative z-[1] grid h-full max-w-full grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] justify-items-center gap-2.5">
+        <div style={stripWidthStyle} className="self-end">{topPlayer}</div>
+        <div className="relative flex items-center justify-center">
+          {/* Beside the board, never above it: a row there would push the board down. */}
           <div
-            style={stripWidthStyle}
-            className="flex items-center justify-between gap-2 min-w-0"
+            data-testid="focus-status-gutter"
+            role="status"
+            style={{ maxWidth: `calc((100vw - ${boardSizePx}px) / 2 - 24px)` }}
+            className="absolute right-full top-0 mr-3 flex w-max flex-col items-end gap-2 [&_*]:!whitespace-normal"
           >
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">{statusChip}</div>
             {isCheck && (
-              <span className="camp-badge camp-badge-red !text-xs !px-3 !py-1 shrink-0">
-                Check!
-              </span>
+              <span className="camp-badge camp-badge-red !text-xs !px-3 !py-1">Check!</span>
             )}
+            {statusChip}
           </div>
-        )}
-
-        <div style={stripWidthStyle}>{topPlayer}</div>
-        <div className="flex items-center justify-center">{board}</div>
-        <div style={stripWidthStyle}>{bottomPlayer}</div>
+          {board}
+        </div>
+        <div style={stripWidthStyle} className="self-start">{bottomPlayer}</div>
       </div>
 
       {/* Floating Right Icon Rail (auto-fades after ~3s idle, reappears on pointer move/focus) */}

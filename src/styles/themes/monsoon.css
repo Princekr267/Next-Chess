@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MONSOON THEME — "Rain on Glass" (Jul 1 .. Sep 30, <= 6 KB gzip)
+   VERDANT THEME (id `monsoon`) — "Rain on Glass" (Jul 1 .. Sep 30, <= 6 KB gzip)
    Merged from Evergreen's deep green palette + streetlamp glow + subtle warm
    brass accent (dropped Bitter font and club emblem).
    ========================================================================== */
@@ -87,7 +87,6 @@
   --selection-fg: #0f2016;
   --focus-ring-color: #d9aa42;
   --caret-color: #c59b38;
-  --slide-pill-bg: linear-gradient(145deg, #e6cb7e 0%, #c59b38 100%);
   --slide-pill-nav-bg: linear-gradient(145deg, #e6cb7e 0%, #b38928 100%);
   scrollbar-color: #c59b38 #0d1a13;
   caret-color: var(--caret-color);
@@ -108,6 +107,17 @@
     0 12px 24px rgba(8, 20, 14, 0.56);
 }
 
+/* Primary actions take the lantern's light */
+:root[data-theme="monsoon"] :is(.play-start-btn, .spatial-cta-primary) {
+  background: linear-gradient(168deg, #ffdf9e 0%, #efb058 100%);
+  color: #2a1604;
+  box-shadow:
+    0 0 24px -4px rgba(240, 176, 88, 0.42),
+    0 6px 14px -4px rgba(4, 12, 8, 0.6),
+    inset 0 1px 0 rgba(255, 248, 226, 0.8),
+    inset 0 -3px 6px rgba(150, 82, 20, 0.28);
+}
+
 :root[data-theme="monsoon"] :is(.snow-cap, .camp-card-dark)::before,
 :root[data-theme="monsoon"] :is(.frost-corners, .camp-card-dark)::after {
   display: none !important;
@@ -121,16 +131,6 @@
 :root[data-theme="monsoon"] .nav-bar-mobile {
   background: var(--surface-nav);
   border-color: rgba(197, 155, 56, 0.3);
-}
-
-/* Warm streetlamp glow reused from Evergreen's overhead lamp cone */
-.monsoon-lamp-cone {
-  background: radial-gradient(
-    ellipse 68% 60% at 50% 18%,
-    rgba(238, 245, 239, 0.14) 0%,
-    rgba(197, 155, 56, 0.08) 42%,
-    transparent 74%
-  );
 }
 
 /* L8 Moments (<= 650ms single-shot, transform/opacity only) */
@@ -197,112 +197,4 @@
 :root[data-reduce-motion="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .monsoon-check-ring),
 :root[data-reduce-effects="true"] :is(.theme-moment-arrive, .theme-moment-start, .theme-moment-result-win, .theme-moment-result-draw, .theme-moment-result-loss, .monsoon-check-ring) {
   animation: none !important;
-}
-
-:root[data-theme="monsoon"] footer.theme-footer {
-  position: relative;
-  overflow: hidden;
-  background-color: #0e1b14;
-  border-top: 1px solid rgba(197, 155, 56, 0.34);
-  box-shadow: inset 0 1px 0 rgba(237, 244, 239, 0.1);
-}
-
-/* Monsoon water strip (shared by hero bottom & footer; <= 12 concurrent impacts) */
-.monsoon-water-strip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    rgba(24, 52, 39, 0.08) 0%,
-    rgba(16, 38, 28, 0.56) 44%,
-    rgba(9, 21, 15, 0.86) 100%
-  );
-  border-top: 1px solid rgba(224, 185, 94, 0.2);
-}
-
-.monsoon-water-strip--hero {
-  height: 46px;
-  z-index: 2;
-}
-
-.monsoon-water-strip--footer {
-  height: 22px;
-  z-index: 0;
-}
-
-.monsoon-water-sheen {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(237, 244, 239, 0.06) 25%,
-    rgba(224, 185, 94, 0.08) 52%,
-    rgba(237, 244, 239, 0.05) 78%,
-    transparent 100%
-  );
-}
-
-.monsoon-impact {
-  position: absolute;
-  width: 34px;
-  height: 12px;
-  margin-left: -17px;
-  margin-top: -6px;
-  transform: scale(var(--drop-scale, 1));
-}
-
-.monsoon-ripple {
-  position: absolute;
-  inset: 2px 3px;
-  border-radius: 50%;
-  border: 1px solid rgba(237, 244, 239, 0.58);
-  opacity: 0;
-  transform: scale(0.2);
-  animation: monsoonRippleRing var(--drop-dur, 2.5s) ease-out var(--drop-delay, 0s) infinite;
-}
-
-.monsoon-splash {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  width: 18px;
-  height: 9px;
-  margin-left: -9px;
-  opacity: 0;
-  transform-origin: 50% 100%;
-  transform: scaleY(0.2);
-  animation: monsoonSplashCrown var(--drop-dur, 2.5s) ease-out var(--drop-delay, 0s) infinite;
-}
-
-.monsoon-water-strip[data-paused="true"] .monsoon-ripple,
-.monsoon-water-strip[data-paused="true"] .monsoon-splash {
-  animation-play-state: paused;
-}
-
-@keyframes monsoonRippleRing {
-  0% { opacity: 0; transform: scale(0.18); }
-  12% { opacity: 0.7; }
-  62% { opacity: 0; transform: scale(1.25); }
-  100% { opacity: 0; transform: scale(1.25); }
-}
-
-@keyframes monsoonSplashCrown {
-  0% { opacity: 0; transform: scaleY(0.2); }
-  8% { opacity: 0.78; transform: scaleY(1); }
-  22% { opacity: 0; transform: scaleY(0.35) translateY(2px); }
-  100% { opacity: 0; transform: scaleY(0.2); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .monsoon-impact { display: none !important; }
-}
-
-:root[data-reduce-motion="true"] .monsoon-impact,
-:root[data-reduce-effects="true"] .monsoon-impact {
-  display: none !important;
 }

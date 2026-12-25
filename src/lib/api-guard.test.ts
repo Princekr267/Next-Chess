@@ -5,6 +5,7 @@ import {
   getClientIp,
   ipHash,
   jsonError,
+  readBodyCapped,
   readJson,
   requireSameOrigin,
   withApiHandler,
@@ -281,5 +282,20 @@ describe("api-guard", () => {
       vi.stubEnv("BETTER_AUTH_SECRET", "");
       expect(() => ipHash("203.0.113.9")).toThrow("BETTER_AUTH_SECRET");
     });
+  });
+
+  it("stops reading an oversized body that does not declare its length", async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1024;
+        controller.enqueue(new Uint8Array(1024));
+      },
+    });
+    const init: RequestInit & { duplex: "half" } = { method: "POST", body: endless, duplex: "half" };
+    const result = await readBodyCapped(new Request("http://localhost/api", init), 4096);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.response.status).toBe(413);
+    expect(sent).toBeLessThan(16 * 1024);
   });
 });

@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Footer = the ground. Each theme supplies one solid surface plus inks that
+   are contrast-tested against it in src/lib/themes/footer-contrast.test.ts.
+   `--ft-ground-top` / `--ft-ground-bottom` must stay opaque: rain, snow and
+   page art stop at the top edge and never pass behind the text.
+   ========================================================================== */
+
+/* Hearth: engraved brass plate on dark walnut */
+:root {
+  --ft-ground-top: #2a1c11;
+  --ft-ground-bottom: #180f08;
+  --ft-ink: #fdf3e3;
+  --ft-muted: #d8c5aa;
+  --ft-line: #a07c42;
+  --ft-edge: #b08a48;
+  --ft-control: #33231a;
+  --ft-icon: #f0d28c;
+  --ft-focus: #f0b94e;
+  --ft-plate-ink: #24160a;
+  --ft-plate-muted: #3d2810;
+  --ft-plate-top: #d9b566;
+  --ft-plate-bottom: #b98f42;
+}
+
+/* Frost: black ice under a night sky */
+:root[data-theme="frost"] {
+  --ft-ground-top: #16262f;
+  --ft-ground-bottom: #0f1c25;
+  --ft-ink: #eff6fa;
+  --ft-muted: #bdd1de;
+  --ft-line: #6d8fa4;
+  --ft-edge: #8fb0c4;
+  --ft-control: #1d323f;
+  --ft-icon: #a9d2e7;
+  --ft-focus: #a9d2e7;
+}
+
+/* Verdant: still, dark water */
+:root[data-theme="monsoon"] {
+  --ft-ground-top: #16211f;
+  --ft-ground-bottom: #0b1312;
+  --ft-ink: #edf4ef;
+  --ft-muted: #c2d4c7;
+  --ft-line: #6f8a7c;
+  --ft-edge: #7f9a8b;
+  --ft-control: #1b2a26;
+  --ft-icon: #f0c36c;
+  --ft-focus: #f0c36c;
+}
+
+/* Solstice: shoreline sand that follows the sun */
+:root[data-theme="summer"] {
+  --ft-ground-top: var(--sun-cycle-dune-top, #fdecd1);
+  --ft-ground-bottom: var(--sun-cycle-dune-bottom, #f2cb86);
+  --ft-ink: #051a23;
+  --ft-muted: #07212b;
+  --ft-line: #12323f;
+  --ft-edge: #12323f;
+  --ft-control: #fffcf5;
+  --ft-icon: #0a5a63;
+  --ft-focus: #0a303b;
+}
+
+:root[data-theme="summer"][data-sun-night="true"] {
+  --ft-ink: #f2f6fa;
+  --ft-muted: #b8cbd9;
+  --ft-line: #6f8fa5;
+  --ft-edge: #6f8fa5;
+  --ft-control: #193142;
+  --ft-icon: #a7cde8;
+  --ft-focus: #a7cde8;
+}
+
+/* ── Shared structure ─────────────────────────────────────────────────────── */
+footer.theme-footer {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  color: var(--ft-ink);
+  background: linear-gradient(180deg, var(--ft-ground-top) 0%, var(--ft-ground-bottom) 100%);
+  border-top: 2px solid var(--ft-edge);
+}
+
+.theme-footer .theme-footer-brand { color: var(--ft-ink); }
+.theme-footer .theme-footer-muted { color: var(--ft-muted); }
+.theme-footer .theme-footer-link { color: var(--ft-ink); }
+.theme-footer .theme-footer-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.theme-footer .theme-footer-emblem {
+  color: var(--ft-icon);
+  background: var(--ft-control);
+  border: 1px solid var(--ft-line);
+}
+
+.theme-footer .theme-footer-trigger {
+  color: var(--ft-ink);
+  background: var(--ft-control);
+  border: 1px solid var(--ft-line);
+}
+.theme-footer .theme-footer-trigger:hover { border-color: var(--ft-ink); }
+.theme-footer .theme-footer-trigger svg { color: var(--ft-icon); }
+
+.theme-footer :is(a, button):focus-visible {
+  outline: 2px solid var(--ft-focus);
+  outline-offset: 2px;
+}
+
+/* ── Hearth ───────────────────────────────────────────────────────────────── */
+:root:is([data-theme="classic"], :not([data-theme])) .theme-footer-plate {
+  padding: 8px 18px 8px 10px;
+  border-radius: 6px;
+  background: linear-gradient(168deg, var(--ft-plate-top) 0%, var(--ft-plate-bottom) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.6),
+    inset 0 0 0 3px rgba(74, 48, 16, 0.18),
+    0 2px 5px rgba(8, 4, 1, 0.6);
+}
+:root:is([data-theme="classic"], :not([data-theme])) .theme-footer-plate .theme-footer-brand {
+  color: var(--ft-plate-ink);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.45);
+}
+:root:is([data-theme="classic"], :not([data-theme])) .theme-footer-plate .theme-footer-muted {
+  color: var(--ft-plate-muted);
+}
+
+/* Frost's lake is in themes/frost/frost-lake.css, and */
+/* Verdant's pond is in themes/verdant/verdant-pond.css. */
+
+/* ── Solstice: the last wave runs up the sand (themes/solstice/) ──────────── */
+:root[data-theme="summer"] footer.theme-footer {
+  --shore-h: 46px;
+  padding-top: calc(var(--shore-h) + 0.9rem);
+  border-top: 0;
+  background: linear-gradient(180deg, var(--ft-ground-top) 0%, var(--ft-ground-bottom) 100%)
+    0 var(--shore-h) / 100% calc(100% - var(--shore-h)) no-repeat;
+}
+.solstice-shoreline { position: absolute; inset: 0 0 auto; width: 100%; height: calc(var(--shore-h) + 1px); pointer-events: none; }
+.shore-sea { fill: #2f9fb4; }
+.shore-shallow { fill: #7fd0cf; }
+.shore-foam { fill: #fffdf6; }
+.shore-wet { fill: color-mix(in oklch, var(--ft-ground-top) 78%, #7a5a2c); }
+.shore-sand { fill: var(--ft-ground-top); }
+:root[data-sun-night="true"] .shore-sea { fill: #173f57; }
+:root[data-sun-night="true"] .shore-shallow { fill: #2a6078; }
+:root[data-sun-night="true"] .shore-foam { fill: #b9d6e6; }
+
+/* ── Hearth: a turned walnut rail with a row of brass studs ───────────────── */
+:root:is([data-theme="classic"], :not([data-theme])) footer.theme-footer { border-top: 0; padding-top: calc(18px + 1.25rem); }
+:root:is([data-theme="classic"], :not([data-theme])) footer.theme-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  background:
+    radial-gradient(circle at 42% 34%, #fff0c4 0 0.8px, #d9b566 1.6px 2.6px, #6b4a1a 3.6px, transparent 4.2px) 0 4px / 46px 10px repeat-x,
+    linear-gradient(180deg, #8a5f34 0 1px, #5d3b1f 2px, #4a2e18 9px, #2f1c0e 14px, #140b05 17px 18px);
+  box-shadow: 0 3px 6px rgba(8, 4, 1, 0.5);
+  pointer-events: none;
+}

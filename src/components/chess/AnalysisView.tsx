@@ -129,25 +129,26 @@ export function AnalysisView({
   } = useGameAnalysis({
     pgn,
     initialAnalysis,
-    onComplete: async (result) => {
-      if (!canPersist || !matchId) return;
-      try {
-        const res = await fetch(`/api/matches/${matchId}/analysis`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(result),
-        });
-        if (!res.ok) {
-          setSaveNotice("Analysis finished (could not save to account).");
-          return;
-        }
-        setSaveNotice(null);
-        onAnalysisSaved?.(result);
-      } catch {
-        setSaveNotice("Analysis finished (could not save to account).");
-      }
-    },
   });
+
+  // A fresh game can be analysed before its match is saved, so this waits for both.
+  const storedAnalysisRef = useRef(initialAnalysis);
+  useEffect(() => {
+    if (!canPersist || !matchId || status !== "completed" || !analysis) return;
+    if (storedAnalysisRef.current === analysis) return;
+    storedAnalysisRef.current = analysis;
+    fetch(`/api/matches/${matchId}/analysis`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(analysis),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSaveNotice(null);
+        onAnalysisSaved?.(analysis);
+      })
+      .catch(() => setSaveNotice("Analysis finished (could not save to account)."));
+  }, [analysis, canPersist, matchId, onAnalysisSaved, status]);
 
   // Global Left/Right/Home/End shortcuts for stepping
   useEffect(() => {
@@ -603,7 +604,7 @@ export function AnalysisView({
                   {Math.ceil(cm.ply / 2)}
                   {cm.side === "white" ? "." : "..."} {cm.san} {cm.mark}
                 </span>
-                <span className="text-rose-300 font-mono text-[11px] shrink-0">
+                <span className="font-mono text-[11px] shrink-0">
                   -{cm.loss.toFixed(1)}%
                 </span>
               </button>
@@ -670,11 +671,7 @@ export function AnalysisView({
                   setMobileTab("board");
                 }}
                 aria-current={whiteActive ? "step" : undefined}
-                className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
-                  whiteActive
-                    ? "bg-amber-300 text-amber-950 font-black"
-                    : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                }`}
+                className="mk-move justify-between"
               >
                 <span className="truncate">{pair.white.san}</span>
                 {wMove && (
@@ -696,11 +693,7 @@ export function AnalysisView({
                     setMobileTab("board");
                   }}
                   aria-current={blackActive ? "step" : undefined}
-                  className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
-                    blackActive
-                      ? "bg-amber-300 text-amber-950 font-black"
-                      : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                  }`}
+                  className="mk-move justify-between"
                 >
                   <span className="truncate">{pair.black.san}</span>
                   {bMove && (

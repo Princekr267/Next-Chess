@@ -12,11 +12,11 @@ import {
   Link2,
   Loader2,
   RefreshCw,
-  ShieldAlert,
   Swords,
   Trash2,
   UserPlus,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -26,6 +26,8 @@ import {
   normalizeFriendCode,
   type FriendUserSummary,
 } from "@/lib/friends";
+import { ThemeCard, ThemeCardPage } from "@/components/themes/forms/ThemeCard";
+import { FormHeader } from "@/components/ui/form-kit";
 import { http } from "@/lib/http";
 import { FRIENDS_SYNC_EVENT } from "@/components/friends/useUserChannel";
 import { ErrorBanner } from "@/components/ui/error-banner";
@@ -274,10 +276,10 @@ function FriendsContent() {
         {winterActive ? (
           <Crystal seed="friends-loading" spin size={34} className="text-[#DCE8F0]" />
         ) : (
-          <Loader2 className="w-8 h-8 animate-spin text-amber-300" />
+          <Loader2 className="w-8 h-8 animate-spin text-[var(--mk-on-dark)]" />
         )}
-        <p className="text-xs font-black uppercase tracking-wider text-amber-200">
-          Loading Friends...
+        <p className="text-sm font-bold text-[var(--mk-on-dark)]">
+          Loading friends
         </p>
       </div>
     );
@@ -288,32 +290,21 @@ function FriendsContent() {
       ? `/friends?add=${encodeURIComponent(addParam)}`
       : "/friends";
     return (
-      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center px-4 py-12">
-        <div className="camp-card-canvas max-w-md w-full p-7 sm:p-8 text-center clay-fade-in motion-reduce:animate-none">
-          <div className="w-14 h-14 rounded-2xl bg-amber-200 flex items-center justify-center mx-auto mb-4">
-            <ShieldAlert className="w-7 h-7 text-amber-950" />
-          </div>
-          <span className="camp-badge camp-badge-violet mb-3">SIGN IN REQUIRED</span>
-          <h1 className="text-2xl font-black text-gray-950 mb-2">Friends &amp; Challenges</h1>
-          <p className="text-xs sm:text-sm text-gray-700 font-medium mb-6 leading-relaxed">
-            Sign in to get your 8-character friend code, add rivals, and jump into one-tap online chess duels.
-          </p>
-          <div className="flex flex-col gap-2.5">
-            <Link
-              href={`/sign-in?next=${encodeURIComponent(nextPath)}`}
-              className="camp-btn camp-btn-ember min-h-[44px] w-full py-3 text-sm font-black"
-            >
-              Sign In to Continue
+      <ThemeCardPage>
+        <ThemeCard>
+          <FormHeader icon={UsersRound} title="Friends & challenges" tag="Sign in required">
+            Sign in to get your 8-character friend code, add rivals, and start online games in one tap.
+          </FormHeader>
+          <div className="flex flex-col gap-3.5">
+            <Link href={`/sign-in?next=${encodeURIComponent(nextPath)}`} className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+              Sign in to continue
             </Link>
-            <Link
-              href={`/sign-up?next=${encodeURIComponent(nextPath)}`}
-              className="camp-btn camp-btn-white min-h-[44px] w-full py-2.5 text-xs font-black"
-            >
-              Create Free Account
+            <Link href={`/sign-up?next=${encodeURIComponent(nextPath)}`} className="camp-btn camp-btn-white min-h-[46px] w-full text-sm">
+              Create a free account
             </Link>
           </div>
-        </div>
-      </div>
+        </ThemeCard>
+      </ThemeCardPage>
     );
   }
 
@@ -322,11 +313,11 @@ function FriendsContent() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="camp-badge camp-badge-yellow mb-2">🤝 CHESS CIRCLE</span>
-          <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
+          <span className="camp-badge camp-badge-yellow mb-2">Chess circle</span>
+          <h1 className="text-2xl sm:text-4xl font-black text-[var(--ink-light)] tracking-tight">
             Friends &amp; Requests
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1 font-medium">
+          <p className="text-xs sm:text-sm text-[var(--ink-dark-muted)] mt-1 font-medium">
             Share your private 8-character friend code to connect — up to {MAX_FRIENDS} friends.
           </p>
         </div>
@@ -345,10 +336,10 @@ function FriendsContent() {
       {/* Top Grid: My Friend Code + Add Friend by Code */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* My Friend Code */}
-        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 clay-fade-in motion-reduce:animate-none">
+        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 rise-in [--rise:70ms]">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-black text-gray-950">Your Friend Code</h2>
-            <span className="camp-badge camp-badge-teal">PRIVATE CODE</span>
+            <h2 className="text-base font-black text-[var(--mk-ink)]">Your friend code</h2>
+            <span className="camp-badge camp-badge-teal">Private</span>
           </div>
 
           {codeError ? (
@@ -367,7 +358,7 @@ function FriendsContent() {
               >
                 <span
                   data-testid="my-friend-code"
-                  className={`font-mono text-2xl sm:text-3xl font-black tracking-[0.22em] text-[#2e2010] ${
+                  className={`font-mono text-2xl sm:text-3xl font-black tracking-[0.22em] ${
                     showFriendCode ? "select-all" : "select-none"
                   }`}
                 >
@@ -434,10 +425,10 @@ function FriendsContent() {
         </section>
 
         {/* Add Friend Form */}
-        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 clay-fade-in motion-reduce:animate-none">
+        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 rise-in [--rise:140ms]">
           <div>
-            <h2 className="text-base font-black text-gray-950">Add a Friend</h2>
-            <p className="text-xs font-medium text-gray-700 mt-0.5">
+            <h2 className="text-base font-black text-[var(--mk-ink)]">Add a friend</h2>
+            <p className="text-xs font-medium text-[var(--mk-ink-soft)] mt-0.5">
               Enter their 8-character code. If they already requested you, you connect immediately.
             </p>
           </div>
@@ -458,7 +449,7 @@ function FriendsContent() {
                 }}
                 placeholder="e.g. K7M9P2QR"
                 aria-invalid={Boolean(codeFieldError)}
-                className="clay-inset min-h-[44px] w-full px-4 py-2.5 text-center font-mono text-lg font-black tracking-[0.2em] text-[#2e2010] focus-visible:outline-2 focus-visible:outline-[#c97d10]"
+                className="clay-inset min-h-[44px] w-full px-4 py-2.5 text-center font-mono text-lg font-black tracking-[0.2em]"
               />
               {codeFieldError && <FieldError id="friend-code-error" message={codeFieldError} />}
             </div>
@@ -494,15 +485,15 @@ function FriendsContent() {
       {/* Incoming Requests */}
       <section className="camp-card-dark p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-black text-white">
+          <h2 className="text-base sm:text-lg font-black text-[var(--ink-light)]">
             Incoming Requests ({incoming.length})
           </h2>
         </div>
 
         {listsLoading ? (
-          <div className="h-14 rounded-2xl bg-black/20 animate-pulse motion-reduce:animate-none" />
+          <div className="h-14 rounded-2xl bg-[var(--mk-row)] animate-pulse motion-reduce:animate-none" />
         ) : incoming.length === 0 ? (
-          <p className="text-xs sm:text-sm text-slate-300 font-medium">
+          <p className="text-xs sm:text-sm text-[var(--ink-dark-muted)] font-medium">
             No incoming friend requests right now.
           </p>
         ) : (
@@ -510,13 +501,13 @@ function FriendsContent() {
             {incoming.map((reqUser) => (
               <li
                 key={reqUser.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3 border border-amber-900/25"
+                className="flex flex-wrap items-center justify-between gap-3 mk-row px-4 py-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar image={reqUser.image} name={reqUser.name} />
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-white truncate">{reqUser.name}</p>
-                    <p className="text-xs font-bold text-amber-300">Elo {reqUser.rating}</p>
+                    <p className="text-sm font-black text-[var(--ink-light)] truncate">{reqUser.name}</p>
+                    <p className="text-xs font-bold text-[var(--mk-on-dark)]">Elo {reqUser.rating}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -546,8 +537,8 @@ function FriendsContent() {
       {/* Friends List */}
       <section className="camp-card-dark p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-amber-300" />
+          <h2 className="text-base sm:text-lg font-black text-[var(--ink-light)] flex items-center gap-2">
+            <Users className="w-4 h-4 text-[var(--mk-on-dark)]" />
             <span>
               Your Friends ({friends.length} / {MAX_FRIENDS})
             </span>
@@ -555,9 +546,9 @@ function FriendsContent() {
         </div>
 
         {listsLoading ? (
-          <div className="h-16 rounded-2xl bg-black/20 animate-pulse motion-reduce:animate-none" />
+          <div className="h-16 rounded-2xl bg-[var(--mk-row)] animate-pulse motion-reduce:animate-none" />
         ) : friends.length === 0 ? (
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300 font-medium">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--ink-dark-muted)] font-medium">
             {winterActive && (
               <Crystal seed="friends-empty" depth={2} size={24} className="text-[#DCE8F0] shrink-0" />
             )}
@@ -570,13 +561,13 @@ function FriendsContent() {
             {friends.map((friend) => (
               <li
                 key={friend.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3 border border-amber-900/25"
+                className="flex flex-wrap items-center justify-between gap-3 mk-row px-4 py-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar image={friend.image} name={friend.name} />
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-white truncate">{friend.name}</p>
-                    <p className="text-xs font-bold text-amber-300">Elo {friend.rating}</p>
+                    <p className="text-sm font-black text-[var(--ink-light)] truncate">{friend.name}</p>
+                    <p className="text-xs font-bold text-[var(--mk-on-dark)]">Elo {friend.rating}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -609,14 +600,14 @@ function FriendsContent() {
 
       {/* Outgoing Requests */}
       <section className="camp-card-dark p-5 sm:p-6 space-y-3">
-        <h2 className="text-base sm:text-lg font-black text-white">
+        <h2 className="text-base sm:text-lg font-black text-[var(--ink-light)]">
           Sent Requests ({outgoing.length})
         </h2>
 
         {listsLoading ? (
-          <div className="h-14 rounded-2xl bg-black/20 animate-pulse motion-reduce:animate-none" />
+          <div className="h-14 rounded-2xl bg-[var(--mk-row)] animate-pulse motion-reduce:animate-none" />
         ) : outgoing.length === 0 ? (
-          <p className="text-xs sm:text-sm text-slate-300 font-medium">
+          <p className="text-xs sm:text-sm text-[var(--ink-dark-muted)] font-medium">
             No pending sent requests.
           </p>
         ) : (
@@ -624,13 +615,13 @@ function FriendsContent() {
             {outgoing.map((outUser) => (
               <li
                 key={outUser.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/25 px-4 py-3 border border-amber-900/25"
+                className="flex flex-wrap items-center justify-between gap-3 mk-row px-4 py-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar image={outUser.image} name={outUser.name} />
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-white truncate">{outUser.name}</p>
-                    <p className="text-xs font-bold text-slate-300">Pending · Elo {outUser.rating}</p>
+                    <p className="text-sm font-black text-[var(--ink-light)] truncate">{outUser.name}</p>
+                    <p className="text-xs font-bold text-[var(--ink-dark-muted)]">Pending · Elo {outUser.rating}</p>
                   </div>
                 </div>
                 <button
@@ -663,8 +654,8 @@ export default function FriendsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-12 text-center text-amber-300 text-xs font-black uppercase tracking-wider">
-          Loading Friends...
+        <div className="p-12 text-center text-[var(--mk-on-dark)] text-xs font-black uppercase tracking-wider">
+          Loading friends
         </div>
       }
     >

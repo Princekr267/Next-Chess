@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { puzzleProgress, userPuzzleStats } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPuzzleById } from "@/lib/puzzles/catalog";
 import { computeNextPuzzleRating } from "@/lib/puzzles/recommender";
 import { readUserPuzzleState } from "@/lib/puzzles/server";
@@ -29,6 +30,11 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   if (!session) {
     return jsonError(401, "Not signed in");
   }
+
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.puzzlesWrite);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
 
   const parsed = await readJson(req, progressSchema);
   if (!parsed.ok) return parsed.response;

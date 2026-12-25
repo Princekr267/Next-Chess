@@ -3,21 +3,18 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowRight, Mail, MailCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { sanitizeNextPath } from "@/lib/online-room-rules";
 import { useToast } from "@/components/ui/toast";
-
-function sanitizeCallbackUrl(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/profile";
-  }
-  return raw;
-}
+import { ThemeCard, ThemeCardPage } from "@/components/themes/forms/ThemeCard";
+import { FormAlert, FormHeader } from "@/components/ui/form-kit";
 
 function VerifyEmailContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const callbackURL = sanitizeCallbackUrl(searchParams.get("callbackURL"));
+  const callbackURL = sanitizeNextPath(searchParams.get("callbackURL"), "/profile");
 
   const [status, setStatus] = useState<"idle" | "verifying" | "verified" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -54,101 +51,57 @@ function VerifyEmailContent() {
     }
   }
 
+  const verified = status === "verified";
   return (
-    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md camp-card-canvas p-7 sm:p-9 relative text-center animate-in fade-in zoom-in-95 duration-200">
-        <div className="absolute -top-5 left-1/2 -translate-x-1/2">
-          <span className="camp-badge camp-badge-yellow shadow-[3px_3px_0px_#000000] text-xs px-4 py-1">
-            ✉️ EMAIL VERIFICATION
-          </span>
-        </div>
-
-        <div className="mt-2 mb-6">
-          <div
-            className="w-14 h-14 rounded-2xl bg-amber-200 flex items-center justify-center mx-auto mb-3 text-2xl font-black"
-            style={{
-              boxShadow:
-                "4px 4px 10px rgba(28,18,6,0.4), inset -3px -3px 7px rgba(28,18,6,0.25), inset 3px 3px 7px rgba(255,215,140,0.5)",
-            }}
-          >
-            {status === "verified" ? "✓" : "♟"}
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-950">
-            {status === "verified" ? "Email Verified!" : "Confirm Your Email"}
-          </h1>
-          <p className="text-gray-600 text-xs sm:text-sm font-medium mt-1">
-            {status === "verified"
-              ? "Your Next-Chess email address has been verified."
-              : "Click the button below to finish verifying your email address."}
-          </p>
-        </div>
+    <ThemeCardPage>
+      <ThemeCard>
+        <FormHeader icon={verified ? MailCheck : Mail} title={verified ? "Email verified" : "Confirm your email"}>
+          {!token || verified ? null : "One click finishes verifying your address."}
+        </FormHeader>
 
         {!token ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs sm:text-sm font-bold">
+          <div className="space-y-5">
+            <FormAlert tone="bad">
               Verification token is missing. Please request a new verification email from your profile.
-            </div>
-            <Link
-              href="/profile"
-              className="camp-btn camp-btn-yellow w-full py-3 text-sm font-black block text-center"
-            >
-              Go to Profile
+            </FormAlert>
+            <Link href="/profile" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+              Go to profile
             </Link>
           </div>
-        ) : status === "verified" ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-100/90 text-emerald-950 text-xs sm:text-sm font-bold">
-              You&apos;re all set! Your account now shows as verified.
-            </div>
-            <Link
-              href={callbackURL}
-              className="camp-btn camp-btn-teal w-full py-3 text-sm font-black block text-center"
-            >
-              Continue to Next-Chess ➔
+        ) : verified ? (
+          <div className="space-y-5">
+            <FormAlert tone="ok">You&apos;re all set! Your account now shows as verified.</FormAlert>
+            <Link href={callbackURL} className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+              Continue to Next-Chess
+              <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
           </div>
         ) : (
           <div className="space-y-4">
-            {status === "error" && errorMessage && (
-              <div className="p-3 rounded-xl border-2 border-red-500 bg-red-100/90 text-red-900 text-xs font-bold">
-                ⚠️ {errorMessage}
-              </div>
-            )}
-
+            {status === "error" && errorMessage && <FormAlert tone="bad">{errorMessage}</FormAlert>}
             <button
               type="button"
               onClick={handleConfirmVerify}
               disabled={status === "verifying"}
-              className="camp-btn camp-btn-yellow w-full py-3.5 text-base font-black tracking-wide"
+              className="camp-btn camp-btn-yellow min-h-[52px] w-full text-base"
             >
-              {status === "verifying" ? "Verifying Email..." : "Verify Email Address"}
+              {status === "verifying" ? "Verifying..." : "Verify email address"}
             </button>
-
             {status === "error" && (
-              <Link
-                href="/profile"
-                className="camp-btn camp-btn-white w-full py-2.5 text-xs font-bold text-gray-800 block text-center"
-              >
-                Request New Verification Link
+              <Link href="/profile" className="camp-btn camp-btn-white min-h-[46px] w-full text-sm">
+                Request a new link
               </Link>
             )}
           </div>
         )}
-      </div>
-    </div>
+      </ThemeCard>
+    </ThemeCardPage>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-12 text-center text-amber-300 text-sm font-black uppercase tracking-wider">
-          Loading Verification...
-        </div>
-      }
-    >
+    <Suspense fallback={<ThemeCardPage><p className="text-center text-sm font-bold text-[var(--ink-light)]">Loading...</p></ThemeCardPage>}>
       <VerifyEmailContent />
     </Suspense>
   );

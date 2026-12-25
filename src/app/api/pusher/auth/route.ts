@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
+import { readBodyCapped } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
 
 /**
@@ -16,8 +18,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 403 });
   }
 
-  const body = await req.text();
-  const params = new URLSearchParams(body);
+  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.pusherAuth);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
+  const body = await readBodyCapped(req, 2 * 1024);
+  if (!body.ok) return body.response;
+  const params = new URLSearchParams(new TextDecoder().decode(body.bytes));
   const socketId = params.get("socket_id");
   const channel = params.get("channel_name");
 

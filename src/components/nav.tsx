@@ -95,7 +95,7 @@ export function Nav() {
     pathname === href ||
     pathname.startsWith(`${href}/`) ||
     pathname.startsWith(`${href}?`) ||
-    (href === "/play" && (pathname === "/modes" || pathname.startsWith("/modes/")));
+    (href === "/play" && (/^\/(modes|puzzles)(\/|$)/.test(pathname)));
 
   const routeActiveHref =
     pathname === "/"
@@ -165,7 +165,7 @@ export function Nav() {
           <path d="M12 3a2.75 2.75 0 0 0-2.75 2.75c0 1 .55 1.88 1.36 2.35-.72.42-1.26 1.07-1.45 1.85h5.68c-.19-.78-.73-1.43-1.45-1.85A2.74 2.74 0 0 0 14.75 5.75 2.75 2.75 0 0 0 12 3Zm-2.5 8.5-.9 4.5h6.8l-.9-4.5h-5Zm-2.5 6v2.25A1.25 1.25 0 0 0 8.25 21h7.5A1.25 1.25 0 0 0 17 19.75V17.5H7Z" />
         </svg>
       </span>
-      <span className="text-base sm:text-lg font-black tracking-tight leading-none text-[var(--ink-light)] whitespace-nowrap">
+      <span className="text-base sm:text-lg font-black tracking-tight leading-none text-[var(--ink-light)] whitespace-nowrap md:hidden lg:inline">
         <span className="text-[var(--ink-gold)]">NEXT-</span>CHESS
       </span>
     </Link>
@@ -318,13 +318,13 @@ export function Nav() {
         </div>
 
         <div
-          className={`grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-in-out ${
+          className={`grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"
           }`}
           inert={!isOpen || undefined}
         >
           <div className="overflow-hidden">
-            <div className="px-3 pb-3 pt-1 flex flex-col gap-1.5 border-t border-[var(--surface-panel-border)]">
+            <div data-open={isOpen ? "true" : "false"} className="nav-cascade px-3 pb-3 pt-1 flex flex-col gap-1.5 border-t border-[var(--surface-panel-border)]">
               {visibleNavLinks.map((link) => {
                 const Icon = link.Icon;
                 const active = isActive(link.href);
@@ -335,14 +335,9 @@ export function Nav() {
                     onClick={() => setIsOpen(false)}
                     className={`min-h-[44px] flex items-center gap-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-colors ${
                       active
-                        ? "text-[var(--ink-warm-accent)]"
+                        ? "drop-pill"
                         : "text-[var(--ink-light)] hover:bg-[var(--clay-bg-raised)]"
                     }`}
-                    style={
-                      active
-                        ? { background: "var(--slide-pill-nav-bg)" }
-                        : undefined
-                    }
                   >
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{link.label}</span>
@@ -382,7 +377,7 @@ export function Nav() {
                 <Link
                   href="/sign-in"
                   onClick={() => setIsOpen(false)}
-                  className="min-h-[44px] flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider bg-[var(--accent-brand)] text-[var(--ink-dark)]"
+                  className="camp-btn camp-btn-yellow min-h-[44px] !text-sm"
                 >
                   <NavSignInIcon className="w-4 h-4 shrink-0" />
                   <span>Sign in</span>

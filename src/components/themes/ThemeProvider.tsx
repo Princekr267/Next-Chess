@@ -10,6 +10,8 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
+import dynamic from "next/dynamic";
 import { FESTIVE_CHANGE_EVENT, FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { mountThemeFx } from "@/lib/themes/fx";
 import {
@@ -24,9 +26,23 @@ import {
   THEME_STORAGE_KEY,
   writeThemePreferences,
 } from "@/lib/themes/registry";
+import { canRevealTheme, revealTheme } from "@/lib/themes/theme-reveal";
 import type { ThemeId, ThemePreferences } from "@/lib/themes/types";
+import { isMotionAllowed } from "@/lib/motion";
+import type { WeatherKind } from "@/lib/themes/weather/weather-core";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { ThemePickerModal } from "./ThemePickerModal";
+
+const VerdantBackdrop = dynamic(() => import("./verdant/VerdantBackdrop"), { ssr: false });
+const HearthBackdrop = dynamic(() => import("./hearth/HearthBackdrop"), { ssr: false });
+const FrostFog = dynamic(() => import("./frost/FrostFog"), { ssr: false });
+const WeatherLayer = dynamic(() => import("./weather/WeatherLayer"), { ssr: false });
+
+/** Themes whose weather falls across every page and lands on the footer. */
+const THEME_WEATHER: Partial<Record<ThemeId, WeatherKind>> = {
+  frost: "snow",
+  monsoon: "rain",
+};
 
 export type ThemeSelectionValue = "auto" | ThemeId;
 
@@ -204,7 +220,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const selectThemeChoice = useCallback(
     (choice: ThemeSelectionValue) => {
-      triggerThemeCrossfade();
       const nextPrefs: ThemePreferences =
         choice === "auto"
           ? { mode: "auto", reduceEffects: Boolean(preferences.reduceEffects) }
@@ -213,11 +228,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
               themeId: choice,
               reduceEffects: Boolean(preferences.reduceEffects),
             };
-      setNowMs(Date.now());
-      setPreferences(nextPrefs);
-      writeThemePreferences(nextPrefs);
+      const apply = () => {
+        setNowMs(Date.now());
+        setPreferences(nextPrefs);
+        writeThemePreferences(nextPrefs);
+      };
+      const nextThemeId = resolveTheme(nextPrefs, new Date());
+      if (nextThemeId !== themeId && canRevealTheme() && isMotionAllowed()) {
+        void revealTheme(nextThemeId, () => flushSync(apply));
+        return;
+      }
+      triggerThemeCrossfade();
+      apply();
     },
-    [preferences.reduceEffects, triggerThemeCrossfade],
+    [preferences.reduceEffects, themeId, triggerThemeCrossfade],
   );
 
   const setReduceEffects = useCallback(
@@ -263,9 +287,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const weatherKind = isMounted ? THEME_WEATHER[themeId] : undefined;
+
   return (
     <ThemeContext.Provider value={contextValue}>
       {children}
+      {isMounted && themeId === "classic" && <HearthBackdrop />}
+      {isMounted && themeId === "monsoon" && <VerdantBackdrop reduceEffects={reduceEffects} />}
+      {isMounted && themeId === "frost" && <FrostFog reduceEffects={reduceEffects} />}
+      {weatherKind && (
+        <WeatherLayer key={weatherKind} kind={weatherKind} reduceEffects={reduceEffects} />
+      )}
       <ThemePickerModal isOpen={isPickerOpen} onClose={closeThemePicker} />
     </ThemeContext.Provider>
   );

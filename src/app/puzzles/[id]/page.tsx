@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPuzzleById } from "@/lib/puzzles/catalog";
 import type { PuzzleDifficulty, PuzzleSolvingMode } from "@/lib/puzzles/types";
 import { PuzzleBoardClient } from "@/components/puzzles/PuzzleBoardClient";
+
+export const metadata: Metadata = { title: "Solve a puzzle | Next-Chess" };
 
 interface PuzzleDetailPageProps {
   params: Promise<{ id: string }>;

@@ -2,18 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  GraduationCap,
-  Lightbulb,
-  Sparkles,
-  Target,
-} from "lucide-react";
-import { formatThemeLabel } from "@/lib/puzzles/catalog";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { formatThemeLabel, getTacticThemes } from "@/lib/puzzles/catalog";
 import { buildFallbackPuzzleCoachResponse } from "@/lib/puzzles/coach-prompt";
 import { http } from "@/lib/http";
 import type {
@@ -32,6 +22,13 @@ interface PuzzleCompletionPanelProps {
   recordedMoves: RecordedPuzzleMove[];
   onReplayPosition: (fen: string, lastMove: { from: Square; to: Square } | null) => void;
 }
+
+const VERDICTS: Record<RecordedPuzzleMove["classification"], { label: string; badge: string }> = {
+  expected: { label: "Best move", badge: "camp-badge-teal" },
+  valid_alternative: { label: "Also works", badge: "camp-badge-violet" },
+  missed_opportunity: { label: "Missed tactic", badge: "camp-badge-yellow" },
+  incorrect: { label: "Mistake", badge: "camp-badge-red" },
+};
 
 function formatDuration(ms: number): string {
   const totalSec = Math.max(0, Math.round(ms / 1000));
@@ -123,10 +120,11 @@ export function PuzzleCompletionPanel({
     return fallback.explanation;
   });
   const [practiceFocus, setPracticeFocus] = useState<string>(
-    puzzle.themes[0] ? formatThemeLabel(puzzle.themes[0]) : "Tactical Vision",
+    formatThemeLabel(getTacticThemes(puzzle)[0] ?? "tactics"),
   );
 
   useEffect(() => {
+    if (status === "revealed") return;
     let cancelled = false;
     const allowedSanSet = new Set<string>(solutionSans);
     const allowedSquareSet = new Set<string>();
@@ -177,7 +175,7 @@ export function PuzzleCompletionPanel({
     return () => {
       cancelled = true;
     };
-  }, [hintsUsed, puzzle.difficulty, puzzle.themes, recordedMoves, solutionSans]);
+  }, [hintsUsed, puzzle.difficulty, puzzle.themes, recordedMoves, solutionSans, status]);
 
   const jumpTo = (idx: number) => {
     const clamped = Math.max(0, Math.min(timeline.length - 1, idx));
@@ -188,183 +186,81 @@ export function PuzzleCompletionPanel({
     }
   };
 
-  return (
-    <div className="space-y-4">
-      {/* A. Overall Performance */}
-      <div className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-black text-[var(--ink-light)]">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <span>Overall Performance</span>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)] border border-[var(--base-dark-border)]/40">
-            {mode === "coach" ? "Coach Mode" : "Independent Mode"}
-          </span>
-        </div>
+  const steps = [
+    { label: "Start of solution", to: 0, Icon: ChevronsLeft },
+    { label: "Previous move", to: replayStep - 1, Icon: ChevronLeft },
+    { label: "Next move", to: replayStep + 1, Icon: ChevronRight },
+    { label: "End of solution", to: timeline.length - 1, Icon: ChevronsRight },
+  ];
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="p-2.5 rounded-xl bg-[var(--clay-bg)]">
-            <div className="text-[10px] font-bold uppercase text-[var(--ink-dark-muted)]">
-              Status
-            </div>
-            <div className="text-xs font-black text-emerald-400 mt-0.5">
-              {status === "solved" ? "Solved" : "Revealed"}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-[var(--clay-bg)]">
-            <div className="text-[10px] font-bold uppercase text-[var(--ink-dark-muted)]">
-              Attempts
-            </div>
-            <div className="text-xs font-black text-[var(--ink-light)] mt-0.5">
-              {attempts}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-[var(--clay-bg)]">
-            <div className="text-[10px] font-bold uppercase text-[var(--ink-dark-muted)]">
-              Hints Used
-            </div>
-            <div className="text-xs font-black text-[var(--ink-light)] mt-0.5">
-              {hintsUsed}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-[var(--clay-bg)]">
-            <div className="text-[10px] font-bold uppercase text-[var(--ink-dark-muted)]">
-              Time
-            </div>
-            <div className="text-xs font-black text-[var(--ink-light)] mt-0.5">
-              {formatDuration(timeTakenMs)}
-            </div>
-          </div>
-        </div>
+  return (
+    <section aria-label="Review" className="camp-card-canvas space-y-6 rounded-3xl p-5 sm:p-6">
+      <div>
+        <h2 className="text-xl font-black text-[var(--mk-ink)]">
+          {status === "solved" ? "Solved" : "Solution shown"} in {formatDuration(timeTakenMs)}
+        </h2>
+        <p className="mt-1 text-sm text-[var(--mk-ink-soft)]">
+          {attempts} {attempts === 1 ? "move" : "moves"} tried
+          {mode === "coach" ? `, ${hintsUsed} ${hintsUsed === 1 ? "hint" : "hints"} used` : ""}.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-[var(--mk-ink)]">
+          {status === "revealed"
+            ? `The winning line was ${solutionSans.join(" ")}. Step through it, then try again without looking.`
+            : summaryText}
+        </p>
+        <p className="mt-2 text-sm font-bold text-[var(--mk-ink)]">Practise next: {practiceFocus}</p>
       </div>
 
-      {/* B. Move-by-Move Analysis */}
-      {recordedMoves.length > 0 && (
-        <div className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-black text-[var(--ink-light)]">
-            <Target className="w-4 h-4 text-[var(--ink-gold)]" aria-hidden="true" />
-            <span>Move-by-Move Analysis ({recordedMoves.length})</span>
-          </div>
-
-          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-            {recordedMoves.map((m, idx) => {
-              const badge =
-                m.classification === "expected"
-                  ? { label: "Correct", cls: "bg-emerald-950/70 text-emerald-300 border-emerald-700/50" }
-                  : m.classification === "valid_alternative"
-                    ? { label: "Alternative", cls: "bg-sky-950/70 text-sky-300 border-sky-700/50" }
-                    : m.classification === "missed_opportunity"
-                      ? { label: "Missed Tactic", cls: "bg-amber-950/70 text-amber-300 border-amber-700/50" }
-                      : { label: "Mistake", cls: "bg-rose-950/70 text-rose-300 border-rose-700/50" };
-
-              return (
-                <div
-                  key={`${idx}-${m.uci}`}
-                  className="p-2.5 rounded-xl bg-[var(--clay-bg)] border border-[var(--base-dark-border)]/30 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-[var(--ink-light)]">
-                      {idx + 1}. {m.san}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.cls}`}>
-                      {badge.label}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[var(--ink-dark-muted)] leading-snug">
-                    {m.explanation}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* C. Best Solution (Replayable) */}
-      <div className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--base-dark-border)]/40 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-black text-[var(--ink-light)]">
-            <Sparkles className="w-4 h-4 text-[var(--ink-gold)]" aria-hidden="true" />
-            <span>Best Solution Replay</span>
-          </div>
-          <span className="text-[11px] font-bold text-[var(--ink-dark-muted)]">
-            Step {replayStep} / {timeline.length - 1}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
+      <div>
+        <h3 className="mb-3 text-base font-black text-[var(--mk-ink)]">The solution</h3>
+        <div className="mb-3 flex flex-wrap gap-2">
           {solutionSans.map((san, idx) => (
             <button
               key={`${idx}-${san}`}
               type="button"
+              aria-pressed={replayStep === idx + 1}
               onClick={() => jumpTo(idx + 1)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                replayStep === idx + 1
-                  ? "bg-[var(--ink-gold)] text-[var(--ink-warm-accent)]"
-                  : "bg-[var(--clay-bg)] text-[var(--ink-light)] hover:bg-[var(--clay-bg-raised)]"
-              }`}
+              className="clay-chip min-h-[44px] px-3.5 text-sm font-bold"
             >
               {idx + 1}. {san}
             </button>
           ))}
         </div>
-
-        <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => jumpTo(0)}
-            disabled={replayStep === 0}
-            className="p-2 rounded-xl bg-[var(--clay-bg)] text-[var(--ink-light)] disabled:opacity-40 cursor-pointer"
-            aria-label="Start of solution"
-          >
-            <ChevronsLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpTo(replayStep - 1)}
-            disabled={replayStep === 0}
-            className="p-2 rounded-xl bg-[var(--clay-bg)] text-[var(--ink-light)] disabled:opacity-40 cursor-pointer"
-            aria-label="Previous move"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpTo(replayStep + 1)}
-            disabled={replayStep >= timeline.length - 1}
-            className="p-2 rounded-xl bg-[var(--clay-bg)] text-[var(--ink-light)] disabled:opacity-40 cursor-pointer"
-            aria-label="Next move"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpTo(timeline.length - 1)}
-            disabled={replayStep >= timeline.length - 1}
-            className="p-2 rounded-xl bg-[var(--clay-bg)] text-[var(--ink-light)] disabled:opacity-40 cursor-pointer"
-            aria-label="End of solution"
-          >
-            <ChevronsRight className="w-4 h-4" />
-          </button>
+        <div className="flex gap-2.5">
+          {steps.map(({ label, to, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              onClick={() => jumpTo(to)}
+              disabled={to < 0 || to >= timeline.length || to === replayStep}
+              className="clay-stepper flex items-center justify-center disabled:opacity-40"
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* D. Learning & Improvement */}
-      <div className="p-4 rounded-2xl bg-[var(--clay-bg-surface)] border border-[var(--ink-gold)]/30 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-black text-[var(--ink-light)]">
-            <GraduationCap className="w-4 h-4 text-[var(--ink-gold)]" aria-hidden="true" />
-            <span>Learning &amp; Improvement</span>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--clay-bg)] text-[var(--ink-gold)]">
-            <Lightbulb className="w-3 h-3" aria-hidden="true" />
-            Focus: {practiceFocus}
-          </span>
+      {recordedMoves.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-base font-black text-[var(--mk-ink)]">Your moves</h3>
+          <ol className="max-h-64 overflow-y-auto pr-1">
+            {recordedMoves.map((m, idx) => {
+              const verdict = VERDICTS[m.classification];
+              return (
+                <li key={`${idx}-${m.uci}`} className="mk-rule py-3 first:border-t-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-black text-[var(--mk-ink)]">{m.san}</span>
+                    <span className={`camp-badge !normal-case !tracking-normal ${verdict.badge}`}>{verdict.label}</span>
+                  </div>
+                  <p className="mt-1 text-sm leading-snug text-[var(--mk-ink-soft)]">{m.explanation}</p>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <p className="text-xs text-[var(--ink-dark-muted)] leading-relaxed font-medium">
-          {summaryText}
-        </p>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

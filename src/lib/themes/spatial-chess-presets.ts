@@ -286,7 +286,7 @@ export const SPATIAL_THEME_PRESETS: Record<SpatialThemeId, SpatialThemePreset> =
         label: "Rain on glass",
         headline: "Calm in the evening",
         emphasis: "Rain.",
-        lead: "Deep pine slate and warm streetlamp water ripples. Scroll to watch the storm open.",
+        lead: "Wet leaves, warm lantern light, and rain on dark stone. Scroll to watch the storm open.",
         ctaLabel: "Spar vs Bot",
         ctaHref: "/play?mode=bot",
       },

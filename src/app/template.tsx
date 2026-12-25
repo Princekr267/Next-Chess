@@ -20,9 +20,9 @@ export default function Template({ children }: { children: ReactNode }) {
 
   return (
     <m.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: MOTION_DURATIONS.normal, ease: MOTION_EASE.standard }}
+      transition={{ duration: MOTION_DURATIONS.slow, ease: MOTION_EASE.standard }}
       transformTemplate={(_, generated) =>
         generated === "none" ||
         generated === "translateY(0px)" ||

@@ -9,6 +9,7 @@
 .play-hub-shell {
   --ph-accent: var(--accent-brand, #c97d10);
   --ph-accent-ink: #1a1108;
+  --ph-accent-fill: linear-gradient(170deg, color-mix(in oklch, var(--ph-accent) 72%, white), var(--ph-accent) 58%, color-mix(in oklch, var(--ph-accent) 90%, black));
   --ph-ink: var(--ink-light, #fdf3e3);
   --ph-muted: var(--ink-dark-muted, #cbb493);
   --ph-console-top: #3e2b19;
@@ -45,8 +46,8 @@
 /* Frost: ice slabs + cool slate shadow + warm lamp amber accent */
 :root[data-theme="frost"] .play-hub-shell,
 :root[data-winter-theme="true"] .play-hub-shell {
-  --ph-accent: #f5e4b0;
-  --ph-accent-ink: #132029;
+  --ph-accent: #a9d2e7;
+  --ph-accent-ink: #0f2532;
   --ph-ink: #eef4f8;
   --ph-muted: #bdd0dd;
   --ph-console-top: #2c404e;
@@ -92,6 +93,9 @@
   --ph-hi: rgba(255, 255, 255, 0.85);
 }
 
+/* This line sits on open sky, where the muted ink is too weak over clouds. */
+:root[data-theme="summer"] .play-hub-shell > header p { color: var(--ph-ink); }
+
 /* Solstice (night): matte dark coastal ceramic */
 :root[data-theme="summer"][data-sun-night="true"] .play-hub-shell {
   --ph-accent: #ff816d;
@@ -108,44 +112,35 @@
   --ph-hi: rgba(158, 195, 220, 0.16);
 }
 
-/* Raised tactile clay mode tabs (horizontal scroll-snap on mobile; vertical rail on desktop) */
+/* Raised tactile clay mode tabs (two by two on a phone, a vertical rail on desktop) */
 .play-hub-tabs {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 0.25rem 0.15rem 0.65rem;
-  scrollbar-width: thin;
 }
 
 @media (min-width: 768px) {
   .play-hub-tabs {
-    flex-direction: column;
-    overflow-x: visible;
-    scroll-snap-type: none;
-    padding: 0;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
   }
 }
 
 .play-tab-btn {
-  flex: 0 0 auto;
-  min-width: 140px;
+  min-width: 0;
   min-height: 54px;
-  scroll-snap-align: start;
   padding: 0.75rem 1rem;
   border-radius: 16px;
   border: 1px solid var(--ph-border);
   background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
   color: var(--ph-ink);
-  display: flex;
+  /* Equal side columns keep the name in the middle, whatever the number. */
+  display: grid;
+  grid-template-columns: 1.2rem 1fr 1.2rem;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.65rem;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   box-shadow:
     0 8px 16px -6px var(--ph-shadow),
@@ -172,7 +167,7 @@
 }
 
 .play-tab-btn[aria-selected="true"] {
-  background: var(--ph-accent);
+  background: var(--ph-accent-fill);
   color: var(--ph-accent-ink);
   border-color: var(--ph-accent);
   box-shadow:
@@ -191,10 +186,11 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
   font-weight: 800;
-  opacity: 0.72;
+  opacity: 0.92;
 }
 
-/* Single raised clay "console" surface per tab */
+/* Single raised clay "console" surface per tab, with the season on its edges */
+.play-console-frame { position: relative; isolation: isolate; min-width: 0; }
 .play-console {
   border-radius: 26px;
   padding: 1.1rem;
@@ -269,7 +265,7 @@
 }
 
 .play-seg-btn[aria-pressed="true"] {
-  background: var(--ph-accent);
+  background: var(--ph-accent-fill);
   color: var(--ph-accent-ink);
   border-color: var(--ph-accent);
   box-shadow:
@@ -284,7 +280,7 @@
   padding: 0.85rem 1.75rem;
   border-radius: 16px;
   border: 0;
-  background: var(--ph-accent);
+  background: var(--ph-accent-fill);
   color: var(--ph-accent-ink);
   font-size: 15px;
   font-weight: 900;
@@ -389,8 +385,11 @@
   box-shadow: 0 10px 20px -8px var(--ph-shadow);
 }
 
+/* Outlined, so a piece reads on squares of its own colour. */
 .play-mini-piece {
-  font-size: 12px;
+  font-size: 14px;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.6px var(--piece-line);
   line-height: 1;
   display: inline-block;
   user-select: none;
@@ -434,7 +433,7 @@
 }
 
 .play-meter-bar[data-active="true"] {
-  background: var(--ph-accent);
+  background: var(--ph-accent-fill);
   border-color: var(--ph-accent);
   opacity: 1;
   box-shadow: 0 6px 14px -4px var(--ph-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.36);
@@ -475,8 +474,8 @@
 /* Tactile Play Hub entrance & selection transitions (compositor-only) */
 @keyframes playPanelEnter {
   from {
-    opacity: 0.65;
-    transform: translate3d(0, 10px, 0) scale(0.992);
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
   }
   to {
     opacity: 1;
@@ -495,12 +494,17 @@
   }
 }
 
+/* A chosen button gives under the finger and comes back. */
+@keyframes playPressSettle {
+  40% { transform: scale(0.965); }
+}
+
 .play-console-enter {
-  animation: playPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPanelEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .play-well-enter {
-  animation: playPanelEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPanelEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .play-room-tile {
@@ -508,7 +512,7 @@
 }
 
 .play-seg-btn[aria-pressed="true"] {
-  animation: playPanelEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPressSettle 240ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

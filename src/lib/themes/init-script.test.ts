@@ -52,7 +52,7 @@ describe("THEMES-v2 T5 / Roster pre-paint init script", () => {
     ).toBe("#1e2b36");
   });
 
-  it("applies Monsoon during Jul 1 .. Sep 30 and Hearth during gaps", () => {
+  it("applies Verdant (id monsoon) during Jul 1 .. Sep 30 and Hearth during gaps", () => {
     vi.setSystemTime(new Date(2026, 7, 10, 12, 0, 0));
     runInitScript();
     expect(document.documentElement.dataset.theme).toBe("monsoon");
