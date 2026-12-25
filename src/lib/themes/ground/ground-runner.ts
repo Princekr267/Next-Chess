@@ -1,11 +1,11 @@
 /**
  * Runs one full-width fragment shader as a footer's ground: sizing, a 30 fps
  * loop that can hold a still picture, and clean-up. The pond (Verdant) and the
- * frozen lake (Frost) each bring a shader and their own moving values.
+ * snowfield (Frost) each bring a shader and their own moving values.
  */
 const FRAME_MS = 1000 / 30;
-/** Water and ice are soft, so extra pixels only cost battery. */
-const MAX_RATIO = 1;
+/** Water is soft, so extra pixels only cost battery. */
+const DEFAULT_MAX_RATIO = 1;
 const PHONE_PX = 640;
 const PHONE_SCALE = 0.72;
 
@@ -25,6 +25,8 @@ export type GroundUniform = number | readonly [number, number, number] | Float32
 
 export interface GroundScene {
   fragment: string;
+  /** Device px per css px to draw at most. */
+  maxRatio?: number;
   /** Moves the scene on by `dt` seconds. */
   step: (dt: number) => void;
   /** Values for this frame, by uniform name. A Float32Array is a list of vec4. */
@@ -128,7 +130,7 @@ export function createGroundRunner(
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
+    const ratio = Math.min(scene.maxRatio ?? DEFAULT_MAX_RATIO, window.devicePixelRatio || 1);
     const layout = readLayout();
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);

@@ -1,3 +1,4 @@
+import { FOOTER_SKYLINE } from "./snow-drift";
 import {
   computeGroundY,
   createEnv,
@@ -5,6 +6,7 @@ import {
   createParticles,
   createRandom,
   glintAlpha,
+  groundYAt,
   INITIAL_QUALITY,
   isInClearColumn,
   naturalWind,
@@ -222,7 +224,7 @@ export function createWeatherEngine(
   let covered = false;
   let blocked = false;
   let footerVisible = false;
-  /** The pond and the lake take what falls on them, so nothing piles up at their far edge. */
+  /** The pond takes what falls on it, so nothing piles up at its far edge. */
   let overScene = false;
   let quality = INITIAL_QUALITY;
   let avgStepMs = 0;
@@ -234,6 +236,23 @@ export function createWeatherEngine(
     const footerTop = footer && footerVisible ? footer.getBoundingClientRect().top : null;
     env.groundY = computeGroundY(height, footerTop);
     env.groundIsFooter = footerTop !== null && footerTop < height;
+
+    // Frost's drift is uneven: flakes settle on its ridge instead of a line.
+    env.surface = null;
+    const drift = isRain || !footerVisible ? null : document.querySelector("[data-snow-surface]");
+    if (drift) {
+      const box = drift.getBoundingClientRect();
+      if (box.width > 0) {
+        env.groundY = height;
+        env.surface = {
+          left: box.left,
+          width: box.width,
+          base: box.bottom,
+          height: box.height,
+          profile: FOOTER_SKYLINE,
+        };
+      }
+    }
 
     overScene = footerVisible && document.querySelector("[data-ground-scene]") !== null;
 
@@ -409,7 +428,7 @@ export function createWeatherEngine(
       fxAge[i] += dt;
       const t = Math.min(1, fxAge[i] / life);
       const x = fxX[i];
-      const y = env.groundY;
+      const y = groundYAt(env, x);
       const k = SPLASH_SCALE[fxDepth[i]];
       const strength = SPLASH_ALPHA[fxDepth[i]];
       if (isRain) {
