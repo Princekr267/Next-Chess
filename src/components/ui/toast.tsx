@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { isMotionAllowed } from "@/lib/motion";
 import { useSound } from "@/components/audio/AudioProvider";
 import { OverlayToastRegion } from "@/components/ui/OverlayPortal";
 
@@ -110,14 +111,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const counterRef = useRef(0);
 
+  /** Slides the toast away and closes the gap it leaves, then drops it. */
+  const remove = useCallback((id: string) => {
+    const drop = () => setToasts((prev) => prev.filter((t) => t.id !== id));
+    const el = document.getElementById(id);
+    if (!el || !isMotionAllowed()) {
+      drop();
+      return;
+    }
+    el.animate(
+      [
+        { opacity: 1, transform: "none", marginBottom: "0px" },
+        { opacity: 0, transform: "translate3d(28px, 0, 0) scale(0.97)", marginBottom: "0px", offset: 0.6 },
+        { opacity: 0, transform: "translate3d(28px, 0, 0) scale(0.97)", marginBottom: `${-el.offsetHeight - 10}px` },
+      ],
+      { duration: 300, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
+    ).finished.then(drop, drop);
+  }, []);
+
   const dismiss = useCallback((id: string) => {
     const timer = timersRef.current.get(id);
     if (timer) {
       clearTimeout(timer);
       timersRef.current.delete(id);
     }
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+    remove(id);
+  }, [remove]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -157,14 +176,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       if (durationMs > 0) {
         const timer = setTimeout(() => {
           timersRef.current.delete(id);
-          setToasts((prev) => prev.filter((t) => t.id !== id));
+          remove(id);
         }, durationMs);
         timersRef.current.set(id, timer);
       }
 
       return id;
     },
-    [playSound],
+    [playSound, remove],
   );
 
   const value = useMemo<ToastContextValue>(
@@ -195,6 +214,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={item.id}
+              id={item.id}
               role={item.variant === "error" ? "alert" : "status"}
               style={meta.surfaceStyle}
               className={`clay-toast-enter clay-toast-surface pointer-events-auto rounded-[20px] px-4 py-3 flex items-start gap-3 ${meta.textClass}`}

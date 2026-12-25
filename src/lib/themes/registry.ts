@@ -149,7 +149,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     fx: ["monsoon-meta", "monsoon-rain"],
     soundPack: "monsoon",
     soundBrief: THEME_SOUND_BRIEFS.monsoon,
-    audio: { packId: "monsoon", label: "Rain, Thunder & Lo-Fi Rhodes" },
+    audio: { packId: "monsoon", label: "Kalimba, Rain & Thunder" },
     voice: THEME_VOICES.monsoon,
     motion: {
       character: "weighted-and-damp",

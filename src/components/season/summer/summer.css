@@ -282,7 +282,7 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 5.25rem 24px 3.25rem;
+  padding: clamp(6.5rem, 14svh, 7.5rem) 24px 3.25rem;
   pointer-events: none;
 }
 
@@ -848,7 +848,7 @@
 
 @media (max-width: 900px) {
   .summer-overlay {
-    padding: 4.85rem 16px 3rem;
+    padding: clamp(6.5rem, 14svh, 7.5rem) 16px 3rem;
   }
   .summer-hero-h1 {
     font-size: clamp(28px, 8.2vw, 42px);

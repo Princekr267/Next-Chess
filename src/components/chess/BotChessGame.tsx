@@ -150,6 +150,7 @@ export function BotChessGame({
 
   // Match persistence
   const savedRef = useRef(false);
+  const [savedMatchId, setSavedMatchId] = useState<number | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   // Capture summary & opening book (lazy chunk loaded after first move)
@@ -280,6 +281,10 @@ export function BotChessGame({
           }),
         });
         if (!res.ok) throw new Error("Failed to save match");
+        const data = (await res.json().catch(() => null)) as { match?: { id?: number } } | null;
+        // A new game may have started while this one was saving.
+        if (!savedRef.current) return;
+        setSavedMatchId(data?.match?.id ?? null);
         setSaveStatus("saved");
       } catch (err) {
         console.error("Failed to save bot match:", err);
@@ -438,6 +443,7 @@ export function BotChessGame({
     setConfirmResign(false);
     setConfirmExit(false);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     if (engineStatus === "ready") {
       setEngineError(null);
@@ -951,6 +957,10 @@ export function BotChessGame({
                   playerColor={playerColor}
                   playerName={playerName}
                   opponentName={botName}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={outcome?.result}
+                  resultReason={deriveClientReasonCode(game, { resigned })}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -1297,6 +1307,10 @@ export function BotChessGame({
           playerColor={playerColor}
           playerName={playerName}
           opponentName={botName}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={outcome?.result}
+          resultReason={deriveClientReasonCode(game, { resigned })}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

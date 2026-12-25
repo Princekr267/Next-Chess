@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { savedPuzzles } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPuzzleById } from "@/lib/puzzles/catalog";
 
 export const runtime = "nodejs";
@@ -22,6 +23,11 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   if (!session) {
     return jsonError(401, "Not signed in");
   }
+
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.puzzlesWrite);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
+    }
 
   const parsed = await readJson(req, toggleSavedSchema);
   if (!parsed.ok) return parsed.response;

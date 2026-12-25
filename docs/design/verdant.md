@@ -8,7 +8,7 @@ A chessboard in a garden at dusk, framed by wet leaves and lit by one paper lant
 ## Signature moments
 1. **Rain garden hero:** the 3D board stands between three depths of leaves, with the lantern hanging top right. No decorative lettering.
 2. **Lantern light:** warm radial glows, three light shafts, lit leaf rims, and raindrops that brighten as they pass.
-3. **Living weather:** rain falls in three depths on every page and lands on the wet-stone footer. Near leaves bend from the pointer and dip when a drop lands. Thunder is rare, soft and optional.
+3. **Living weather:** rain falls in three depths on every page and lands on the pond in the footer. Near leaves bend from the pointer and dip when a drop lands. Thunder is rare, soft and optional.
 
 ## Palette (6 named colours)
 | Name | Value | Role |
@@ -26,7 +26,7 @@ A chessboard in a garden at dusk, framed by wet leaves and lit by one paper lant
 ## Motion limits
 - Leaf sway ±1.5°, lantern sway ±1.6°, flicker at most 8%. Only transform and opacity animate.
 - Near leaves: critically damped springs, at most 9° and 14 px.
-- Thunder: 16 to 44 s apart (first after 8 to 15 s), at most 2 pulses, sky light up to 0.28. A branching bolt crosses the screen in front of the page. While a board is on the page there is no bolt and the light stays at 0.08.
+- Thunder: 16 to 44 s apart (first after 8 to 15 s), at most 2 pulses, sky light up to 0.28 (0.08 on `/play`). A faint, far-off bolt glows behind the leaves, never in front of the page. These are the values for Steady rain; Heavy and Storm shorten the gap, Drizzle and Light have no thunder.
 
 | Setting | Leaves and lantern | Rain | Thunder |
 | :--- | :--- | :--- | :--- |

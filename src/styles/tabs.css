@@ -1,0 +1,93 @@
+/* ==========================================================================
+   ACTIVE TABS: each theme rests its own piece of material on the chosen tab.
+   Hearth: plain honey clay. Frost: a chip of lake ice. Verdant: a raindrop.
+   Solstice: a lagoon bubble, moonlit after dark.
+   Used by SlidingSelector (nav, tabs, chips), the Play tabs and the phone menu.
+   Sliding choices in slider material (.themed-switch) keep their own capsule.
+   ========================================================================== */
+
+:root {
+  --drop-ink: #2c1804;
+  --drop-face: linear-gradient(172deg, #e9bf72 0%, #d9a652 100%);
+  --drop-shade: 0 3px 6px -3px rgba(10, 5, 1, 0.6);
+  --drop-bead: none;
+  --drop-round: 16px;
+}
+:root[data-theme="frost"] {
+  --drop-ink: #0f2532;
+  --drop-face: linear-gradient(112deg, transparent 0 30%, rgba(255, 255, 255, 0.85) 30.5% 32%, transparent 33% 71%, rgba(255, 255, 255, 0.6) 71.5% 72.5%, transparent 73%), linear-gradient(170deg, #f6fcff 0%, #cfe6f2 48%, #a5cde1 100%);
+  --drop-shade: 0 7px 12px -5px rgba(4, 11, 17, 0.7), inset 0 2px 1px #ffffff, inset 0 -3px 5px rgba(58, 122, 156, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  /* Air caught in the ice */
+  --drop-bead: radial-gradient(circle at 30% 34%, #ffffff 0 16%, rgba(90, 150, 180, 0.5) 20%, transparent 25%), radial-gradient(circle at 68% 66%, #ffffff 0 10%, rgba(90, 150, 180, 0.45) 13%, transparent 17%);
+  --drop-round: 15px 9px 17px 11px;
+  --drop-bead-y: 2px;
+}
+:root[data-theme="monsoon"] {
+  --drop-ink: #fff4d2;
+  --drop-face: radial-gradient(80% 62% at 60% 114%, rgba(176, 232, 200, 0.55) 0%, transparent 72%), linear-gradient(174deg, #3d785b 0%, #2c6147 44%, #21503a 100%);
+  --drop-shade: 0 8px 12px -5px rgba(2, 9, 5, 0.8), inset 0 1.5px 1px rgba(226, 255, 240, 0.55), inset 0 -2px 3px rgba(190, 240, 214, 0.5), inset 0 0 0 1px rgba(206, 244, 224, 0.2);
+  --drop-bead: radial-gradient(closest-side, #ffffff 0 34%, rgba(214, 244, 228, 0.8) 56%, transparent 72%);
+  --drop-round: 26px 30px 28px 24px / 60% 66% 34% 40%;
+}
+:root[data-theme="summer"] {
+  --drop-ink: #0b3040;
+  --drop-face: radial-gradient(80% 66% at 62% 112%, rgba(255, 246, 206, 0.85) 0%, transparent 72%), linear-gradient(174deg, #a3ecea 0%, #6fd6d8 48%, #4fc3c8 100%);
+  --drop-shade: 0 7px 12px -5px rgba(11, 60, 72, 0.5), inset 0 2px 1px rgba(255, 255, 255, 0.9), inset 0 -2px 3px rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(14, 124, 134, 0.3);
+  --drop-bead: radial-gradient(closest-side, #ffffff 0 38%, rgba(255, 255, 255, 0.6) 56%, transparent 72%);
+  --drop-round: 26px 26px 26px 26px / 54% 54% 46% 46%;
+}
+:root[data-theme="summer"][data-sun-night="true"] {
+  --drop-ink: #0b1924;
+  --drop-face: radial-gradient(80% 66% at 62% 112%, rgba(255, 255, 255, 0.6) 0%, transparent 72%), linear-gradient(174deg, #dbeaf5 0%, #a9c8dc 48%, #86aec7 100%);
+  --drop-shade: 0 7px 12px -5px rgba(1, 6, 11, 0.8), inset 0 2px 1px #ffffff, inset 0 -2px 3px rgba(255, 255, 255, 0.4);
+}
+
+html:root .sliding-selector:not(.themed-switch) {
+  /* Read by the pill and by the highlight shown before it is measured */
+  --slide-pill-bg: var(--drop-face);
+  --slide-pill-nav-bg: var(--drop-face);
+  --slide-pill-shadow: var(--drop-shade);
+  --slide-pill-nav-shadow: var(--drop-shade);
+}
+html:root .sliding-selector:not(.themed-switch) > .sliding-indicator { --ind-radius: var(--drop-round); }
+/* Chips can be tall cards, where a drop shape would cut into the content */
+html:root .sliding-selector[data-variant="chips"]:not(.themed-switch) > .sliding-indicator { --ind-radius: var(--mk-radius); }
+
+/* On the Play tabs the piece glides over the buttons, and the label stays on top. */
+.play-hub-tabs { position: relative; }
+.play-hub-tabs > .sliding-indicator { z-index: 1; }
+.play-hub-tabs[data-slide-ready="true"] { --slide-pill-duration: 420ms; }
+.play-tab-btn > span { position: relative; z-index: 2; }
+html:root .play-hub-tabs[data-slide-positioned="true"] .play-tab-btn[aria-selected="true"] { background: transparent; box-shadow: none; transform: none; transition: color 200ms ease; }
+.play-hub-tabs[data-slide-positioned="true"] .play-tab-btn[aria-selected="true"]::before { content: none; }
+
+html:root .play-tab-btn[aria-selected="true"] {
+  position: static;
+  border-radius: var(--drop-round);
+  background: var(--drop-face);
+  color: var(--drop-ink);
+  box-shadow: var(--drop-shade);
+}
+.drop-pill { position: relative; border-radius: var(--drop-round) !important; background: var(--drop-face); box-shadow: var(--drop-shade); }
+
+/* The caught light, on the rim so it stays clear of icons and labels */
+.sliding-selector:not(.themed-switch) > .sliding-indicator::before,
+.play-hub-tabs:not([data-slide-positioned="true"]) .play-tab-btn[aria-selected="true"]::before,
+.drop-pill::before {
+  content: "";
+  position: absolute;
+  top: var(--drop-bead-y, -3px);
+  left: min(20%, 40px);
+  width: 14px;
+  height: 12px;
+  background: var(--drop-bead);
+  pointer-events: none;
+}
+
+html:root .sliding-selector:not(.themed-switch) [data-slide-active="true"]:not([data-slide-tone="dark"]),
+html:root .sliding-selector:not(.themed-switch) [data-slide-active="true"]:not([data-slide-tone="dark"]) :is(span, p, div, svg):not([style]),
+html:root .drop-pill, html:root .drop-pill span { color: var(--drop-ink) !important; }
+
+@media (forced-colors: active) {
+  .play-tab-btn[aria-selected="true"], .drop-pill, .sliding-selector [data-slide-active="true"] { outline: 2px solid; outline-offset: -2px; }
+}

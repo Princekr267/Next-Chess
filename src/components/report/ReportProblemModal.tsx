@@ -301,8 +301,6 @@ export function ReportProblemModal({
     }
   };
 
-  if (!isOpen) return null;
-
   const mailtoHref = `mailto:?subject=${encodeURIComponent(
     `[Next-Chess][${category}] ${title.trim() || "Report"}`,
   )}&body=${encodeURIComponent(formatPlainFallbackText())}`;
@@ -313,7 +311,7 @@ export function ReportProblemModal({
       onClose={handleClose}
       ariaLabelledBy="report-modal-title"
       initialFocusRef={closeBtnRef}
-      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4"
     >
       <div
         onPaste={handlePaste}

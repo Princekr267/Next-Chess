@@ -221,12 +221,12 @@ export function CoachPanel({
         <p className="text-sm font-black text-amber-100">
           {!isSignedIn
             ? "Sign in to use the coach"
-            : "Save this match from History to use the AI coach"}
+            : "This game is not in your history yet"}
         </p>
         <p className="text-xs text-slate-300 leading-relaxed">
           {!isSignedIn
             ? "Guests can analyze games freely with Stockfish, while AI Coach explanations require a signed-in account and saved game."
-            : "Replay and analyze completed saved games from History to unlock AI Coach reports."}
+            : "The coach explains games saved to your account. This one is still being saved, or saving it failed."}
         </p>
         {templateFallback && (
           <div className="mt-2 rounded-xl p-3 bg-[var(--surface-panel-dark)] border border-amber-900/35 text-left space-y-2">

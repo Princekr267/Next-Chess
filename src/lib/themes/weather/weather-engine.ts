@@ -1,4 +1,3 @@
-import { FOOTER_SKYLINE } from "./snow-drift";
 import {
   computeGroundY,
   createEnv,
@@ -6,7 +5,6 @@ import {
   createParticles,
   createRandom,
   glintAlpha,
-  groundYAt,
   INITIAL_QUALITY,
   isInClearColumn,
   naturalWind,
@@ -17,9 +15,11 @@ import {
   snowDriftWind,
   stepParticles,
   WEATHER_PRESETS,
+  WIND_MAX,
   windFromScroll,
   type WeatherKind,
 } from "./weather-core";
+import { MAX_RAIN_DENSITY, type RainLook } from "./storm";
 import { getWeatherCompanions } from "./weather-companions";
 
 /** Fraction-of-viewport light source that warms nearby raindrops. */
@@ -34,15 +34,21 @@ export interface WeatherEngineOptions {
   /** `/play`: lower density, and the board column stays clear. */
   gameRoute: boolean;
   light?: WeatherLight | null;
+  /** How hard it rains at first; `setRain` changes it later. */
+  rain?: RainLook;
 }
 
 export interface WeatherEngineHandle {
+  /** Eases the running rain to a new strength. */
+  setRain: (look: RainLook) => void;
   dispose: () => void;
 }
 
 const MIN_FRAME_MS = 1000 / 45;
 const GEOMETRY_POLL_MS = 1000;
 const POINTER_IDLE_MS = 900;
+/** How quickly rain follows the slider (1/s). */
+const RAIN_SETTLE = 1.8;
 const BOARD_MARGIN_PX = 20;
 const MIN_FREE_WIDTH_PX = 96;
 const EFFECT_SLOTS = 64;
@@ -159,11 +165,18 @@ export function createWeatherEngine(
   options: WeatherEngineOptions,
 ): WeatherEngineHandle {
   const maybeCtx = canvas.getContext("2d");
-  if (!maybeCtx) return { dispose: () => {} };
+  if (!maybeCtx) return { setRain: () => {}, dispose: () => {} };
   const ctx = maybeCtx;
 
-  const preset = WEATHER_PRESETS[options.kind];
-  const isRain = preset.kind === "rain";
+  const base = WEATHER_PRESETS[options.kind];
+  const isRain = base.kind === "rain";
+  const fallSpeed: [number, number, number] = [...base.fallSpeed];
+  // Rain keeps room for a downpour, and its fall speed follows the slider.
+  const preset = isRain
+    ? { ...base, fallSpeed, maxParticles: Math.round(base.maxParticles * MAX_RAIN_DENSITY) }
+    : base;
+  let rainTarget: RainLook = options.rain ?? { density: 1, fall: 1, wind: 1 };
+  const rain = { ...rainTarget };
   const life = EFFECT_LIFE[preset.kind];
   const coarse =
     typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
@@ -209,6 +222,8 @@ export function createWeatherEngine(
   let covered = false;
   let blocked = false;
   let footerVisible = false;
+  /** The pond and the lake take what falls on them, so nothing piles up at their far edge. */
+  let overScene = false;
   let quality = INITIAL_QUALITY;
   let avgStepMs = 0;
   let scrollWind = 0;
@@ -220,22 +235,7 @@ export function createWeatherEngine(
     env.groundY = computeGroundY(height, footerTop);
     env.groundIsFooter = footerTop !== null && footerTop < height;
 
-    // Frost's drift is uneven: flakes settle on its ridge instead of a line.
-    env.surface = null;
-    const drift = isRain || !footerVisible ? null : document.querySelector("[data-snow-surface]");
-    if (drift) {
-      const box = drift.getBoundingClientRect();
-      if (box.width > 0) {
-        env.groundY = height;
-        env.surface = {
-          left: box.left,
-          width: box.width,
-          base: box.bottom,
-          height: box.height,
-          profile: FOOTER_SKYLINE,
-        };
-      }
-    }
+    overScene = footerVisible && document.querySelector("[data-ground-scene]") !== null;
 
     // Fully hidden behind Focus mode. The 3D hero is see-through.
     covered = document.querySelector(".focus-stage") !== null;
@@ -409,7 +409,7 @@ export function createWeatherEngine(
       fxAge[i] += dt;
       const t = Math.min(1, fxAge[i] / life);
       const x = fxX[i];
-      const y = groundYAt(env, x);
+      const y = env.groundY;
       const k = SPLASH_SCALE[fxDepth[i]];
       const strength = SPLASH_ALPHA[fxDepth[i]];
       if (isRain) {
@@ -460,7 +460,16 @@ export function createWeatherEngine(
     const dt = Math.min(0.05, elapsed / 1000);
     env.timeSec += dt;
     scrollWind = windFromScroll(scrollWind, scrollDelta / dt, dt);
-    env.wind = scrollWind + (isRain ? naturalWind(env.timeSec) : snowDriftWind(env.timeSec));
+    if (isRain) {
+      const settle = 1 - Math.exp(-RAIN_SETTLE * dt);
+      rain.density += (rainTarget.density - rain.density) * settle;
+      rain.fall += (rainTarget.fall - rain.fall) * settle;
+      rain.wind += (rainTarget.wind - rain.wind) * settle;
+      for (let band = 0; band < 3; band += 1) fallSpeed[band] = base.fallSpeed[band] * rain.fall;
+      env.wind = scrollWind + Math.max(-WIND_MAX, Math.min(WIND_MAX, naturalWind(env.timeSec) * rain.wind));
+    } else {
+      env.wind = scrollWind + snowDriftWind(env.timeSec);
+    }
     scrollDelta = 0;
 
     const active = now - lastInputAt < POINTER_IDLE_MS;
@@ -486,11 +495,12 @@ export function createWeatherEngine(
       return;
     }
 
-    const count = particleCount(preset, {
+    const calm = particleCount(base, {
       mobile: coarse || env.width < 768,
       game: options.gameRoute,
       quality: quality.level,
     });
+    const count = isRain ? Math.round(calm * rain.density) : calm;
 
     const started = performance.now();
     stepParticles(buf, count, dt, preset, env, rand, onLand);
@@ -501,7 +511,7 @@ export function createWeatherEngine(
       drawSnow(count);
       drawGlints(count);
     }
-    drawLandings(dt);
+    if (!overScene) drawLandings(dt);
     ctx.globalAlpha = 1;
     cleared = false;
     avgStepMs += (performance.now() - started - avgStepMs) * 0.1;
@@ -511,6 +521,9 @@ export function createWeatherEngine(
 
   let disposed = false;
   return {
+    setRain: (look) => {
+      rainTarget = look;
+    },
     dispose: () => {
       if (disposed) return;
       disposed = true;

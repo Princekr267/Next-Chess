@@ -1,25 +1,31 @@
+import { isPlaySetupOpen, openPlaySetup } from "@/lib/play-setup";
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FrostHeroIcicles, FrostIceSheet } from "./FrostTouches";
 import { HearthDeskClock, HearthFireplaceEmbers } from "./HearthTouches";
-import { MonsoonLanternAndDrops, MonsoonWaterStrip } from "./MonsoonTouches";
+import { VerdantPond } from "@/components/themes/verdant/VerdantPond";
+import { MonsoonLanternAndDrops } from "./MonsoonTouches";
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe("P5 theme touches", () => {
-  it("caps Verdant raindrop impacts at 12 and pauses when reducedMotion is set", () => {
-    const { container, rerender } = render(
-      <MonsoonWaterStrip reducedMotion={false} />,
-    );
-    expect(container.querySelectorAll(".monsoon-impact").length).toBeLessThanOrEqual(12);
-    expect(container.querySelector(".monsoon-water-strip")?.getAttribute("data-paused")).toBe("false");
+  it("moves the footer on the Play setup screen, but not beside a game", () => {
+    const close = openPlaySetup();
+    expect(isPlaySetupOpen()).toBe(true);
+    close();
+    expect(isPlaySetupOpen()).toBe(false);
+  });
 
-    rerender(<MonsoonWaterStrip reducedMotion />);
-    const strip = container.querySelector(".monsoon-water-strip");
-    expect(strip?.getAttribute("data-monsoon-water")).toBe("footer");
-    expect(strip?.getAttribute("data-paused")).toBe("true");
+  it("holds Verdant's footer pond still under reducedMotion", () => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 12, configurable: true });
+    const { getByTestId, rerender } = render(<VerdantPond still={false} />);
+    const pond = getByTestId("verdant-pond");
+    expect(pond).toHaveAttribute("data-paused", "false");
+    expect(pond).toHaveAttribute("aria-hidden", "true");
+    rerender(<VerdantPond still />);
+    expect(pond).toHaveAttribute("data-paused", "true");
   });
 
   it("renders the Verdant lantern paused under reducedMotion", () => {

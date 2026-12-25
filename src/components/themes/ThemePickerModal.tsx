@@ -11,6 +11,7 @@ import type { ThemeId } from "@/lib/themes/types";
 import { useTheme, type ThemeSelectionValue } from "./ThemeProvider";
 import { SunControl } from "./SunControl";
 import { ThemeSceneThumbnail } from "./ThemeSceneThumbnail";
+import { RainControl } from "./verdant/RainControl";
 import { ThunderToggle } from "./verdant/ThunderToggle";
 
 interface ThemePickerModalProps {
@@ -45,8 +46,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
     void import("@/styles/themes/summer.css");
     void import("@/styles/themes/monsoon.css");
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const activeDef = getThemeDefinition(themeId);
   const liveThemes = THEME_LIST.filter((t) => t.status === "live");
@@ -179,6 +178,11 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           />
 
           {themeId === "summer" && <SunControl variant="compact" />}
+          {themeId === "monsoon" && (
+            <div className="clay-raised-sm rain-control-card p-3.5">
+              <RainControl paused={reduceEffects || reduceMotion} />
+            </div>
+          )}
 
           <div className="clay-raised-sm p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">

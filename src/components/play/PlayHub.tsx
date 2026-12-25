@@ -1,7 +1,7 @@
 "use client";
 
 import { ThemeCardScenery } from "@/components/themes/forms/ThemeCard";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -24,6 +24,8 @@ import {
 } from "@/components/chess/OnlineMatchConfigFields";
 import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview";
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
+import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { useSlidingIndicator } from "@/components/ui/SlidingSelector";
 import { useToast } from "@/components/ui/toast";
 import {
   cloneSettings,
@@ -32,6 +34,7 @@ import {
   type SavedPreset,
 } from "@/lib/game-settings";
 import { http } from "@/lib/http";
+import { openPlaySetup } from "@/lib/play-setup";
 import { nextModeIndex, writeLastUsedMode } from "@/lib/modes";
 import {
   DEFAULT_ONLINE_RULES,
@@ -45,6 +48,7 @@ import {
 } from "@/lib/play-hub";
 import { AssistPresetSlider } from "./AssistPresetSlider";
 import { PlayHubPreview } from "./PlayHubPreview";
+import { usePanelSwap } from "./usePanelSwap";
 import "./play-hub.css";
 
 const MatchRulesPreview = dynamic(() => import("@/components/chess/MatchRulesPreview"), {
@@ -56,8 +60,9 @@ const MatchRulesPreview = dynamic(() => import("@/components/chess/MatchRulesPre
   ),
 });
 
+const loadPuzzlePanel = () => import("@/components/puzzles/PuzzlePanel").then((mod) => mod.PuzzlePanel);
 const PuzzlePanel = dynamic(
-  () => import("@/components/puzzles/PuzzlePanel").then((mod) => mod.PuzzlePanel),
+  loadPuzzlePanel,
   {
     ssr: false,
     loading: () => (
@@ -153,6 +158,32 @@ export function PlayHub({
 
   const assistsContentId = useId();
 
+  const activeIndex = Math.max(
+    0,
+    modes.findIndex((m) => m.id === selectedId),
+  );
+  const activeMode = modes[activeIndex] ?? modes[0];
+  const { reduceMotion } = useReduceMotionPreference();
+  const { surfaceRef, bodyRef, ghostRef, capture } = usePanelSwap(activeMode?.id);
+  const { containerRef: tabsRef, indicatorRef } = useSlidingIndicator({
+    activeValue: activeMode?.id ?? null,
+    depsKey: modes.map((m) => m.id).join("|"),
+    reduceMotion,
+  });
+
+  /** Panels travel the way the tab highlight does: down the rail, or across on a phone. */
+  const showMode = (id: string) => {
+    const next = modes.findIndex((m) => m.id === id);
+    if (id === activeMode?.id || next < 0) return;
+    const step = next > activeIndex ? 1 : -1;
+    const isRail = window.matchMedia("(min-width: 768px)").matches;
+    capture(isRail ? { x: 0, y: step } : { x: step, y: 0 });
+    setSelectedId(id);
+  };
+  const showModeEvent = useEffectEvent(showMode);
+
+  useEffect(() => openPlaySetup(), []);
+
   // Sync tab selection from URL hashchanges
   useEffect(() => {
     const sync = () => {
@@ -160,19 +191,13 @@ export function PlayHub({
       if (!h) return;
       const match = modes.find((m) => m.hash === h || m.id === h);
       if (match) {
-        setSelectedId(match.id);
+        showModeEvent(match.id);
         writeLastUsedMode(match.id);
       }
     };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [modes]);
-
-  const activeIndex = Math.max(
-    0,
-    modes.findIndex((m) => m.id === selectedId),
-  );
-  const activeMode = modes[activeIndex] ?? modes[0];
 
   // Prefetch offline board chunk while user configures
   useEffect(() => {
@@ -182,7 +207,7 @@ export function PlayHub({
   }, [activeMode?.id, onPrefetchBoard]);
 
   const selectMode = (id: string, focusTab = false) => {
-    setSelectedId(id);
+    showMode(id);
     setOnlineError(null);
     writeLastUsedMode(id);
     const target = modes.find((m) => m.id === id);
@@ -337,10 +362,18 @@ export function PlayHub({
       <div className="play-hub-layout">
         {/* Vertical mode tabs on desktop; two by two on mobile */}
         <div
+          ref={(node) => {
+            tabsRef.current = node;
+          }}
           role="tablist"
           aria-label="Play modes"
-          className="play-hub-tabs"
+          data-variant="play"
+          data-slide-positioned="false"
+          data-slide-ready="false"
+          data-reduce-motion={reduceMotion ? "true" : "false"}
+          className="play-hub-tabs sliding-selector"
         >
+          <span ref={indicatorRef} aria-hidden="true" data-active="false" className="sliding-indicator" />
           {modes.map((mode, idx) => {
             const isSelected = mode.id === activeMode.id;
             return (
@@ -355,6 +388,9 @@ export function PlayHub({
                 aria-selected={isSelected}
                 aria-controls={`play-panel-${mode.id}`}
                 tabIndex={isSelected ? 0 : -1}
+                data-slide-item="true"
+                data-slide-active={isSelected ? "true" : "false"}
+                onPointerEnter={mode.id === "puzzles" ? () => void loadPuzzlePanel() : undefined}
                 onClick={() => selectMode(mode.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className="play-tab-btn"
@@ -370,12 +406,14 @@ export function PlayHub({
         <div className="play-console-frame">
           <ThemeCardScenery size="console">
             <div
-              key={activeMode.id}
+              ref={surfaceRef}
               id={`play-panel-${activeMode.id}`}
               role="tabpanel"
               aria-labelledby={`play-tab-${activeMode.id}`}
               className="play-console play-console-enter"
             >
+              <div ref={ghostRef} aria-hidden="true" inert className="play-console-ghost" />
+              <div key={activeMode.id} ref={bodyRef} className="play-console-body">
               {isPuzzles ? (
                 <PuzzlePanel />
               ) : (
@@ -613,6 +651,7 @@ export function PlayHub({
                       )}
                     </div>
 
+                    <div key={joinPreview ? "preview" : onlineTab} className="play-well-enter">
                     {onlineTab === "create" ? (
                       <OnlineMatchConfigFields
                         selectedTimeControl={selectedTimeControl}
@@ -651,6 +690,7 @@ export function PlayHub({
                         />
                       </div>
                     )}
+                    </div>
 
                     {onlineError && (
                       <p role="alert" className="text-xs font-bold text-[var(--ink-error)]">
@@ -681,7 +721,7 @@ export function PlayHub({
                   />
                 </button>
                 {assistsOpen && (
-                  <div id={assistsContentId} className="space-y-4 pt-2 play-well-enter">
+                  <div id={assistsContentId} className="space-y-4 pt-2 unfold">
                     <AssistsRulesSection
                       variant={activeMode.id === "bot" ? "bot" : "local"}
                       settings={draft}
@@ -744,6 +784,7 @@ export function PlayHub({
                 )}
               </div>
             )}
+              </div>
             </div>
           </ThemeCardScenery>
         </div>

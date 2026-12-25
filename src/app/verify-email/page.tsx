@@ -5,22 +5,16 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Mail, MailCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { sanitizeNextPath } from "@/lib/online-room-rules";
 import { useToast } from "@/components/ui/toast";
 import { ThemeCard, ThemeCardPage } from "@/components/themes/forms/ThemeCard";
 import { FormAlert, FormHeader } from "@/components/ui/form-kit";
-
-function sanitizeCallbackUrl(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/profile";
-  }
-  return raw;
-}
 
 function VerifyEmailContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const callbackURL = sanitizeCallbackUrl(searchParams.get("callbackURL"));
+  const callbackURL = sanitizeNextPath(searchParams.get("callbackURL"), "/profile");
 
   const [status, setStatus] = useState<"idle" | "verifying" | "verified" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

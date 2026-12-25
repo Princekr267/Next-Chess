@@ -89,7 +89,7 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
 
   if (variant === "mobile") {
     return (
-      <div className="clay-inset rounded-xl p-3 flex flex-col gap-2.5">
+      <div className="rounded-xl bg-[color-mix(in_srgb,var(--ink-light)_7%,transparent)] p-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-light)] flex items-center gap-1.5">
             <NavSoundIcon

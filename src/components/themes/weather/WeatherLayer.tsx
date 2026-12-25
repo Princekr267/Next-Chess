@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { readBrowserPowerSignals, resolvePowerTier } from "@/lib/themes/power-tier";
+import { readStorm, STORM_LEVELS, subscribeStorm } from "@/lib/themes/weather/storm";
 import { isWeatherAllowed, type WeatherKind } from "@/lib/themes/weather/weather-core";
 import { createWeatherEngine, type WeatherLight } from "@/lib/themes/weather/weather-engine";
 import { useOsReducedMotion } from "./useOsReducedMotion";
@@ -47,9 +48,12 @@ export default function WeatherLayer({
       kind,
       gameRoute,
       light: kind === "rain" ? RAIN_LIGHT : null,
+      rain: STORM_LEVELS[readStorm()].rain,
     });
+    const stopStorm = subscribeStorm(() => engine.setRain(STORM_LEVELS[readStorm()].rain));
     root.dataset.weather = kind;
     return () => {
+      stopStorm();
       engine.dispose();
       delete root.dataset.weather;
     };

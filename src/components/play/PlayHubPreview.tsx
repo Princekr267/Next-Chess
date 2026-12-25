@@ -234,7 +234,7 @@ export function PlayHubPreview({
                 onClick={() => onSelectDifficulty?.(id)}
                 data-active={idx <= botIdx ? "true" : "false"}
                 className="play-meter-bar"
-                style={{ height: `${barPcts[idx] ?? 50}%` }}
+                style={{ height: `${barPcts[idx] ?? 50}%`, "--bar": idx } as CSSProperties}
               />
             );
           })}

@@ -312,7 +312,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-[calc(100vh-130px)] px-4 py-8 max-w-5xl mx-auto w-full">
       <header className="mb-10">
-        <h1 className="text-3xl sm:text-4xl font-black text-[var(--ink-light)] tracking-tight clay-fade-in motion-reduce:animate-none">
+        <h1 className="text-3xl sm:text-4xl font-black text-[var(--ink-light)] tracking-tight rise-in">
           Your profile
         </h1>
         <p className="text-sm text-[var(--ink-dark-muted)] mt-1.5 font-medium">
@@ -324,7 +324,7 @@ export default function ProfilePage() {
         {/* Identity */}
         <div className="theme-card-frame lg:col-span-2">
         <ThemeCardScenery size="console">
-          <section aria-label="Your details" className="camp-card-canvas h-full p-6 sm:p-8 clay-fade-in motion-reduce:animate-none">
+          <section aria-label="Your details" className="camp-card-canvas h-full p-6 sm:p-8 rise-in [--rise:70ms]">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <div
                 aria-hidden="true"
@@ -450,7 +450,7 @@ export default function ProfilePage() {
         <section
           aria-label="Rating"
           style={{ animationDelay: "80ms" }}
-          className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 flex flex-col"
+          className="rise-in [--rise:140ms] camp-card-dark p-6 sm:p-8 flex flex-col"
         >
           <h2 className="text-sm font-bold text-[var(--ink-dark-muted)]">Rating</h2>
           <p className="mt-1 text-6xl font-black tracking-tight tabular-nums text-[var(--mk-on-dark)]">{user.rating}</p>
@@ -471,7 +471,7 @@ export default function ProfilePage() {
 
       <section
         style={{ animationDelay: "120ms" }}
-        className="clay-fade-in motion-reduce:animate-none camp-card-dark p-6 sm:p-8 mb-8"
+        className="rise-in [--rise:210ms] camp-card-dark p-6 sm:p-8 mb-8"
       >
         <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

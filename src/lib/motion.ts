@@ -45,3 +45,14 @@ export function applyReduceMotionAttribute(enabled: boolean): void {
     delete document.documentElement.dataset.reduceMotion;
   }
 }
+
+/** True when scripted motion may run: supported here, and not turned off by the player or the system. */
+export function isMotionAllowed(): boolean {
+  if (typeof window === "undefined" || typeof Element.prototype.animate !== "function") return false;
+  const { reduceMotion, reduceEffects } = document.documentElement.dataset;
+  return (
+    reduceMotion !== "true" &&
+    reduceEffects !== "true" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}

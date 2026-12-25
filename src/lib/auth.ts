@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import {
@@ -7,6 +8,9 @@ import {
   buildVerificationEmailHtml,
   sendEmail,
 } from "@/lib/email";
+import { safeText } from "@/lib/schemas/common";
+
+const signUpNameSchema = safeText({ min: 2, max: 50 });
 
 const authBaseURL = (
   process.env.BETTER_AUTH_URL ||
@@ -22,6 +26,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
+    maxPasswordLength: 128,
+    // A reset is how someone takes an account back, so every old session ends.
+    revokeSessionsOnPasswordReset: true,
     async sendResetPassword({ user, url }) {
       if (!user.emailVerified) {
         throw new Error("Cannot send password reset email to an unverified address.");
@@ -54,6 +61,37 @@ export const auth = betterAuth({
         html: buildVerificationEmailHtml({ name: user.name, url: confirmUrl }),
       });
     },
+  },
+  // Names and avatars change through /api/user/profile, which validates them.
+  disabledPaths: ["/update-user"],
+  databaseHooks: {
+    user: {
+      create: {
+        // A name is shown to other players and goes into invite emails.
+        before: async (user) => {
+          const name = signUpNameSchema.safeParse(user.name);
+          if (!name.success) {
+            throw new APIError("BAD_REQUEST", { message: "Choose a name between 2 and 50 characters." });
+          }
+          return { data: { ...user, name: name.data, image: null } };
+        },
+      },
+    },
+  },
+  rateLimit: {
+    window: 60,
+    max: 120,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 3600, max: 10 },
+      "/request-password-reset": { window: 3600, max: 6 },
+      "/reset-password": { window: 600, max: 10 },
+      "/send-verification-email": { window: 3600, max: 6 },
+    },
+  },
+  advanced: {
+    // Vercel overwrites the first one itself, so a visitor cannot fake it there.
+    ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"] },
   },
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: authBaseURL,

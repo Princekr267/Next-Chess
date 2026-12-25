@@ -6,7 +6,8 @@ const pusherConnectSrc = pusherCluster
   ? `wss://ws-${pusherCluster}.pusher.com https://sockjs-${pusherCluster}.pusher.com`
   : "wss://*.pusher.com https://*.pusher.com";
 
-const cspReportOnlyDirectives = [
+// Enforced in production. `next dev` needs eval, so there it only reports.
+const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
@@ -25,7 +26,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "Content-Security-Policy-Report-Only", value: cspReportOnlyDirectives },
+  { key: isProd ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", value: cspDirectives },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ...(isProd
     ? [
         {
@@ -39,6 +41,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
+  poweredByHeader: false,
   reactCompiler: true,
   async headers() {
     return [

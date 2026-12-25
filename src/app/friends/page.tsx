@@ -336,7 +336,7 @@ function FriendsContent() {
       {/* Top Grid: My Friend Code + Add Friend by Code */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* My Friend Code */}
-        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 clay-fade-in motion-reduce:animate-none">
+        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 rise-in [--rise:70ms]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-black text-[var(--mk-ink)]">Your friend code</h2>
             <span className="camp-badge camp-badge-teal">Private</span>
@@ -425,7 +425,7 @@ function FriendsContent() {
         </section>
 
         {/* Add Friend Form */}
-        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 clay-fade-in motion-reduce:animate-none">
+        <section className="camp-card-canvas p-5 sm:p-6 space-y-4 rise-in [--rise:140ms]">
           <div>
             <h2 className="text-base font-black text-[var(--mk-ink)]">Add a friend</h2>
             <p className="text-xs font-medium text-[var(--mk-ink-soft)] mt-0.5">

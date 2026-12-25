@@ -24,7 +24,6 @@ button notes -----> echo ------^
 
 - Do not call `playSound` for ordinary buttons. One listener already covers buttons, tabs, switches, range inputs and links. Put `data-sound="off"` on a control that makes its own sound.
 - Scrolling makes no sound.
-- Thunder takes a `level`: 1 is overhead (a sharp crack, then the roll), 0 is on the horizon (only the roll).
 - Thunder is cancelled by a check or a result, and is off when effects or motion are reduced.
 - A hidden tab is silent.
 - Browsers allow sound only after the first click, tap or key press.

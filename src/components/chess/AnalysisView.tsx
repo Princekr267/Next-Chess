@@ -129,25 +129,26 @@ export function AnalysisView({
   } = useGameAnalysis({
     pgn,
     initialAnalysis,
-    onComplete: async (result) => {
-      if (!canPersist || !matchId) return;
-      try {
-        const res = await fetch(`/api/matches/${matchId}/analysis`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(result),
-        });
-        if (!res.ok) {
-          setSaveNotice("Analysis finished (could not save to account).");
-          return;
-        }
-        setSaveNotice(null);
-        onAnalysisSaved?.(result);
-      } catch {
-        setSaveNotice("Analysis finished (could not save to account).");
-      }
-    },
   });
+
+  // A fresh game can be analysed before its match is saved, so this waits for both.
+  const storedAnalysisRef = useRef(initialAnalysis);
+  useEffect(() => {
+    if (!canPersist || !matchId || status !== "completed" || !analysis) return;
+    if (storedAnalysisRef.current === analysis) return;
+    storedAnalysisRef.current = analysis;
+    fetch(`/api/matches/${matchId}/analysis`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(analysis),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSaveNotice(null);
+        onAnalysisSaved?.(analysis);
+      })
+      .catch(() => setSaveNotice("Analysis finished (could not save to account)."));
+  }, [analysis, canPersist, matchId, onAnalysisSaved, status]);
 
   // Global Left/Right/Home/End shortcuts for stepping
   useEffect(() => {

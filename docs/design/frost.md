@@ -23,3 +23,6 @@ Looking through a crisp winter window onto a sculpted slate-and-alabaster chessb
 - No `backdrop-filter` blur panels, neon-cyan glows, or purple washes.
 - No new raster files or inline SVG data URIs (asset budget stays at `33.54 / 40.0 KB`).
 - No SaaS card grids, card tilt, invented Elo for `Beginner`/`Easy`, or motion over the active `/play` board.
+
+## Footer
+A frozen lake at night (`FrostLake`, shader in `src/lib/themes/frost/lake-shader.ts`): dark ice with fine cracks, snow blown across it in gusts, a treeline and one lit cabin whose light lies on the ice. Frosted ferns frame the banks. It holds one still picture under the same conditions as Verdant's pond. Both run on `src/lib/themes/ground/`.

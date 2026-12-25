@@ -6,26 +6,12 @@ export const WEATHER_THUNDER_EVENT = "weather:thunder";
 /** A check, checkmate or game result just happened. */
 export const GAME_MOMENT_EVENT = "next-chess:game-moment";
 export const THUNDER_STORAGE_KEY = "next_chess_thunder_v1";
-/** Gap between the light and the sound, from the nearest strike to the farthest. */
-export const THUNDER_DELAY_MS = [300, 2000] as const;
-const BOARD_SELECTOR = "[data-square]";
 const THUNDER_PREF_EVENT = "next-chess:thunder-pref";
 
 export interface WeatherThunderDetail {
   soundDelayMs: number;
-  /** A visible strike: its light curve, and where it comes down (0..1 across the screen). */
-  bolt?: { plan: ThunderPlan; x: number };
-}
-
-/** 1 for a strike overhead, 0 for one on the horizon: nearer thunder is heard sooner. */
-export function strikeNearness(soundDelayMs: number): number {
-  const [near, far] = THUNDER_DELAY_MS;
-  return Math.min(1, Math.max(0, (far - soundDelayMs) / (far - near)));
-}
-
-/** While a board is on the page, thunder stays a soft light with no bolt. */
-export function isBoardOnPage(): boolean {
-  return document.querySelector(BOARD_SELECTOR) !== null;
+  /** Light curve of a visible strike; absent on game pages and low-power devices. */
+  bolt?: ThunderPlan;
 }
 
 export function publishThunder(detail: WeatherThunderDetail): void {
