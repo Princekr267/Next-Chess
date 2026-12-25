@@ -1,23 +1,31 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { IcicleFringeArt } from "@/components/themes/frost/IcicleFringeArt";
+import { createIcicleFringe } from "@/lib/themes/frost/icicles";
 import { useInView } from "./useInView";
 
-const ICICLES = [
-  { id: 0, x: 46, w: 18, h: 48, grow: false },
-  { id: 1, x: 112, w: 24, h: 74, grow: true },
-  { id: 2, x: 178, w: 14, h: 38, grow: false },
-  { id: 3, x: 268, w: 20, h: 56, grow: false },
-  { id: 4, x: 356, w: 14, h: 34, grow: false },
-  { id: 5, x: 748, w: 16, h: 42, grow: false },
-  { id: 6, x: 836, w: 22, h: 66, grow: true },
-  { id: 7, x: 912, w: 14, h: 36, grow: false },
-  { id: 8, x: 1032, w: 26, h: 78, grow: true },
-  { id: 9, x: 1118, w: 16, h: 44, grow: false },
-] as const;
+const EAVE = { width: 2560, height: 132 } as const;
+const EAVE_FRINGE = createIcicleFringe({
+  width: EAVE.width,
+  seed: 20,
+  ledge: 17,
+  maxLength: 104,
+  // The nav hangs here, with the headline just below it.
+  calm: [EAVE.width / 2, 320],
+});
+/** The three longest icicles lengthen as the page scrolls, and drip. */
+const GROWING = new Set(
+  EAVE_FRINGE.icicles
+    .map((ice, i) => ({ i, length: ice.length, side: Math.abs(ice.x - EAVE.width / 2) }))
+    .filter(({ side }) => side > 380 && side < 900)
+    .sort((p, q) => q.length - p.length)
+    .slice(0, 3)
+    .map(({ i }) => i),
+);
 
 /**
- * Static inline SVG icicles along the top edge of the Frost hero stage.
+ * Glass icicles under a snowy eave along the top edge of the Frost hero stage.
  * Three marked icicles lengthen subtly with scroll via transform: scaleY()
  * driven by one passive scroll/resize listener active only while visible.
  */
@@ -42,8 +50,8 @@ export function FrostHeroIcicles({
       rafId = null;
       const maxScroll = Math.max(1, window.innerHeight * 1.4);
       const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      // Subtle 1.0 -> 1.24 lengthen on the 3 growing icicles only
-      el.style.setProperty("--icicle-stretch", (1 + p * 0.24).toFixed(3));
+      // Subtle 1.0 -> 1.16 lengthen on the 3 growing icicles only
+      el.style.setProperty("--icicle-stretch", (1 + p * 0.16).toFixed(3));
     };
     const schedule = () => {
       if (rafId !== null) return;
@@ -67,38 +75,26 @@ export function FrostHeroIcicles({
         containerRef.current = node;
       }}
       aria-hidden="true"
+      data-paused={reducedMotion || !inView ? "true" : "false"}
       className="frost-icicles-bar"
     >
-      <svg
-        viewBox="0 0 1200 110"
-        preserveAspectRatio="xMidYMin slice"
-        className="frost-icicles-svg"
-        fill="none"
-      >
-        <path
-          d="M0 0 H1200 V10 Q1050 18 900 9 Q600 19 300 10 Q150 18 0 11 Z"
-          fill="var(--ice-rime)"
-          opacity="0.45"
-        />
-        {ICICLES.map((ic) => (
-          <g
-            key={ic.id}
-            className={ic.grow ? "frost-icicle-grow" : undefined}
-            style={{ transformOrigin: `${ic.x}px 4px` }}
-          >
-            <polygon
-              points={`${ic.x - ic.w / 2},4 ${ic.x + ic.w / 2},4 ${ic.x},${4 + ic.h}`}
-              fill="var(--ice-rime)"
-              opacity={ic.grow ? "0.62" : "0.46"}
-            />
-            <polygon
-              points={`${ic.x - ic.w * 0.12},4 ${ic.x + ic.w * 0.36},4 ${ic.x},${4 + ic.h}`}
-              fill="var(--ice-ink-on-glass)"
-              opacity="0.34"
-            />
-          </g>
-        ))}
-      </svg>
+      <IcicleFringeArt fringe={EAVE_FRINGE} {...EAVE} idPrefix="eave" growing={GROWING} />
+      {[...GROWING].map((i, order) => {
+        const ice = EAVE_FRINGE.icicles[i];
+        return (
+          <span
+            key={i}
+            className="icicle-drip"
+            style={
+              {
+                left: `calc(50% + ${ice.x - EAVE.width / 2}px)`,
+                top: ice.length + 6,
+                "--drip-delay": `${order * 2.7}s`,
+              } as CSSProperties
+            }
+          />
+        );
+      })}
     </div>
   );
 }

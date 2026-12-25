@@ -17,6 +17,10 @@ Permanent working rules for every AI agent editing this repository.
 - Do not edit `src/app/layout.tsx` without explicitly asking the user first.
 - **Solstice (`summer`) JS budget is `7.91 / 8.0 KB gzip`:** `sun.ts`, `SunControl.tsx`, and `fx.ts` are in the measured list — change them only when the task explicitly allows.
 
+## Theme Roster (display name → internal id)
+- **Hearth** → `classic`, **Frost** → `frost`, **Solstice** → `summer`, **Verdant** → `monsoon`.
+- Use display names in UI, copy and docs. Never rename the ids: saved preferences depend on them.
+
 ## Accessibility & Motion
 - Honor `prefers-reduced-motion`, `MotionProvider` (`data-reduce-motion`), and `data-reduce-effects`.
 - Every new visual effect needs a reduced-motion variant **AND** a low-power variant (off or simplified).

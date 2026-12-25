@@ -11,6 +11,7 @@ import type { ThemeId } from "@/lib/themes/types";
 import { useTheme, type ThemeSelectionValue } from "./ThemeProvider";
 import { SunControl } from "./SunControl";
 import { ThemeSceneThumbnail } from "./ThemeSceneThumbnail";
+import { ThunderToggle } from "./verdant/ThunderToggle";
 
 interface ThemePickerModalProps {
   isOpen: boolean;
@@ -225,6 +226,8 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               All sounds are synthesized in your browser.
             </p>
           </div>
+
+          {themeId === "monsoon" && <ThunderToggle forcedOff={reduceEffects || reduceMotion} />}
 
           <button
             type="button"

@@ -393,7 +393,10 @@ export function MatchReplayBoard({
                 playPositionSound(next, "scrub");
               }}
               aria-label={`Move scrubber (${safePly} of ${maxPly})`}
-              className="w-full accent-amber-400 cursor-pointer min-h-[28px]"
+              className="clay-range"
+              style={
+                { "--range-pct": `${maxPly > 0 ? (safePly / maxPly) * 100 : 0}%` } as React.CSSProperties
+              }
             />
           </div>
 

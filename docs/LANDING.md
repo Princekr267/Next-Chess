@@ -1,6 +1,6 @@
 # Landing Architecture (`next-chess`)
 
-All 4 live themes (`classic` Hearth, `frost` Frost, `summer` Solstice, `monsoon` Monsoon) render full-bleed, box-free **3D spatial Staunton chessboard worlds** backed by lazy `next/dynamic` imports and zero-FOUC SSR headline switching.
+All 4 live themes (`classic` Hearth, `frost` Frost, `summer` Solstice, `monsoon` Verdant) render full-bleed, box-free **3D spatial Staunton chessboard worlds** backed by lazy `next/dynamic` imports and zero-FOUC SSR headline switching.
 
 ## Architecture
 
@@ -12,9 +12,10 @@ All 4 live themes (`classic` Hearth, `frost` Frost, `summer` Solstice, `monsoon`
 ## 3D Spatial Chess Worlds
 
 - **Solstice (`summer`):** Dedicated `src/components/season/summer/{SummerHomeExperience,SummerHero,SummerIslandCanvas,SummerCards,useScrollStory,config}.ts/tsx` + `src/lib/themes/summer-island-scene.ts`. Keeps its untouched core 3D orbit (`330vh`), handing off directly onto `#summer-board` (`LandingBoard`).
-- **Hearth, Frost, Monsoon:** Share the parameterized Three.js engine so geometry is never duplicated:
+- **Hearth, Frost, Verdant:** Share the parameterized Three.js engine so geometry is never duplicated:
   - `src/lib/themes/spatial-chess-presets.ts` — colors, camera choreography, GLSL surface mode (`desk` / `ice` / `puddle`), particle mode (`dust` / `snow` / `rain`), legal scripted opening moves (`chess.js`-verified), and chapter copy.
   - `src/lib/themes/spatial-chess-scene.ts` — sculpted 32-piece Lathe/Extrude Staunton set, custom GLSL shaders, atmosphere particles, landing ripple rings, `PCFShadowMap`, and full `dispose()`.
+  - `src/lib/scroll/smooth-story.ts` — one eased driver for the backdrop, hero exit and camera, shared with Solstice.
   - `src/components/themes/landing/shared/SpatialChessHero.tsx` + `spatial-hero.css` — `310vh` sticky WebGL stage, `requestIdleCallback` defer, `IntersectionObserver` + `document.hidden` pause, WebGL context-loss SVG fallback, `inert` on inactive chapter controls, `scroll-margin-top: 5.5rem` on `.spatial-board-band`, and reduced-motion static support.
 
 ## Budgets & Verification

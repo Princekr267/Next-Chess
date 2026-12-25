@@ -1,0 +1,110 @@
+/* Seasonal scenery around cards and the Play console. All of it is static
+   except one drop of water, which stops under reduced motion. */
+.theme-card { position: relative; isolation: isolate; }
+.theme-card-surface { padding: 40px clamp(20px, 6vw, 36px) 34px; border-radius: 22px; }
+
+.theme-card-back,
+.theme-card-front {
+  --deco-snow: #f7fbfe;
+  --deco-snow-shade: #b4cfdf;
+  --deco-frond: #1f8a78;
+  --deco-frond-far: #146a66;
+  --deco-frond-lit: #4db79a;
+  --deco-sea: #54c3c6;
+  --deco-sea-far: #a9e4df;
+  --deco-foam: #ffffff;
+  --deco-shell: #ffb39c;
+  --deco-shell-rib: #e8745c;
+  --deco-brass-lit: #ffe6a6;
+  --deco-brass: #c08f3a;
+  --deco-brass-dark: #6d4716;
+  --deco-bulb: #fff4cf;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.theme-card-frame { position: relative; isolation: isolate; min-width: 0; }
+.theme-card-back { z-index: -1; }
+.theme-card-front { z-index: 1; border-radius: inherit; }
+.theme-card-front svg, .theme-card-back svg { position: absolute; overflow: visible; }
+
+/* Frost */
+.theme-card-front .deco-eave { position: absolute; top: -5px; left: -7px; right: -7px; height: 90px; filter: drop-shadow(0 3px 3px rgba(20, 54, 76, 0.32)); }
+.theme-card-front .deco-eave svg { position: static; }
+.theme-card-front .deco-drift { left: -10px; bottom: -3px; width: calc(100% + 20px); height: 30px; }
+[data-size="console"] .deco-drift { display: none; }
+.theme-card:has([data-decor="frost"]) .theme-card-surface { padding-top: 58px; padding-bottom: 42px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+
+/* Verdant */
+.theme-card-front .deco-leaves {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  opacity: 0;
+  filter: drop-shadow(0 7px 6px rgba(6, 26, 15, 0.46));
+  transition: opacity 500ms ease-out;
+}
+.theme-card-front .deco-leaves[data-ready="true"] { opacity: 1; }
+.theme-card-front .deco-leaves--top { top: -38px; left: -42px; }
+.theme-card-front .deco-leaves--foot { right: -38px; bottom: -44px; width: 134px; height: 134px; }
+[data-size="console"] .deco-leaves--top { width: 118px; height: 118px; top: -32px; left: auto; right: -34px; transform: scaleX(-1); }
+[data-size="console"] :is(.deco-leaves--foot, .deco-drip) { display: none; }
+.deco-drip {
+  position: absolute;
+  left: 13px;
+  top: 88px;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+  background: linear-gradient(180deg, rgba(242, 251, 244, 0.5), #ffffff 70%);
+  box-shadow: inset -1px -1px 2px rgba(30, 80, 52, 0.5);
+  opacity: 0;
+  animation: decoDrip 7s cubic-bezier(0.55, 0, 0.9, 0.5) 1.5s infinite;
+}
+@keyframes decoDrip {
+  0%, 40% { opacity: 0; transform: scale(0.3); }
+  62%, 72% { opacity: 1; transform: none; }
+  96% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(240px); }
+}
+
+/* Solstice */
+.theme-card-back .deco-fronds { top: -74px; right: -96px; width: 250px; height: 220px; transform: rotate(-38deg); transform-origin: 20% 40%; }
+.theme-card-front .deco-surf { left: 1px; bottom: 1px; width: calc(100% - 2px); height: 44px; overflow: hidden; border-radius: 0 0 21px 21px; }
+.theme-card-front .deco-shell { right: 26px; bottom: 15px; width: 40px; height: 37px; rotate: 14deg; filter: drop-shadow(0 3px 3px rgba(15, 76, 92, 0.35)); }
+.theme-card:has([data-decor="summer"]) .theme-card-surface { padding-bottom: 72px; }
+[data-size="console"] :is(.deco-surf, .deco-shell) { display: none; }
+/* Below 1024px the mode tabs sit right above the console: keep them clear. */
+@media (max-width: 1023px) { [data-size="console"] .deco-fronds { display: none; } }
+:root[data-sun-night="true"] :is(.theme-card-front, .theme-card-back) {
+  --deco-frond: #17584f;
+  --deco-frond-far: #0e3b3d;
+  --deco-frond-lit: #2c7a69;
+  --deco-sea: #1d5870;
+  --deco-sea-far: #1a4155;
+  --deco-foam: #a7cde8;
+  --deco-shell: #c98673;
+  --deco-shell-rib: #8d4a3a;
+}
+
+/* Hearth */
+.theme-card-front .deco-lamp { top: -25px; left: 50%; width: 180px; height: 40px; transform: translateX(-50%); filter: drop-shadow(0 5px 6px rgba(10, 5, 2, 0.5)); }
+.theme-card-front .deco-plate { width: 46px; height: 46px; filter: drop-shadow(0 1.5px 1.5px rgba(40, 20, 4, 0.5)); }
+.deco-plate--tl { top: -2px; left: -2px; }
+.deco-plate--tr { top: -2px; right: -2px; transform: scaleX(-1); }
+.deco-plate--bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+.deco-plate--br { bottom: -2px; right: -2px; transform: scale(-1); }
+.theme-card:has([data-decor="classic"]) .theme-card-surface { border-radius: 12px; }
+[data-size="console"] .deco-plate { width: 36px; height: 36px; }
+[data-size="console"] .deco-lamp { display: none; }
+
+@media (max-width: 480px) {
+  .theme-card-front .deco-leaves--top { width: 118px; height: 118px; top: -30px; left: -22px; }
+  .theme-card-front .deco-leaves--foot { right: -16px; }
+  .theme-card-back .deco-fronds { right: -70px; }
+  .deco-drip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deco-drip { animation: none; }
+}
+:root:is([data-reduce-motion="true"], [data-reduce-effects="true"]) .deco-drip { animation: none; }

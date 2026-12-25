@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { followShare } from "@/lib/scroll/smooth-story";
+import {
+  POWER_TIER_THRESHOLDS,
+  readBrowserPowerSignals,
+  resolvePowerTier,
+} from "@/lib/themes/power-tier";
 import { SUN_CHANGE_EVENT } from "@/lib/themes/sun";
 import type { SummerIslandSceneHandle } from "@/lib/themes/summer-island-scene";
 
 interface SummerIslandCanvasProps {
   progressRef: React.MutableRefObject<number>;
+  exitRef: React.MutableRefObject<number>;
   reducedMotion: boolean;
 }
 
@@ -38,6 +45,7 @@ function ChessboardFallbackIllustration() {
  */
 export function SummerIslandCanvas({
   progressRef,
+  exitRef,
   reducedMotion,
 }: SummerIslandCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -103,12 +111,18 @@ export function SummerIslandCanvas({
         if (cancelled || !hostRef.current) return;
 
         const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        const power = resolvePowerTier(readBrowserPowerSignals());
+        let ratio = Math.min(window.devicePixelRatio || 1, power.maxDpr);
+        let frameNo = 0;
+        let avgFrameMs = 16;
+        r.setPixelRatio(ratio);
         r.outputColorSpace = THREE.SRGBColorSpace;
         r.toneMapping = THREE.ACESFilmicToneMapping;
         r.toneMappingExposure = 0.98;
-        r.shadowMap.enabled = true;
+        r.shadowMap.enabled = power.shadows;
         r.shadowMap.type = THREE.PCFSoftShadowMap;
+        r.shadowMap.autoUpdate = reducedMotion;
+        r.shadowMap.needsUpdate = true;
         renderer = r;
 
         onContextLost = (e: Event) => {
@@ -122,7 +136,6 @@ export function SummerIslandCanvas({
         sceneHandle = handle;
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
 
-        let smoothP = progressRef.current;
         let px = 0;
         let py = 0;
         let tx = 0;
@@ -135,8 +148,9 @@ export function SummerIslandCanvas({
         const startTime = lastTime;
 
         const drawFrame = (elapsedSec: number, dtSec: number) => {
-          px += (tx - px) * 0.05;
-          py += (ty - py) * 0.05;
+          const follow = followShare(3, dtSec);
+          px += (tx - px) * follow;
+          py += (ty - py) * follow;
           const root = document.documentElement;
           const rawPhase = Number.parseFloat(root.style.getPropertyValue("--sun-phase"));
           if (
@@ -148,8 +162,8 @@ export function SummerIslandCanvas({
             activeSun = sunCycleMod.sampleSunCycle(rawPhase);
           }
           const lowPower = root.dataset.reduceEffects === "true";
-          handle.cam(camera, smoothP, pullback);
-          handle.update(elapsedSec, dtSec, px, py, smoothP, reducedMotion, activeSun, lowPower);
+          handle.cam(camera, progressRef.current, pullback, exitRef.current);
+          handle.update(elapsedSec, dtSec, px, py, progressRef.current, reducedMotion, activeSun, lowPower);
           r.render(handle.scene, camera);
         };
 
@@ -173,13 +187,13 @@ export function SummerIslandCanvas({
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           pullback = Math.max(1, 1.15 / camera.aspect);
-          smoothP = progressRef.current;
           drawFrame((performance.now() - startTime) / 1000, 0);
         };
 
         resizeObserver = new ResizeObserver(fit);
         resizeObserver.observe(hostRef.current);
         fit();
+        hostRef.current.dataset.ready = "true";
 
         if (!reducedMotion) {
           onPointerMove = (e: PointerEvent) => {
@@ -198,20 +212,32 @@ export function SummerIslandCanvas({
             rafId = window.requestAnimationFrame(loop);
             const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
             lastTime = now;
-            if (!isVisible || document.hidden) return;
-            smoothP += (progressRef.current - smoothP) * 0.07;
+            // The board has fully dissolved into the playable one by this point.
+            if (!isVisible || document.hidden || exitRef.current > 0.9) return;
+            frameNo += 1;
+            r.shadowMap.needsUpdate = frameNo % 2 === 0;
             drawFrame((now - startTime) / 1000, dt);
+
+            // Slow devices trade sharpness for a steady frame rate.
+            avgFrameMs += (dt * 1000 - avgFrameMs) * 0.05;
+            if (frameNo > 90 && avgFrameMs > POWER_TIER_THRESHOLDS.slowFrameMs && ratio > 0.75) {
+              ratio = Math.max(0.75, ratio * 0.75);
+              r.setPixelRatio(ratio);
+              r.shadowMap.enabled = false;
+              frameNo = 0;
+              avgFrameMs = 16;
+              fit();
+            }
           };
           rafId = window.requestAnimationFrame(loop);
         } else {
           // Under reduced motion, re-render only when user-driven scroll progress changes.
-          let prevP = smoothP;
+          let prevP = progressRef.current;
           const checkScroll = () => {
             if (cancelled) return;
             rafId = window.requestAnimationFrame(checkScroll);
             if (!document.hidden && Math.abs(progressRef.current - prevP) > 0.001) {
               prevP = progressRef.current;
-              smoothP = prevP;
               drawFrame(0, 0);
             }
           };
@@ -237,7 +263,7 @@ export function SummerIslandCanvas({
     }
 
     return cleanup;
-  }, [progressRef, reducedMotion]);
+  }, [progressRef, exitRef, reducedMotion]);
 
   if (fallback) {
     return <ChessboardFallbackIllustration />;

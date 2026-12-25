@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeCardScenery } from "@/components/themes/forms/ThemeCard";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -9,7 +10,6 @@ import {
   ChevronDown,
   Loader2,
   Lock,
-  Trash2,
 } from "lucide-react";
 import { type BotDifficultyId } from "@/components/chess/bot-helpers";
 import {
@@ -26,10 +26,8 @@ import type { RoomRulesPreviewData } from "@/components/chess/MatchRulesPreview"
 import type { OnlineRoomState } from "@/components/chess/OnlineChessGame";
 import { useToast } from "@/components/ui/toast";
 import {
-  BUILTIN_PRESETS,
   cloneSettings,
   DEFAULT_GAME_SETTINGS,
-  resolveActivePresetId,
   type GameSettings,
   type SavedPreset,
 } from "@/lib/game-settings";
@@ -45,6 +43,7 @@ import {
   type PlayHubStartPayload,
   type PlayModeConfig,
 } from "@/lib/play-hub";
+import { AssistPresetSlider } from "./AssistPresetSlider";
 import { PlayHubPreview } from "./PlayHubPreview";
 import "./play-hub.css";
 
@@ -122,6 +121,8 @@ export function PlayHub({
   const [assistsOpen, setAssistsOpen] = useState(false);
   const [showSavePreset, setShowSavePreset] = useState(false);
   const [presetName, setPresetName] = useState("");
+  /** Bumped by Reset, so the slider forgets its Custom position too. */
+  const [resetCount, setResetCount] = useState(0);
   const [presetFeedback, setPresetFeedback] = useState<string | null>(null);
 
   // Online state
@@ -302,7 +303,6 @@ export function PlayHub({
   if (!activeMode) return null;
 
   const isOnlineBlocked = activeMode.requiresAuth && !isSessionPending && !session;
-  const activePresetId = resolveActivePresetId(draft, userPresets);
   const tcPreset = ONLINE_TIME_CONTROLS[selectedTimeControl];
   const isCustomTc = selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1;
   const previewTcSec = isCustomTc ? customMinutes * 60 : (tcPreset?.totalSec ?? 300);
@@ -353,411 +353,381 @@ export function PlayHub({
         </div>
 
         {/* Single raised clay console on the right */}
-        <div
-          key={activeMode.id}
-          id={`play-panel-${activeMode.id}`}
-          role="tabpanel"
-          aria-labelledby={`play-tab-${activeMode.id}`}
-          className="play-console play-console-enter"
-        >
-          <PlayHubPreview
-            mode={activeMode.id}
-            difficulty={difficulty}
-            onSelectDifficulty={setDifficulty}
-            playerColor={activeMode.id === "online" ? hostColor : playerColor}
-            settings={draft}
-            faceToFace={Boolean(draft.faceToFace)}
-            timeControlSec={previewTcSec}
-            incrementSec={previewIncSec}
-            onlineTab={onlineTab}
-            joinCode={joinCode}
-            isOnlineUnrated={isOnlineUnrated}
-          />
+        <div className="play-console-frame">
+          <ThemeCardScenery size="console">
+            <div
+              key={activeMode.id}
+              id={`play-panel-${activeMode.id}`}
+              role="tabpanel"
+              aria-labelledby={`play-tab-${activeMode.id}`}
+              className="play-console play-console-enter"
+            >
+              <PlayHubPreview
+                mode={activeMode.id}
+                difficulty={difficulty}
+                onSelectDifficulty={setDifficulty}
+                playerColor={activeMode.id === "online" ? hostColor : playerColor}
+                settings={draft}
+                faceToFace={Boolean(draft.faceToFace)}
+                timeControlSec={previewTcSec}
+                incrementSec={previewIncSec}
+                onlineTab={onlineTab}
+                joinCode={joinCode}
+                isOnlineUnrated={isOnlineUnrated}
+              />
 
-        {/* Bot & Local: Quick Presets inset well */}
-        {(activeMode.id === "bot" || activeMode.id === "local") && (
-          <div className="play-well">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="play-well-title">Quick Presets</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setHasEdited(true);
-                  setDraft(cloneSettings(DEFAULT_GAME_SETTINGS));
-                  setDifficulty("medium");
-                  setPlayerColor("white");
-                }}
-                className="text-xs font-bold underline underline-offset-4 text-[var(--ph-muted)] hover:text-[var(--ph-ink)] cursor-pointer"
-              >
-                Reset
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {BUILTIN_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={activePresetId === preset.id}
-                  onClick={() => {
-                    setHasEdited(true);
-                    setDraft((prev) => ({
-                      ...cloneSettings(preset.settings),
-                      ...(prev.faceToFace ? { faceToFace: prev.faceToFace } : {}),
-                    }));
-                  }}
-                  className="play-seg-btn"
-                >
-                  <span>{preset.label}</span>
-                  <span className="text-[10px] opacity-75 font-semibold">
-                    {preset.settings.hints.mode === "unlimited"
-                      ? "Unlimited"
-                      : preset.settings.hints.mode === "limited"
-                        ? `${preset.settings.hints.limit}h · ${preset.settings.undo.limit}u`
-                        : "Off"}
-                  </span>
-                </button>
-              ))}
-              {userPresets.map((preset) => (
-                <div key={preset.id} className="inline-flex items-center gap-1">
+            {/* Bot & Local: Assists preset slider inset well */}
+            {(activeMode.id === "bot" || activeMode.id === "local") && (
+              <div className="play-well">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="play-well-title">Assists</span>
                   <button
                     type="button"
-                    aria-pressed={activePresetId === preset.id}
                     onClick={() => {
                       setHasEdited(true);
-                      setDraft(cloneSettings(preset.settings));
+                      setDraft(cloneSettings(DEFAULT_GAME_SETTINGS));
+                      setDifficulty("medium");
+                      setPlayerColor("white");
+                      setResetCount((n) => n + 1);
                     }}
-                    className="play-seg-btn"
+                    className="text-xs font-bold underline underline-offset-4 text-[var(--ph-muted)] hover:text-[var(--ph-ink)] cursor-pointer"
                   >
-                    <span>{preset.name}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete preset ${preset.name}`}
-                    onClick={() => onDeletePreset(preset.id)}
-                    className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[var(--ink-error)] hover:opacity-80 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Reset
                   </button>
                 </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSavePreset((p) => !p);
-                  setPresetFeedback(null);
-                }}
-                className="play-seg-btn !flex-row gap-1.5"
-              >
-                <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Save preset</span>
-              </button>
-            </div>
-            {showSavePreset && (
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                <input
-                  type="text"
-                  maxLength={28}
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="Preset name"
-                  aria-label="Custom preset name"
-                  className="clay-inset min-h-[44px] flex-1 px-3 text-sm font-bold text-[var(--ph-ink)]"
+                <AssistPresetSlider
+                  key={resetCount}
+                  settings={draft}
+                  userPresets={userPresets}
+                  onApply={(next) =>
+                    updateDraft((prev) => ({
+                      ...(prev.faceToFace ? { faceToFace: prev.faceToFace } : {}),
+                      ...cloneSettings(next),
+                    }))
+                  }
+                  onDeletePreset={onDeletePreset}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = onSavePreset(presetName, draft);
-                    setPresetFeedback(res.ok ? `Saved "${res.savedName}".` : (res.error ?? "Failed."));
-                    if (res.ok) {
-                      setPresetName("");
-                      setShowSavePreset(false);
-                    }
-                  }}
-                  className="play-seg-btn"
-                >
-                  Save
-                </button>
-              </div>
-            )}
-            {presetFeedback && (
-              <p role="status" className="text-xs font-bold text-[var(--ph-muted)]">
-                {presetFeedback}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Core Options Inset Well */}
-        {activeMode.id === "bot" && (
-          <div className="play-well">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span className="play-well-title">Your Side</span>
-              <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
-                {(["white", "black"] as const).map((side) => (
+                <div className="flex flex-wrap gap-2">
                   <button
-                    key={side}
                     type="button"
-                    aria-pressed={playerColor === side}
-                    onClick={() => setPlayerColor(side)}
-                    className="play-seg-btn sm:min-w-[110px]"
+                    onClick={() => {
+                      setShowSavePreset((p) => !p);
+                      setPresetFeedback(null);
+                    }}
+                    className="play-seg-btn !flex-row gap-1.5"
                   >
-                    {side === "white" ? "White" : "Black"}
+                    <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save preset</span>
                   </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeMode.id === "local" && (
-          <div className="play-well">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
-              <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
-                <span>Player 1 (White)</span>
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={playerOne}
-                  onChange={(e) => setPlayerOne(e.target.value)}
-                  className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
-                />
-              </label>
-              <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
-                <span>Player 2 (Black)</span>
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={playerTwo}
-                  onChange={(e) => setPlayerTwo(e.target.value)}
-                  className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
-                />
-              </label>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span className="play-well-title">Starting Side</span>
-              <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
-                {(["white", "black"] as const).map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    aria-pressed={playerColor === side}
-                    onClick={() => setPlayerColor(side)}
-                    className="play-seg-btn sm:min-w-[110px]"
-                  >
-                    {side === "white" ? "White" : "Black"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-3 pt-2">
-              <span className="play-well-title">Rotate top strip 180°</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={Boolean(draft.faceToFace)}
-                data-checked={draft.faceToFace ? "true" : "false"}
-                onClick={() =>
-                  updateDraft((prev) => ({ ...prev, faceToFace: !prev.faceToFace }))
-                }
-                className="clay-toggle-track"
-              >
-                <span className="clay-toggle-knob" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activeMode.id === "online" && (
-          <div className="play-well">
-            {isOnlineBlocked ? (
-              <div className="space-y-3 text-center sm:text-left">
-                <p className="text-sm font-black text-[var(--ph-ink)] inline-flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[var(--ph-accent)]" aria-hidden="true" />
-                  <span>Sign in required for online duels</span>
-                </p>
-                <p className="text-xs font-medium text-[var(--ph-muted)]">
-                  Private room codes, live clocks, and rematch offers require an account.
-                </p>
-                <div className="flex flex-wrap gap-2.5 justify-center sm:justify-start">
-                  <Link
-                    href="/sign-in?next=%2Fplay%3Fmode%3Dfriend"
-                    className="play-start-btn"
-                  >
-                    <span>Sign in to play online</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/sign-up?next=%2Fplay%3Fmode%3Dfriend"
-                    className="play-seg-btn !px-4"
-                  >
-                    Create account
-                  </Link>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      aria-pressed={onlineTab === "create"}
-                      onClick={() => {
-                        setOnlineTab("create");
-                        setJoinPreview(null);
-                        setOnlineError(null);
-                      }}
-                      className="play-seg-btn"
-                    >
-                      Create room
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={onlineTab === "join"}
-                      onClick={() => {
-                        setOnlineTab("join");
-                        setOnlineError(null);
-                      }}
-                      className="play-seg-btn"
-                    >
-                      Join by code
-                    </button>
-                  </div>
-                  {onlineTab === "create" && (
-                    <OnlineRatedBadge isUnrated={isOnlineUnrated} />
-                  )}
-                </div>
-
-                {onlineTab === "create" ? (
-                  <OnlineMatchConfigFields
-                    selectedTimeControl={selectedTimeControl}
-                    onSelectTimeControl={setSelectedTimeControl}
-                    customMinutes={customMinutes}
-                    onCustomMinutesChange={setCustomMinutes}
-                    customIncrement={customIncrement}
-                    onCustomIncrementChange={setCustomIncrement}
-                    hostColor={hostColor}
-                    onHostColorChange={setHostColor}
-                    rules={onlineRules}
-                    onRulesChange={setOnlineRules}
-                  />
-                ) : joinPreview ? (
-                  <MatchRulesPreview
-                    preview={joinPreview}
-                    authenticated={Boolean(session?.user?.id)}
-                    isJoining={isJoining}
-                    error={onlineError}
-                    onJoinWithRules={() => void handleConfirmJoin()}
-                    onBack={() => setJoinPreview(null)}
-                  />
-                ) : (
-                  <div className="flex flex-col sm:flex-row gap-2.5">
+                {showSavePreset && (
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
                     <input
                       type="text"
-                      maxLength={6}
-                      value={joinCode}
-                      onChange={(e) => {
-                        setJoinCode(e.target.value.toUpperCase());
-                        if (onlineError) setOnlineError(null);
-                      }}
-                      placeholder="6-char code (e.g. NX4C9K)"
-                      aria-label="Room code"
-                      className="clay-inset min-h-[44px] flex-1 px-3.5 text-sm font-mono font-bold uppercase tracking-widest text-[var(--ph-ink)]"
+                      maxLength={28}
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                      placeholder="Preset name"
+                      aria-label="Custom preset name"
+                      className="clay-inset min-h-[44px] flex-1 px-3 text-sm font-bold text-[var(--ph-ink)]"
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = onSavePreset(presetName, draft);
+                        setPresetFeedback(res.ok ? `Saved "${res.savedName}".` : (res.error ?? "Failed."));
+                        if (res.ok) {
+                          setPresetName("");
+                          setShowSavePreset(false);
+                        }
+                      }}
+                      className="play-seg-btn"
+                    >
+                      Save
+                    </button>
                   </div>
                 )}
-
-                {onlineError && (
-                  <p role="alert" className="text-xs font-bold text-[var(--ink-error)]">
-                    {onlineError}
+                {presetFeedback && (
+                  <p role="status" className="text-xs font-bold text-[var(--ph-muted)]">
+                    {presetFeedback}
                   </p>
                 )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* Expandable Assists & Rules well (includes Local Player 1 / Player 2 names) */}
-        {(activeMode.id === "bot" || activeMode.id === "local") && (
-          <div className="play-well">
-            <button
-              type="button"
-              aria-expanded={assistsOpen}
-              aria-controls={assistsContentId}
-              onClick={() => setAssistsOpen((o) => !o)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
-            >
-              <span className="play-well-title">Assists &amp; Rules</span>
-              <ChevronDown
-                className={`w-4 h-4 text-[var(--ph-muted)] transition-transform ${
-                  assistsOpen ? "rotate-180" : "rotate-0"
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-            {assistsOpen && (
-              <div id={assistsContentId} className="space-y-4 pt-2 play-well-enter">
-                <AssistsRulesSection
-                  variant={activeMode.id === "bot" ? "bot" : "local"}
-                  settings={draft}
-                  onChange={(patch) => updateDraft((prev) => ({ ...prev, ...patch }))}
-                />
-                <HelpRulesSection
-                  variant={activeMode.id === "bot" ? "bot" : "local"}
-                  hints={draft.hints}
-                  undo={draft.undo}
-                  hintReveal={draft.hintReveal}
-                  onHintsChange={(hints) => updateDraft((prev) => ({ ...prev, hints }))}
-                  onUndoChange={(undo) => updateDraft((prev) => ({ ...prev, undo }))}
-                  onHintRevealChange={(hintReveal) =>
-                    updateDraft((prev) => ({ ...prev, hintReveal }))
-                  }
-                />
+            {/* Core Options Inset Well */}
+            {activeMode.id === "bot" && (
+              <div className="play-well">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="play-well-title">Your Side</span>
+                  <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
+                    {(["white", "black"] as const).map((side) => (
+                      <button
+                        key={side}
+                        type="button"
+                        aria-pressed={playerColor === side}
+                        onClick={() => setPlayerColor(side)}
+                        className="play-seg-btn sm:min-w-[110px]"
+                      >
+                        {side === "white" ? "White" : "Black"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
-          </div>
-        )}
 
-        {/* Primary Launch Bar (autosaves rules on Start; no second form!) */}
-        {!isOnlineBlocked && !(activeMode.id === "online" && joinPreview) && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <p className="text-xs font-medium text-[var(--ph-muted)]">
-              {activeMode.id === "online"
-                ? onlineTab === "create"
-                  ? "Creates a private duel room immediately."
-                  : "Previews the room rules before joining."
-                : "Rules autosave when you start."}
-            </p>
-            {activeMode.id === "online" ? (
-              <button
-                type="button"
-                disabled={isCreating || isLookingUp}
-                onClick={() =>
-                  void (onlineTab === "create" ? handleCreateRoom() : handleLookupRoom())
-                }
-                className="play-start-btn"
-              >
-                {(isCreating || isLookingUp) && (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                )}
-                <span>
-                  {onlineTab === "create" ? "Create Room" : "Look Up Room"}
-                </span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartOffline}
-                className="play-start-btn"
-              >
-                <span>
-                  {activeMode.id === "bot" ? "Start Bot Match" : "Start Local Match"}
-                </span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+            {activeMode.id === "local" && (
+              <div className="play-well">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
+                  <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
+                    <span>Player 1 (White)</span>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={playerOne}
+                      onChange={(e) => setPlayerOne(e.target.value)}
+                      className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-bold text-[var(--ph-muted)]">
+                    <span>Player 2 (Black)</span>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={playerTwo}
+                      onChange={(e) => setPlayerTwo(e.target.value)}
+                      className="clay-inset min-h-[44px] w-full px-3 text-sm font-bold text-[var(--ph-ink)]"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="play-well-title">Starting Side</span>
+                  <div className="grid grid-cols-2 gap-2 sm:w-auto w-full">
+                    {(["white", "black"] as const).map((side) => (
+                      <button
+                        key={side}
+                        type="button"
+                        aria-pressed={playerColor === side}
+                        onClick={() => setPlayerColor(side)}
+                        className="play-seg-btn sm:min-w-[110px]"
+                      >
+                        {side === "white" ? "White" : "Black"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <span className="play-well-title">Rotate top strip 180°</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(draft.faceToFace)}
+                    data-checked={draft.faceToFace ? "true" : "false"}
+                    onClick={() =>
+                      updateDraft((prev) => ({ ...prev, faceToFace: !prev.faceToFace }))
+                    }
+                    className="clay-toggle-track"
+                  >
+                    <span className="clay-toggle-knob" />
+                  </button>
+                </div>
+              </div>
             )}
-          </div>
-        )}
+
+            {activeMode.id === "online" && (
+              <div className="play-well">
+                {isOnlineBlocked ? (
+                  <div className="space-y-3 text-center sm:text-left">
+                    <p className="text-sm font-black text-[var(--ph-ink)] inline-flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-[var(--ph-accent)]" aria-hidden="true" />
+                      <span>Sign in required for online duels</span>
+                    </p>
+                    <p className="text-xs font-medium text-[var(--ph-muted)]">
+                      Private room codes, live clocks, and rematch offers require an account.
+                    </p>
+                    <div className="flex flex-wrap gap-2.5 justify-center sm:justify-start">
+                      <Link
+                        href="/sign-in?next=%2Fplay%3Fmode%3Dfriend"
+                        className="play-start-btn"
+                      >
+                        <span>Sign in to play online</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href="/sign-up?next=%2Fplay%3Fmode%3Dfriend"
+                        className="play-seg-btn !px-4"
+                      >
+                        Create account
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          aria-pressed={onlineTab === "create"}
+                          onClick={() => {
+                            setOnlineTab("create");
+                            setJoinPreview(null);
+                            setOnlineError(null);
+                          }}
+                          className="play-seg-btn"
+                        >
+                          Create room
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={onlineTab === "join"}
+                          onClick={() => {
+                            setOnlineTab("join");
+                            setOnlineError(null);
+                          }}
+                          className="play-seg-btn"
+                        >
+                          Join by code
+                        </button>
+                      </div>
+                      {onlineTab === "create" && (
+                        <OnlineRatedBadge isUnrated={isOnlineUnrated} />
+                      )}
+                    </div>
+
+                    {onlineTab === "create" ? (
+                      <OnlineMatchConfigFields
+                        selectedTimeControl={selectedTimeControl}
+                        onSelectTimeControl={setSelectedTimeControl}
+                        customMinutes={customMinutes}
+                        onCustomMinutesChange={setCustomMinutes}
+                        customIncrement={customIncrement}
+                        onCustomIncrementChange={setCustomIncrement}
+                        hostColor={hostColor}
+                        onHostColorChange={setHostColor}
+                        rules={onlineRules}
+                        onRulesChange={setOnlineRules}
+                      />
+                    ) : joinPreview ? (
+                      <MatchRulesPreview
+                        preview={joinPreview}
+                        authenticated={Boolean(session?.user?.id)}
+                        isJoining={isJoining}
+                        error={onlineError}
+                        onJoinWithRules={() => void handleConfirmJoin()}
+                        onBack={() => setJoinPreview(null)}
+                      />
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          type="text"
+                          maxLength={6}
+                          value={joinCode}
+                          onChange={(e) => {
+                            setJoinCode(e.target.value.toUpperCase());
+                            if (onlineError) setOnlineError(null);
+                          }}
+                          placeholder="6-char code (e.g. NX4C9K)"
+                          aria-label="Room code"
+                          className="clay-inset min-h-[44px] flex-1 px-3.5 text-sm font-mono font-bold uppercase tracking-widest text-[var(--ph-ink)]"
+                        />
+                      </div>
+                    )}
+
+                    {onlineError && (
+                      <p role="alert" className="text-xs font-bold text-[var(--ink-error)]">
+                        {onlineError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Expandable Assists & Rules well (includes Local Player 1 / Player 2 names) */}
+            {(activeMode.id === "bot" || activeMode.id === "local") && (
+              <div className="play-well">
+                <button
+                  type="button"
+                  aria-expanded={assistsOpen}
+                  aria-controls={assistsContentId}
+                  onClick={() => setAssistsOpen((o) => !o)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <span className="play-well-title">Assists &amp; Rules</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[var(--ph-muted)] transition-transform ${
+                      assistsOpen ? "rotate-180" : "rotate-0"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {assistsOpen && (
+                  <div id={assistsContentId} className="space-y-4 pt-2 play-well-enter">
+                    <AssistsRulesSection
+                      variant={activeMode.id === "bot" ? "bot" : "local"}
+                      settings={draft}
+                      onChange={(patch) => updateDraft((prev) => ({ ...prev, ...patch }))}
+                    />
+                    <HelpRulesSection
+                      variant={activeMode.id === "bot" ? "bot" : "local"}
+                      hints={draft.hints}
+                      undo={draft.undo}
+                      hintReveal={draft.hintReveal}
+                      onHintsChange={(hints) => updateDraft((prev) => ({ ...prev, hints }))}
+                      onUndoChange={(undo) => updateDraft((prev) => ({ ...prev, undo }))}
+                      onHintRevealChange={(hintReveal) =>
+                        updateDraft((prev) => ({ ...prev, hintReveal }))
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Primary Launch Bar (autosaves rules on Start; no second form!) */}
+            {!isOnlineBlocked && !(activeMode.id === "online" && joinPreview) && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <p className="text-xs font-medium text-[var(--ph-muted)]">
+                  {activeMode.id === "online"
+                    ? onlineTab === "create"
+                      ? "Creates a private duel room immediately."
+                      : "Previews the room rules before joining."
+                    : "Rules autosave when you start."}
+                </p>
+                {activeMode.id === "online" ? (
+                  <button
+                    type="button"
+                    disabled={isCreating || isLookingUp}
+                    onClick={() =>
+                      void (onlineTab === "create" ? handleCreateRoom() : handleLookupRoom())
+                    }
+                    className="play-start-btn"
+                  >
+                    {(isCreating || isLookingUp) && (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    )}
+                    <span>
+                      {onlineTab === "create" ? "Create Room" : "Look Up Room"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartOffline}
+                    className="play-start-btn"
+                  >
+                    <span>
+                      {activeMode.id === "bot" ? "Start Bot Match" : "Start Local Match"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+            </div>
+          </ThemeCardScenery>
         </div>
       </div>
     </div>

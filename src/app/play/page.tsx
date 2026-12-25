@@ -1,5 +1,8 @@
 "use client";
 
+import { Swords } from "lucide-react";
+import { ThemeCard } from "@/components/themes/forms/ThemeCard";
+import { FormHeader } from "@/components/ui/form-kit";
 import { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -315,29 +318,25 @@ function PlayContent() {
         )}
 
         {!isPending && !session && (
-          <div className="hearth-auth-card camp-card-canvas p-6 sm:p-8 text-center space-y-4">
-            <span className="camp-badge camp-badge-violet">SIGN IN REQUIRED</span>
-            <h1 className="text-xl sm:text-2xl font-black text-[var(--ink-dark)]">
-              Sign In to Join Duel
-            </h1>
-            <p className="text-xs sm:text-sm font-medium text-[var(--ink-muted)] leading-relaxed">
+          <ThemeCard>
+            <FormHeader icon={Swords} title="Sign in to join this duel">
               Sign in or create an account to review the room rules and join the match.
-            </p>
-            <div className="flex flex-col gap-2.5 pt-1">
+            </FormHeader>
+            <div className="flex flex-col gap-3.5">
               <Link
                 href={`/sign-in?next=${encodeURIComponent(`/play?mode=friend&room=${urlRoomCode}`)}`}
-                className="camp-btn camp-btn-ember min-h-[44px] w-full !py-3 text-sm font-black flex items-center justify-center"
+                className="camp-btn camp-btn-yellow min-h-[50px] w-full"
               >
-                Sign In to Join
+                Sign in to join
               </Link>
               <Link
                 href={`/sign-up?next=${encodeURIComponent(`/play?mode=friend&room=${urlRoomCode}`)}`}
-                className="camp-btn camp-btn-white min-h-[44px] w-full !py-2.5 text-xs font-black flex items-center justify-center"
+                className="camp-btn camp-btn-white min-h-[46px] w-full text-sm"
               >
-                Create Account
+                Create an account
               </Link>
             </div>
-          </div>
+          </ThemeCard>
         )}
 
         {roomEntry.status === "error" && !invitePreview && (

@@ -322,7 +322,7 @@ export function ReportProblemModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="camp-badge camp-badge-orange mb-1.5">FEEDBACK</span>
+            <span className="camp-badge camp-badge-orange mb-1.5">Feedback</span>
             <h2 id="report-modal-title" className="text-lg sm:text-xl font-black text-[var(--ink-dark)]">
               Report a Problem or Idea
             </h2>
@@ -396,7 +396,7 @@ export function ReportProblemModal({
 
             {/* Category selector */}
             <fieldset className="space-y-1.5">
-              <legend className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]">
+              <legend className="mk-label">
                 Category
               </legend>
               <SlidingSelector
@@ -419,7 +419,7 @@ export function ReportProblemModal({
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label
                   htmlFor="report-title"
-                  className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]"
+                  className="mk-label"
                 >
                   Title
                 </label>
@@ -447,7 +447,7 @@ export function ReportProblemModal({
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label
                   htmlFor="report-description"
-                  className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]"
+                  className="mk-label"
                 >
                   Description
                 </label>
@@ -474,7 +474,7 @@ export function ReportProblemModal({
             <div>
               <label
                 htmlFor="report-email"
-                className="block text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)] mb-1"
+                className="mk-label mb-1"
               >
                 Contact Email (optional)
               </label>
@@ -495,7 +495,7 @@ export function ReportProblemModal({
             {/* Screenshots (signed-in users only) */}
             <div className="clay-raised-sm p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-black uppercase tracking-wider text-[var(--ink-warm-accent)]">
+                <span className="mk-label">
                   Screenshots (Optional, max 2)
                 </span>
                 {isSignedIn && (

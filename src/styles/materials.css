@@ -1,0 +1,359 @@
+/* ==========================================================================
+   Theme materials for buttons, badges, chips, fields and cards.
+   One set of tokens per theme; every shared control reads them, so a control
+   is brass in Hearth, ice in Frost, wet leaf in Verdant and glaze in Solstice.
+   Slots: 1 primary, 2 light, 3 dark, 4 positive, 5 quiet accent, 6 danger.
+   ========================================================================== */
+
+/* Hearth: brass, parchment, walnut, bottle glass, oxblood leather */
+:root {
+  --mk-good: #1d5a35; --mk-bad: #8c231c; --mk-on-dark: #f0d28c;
+  --mk-1-a: #f2d48c; --mk-1-b: #c9943d; --mk-1-ink: #2c1804; --mk-1-edge: #7d5317;
+  --mk-2-a: #f8eed9; --mk-2-b: #e5d2ae; --mk-2-ink: #3b2511; --mk-2-edge: #a98d5e;
+  --mk-3-a: #5a3c22; --mk-3-b: #38230f; --mk-3-ink: #f8e9cf; --mk-3-edge: #1b0f05;
+  --mk-4-a: #3f6b4f; --mk-4-b: #264a36; --mk-4-ink: #f3f1de; --mk-4-edge: #142b1c;
+  --mk-5-a: #8a3b30; --mk-5-b: #5f211b; --mk-5-ink: #fbe9da; --mk-5-edge: #36100c;
+  --mk-6-a: #ad4537; --mk-6-b: #842a20; --mk-6-ink: #fff0e8; --mk-6-edge: #4f150f;
+  --mk-radius: 11px;
+  /* Brushed metal and leather grain */
+  --mk-gloss: repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(255, 250, 232, 0.36), transparent 46%);
+  --mk-cast: rgba(14, 8, 3, 0.52);
+
+  --mk-card:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 214, 140, 0.42), transparent 74%),
+    repeating-linear-gradient(3deg, rgba(120, 84, 40, 0.035) 0 1px, transparent 1px 5px),
+    linear-gradient(165deg, #f9f0dd 0%, #ecdcbd 100%);
+  --mk-card-rim: #8a642c;
+  --mk-card-shadow: inset 0 0 0 4px rgba(249, 240, 221, 0.9), inset 0 0 0 5px rgba(138, 100, 44, 0.42), inset 0 -10px 24px rgba(120, 78, 30, 0.14), 0 24px 44px -16px rgba(10, 5, 2, 0.72);
+  --mk-ink: #2a1a0b; --mk-ink-soft: #5b4227; --mk-link: #7a3b12; --mk-line: rgba(110, 74, 30, 0.32);
+  --mk-field: linear-gradient(180deg, #dcc79e 0%, #f3e6ca 34%, #f8eed9 100%);
+  --mk-field-rim: #a07a43; --mk-field-ink: #2a1a0b; --mk-field-hint: #644b2c;
+  --mk-field-well: inset 0 3px 6px rgba(74, 42, 12, 0.36), inset 0 -1px 0 rgba(255, 252, 240, 0.9);
+  --mk-focus: #a8650f;
+}
+
+/* Frost: glacier, snow, night ice, lake, dusk, rowan berry */
+:root[data-theme="frost"] {
+  --mk-good: #17573f; --mk-on-dark: #a9d2e7;
+  --mk-1-a: #ecf8fe; --mk-1-b: #8fbfd9; --mk-1-ink: #0f2532; --mk-1-edge: #4a7d99;
+  --mk-2-a: #ffffff; --mk-2-b: #dbe8f1; --mk-2-ink: #15222c; --mk-2-edge: #9db7c8;
+  --mk-3-a: #3d5567; --mk-3-b: #24343f; --mk-3-ink: #f2f7fa; --mk-3-edge: #101a22;
+  --mk-4-a: #34758c; --mk-4-b: #1f566b; --mk-4-ink: #f2fafd; --mk-4-edge: #103543;
+  --mk-5-a: #527389; --mk-5-b: #385468; --mk-5-ink: #f5fafd; --mk-5-edge: #1e323f;
+  --mk-6-a: #ab4256; --mk-6-b: #822839; --mk-6-ink: #fff2f4; --mk-6-edge: #4d121e;
+  --mk-radius: 9px;
+  /* Cut facets */
+  --mk-gloss: linear-gradient(112deg, transparent 0 30%, rgba(255, 255, 255, 0.34) 30.5% 40%, transparent 40.5% 44%, rgba(255, 255, 255, 0.2) 44.5% 47%, transparent 47.5%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 40%);
+  --mk-cast: rgba(4, 11, 17, 0.55);
+
+  --mk-card:
+    radial-gradient(ellipse 46% 34% at 0% 0%, rgba(150, 196, 220, 0.5), transparent 72%),
+    radial-gradient(ellipse 46% 34% at 100% 100%, rgba(150, 196, 220, 0.56), transparent 72%),
+    linear-gradient(158deg, #f8fcfe 0%, #dce9f2 100%);
+  --mk-card-rim: #a9cadd;
+  --mk-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.95), inset 0 0 22px rgba(120, 172, 201, 0.4), 0 26px 46px -16px rgba(2, 8, 13, 0.8);
+  --mk-ink: #13212b; --mk-ink-soft: #3c5364; --mk-link: #1d5a76; --mk-line: rgba(84, 126, 150, 0.36);
+  --mk-field: linear-gradient(180deg, #bdd4e2 0%, #e3eef5 30%, #f3f8fb 100%);
+  --mk-field-rim: #7fa8bf; --mk-field-ink: #13212b; --mk-field-hint: #42596a;
+  --mk-field-well: inset 0 3px 7px rgba(24, 62, 84, 0.34), inset 0 -1px 0 #ffffff;
+  --mk-focus: #2b7da0;
+}
+
+/* Verdant: lantern paper, rain-washed leaf, pine, jade, moss, clay */
+:root[data-theme="monsoon"] {
+  --mk-on-dark: #f0c36c;
+  --mk-1-a: #ffe2a6; --mk-1-b: #edac52; --mk-1-ink: #2a1604; --mk-1-edge: #9c5b1a;
+  --mk-2-a: #f3f8f0; --mk-2-b: #cfe0d2; --mk-2-ink: #12251a; --mk-2-edge: #86a690;
+  --mk-3-a: #2f5540; --mk-3-b: #1a3427; --mk-3-ink: #edf4ef; --mk-3-edge: #091a11;
+  --mk-4-a: #357a5b; --mk-4-b: #215a41; --mk-4-ink: #f3fbf6; --mk-4-edge: #0f3524;
+  --mk-5-a: #587538; --mk-5-b: #3d5427; --mk-5-ink: #f6fae9; --mk-5-edge: #213012;
+  --mk-6-a: #a8483a; --mk-6-b: #7a2c22; --mk-6-ink: #fff1ec; --mk-6-edge: #47150e;
+  --mk-radius: 15px;
+  /* Wet gloss with a few standing drops */
+  --mk-gloss:
+    radial-gradient(circle at calc(100% - 20px) 32%, rgba(255, 255, 255, 0.85) 0 1px, rgba(255, 255, 255, 0.2) 1.6px 3.4px, transparent 4px),
+    radial-gradient(circle at calc(100% - 34px) 66%, rgba(255, 255, 255, 0.75) 0 0.8px, rgba(255, 255, 255, 0.18) 1.2px 2.4px, transparent 3px),
+    radial-gradient(circle at 18px 70%, rgba(255, 255, 255, 0.8) 0 0.9px, rgba(255, 255, 255, 0.18) 1.4px 2.8px, transparent 3.4px),
+    radial-gradient(ellipse 64% 60% at 38% 0%, rgba(255, 255, 255, 0.4), transparent 74%);
+  --mk-cast: rgba(3, 11, 7, 0.6);
+
+  --mk-card:
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(255, 206, 122, 0.36), transparent 72%),
+    radial-gradient(ellipse 60% 36% at 0% 100%, rgba(92, 148, 108, 0.3), transparent 74%),
+    linear-gradient(165deg, #f4f9f2 0%, #d8e6d9 100%);
+  --mk-card-rim: #7fa28a;
+  --mk-card-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 -14px 28px rgba(60, 106, 78, 0.16), 0 26px 46px -16px rgba(2, 9, 5, 0.82);
+  --mk-ink: #10231a; --mk-ink-soft: #37543f; --mk-link: #1f5c3f; --mk-line: rgba(63, 106, 80, 0.34);
+  --mk-field: linear-gradient(180deg, #bdd3c1 0%, #e3eee3 30%, #f2f8f1 100%);
+  --mk-field-rim: #6f967c; --mk-field-ink: #10231a; --mk-field-hint: #3d5a48;
+  --mk-field-well: inset 0 3px 7px rgba(16, 52, 32, 0.34), inset 0 -1px 0 #ffffff;
+  --mk-focus: #2c7a55;
+}
+
+/* Solstice: coral glaze, ceramic, deep water, pool, lagoon, terracotta */
+:root[data-theme="summer"] {
+  --mk-good: #0d5f4b; --mk-on-dark: #0c5f6e;
+  --mk-1-a: #ff9580; --mk-1-b: #fb6a53; --mk-1-ink: #0b3040; --mk-1-edge: #c2432e;
+  --mk-2-a: #ffffff; --mk-2-b: #fbeed6; --mk-2-ink: #0b3040; --mk-2-edge: #d8bf8e;
+  --mk-3-a: #17556b; --mk-3-b: #0b3040; --mk-3-ink: #fffcf5; --mk-3-edge: #051b25;
+  --mk-4-a: #1a7085; --mk-4-b: #0f4c5c; --mk-4-ink: #fffcf5; --mk-4-edge: #072d38;
+  --mk-5-a: #a5ebe4; --mk-5-b: #58c5c5; --mk-5-ink: #0b3040; --mk-5-edge: #2a8d90;
+  --mk-6-a: #b55430; --mk-6-b: #9c4524; --mk-6-ink: #fffcf5; --mk-6-edge: #64270f;
+  --mk-radius: 17px;
+  /* Fired glaze: one hard highlight pooled to the upper left */
+  --mk-gloss: radial-gradient(ellipse 34% 34% at 20% 18%, rgba(255, 255, 255, 0.55), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 42%);
+  --mk-cast: rgba(15, 76, 92, 0.34);
+
+  --mk-card-rim: rgba(14, 124, 134, 0.3);
+  --mk-ink: #0f3b47; --mk-ink-soft: #3e5e67; --mk-link: #0c5f6e; --mk-line: rgba(14, 124, 134, 0.26);
+  --mk-field: linear-gradient(180deg, #cfe9e6 0%, #edf8f6 30%, #fbfefd 100%);
+  --mk-field-rim: #5fa9ac; --mk-field-ink: #0f3b47; --mk-field-hint: #456972;
+  --mk-field-well: inset 0 3px 7px rgba(15, 76, 92, 0.28), inset 0 -1px 0 #ffffff;
+  --mk-focus: #0e7c86;
+}
+:root[data-theme="summer"][data-sun-night="true"] {
+  --mk-good: #8fe0c0; --mk-bad: #ffb3a3; --mk-on-dark: #9fdbea;
+  --mk-2-a: #26465c; --mk-2-b: #172e40; --mk-2-ink: #f2f6fa; --mk-2-edge: #0a1722;
+  --mk-cast: rgba(2, 8, 14, 0.66);
+  --mk-ink: #f2f6fa; --mk-ink-soft: #b8cbd9; --mk-link: #9fdbea; --mk-line: rgba(158, 195, 220, 0.3);
+  --mk-field: linear-gradient(180deg, #07121b 0%, #0f2130 40%, #14293a 100%);
+  --mk-field-rim: #4c7088; --mk-field-ink: #f2f6fa; --mk-field-hint: #9db7ca;
+  --mk-field-well: inset 0 3px 8px rgba(1, 5, 9, 0.7), inset 0 -1px 0 rgba(158, 195, 220, 0.16);
+  --mk-focus: #7ecae0;
+  --ink-success: #8fe0c0;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+html:root .camp-btn {
+  --b-a: var(--mk-2-a); --b-b: var(--mk-2-b); --b-ink: var(--mk-2-ink); --b-edge: var(--mk-2-edge);
+  border: 1px solid color-mix(in oklch, var(--b-edge) 72%, transparent);
+  border-radius: var(--mk-radius);
+  background: var(--mk-gloss), linear-gradient(172deg, var(--b-a) 0%, var(--b-b) 100%);
+  color: var(--b-ink);
+  box-shadow: 0 3px 0 var(--b-edge), 0 10px 18px -8px var(--mk-cast), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, filter 120ms ease-out;
+}
+html:root .camp-btn:is(.camp-btn-yellow, .camp-btn-ember) { --b-a: var(--mk-1-a); --b-b: var(--mk-1-b); --b-ink: var(--mk-1-ink); --b-edge: var(--mk-1-edge); }
+html:root .camp-btn.camp-btn-slate { --b-a: var(--mk-3-a); --b-b: var(--mk-3-b); --b-ink: var(--mk-3-ink); --b-edge: var(--mk-3-edge); }
+html:root .camp-btn.camp-btn-teal { --b-a: var(--mk-4-a); --b-b: var(--mk-4-b); --b-ink: var(--mk-4-ink); --b-edge: var(--mk-4-edge); }
+html:root .camp-btn.camp-btn-violet { --b-a: var(--mk-5-a); --b-b: var(--mk-5-b); --b-ink: var(--mk-5-ink); --b-edge: var(--mk-5-edge); }
+html:root .camp-btn.camp-btn-red { --b-a: var(--mk-6-a); --b-b: var(--mk-6-b); --b-ink: var(--mk-6-ink); --b-edge: var(--mk-6-edge); }
+/* On dark materials a full-strength gloss would wash out the label. */
+html:root .camp-btn:is(.camp-btn-slate, .camp-btn-teal, .camp-btn-violet, .camp-btn-red) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 44%), linear-gradient(172deg, var(--b-a) 0%, var(--b-b) 100%);
+  box-shadow: 0 3px 0 var(--b-edge), 0 10px 18px -8px var(--mk-cast), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+html:root .camp-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 4px 0 var(--b-edge), 0 16px 24px -10px var(--mk-cast), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+html:root .camp-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  filter: none;
+  box-shadow: 0 0 0 var(--b-edge), 0 3px 6px -3px var(--mk-cast), inset 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+html:root .camp-btn:focus-visible { outline: 3px solid var(--mk-focus); outline-offset: 3px; }
+
+/* ── Badges ──────────────────────────────────────────────────────────────── */
+html:root .camp-badge {
+  --b-a: var(--mk-1-a); --b-b: var(--mk-1-b); --b-ink: var(--mk-1-ink); --b-edge: var(--mk-1-edge);
+  background: linear-gradient(172deg, var(--b-a), var(--b-b));
+  color: var(--b-ink);
+  border: 1px solid color-mix(in oklch, var(--b-edge) 60%, transparent);
+  box-shadow: 0 1.5px 0 var(--b-edge), 0 5px 9px -5px var(--mk-cast), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+html:root .camp-badge.camp-badge-teal { --b-a: var(--mk-4-a); --b-b: var(--mk-4-b); --b-ink: var(--mk-4-ink); --b-edge: var(--mk-4-edge); }
+html:root .camp-badge.camp-badge-red { --b-a: var(--mk-6-a); --b-b: var(--mk-6-b); --b-ink: var(--mk-6-ink); --b-edge: var(--mk-6-edge); }
+html:root .camp-badge.camp-badge-violet { --b-a: var(--mk-5-a); --b-b: var(--mk-5-b); --b-ink: var(--mk-5-ink); --b-edge: var(--mk-5-edge); }
+
+/* ── Chips, segments, steppers, toggles ──────────────────────────────────── */
+html:root { --slide-pill-bg: linear-gradient(172deg, var(--mk-1-a) 0%, var(--mk-1-b) 100%); }
+html:root :is(.clay-chip, .clay-segment):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .clay-chip-selected):not(.clay-chip-dark-selected) {
+  color: var(--mk-1-ink);
+}
+html:root :is(.clay-chip, .clay-segment):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .clay-chip-selected):not([data-slide-active="true"], .clay-chip-dark-selected) {
+  background: linear-gradient(172deg, var(--mk-1-a) 0%, var(--mk-1-b) 100%);
+}
+html:root:not([data-theme="summer"]) :is(.clay-raised, .clay-raised-sm, .clay-section-header, .clay-bar-surface, .clay-chip:not([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .clay-chip-selected, .clay-chip-dark-selected), .clay-chip-quiet) {
+  background: linear-gradient(168deg, var(--mk-2-a) 0%, var(--mk-2-b) 100%);
+  color: var(--mk-2-ink);
+}
+html:root:not([data-theme="summer"]) .clay-stepper {
+  background: var(--mk-gloss), linear-gradient(172deg, var(--mk-1-a) 0%, var(--mk-1-b) 100%);
+  color: var(--mk-1-ink);
+}
+html:root:not([data-theme="summer"]) .clay-inset { background: var(--mk-field); color: var(--mk-field-ink); box-shadow: var(--mk-field-well), 0 0 0 1px var(--mk-field-rim); }
+html:root .clay-toggle-track[data-checked="true"] { background: linear-gradient(172deg, var(--mk-4-b), var(--mk-4-a)) !important; }
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+html:root:not([data-theme="summer"]) .camp-card-canvas {
+  background: var(--mk-card);
+  border: 1px solid var(--mk-card-rim);
+  box-shadow: var(--mk-card-shadow);
+}
+
+/* Any other text field on a card is pressed into it the same way. */
+html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"], [type="color"]), textarea, select) {
+  border: 1px solid var(--mk-field-rim);
+  border-radius: calc(var(--mk-radius) - 1px);
+  background: var(--mk-field);
+  box-shadow: var(--mk-field-well);
+  color: var(--mk-field-ink);
+}
+html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input, textarea)::placeholder { color: var(--mk-field-hint); opacity: 1; }
+html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input:not([type="range"]), textarea, select):focus-visible {
+  border-color: var(--mk-focus);
+  outline: 3px solid color-mix(in oklch, var(--mk-focus) 40%, transparent);
+  outline-offset: 0;
+}
+
+/* ── Form kit (components/ui/form-kit.tsx) ───────────────────────────────── */
+.mk-medal {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  color: var(--mk-1-ink);
+  background: var(--mk-gloss), linear-gradient(160deg, var(--mk-1-a), var(--mk-1-b));
+  border: 1px solid var(--mk-1-edge);
+  box-shadow:
+    0 3px 0 var(--mk-1-edge),
+    0 12px 20px -9px var(--mk-cast),
+    inset 0 0 0 4px color-mix(in oklch, var(--mk-1-a) 62%, transparent),
+    inset 0 0 0 5px color-mix(in oklch, var(--mk-1-edge) 48%, transparent),
+    inset 0 2px 1px 4px rgba(255, 255, 255, 0.3);
+}
+.mk-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.55rem, 5vw, 1.95rem); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; color: var(--mk-ink); text-wrap: balance; }
+.mk-lead { margin: 8px auto 0; max-width: 34ch; font-size: 0.9rem; line-height: 1.5; color: var(--mk-ink-soft); text-wrap: pretty; }
+html:root .mk-label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--mk-ink) !important; }
+html:root .mk-link {
+  font-weight: 700;
+  color: var(--mk-link) !important;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.mk-link:hover { text-decoration-thickness: 2.5px; }
+
+.mk-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  border: 1px solid var(--mk-field-rim);
+  border-radius: calc(var(--mk-radius) - 1px);
+  background: var(--mk-field);
+  box-shadow: var(--mk-field-well);
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.mk-field:hover { border-color: var(--mk-focus); }
+.mk-field:focus-within { border-color: var(--mk-focus); box-shadow: var(--mk-field-well), 0 0 0 3px color-mix(in oklch, var(--mk-focus) 34%, transparent); }
+.mk-field[data-invalid="true"] { border-color: var(--mk-6-b); box-shadow: var(--mk-field-well), 0 0 0 2px color-mix(in oklch, var(--mk-6-b) 40%, transparent); }
+.mk-field-icon { flex: none; width: 18px; height: 18px; margin-left: 14px; color: var(--mk-field-hint); }
+/* The well is the visible control, so no theme may paint the input itself. */
+html:root .mk-field.mk-field > input.mk-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px 0 11px;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--mk-field-ink) !important;
+}
+html:root .mk-field.mk-field > input.mk-input::placeholder { color: var(--mk-field-hint) !important; font-weight: 500; opacity: 1; }
+html:root .mk-field > input.mk-input:-webkit-autofill { -webkit-text-fill-color: var(--mk-field-ink); transition: background-color 99999s; }
+html:root .mk-eye {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 2px;
+  border-radius: calc(var(--mk-radius) - 3px);
+  color: var(--mk-field-hint) !important;
+  cursor: pointer;
+}
+.mk-eye:hover { color: var(--mk-field-ink); }
+.mk-eye:focus-visible { outline: 2px solid var(--mk-focus); outline-offset: -4px; }
+.mk-status { flex: none; width: 18px; height: 18px; margin-right: 14px; color: var(--mk-field-hint); }
+.mk-status[data-tone="ok"] { color: var(--mk-4-b); }
+.mk-status[data-tone="bad"] { color: var(--mk-6-b); }
+
+.mk-alert { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border-radius: calc(var(--mk-radius) - 1px); font-size: 0.86rem; font-weight: 600; line-height: 1.45; text-align: left; }
+.mk-alert > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.mk-alert[data-tone="ok"] { color: var(--mk-4-ink); background: linear-gradient(172deg, var(--mk-4-a), var(--mk-4-b)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 var(--mk-4-edge); }
+.mk-alert[data-tone="bad"] { color: var(--mk-6-ink); background: linear-gradient(172deg, var(--mk-6-a), var(--mk-6-b)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 var(--mk-6-edge); }
+html:root .mk-alert :is(span, strong) { color: inherit !important; }
+
+.mk-strength { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.mk-strength span { height: 8px; border-radius: 4px; background: var(--mk-field); box-shadow: var(--mk-field-well); }
+.mk-strength span[data-on] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); background: linear-gradient(180deg, var(--mk-1-a), var(--mk-1-b)); }
+.mk-strength[data-level="1"] span[data-on] { background: linear-gradient(180deg, var(--mk-6-a), var(--mk-6-b)); }
+.mk-strength[data-level="3"] span[data-on] { background: linear-gradient(180deg, var(--mk-4-a), var(--mk-4-b)); }
+
+/* Etched rule either side of a word */
+.mk-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; font-size: 0.82rem; font-weight: 600; color: var(--mk-ink-soft); }
+.mk-divider::before, .mk-divider::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--mk-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+:root[data-sun-night="true"] .mk-divider::before, :root[data-sun-night="true"] .mk-divider::after { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root .camp-btn:is(:hover, :active) { transform: none; }
+}
+
+/* The Play console is dark in three themes, so its controls take the dark slot. */
+html:root:not([data-theme="summer"]) .play-console {
+  --mk-2-a: var(--ph-control-top); --mk-2-b: var(--ph-control-bot); --mk-2-ink: var(--ph-ink);
+  --mk-field: var(--ph-well-bg); --mk-field-ink: var(--ph-ink); --mk-field-rim: var(--ph-border);
+  --mk-field-well: inset 0 3px 8px var(--ph-shadow), inset 0 -1px 0 var(--ph-hi);
+  --ink-dark: var(--ph-ink);
+  --ink-muted: var(--ph-muted);
+  --ink-success: #a9dcbc;
+  --ink-warm-accent: var(--ph-accent);
+}
+
+/* ── Account pages ───────────────────────────────────────────────────────── */
+html:root { --mk-row: color-mix(in oklch, var(--ink-light) 8%, transparent); }
+.mk-row { border: 1px solid color-mix(in oklch, var(--ink-dark-muted) 26%, transparent); border-radius: var(--mk-radius); background: var(--mk-row); }
+.mk-rule { border-top: 1px solid var(--mk-line); }
+.mk-on-dark-good { color: #a5dcb8; }
+.mk-on-dark-bad { color: #ffb9ab; }
+:root[data-theme="summer"]:not([data-sun-night="true"]) .mk-on-dark-good { color: var(--mk-good); }
+:root[data-theme="summer"]:not([data-sun-night="true"]) .mk-on-dark-bad { color: var(--mk-bad); }
+.mk-avatar { box-shadow: 0 6px 14px rgba(12, 10, 6, 0.3), inset 0 -4px 8px rgba(12, 10, 6, 0.18), inset 0 2px 1px rgba(255, 255, 255, 0.7); }
+.mk-swatch { box-shadow: 0 2px 4px rgba(12, 10, 6, 0.26), inset 0 -2px 3px rgba(12, 10, 6, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.7); }
+.mk-swatch[aria-pressed="true"] { outline: 2px solid var(--mk-ink); outline-offset: 2px; }
+.mk-swatch:focus-visible { outline: 3px solid var(--mk-focus); outline-offset: 3px; }
+.mk-ledger > div { display: flex; align-items: baseline; justify-content: space-between; padding: 9px 0; border-top: 1px solid color-mix(in oklch, var(--ink-dark-muted) 30%, transparent); }
+.mk-ledger dt { font-size: 0.84rem; font-weight: 600; color: var(--ink-dark-muted); }
+.mk-ledger dd { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mk-ledger dd:not([class]) { color: var(--ink-light); }
+
+:root:is([data-theme="classic"], :not([data-theme])) .camp-card-dark {
+  background: linear-gradient(168deg, #46301d 0%, #33210f 46%, #261708 100%);
+  border: 1px solid rgba(214, 172, 96, 0.26);
+  box-shadow: 0 12px 24px rgba(12, 6, 2, 0.5), inset 0 1px 0 rgba(255, 226, 170, 0.16);
+}
+/* The rating line is drawn in each theme's own ink. */
+:root[data-theme="frost"] .rating-chart { --chart-stroke: #bfe0f2; --chart-mid: #7fb4d0; --chart-end: #4c829e; }
+:root[data-theme="monsoon"] .rating-chart { --chart-stroke: #f0c36c; }
+:root[data-theme="summer"] .rating-chart { --chart-stroke: #0c5f6e; --chart-mid: #2f9fb4; --chart-end: #7fd0cf; }
+:root[data-theme="summer"][data-sun-night="true"] .rating-chart { --chart-stroke: #9fdbea; }
+
+/* Theme rules lighten ink after dark, but these tiles stay bright, so their ink stays dark. */
+:root[data-sun-night="true"] :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-emerald-400, [data-avatar-piece], [data-turn-pill="active"].bg-amber-300),
+:root[data-sun-night="true"] :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-emerald-400, [data-avatar-piece]) :is(span, svg, strong) {
+  color: #10242e !important;
+}
+html:root:is([data-theme="classic"], :not([data-theme])):not([data-theme="summer"]) .play-console { --ink-warm-accent: #f0b45a; }

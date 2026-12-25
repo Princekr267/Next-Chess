@@ -152,7 +152,7 @@ export function ThemeSceneThumbnail({
           )}
 
           {themeId === "monsoon" && (
-            /* Monsoon: broad wet leaf, falling droplet, rain streaks, umbrella over pawn, warm streetlamp glow */
+            /* Verdant: broad wet leaf, falling droplet, rain streaks, umbrella over pawn, warm streetlamp glow */
             <g>
               {/* Warm streetlamp glow */}
               <circle cx="122" cy="24" r="32" fill={palette.accent} fillOpacity="0.24" />

@@ -52,6 +52,10 @@ export interface SunCyclePalette {
   keyIntensity: number;
   rimIntensity: number;
   hemiIntensity: number;
+  /**
+   * Light position seen from the reader: x follows the sun left to right, and
+   * z is negative because the sun hangs behind the board.
+   */
   keyPosition: readonly [number, number, number];
 }
 
@@ -115,7 +119,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     keyIntensity: 3.35,
     rimIntensity: 1.35,
     hemiIntensity: 1.9,
-    keyPosition: [-8.6, 4.4, 5.2],
+    keyPosition: [-8.8, 4.2, -3.2],
   },
   {
     t: 0.25,
@@ -142,7 +146,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     keyIntensity: 3.55,
     rimIntensity: 1.25,
     hemiIntensity: 1.9,
-    keyPosition: [-4.5, 7.6, 5.4],
+    keyPosition: [-5.6, 7.4, -3.6],
   },
   {
     t: 0.5,
@@ -169,7 +173,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     keyIntensity: 3.85,
     rimIntensity: 1.15,
     hemiIntensity: 1.9,
-    keyPosition: [0.6, 10.2, 5.8],
+    keyPosition: [0, 10.2, -3.8],
   },
   {
     t: 0.75,
@@ -196,7 +200,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     keyIntensity: 3.45,
     rimIntensity: 1.25,
     hemiIntensity: 1.7,
-    keyPosition: [6.4, 5.8, 4.6],
+    keyPosition: [5.8, 7, -3.6],
   },
   {
     t: 1,
@@ -210,9 +214,9 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     lightColor: "#ffb8ad",
     shadeColor: "#5c2f3b",
     glazeColor: "#ffcbc2",
-    sunCore: "#ffe4db",
-    sunRim: "#dc4a42",
-    sunGlow: "#c93834",
+    sunCore: "#ffe9b0",
+    sunRim: "#f0502e",
+    sunGlow: "#d0332a",
     waterDeep: "#29395a",
     waterShallow: "#c46c69",
     waterGlint: "#ff9a8a",
@@ -223,7 +227,7 @@ export const SUN_CYCLE_STOPS: readonly CycleStop[] = [
     keyIntensity: 3.1,
     rimIntensity: 1.35,
     hemiIntensity: 1.55,
-    keyPosition: [9.0, 2.8, 3.4],
+    keyPosition: [8.8, 3.6, -3.2],
   },
 ] as const;
 
@@ -250,10 +254,10 @@ export const NIGHT_CYCLE_PALETTE: SunCyclePalette = {
   rimLight: "#4c7591",
   hemiSky: "#355873",
   hemiGround: "#10212e",
-  keyIntensity: 1.6,
-  rimIntensity: 0.9,
-  hemiIntensity: 0.95,
-  keyPosition: [-6.0, 7.2, 4.5],
+  keyIntensity: 1.9,
+  rimIntensity: 1.3,
+  hemiIntensity: 1.75,
+  keyPosition: [6.4, 7.2, -3.6],
 };
 
 /**

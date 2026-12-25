@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { DaylightControl } from "@/components/themes/DaylightControl";
+import { SolsticeHeroSun } from "@/components/themes/solstice/SolsticeSunArt";
+import { SolsticeSky } from "@/components/themes/solstice/SolsticeSky";
+import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { STORY_CHAPTERS } from "./config";
 import { SummerIslandCanvas } from "./SummerIslandCanvas";
 import { useScrollStory } from "./useScrollStory";
@@ -25,8 +28,10 @@ export function SummerHero({
   onSearchSubmit,
   reducedMotion,
 }: SummerHeroProps) {
-  const { storyRef, heroRef, progressRef, chapter, jumpToChapter } =
+  const { storyRef, heroRef, progressRef, exitRef, chapter, jumpToChapter } =
     useScrollStory(reducedMotion);
+
+  const reduceEffects = Boolean(useThemeOptional()?.reduceEffects);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,8 +44,13 @@ export function SummerHero({
       className="summer-story"
       aria-label="Summer chess showcase"
     >
-      <div className="summer-pin">
-        <div ref={heroRef} className="summer-hero-canvas-bg">
+      <div ref={heroRef} className="summer-scene">
+        {/* One fixed sky behind the hero and the sections below it */}
+        <div className="summer-world" aria-hidden="true">
+          <SolsticeHeroSun />
+          {/* Same clouds and gulls as every other page, behind the 3D canvas */}
+          <SolsticeSky variant="hero" reduceEffects={reduceEffects} />
+
           {/* Gentle horizon dunes spanning full viewport width */}
           <svg
             className="summer-dunes"
@@ -67,11 +77,16 @@ export function SummerHero({
               fill="url(#summer-dune-2)"
             />
           </svg>
+          <div className="summer-world-haze" />
+        </div>
 
+        <div className="summer-pin">
+          <div className="summer-stage">
           {/* Full-bleed centered 3D Staunton chessboard stage */}
           <div className="summer-stage-full">
             <SummerIslandCanvas
               progressRef={progressRef}
+              exitRef={exitRef}
               reducedMotion={reducedMotion}
             />
           </div>
@@ -171,12 +186,8 @@ export function SummerHero({
           </div>
 
           <DaylightControl />
-
-          <div className="summer-frame-meta">
-            <span>Scroll to orbit the board</span>
-            <span className="hidden sm:inline">Free browser play</span>
-          </div>
         </div>
+      </div>
       </div>
     </section>
   );

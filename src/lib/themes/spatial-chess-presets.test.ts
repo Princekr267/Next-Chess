@@ -4,7 +4,7 @@ import { SPATIAL_THEME_PRESETS } from "./spatial-chess-presets";
 import { interpolatePresetBg } from "./spatial-chess-scene";
 
 describe("spatial 3D chess presets", () => {
-  it("defines complete presets with legal scripted openings for Hearth, Frost, and Monsoon", () => {
+  it("defines complete presets with legal scripted openings for Hearth, Frost, and Verdant", () => {
     for (const id of ["classic", "frost", "monsoon"] as const) {
       const preset = SPATIAL_THEME_PRESETS[id];
       expect(preset.chapters).toHaveLength(3);

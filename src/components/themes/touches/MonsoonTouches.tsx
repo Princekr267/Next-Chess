@@ -1,5 +1,8 @@
 "use client";
 
+import { VerdantFoliage } from "@/components/themes/verdant/VerdantFoliage";
+import { VerdantLantern } from "@/components/themes/verdant/VerdantLantern";
+import "@/components/themes/verdant/verdant.css";
 import { useInView } from "./useInView";
 
 /**
@@ -21,22 +24,8 @@ const RAIN_RIPPLE_SLOTS = [
   { id: 11, left: "94%", top: "65%", delay: "1.7s", dur: "2.75s", scale: 0.98 },
 ] as const;
 
-const GLASS_DROPLETS = [
-  { id: 0, left: "10%", delay: "0s", dur: "7.5s", size: 5 },
-  { id: 1, left: "26%", delay: "2.1s", dur: "9.2s", size: 4 },
-  { id: 2, left: "44%", delay: "4.4s", dur: "8.4s", size: 6 },
-  { id: 3, left: "63%", delay: "1.3s", dur: "10.1s", size: 4 },
-  { id: 4, left: "78%", delay: "3.7s", dur: "8.8s", size: 5 },
-  { id: 5, left: "91%", delay: "5.2s", dur: "9.6s", size: 4 },
-] as const;
-
-export function MonsoonWaterStrip({
-  variant = "hero",
-  reducedMotion = false,
-}: {
-  variant?: "hero" | "footer";
-  reducedMotion?: boolean;
-}) {
+/** Puddle on the footer's top edge: the only place Verdant's rain lands. */
+export function MonsoonWaterStrip({ reducedMotion = false }: { reducedMotion?: boolean }) {
   const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: "40px 0px" });
   const paused = reducedMotion || !inView;
 
@@ -44,9 +33,9 @@ export function MonsoonWaterStrip({
     <div
       ref={ref}
       aria-hidden="true"
-      data-monsoon-water={variant}
+      data-monsoon-water="footer"
       data-paused={paused ? "true" : "false"}
-      className={`monsoon-water-strip monsoon-water-strip--${variant}`}
+      className="monsoon-water-strip monsoon-water-strip--footer"
     >
       <span className="monsoon-water-sheen" />
       {RAIN_RIPPLE_SLOTS.map((slot) => (
@@ -83,8 +72,7 @@ export function MonsoonWaterStrip({
 }
 
 /**
- * Glowing paper lantern hanging behind the rain glass (sway <= 2deg,
- * flicker <= 8% opacity) plus a few slow droplets sliding down the glass.
+ * Verdant hero atmosphere: wet leaves at three depths and the paper lantern.
  */
 export function MonsoonLanternAndDrops({
   reducedMotion = false,
@@ -99,42 +87,10 @@ export function MonsoonLanternAndDrops({
       ref={ref}
       aria-hidden="true"
       data-paused={paused ? "true" : "false"}
-      className="monsoon-atmosphere"
+      className="verdant-scene monsoon-atmosphere"
     >
-      {/* Hanging paper lantern behind the rain glass */}
-      <div className="monsoon-lantern-pivot">
-        <span className="monsoon-lantern-bokeh" />
-        <svg viewBox="0 0 64 128" className="monsoon-lantern-svg" fill="none">
-          <line x1="32" y1="0" x2="32" y2="34" stroke="var(--ink-gold)" strokeWidth="1.5" opacity="0.65" />
-          <rect x="21" y="34" width="22" height="6" rx="2" fill="var(--ink-dark)" stroke="var(--ink-gold)" strokeWidth="1" />
-          <ellipse cx="32" cy="64" rx="20" ry="26" fill="var(--accent-brand)" opacity="0.72" />
-          <ellipse cx="32" cy="64" rx="13" ry="20" fill="var(--ink-gold)" opacity="0.9" />
-          <ellipse cx="32" cy="64" rx="7" ry="12" fill="var(--ink-light)" opacity="0.88" />
-          <path d="M14 54 Q32 58 50 54 M12 64 Q32 68 52 64 M14 74 Q32 78 50 74" stroke="var(--ink-dark)" strokeWidth="0.9" opacity="0.32" />
-          <rect x="22" y="88" width="20" height="5" rx="2" fill="var(--ink-dark)" stroke="var(--ink-gold)" strokeWidth="1" />
-          <line x1="32" y1="93" x2="32" y2="112" stroke="var(--ink-gold)" strokeWidth="1.4" opacity="0.7" />
-          <circle cx="32" cy="113" r="2.2" fill="var(--ink-gold)" opacity="0.75" />
-        </svg>
-      </div>
-
-      {/* Sliding glass droplets */}
-      <div className="monsoon-glass-drops">
-        {GLASS_DROPLETS.map((d) => (
-          <span
-            key={d.id}
-            className="monsoon-glass-drop"
-            style={
-              {
-                left: d.left,
-                width: `${d.size}px`,
-                height: `${d.size * 1.9}px`,
-                "--glass-delay": d.delay,
-                "--glass-dur": d.dur,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </div>
+      <VerdantFoliage interactive={!reducedMotion} />
+      <VerdantLantern idPrefix="vd-hero-lantern" />
     </div>
   );
 }

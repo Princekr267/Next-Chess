@@ -88,7 +88,6 @@
   --selection-fg: #15222c;
   --focus-ring-color: #7fb3cf;
   --caret-color: #4c829e;
-  --slide-pill-bg: linear-gradient(145deg, #dce8f0 0%, #b8cdd9 100%);
   --slide-pill-nav-bg: linear-gradient(145deg, #e5eff5 0%, #c6dae6 100%);
   scrollbar-color: #4c829e #141f28;
   caret-color: var(--caret-color);
@@ -336,53 +335,8 @@
 }
 
 /* Frost conformance: theme-responsive buttons, badges, inputs, toasts, cards & colophon footer */
-:root[data-theme="frost"] .camp-card-canvas,
-:root[data-theme="frost"] .clay-raised {
-  border: 1px solid rgba(183, 202, 216, 0.65);
-}
-
-:root[data-theme="frost"] .camp-btn-yellow {
-  background: linear-gradient(145deg, #dce8f0 0%, #9ec2d8 100%);
-  color: #13202a;
-}
-
-:root[data-theme="frost"] .camp-btn-white {
-  background: linear-gradient(145deg, #f4f8fb 0%, #dde9f2 100%);
-  color: #15222c;
-}
-
-:root[data-theme="frost"] .camp-btn-slate {
-  background: linear-gradient(145deg, #334655 0%, #22313c 100%);
-  color: #f2f7fa;
-  border: 1px solid rgba(220, 232, 240, 0.25);
-}
-
-:root[data-theme="frost"] .camp-badge-yellow {
-  background: linear-gradient(145deg, #e5eff5 0%, #b8cdd9 100%);
-  color: #15222c;
-}
-
-:root[data-theme="frost"] .camp-badge-violet {
-  background: linear-gradient(145deg, #dce8f0 0%, #a5c3d6 100%);
-  color: #13202a;
-}
-
-:root[data-theme="frost"] .clay-inset {
-  background: linear-gradient(145deg, #e7f0f6 0%, #f4f8fb 100%);
-}
-
 :root[data-theme="frost"] .clay-toast-surface {
   border: 1px solid rgba(183, 202, 216, 0.72);
-}
-
-:root[data-theme="frost"] footer.theme-footer {
-  border-top: 1px solid rgba(220, 232, 240, 0.3);
-  box-shadow: inset 0 1px 0 rgba(220, 232, 240, 0.24);
-  background: linear-gradient(180deg, rgba(28, 41, 51, 0.98) 0%, #152028 100%);
-}
-
-:root[data-theme="frost"] .theme-footer-trigger {
-  border-color: rgba(220, 232, 240, 0.38);
 }
 
 /* Deeper obsidian-slate canvas, persistent top crystal rime, stationary scroll-fading bottom rime, & fullscreen stage */

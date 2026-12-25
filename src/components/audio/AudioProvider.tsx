@@ -22,6 +22,13 @@ import type { SoundEvent, MoveSoundInput, GameStateSoundInput } from "@/lib/audi
 import type { MusicSnapshot } from "@/lib/audio/music/types";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import type { AudioPackId } from "@/lib/themes/types";
+import {
+  GAME_MOMENT_EVENT,
+  isCriticalMove,
+  publishGameMoment,
+  WEATHER_THUNDER_EVENT,
+  type WeatherThunderDetail,
+} from "@/lib/themes/weather/thunder-events";
 
 export interface AudioContextValue {
   isMounted: boolean;
@@ -80,6 +87,18 @@ const AudioContext = createContext<AudioContextValue>(NOOP_AUDIO_CONTEXT);
 export function useSound(): AudioContextValue {
   return useContext(AudioContext);
 }
+
+/** Sounds that mark a check or a result, whether or not they are audible. */
+const MOMENT_SOUNDS: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
+  "check",
+  "checkmate",
+  "stalemate",
+  "draw",
+  "gameWin",
+  "gameLose",
+  "gameDraw",
+  "resign",
+]);
 
 interface LoadedAudioRuntime {
   audioEngine: typeof import("@/lib/audio/engine").audioEngine;
@@ -191,6 +210,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   const playSound = useCallback(
     (event: SoundEvent, opts?: { packId?: AudioPackId }) => {
+      if (MOMENT_SOUNDS.has(event)) publishGameMoment();
       const p = prefsRef.current;
       if (p.muted || !p.sfxOn) return;
       if (event === "clockTick" && !p.clockTickOn) return;
@@ -216,6 +236,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       move: MoveSoundInput | null | undefined,
       game: GameStateSoundInput | null | undefined,
     ) => {
+      if (isCriticalMove(move, game)) publishGameMoment();
       const p = prefsRef.current;
       if (p.muted || !p.sfxOn) return;
       const packId = getThemeDefinition(themeIdRef.current).audio.packId;
@@ -259,6 +280,33 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       playSound("themeSwitch", { packId: def.audio.packId });
     }
   }, [themeId, themeMounted, isMounted, playSound]);
+
+  // Thunder follows its flash of light, through the ambience already playing.
+  useEffect(() => {
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    const cancel = () => {
+      if (pending !== null) clearTimeout(pending);
+      pending = null;
+    };
+    const onThunder = (e: Event) => {
+      cancel();
+      const { soundDelayMs } = (e as CustomEvent<WeatherThunderDetail>).detail;
+      pending = setTimeout(() => {
+        pending = null;
+        const manager = musicRuntimeRef.current?.musicManager;
+        if (!manager || prefsRef.current.muted || document.hidden) return;
+        const snap = manager.getSnapshot();
+        if (snap.isPlaying && snap.packId === "monsoon") manager.triggerAmbienceOneShot("thunder");
+      }, soundDelayMs);
+    };
+    window.addEventListener(WEATHER_THUNDER_EVENT, onThunder);
+    window.addEventListener(GAME_MOMENT_EVENT, cancel);
+    return () => {
+      cancel();
+      window.removeEventListener(WEATHER_THUNDER_EVENT, onThunder);
+      window.removeEventListener(GAME_MOMENT_EVENT, cancel);
+    };
+  }, []);
 
   // Tab visibility handling
   useEffect(() => {
