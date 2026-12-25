@@ -1,6 +1,5 @@
 "use client";
 
-import { useHeroScrollSound } from "@/components/audio/useHeroScrollSound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
@@ -70,8 +69,6 @@ export function SpatialChessHero({
   const chapterRef = useRef<0 | 1 | 2>(0);
   const [chapter, setChapter] = useState<0 | 1 | 2>(0);
   const [fallback, setFallback] = useState(false);
-
-  useHeroScrollSound(storyRef);
 
   // Eased scroll position, shared by the backdrop, the exit and the camera (no React renders per frame)
   useEffect(() => {

@@ -812,10 +812,10 @@ export function CustomChessGame({
       type="button"
       onClick={() => setShowRulesSheet(true)}
       aria-label="View active match rules"
-      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--surface-well)] border border-amber-900/50 hover:border-amber-400 text-xs font-bold text-amber-200 flex items-center justify-between gap-2 w-full transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2"
+      className="camp-btn camp-btn-slate min-h-[44px] w-full !justify-between !px-3.5 !py-1.5 !text-xs"
     >
       <span className="flex items-center gap-1.5 truncate">
-        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="truncate">
           Rules · W H:{formatQuotaSummary(settings.hints, hintsUsed.white)} U:
           {formatQuotaSummary(settings.undo, undosUsed.white)} · B H:
@@ -823,7 +823,7 @@ export function CustomChessGame({
           {formatQuotaSummary(settings.undo, undosUsed.black)}
         </span>
       </span>
-      <span className="text-[11px] font-black text-amber-300 shrink-0">View</span>
+      <span className="shrink-0 underline underline-offset-4">View</span>
     </button>
   );
 

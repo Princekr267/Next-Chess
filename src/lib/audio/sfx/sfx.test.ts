@@ -29,13 +29,8 @@ describe("sfx player", () => {
     }
   });
 
-  it("plays a chord on a new chapter and never exceeds the voice cap", () => {
-    sfxPlayer.playScrollNote({ step: 4, chapter: false }, "frost");
-    const single = sfxPlayer.getActiveVoiceCount();
-    sfxPlayer.stopAll();
-    sfxPlayer.playScrollNote({ step: 4, chapter: true }, "frost");
-    expect(sfxPlayer.getActiveVoiceCount()).toBeGreaterThan(single);
-    for (let step = 0; step < 32; step += 1) sfxPlayer.playScrollNote({ step, chapter: false }, "frost");
+  it("never exceeds the voice cap", () => {
+    for (let i = 0; i < 40; i += 1) sfxPlayer.play("uiTick", "frost", i / 40);
     expect(sfxPlayer.getActiveVoiceCount()).toBeLessThanOrEqual(24);
   });
 

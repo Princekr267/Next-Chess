@@ -721,3 +721,28 @@ P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current 
 - In-game panels still have some hard-coded amber and stone colours.
 - The migration was not run against any database.
 - Not tested: Firefox, Safari, a real phone or a real signed-in account.
+
+## 2026-12-25 — Real lightning, puzzles inside Play, centred buttons (`integration/themes`)
+
+### Changed
+- Verdant lightning is a branching bolt on a full-screen canvas: a faint leader runs down, the strike flashes, then it glows out. Clouds light up above it. Near strikes are heard sooner, with a sharp crack.
+- Bolts now show on every page without a board, the landing page and the Play menu included. Before, the text scrim hid them.
+- Puzzles are the fourth tab of Play. `/puzzles` redirects there, `/puzzles/[id]` stays, and the nav link is gone.
+- Puzzle settings: a sliding capsule in each theme's slider material (`ThemedSwitch`) and a notched difficulty slider (`ThemedRange`). The history filters use the same capsule.
+- Scrolling the hero is silent. The melody code, its setting and its switches are removed.
+- `.camp-btn` uses the body face. The display face sat 1.1 to 1.3 px too high. Play tab names are centred.
+- Tailwind's amber follows the theme (`materials.css`). Move lists, the rules button, promotion tiles and the mobile sign-in use the clay kit.
+
+### Fixed
+- Picking a Play tab left the old `?mode=` in the address, so a reload jumped back.
+- The puzzle filter offered labels such as "Short" and "Master" as themes to practise.
+
+### Tests changed on purpose
+- `modes.test.ts`, `play-hub.test.ts`, `PlayHub.test.tsx`: four real modes; the extra test mode is now "sandbox".
+- `lightning.test.ts`: rewritten for the new bolt shape. `thunder.test.ts`: bolt light added.
+- `prefs.test.ts`, `sfx.test.ts`: scroll sound cases removed with the feature. `scroll-melody.test.ts` and `SlidingTabGroup.test.tsx` went with their code.
+
+### Honest self-critique
+- The new thunder was not judged by ear.
+- Signed-in pages (friends list, history, profile), promotion and online games were not opened.
+- Not tested: Firefox, Safari or a real phone.

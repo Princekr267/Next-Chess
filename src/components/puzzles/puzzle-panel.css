@@ -1,0 +1,36 @@
+/* The Puzzles tab, in the Play console's own tokens (play-hub.css). */
+.puzzle-label { margin-bottom: 0.6rem; font-size: 0.9rem; font-weight: 800; color: var(--ph-ink); }
+.puzzle-note { margin-top: 0.7rem; font-size: 0.8rem; line-height: 1.5; color: var(--ph-muted); }
+
+.puzzle-settings { display: grid; gap: 1.4rem 2rem; }
+@media (min-width: 900px) {
+  .puzzle-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1.25rem 1.35rem; }
+  .puzzle-stats { grid-column: 1 / -1; }
+}
+
+.puzzle-stats { display: flex; flex-wrap: wrap; gap: 0.6rem 2.4rem; }
+.puzzle-stats dt { font-size: 0.78rem; font-weight: 600; color: var(--ph-muted); }
+.puzzle-stats dd { font-size: 1.35rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ph-ink); }
+
+.puzzle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.4rem 0.45rem 0.4rem 1rem;
+  border-radius: var(--mk-radius);
+  background: color-mix(in oklch, var(--ph-ink) 7%, transparent);
+  box-shadow: inset 3px 3px 7px var(--ph-hi), inset -3px -4px 8px color-mix(in oklch, var(--ph-shadow) 40%, transparent);
+}
+.puzzle-row-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 52px;
+  border-radius: 12px;
+  color: var(--ph-ink);
+}
+.puzzle-row-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.puzzle-row-link:focus-visible { outline: 2px solid var(--ph-accent); outline-offset: 2px; }

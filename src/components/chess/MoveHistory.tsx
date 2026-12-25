@@ -68,7 +68,7 @@ export const MoveHistory = React.memo(function MoveHistory({
               type="button"
               onClick={onCloseDrawer}
               aria-label="Close move drawer"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-amber-200/75 hover:text-white hover:bg-amber-900/30 transition-colors"
+              className="camp-btn camp-btn-slate !w-11 min-h-[44px] !p-0"
             >
               <X className="w-4 h-4" />
             </button>

@@ -29,7 +29,7 @@ export const LAST_USED_MODE_KEY = "next_chess_last_mode_v1";
 
 /**
  * Single source of truth for `/modes`.
- * Adding a fourth mode later requires only appending one entry here.
+ * Adding a mode later requires only appending one entry here.
  */
 export const PLAY_MODES: readonly PlayModeDef[] = [
   {
@@ -73,6 +73,19 @@ export const PLAY_MODES: readonly PlayModeDef[] = [
     art: "letter",
     ctaLabel: "Open Room Lobby",
     options: { kind: "online" },
+  },
+  {
+    id: "puzzles",
+    hash: "puzzles",
+    title: "Puzzles",
+    shortLine: "Rated tactics",
+    description: "Find the winning move in positions from real games, with a coach or on your own.",
+    href: "/play?mode=puzzles",
+    preloadMode: "bot",
+    requiresAuth: false,
+    art: "emblem",
+    ctaLabel: "Solve a Puzzle",
+    options: { kind: "none" },
   },
 ] as const;
 

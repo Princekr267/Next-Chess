@@ -25,11 +25,9 @@ export interface SfxTimbre {
   chimeFreq: number;
   /** Waveform for tonal cues / jingles. */
   jingleWave: OscillatorType;
-  /** Notes (Hz) the scroll melody and button sounds are taken from; all of them sound well together. */
+  /** Notes (Hz) for button sounds; all of them sound well together. */
   scale: readonly number[];
-  /** Hero scroll melody: one index into `scale` per scroll step. */
-  melody: readonly number[];
-  /** How one melody note rings. */
+  /** How one note rings. */
   note: { overtone: number; overtoneGain: number; attack: number; ring: number; gain: number };
 }
 
@@ -48,7 +46,6 @@ export const SFX_TIMBRES: Record<AudioPackId, SfxTimbre> = {
     jingleWave: "triangle",
     // Felt piano, G major pentatonic
     scale: [196, 220, 246.94, 293.66, 329.63, 392, 440, 493.88, 587.33, 659.25],
-    melody: [0, 3, 5, 4, 3, 5, 7, 6, 5, 3, 4, 5, 6, 5, 3, 2, 3, 5, 6, 8, 7, 5, 6, 5, 4, 3, 5, 6, 8, 7, 6, 5],
     note: { overtone: 2, overtoneGain: 0.22, attack: 0.012, ring: 1.0, gain: 0.17 },
   },
   frost: {
@@ -65,7 +62,6 @@ export const SFX_TIMBRES: Record<AudioPackId, SfxTimbre> = {
     jingleWave: "sine",
     // Glass bells, A minor pentatonic
     scale: [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98],
-    melody: [0, 3, 4, 6, 5, 3, 4, 2, 3, 5, 6, 8, 7, 5, 6, 4, 5, 3, 4, 6, 8, 9, 8, 6, 5, 6, 4, 3, 4, 5, 3, 0],
     note: { overtone: 2.76, overtoneGain: 0.16, attack: 0.004, ring: 1.3, gain: 0.1 },
   },
   summer: {
@@ -82,7 +78,6 @@ export const SFX_TIMBRES: Record<AudioPackId, SfxTimbre> = {
     jingleWave: "triangle",
     // Marimba, C major pentatonic
     scale: [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880],
-    melody: [0, 2, 3, 5, 4, 3, 5, 7, 6, 5, 4, 5, 3, 2, 3, 4, 5, 7, 8, 7, 5, 6, 7, 5, 4, 3, 4, 5, 7, 6, 5, 5],
     note: { overtone: 3.98, overtoneGain: 0.2, attack: 0.003, ring: 0.55, gain: 0.2 },
   },
   monsoon: {
@@ -99,7 +94,6 @@ export const SFX_TIMBRES: Record<AudioPackId, SfxTimbre> = {
     jingleWave: "sine",
     // Kalimba in the rain, D minor pentatonic
     scale: [146.83, 174.61, 196, 220, 261.63, 293.66, 349.23, 392, 440, 523.25],
-    melody: [0, 3, 5, 4, 3, 4, 5, 6, 5, 3, 4, 2, 3, 5, 7, 6, 5, 6, 8, 7, 5, 4, 5, 3, 2, 3, 5, 4, 3, 2, 3, 0],
     note: { overtone: 3, overtoneGain: 0.14, attack: 0.005, ring: 0.9, gain: 0.2 },
   },
 };

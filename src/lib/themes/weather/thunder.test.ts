@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  boltDurationMs,
+  boltKeyframes,
   createThunderScheduler,
   firstThunderGap,
   nextThunderGap,
@@ -10,12 +12,12 @@ import {
   THUNDER,
   thunderBlockedMs,
 } from "./thunder";
-import { isCriticalMove } from "./thunder-events";
+import { isCriticalMove, strikeNearness } from "./thunder-events";
 import { createRandom } from "./weather-core";
 
-const plans = (gameRoute: boolean) => {
+const plans = (playing: boolean) => {
   const rand = createRandom(5);
-  return Array.from({ length: 300 }, () => planThunder(rand, gameRoute));
+  return Array.from({ length: 300 }, () => planThunder(rand, playing));
 };
 
 describe("thunder rules", () => {
@@ -33,8 +35,8 @@ describe("thunder rules", () => {
   });
 
   it("plans at most two pulses, a capped peak and a 0.3-2 s sound delay", () => {
-    for (const [gameRoute, cap] of [[false, 0.28], [true, 0.08]] as const) {
-      const all = plans(gameRoute);
+    for (const [playing, cap] of [[false, 0.28], [true, 0.08]] as const) {
+      const all = plans(playing);
       for (const plan of all) {
         expect(plan.pulses.length).toBeLessThanOrEqual(THUNDER.maxPulses);
         expect(plan.soundDelayMs).toBeGreaterThanOrEqual(300);
@@ -69,6 +71,27 @@ describe("thunder rules", () => {
   });
 });
 
+describe("bolt light", () => {
+  it("starts and ends dark, reaches full light, and brightens once per pulse", () => {
+    for (const plan of plans(false)) {
+      const levels = boltKeyframes(plan).map((k) => k.opacity);
+      expect(levels[0]).toBe(0);
+      expect(levels[levels.length - 1]).toBe(0);
+      expect(Math.max(...levels)).toBeGreaterThan(0.85);
+      expect(Math.max(...levels)).toBeLessThanOrEqual(1);
+      const rises = levels.filter((v, i) => i > 1 && v > levels[i - 1] + 1e-9 && levels[i - 1] <= levels[i - 2] + 1e-9);
+      expect(rises.length).toBeLessThanOrEqual(plan.pulses.length);
+      expect(boltDurationMs(plan)).toBeLessThan(1100);
+    }
+  });
+
+  it("hears a near strike as near", () => {
+    expect(strikeNearness(300)).toBe(1);
+    expect(strikeNearness(2000)).toBe(0);
+    expect(strikeNearness(1150)).toBeCloseTo(0.5);
+  });
+});
+
 describe("createThunderScheduler", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -83,7 +106,7 @@ describe("createThunderScheduler", () => {
     const scheduler = createThunderScheduler({
       rand: createRandom(11),
       now: Date.now,
-      isGameRoute: () => false,
+      isPlaying: () => false,
       visible,
       onThunder: () => at.push(Date.now() - t0),
     });

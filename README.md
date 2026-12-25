@@ -19,8 +19,8 @@
 | Match history, profile, Elo chart & interactive match replay (`/history/[id]`) | ✅ Ready |
 | Post-game Stockfish Analysis (win%, accuracy, move labels, eval graph) | ✅ Ready |
 | AI Coach (Groq JSON-mode explanations + engine template fallback & daily quota) | ✅ Ready |
-| Puzzles (100 rated Lichess positions, solo or with a coach, saved list and separate ratings) | ✅ Ready |
-| Four themes with their own weather, sounds and scroll melody | ✅ Ready |
+| Puzzles, as a tab of Play (100 rated Lichess positions, solo or with a coach, saved list and separate ratings) | ✅ Ready |
+| Four themes with their own weather and sounds | ✅ Ready |
 
 ---
 
@@ -233,7 +233,7 @@ Four themes share one layout and one clay form; each brings its own colours, wea
 | Hearth | `classic` | Walnut and lamplight |
 | Frost | `frost` | Snow, fog and cracked ice |
 | Solstice | `summer` | A sky where the sun crosses from left to right, and a moonlit night |
-| Verdant | `monsoon` | Rain, moving leaves, a lantern, and distant thunder |
+| Verdant | `monsoon` | Rain, moving leaves, a lantern, and thunderstorms |
 
 - **Clay form:** `src/styles/materials.css` holds the one recipe for buttons, chips, badges, fields and cards. Themes only set colours.
 - **Calm options:** *Reduce effects* and *Reduce motion* turn off weather, thunder and movement. Low-power devices get lighter versions by themselves.
@@ -241,7 +241,7 @@ Four themes share one layout and one clay form; each brings its own colours, wea
 
 ## Sounds
 
-Everything is synthesized in the browser. Scrolling the landing hero plays the theme's melody, one note per step, and scrolling back plays it in reverse. Buttons, switches, sliders and links have soft sounds taken from the same scale, and Verdant's lightning is followed by a low rumble. The speaker button in the nav has a volume slider and a switch for each kind. Browsers block sound until the first click, tap or key press. Details: [docs/AUDIO.md](./docs/AUDIO.md).
+Everything is synthesized in the browser. Buttons, switches, sliders and links have soft sounds taken from the same scale, and Verdant's lightning is followed by thunder, sooner and sharper when the strike is near. The speaker button in the nav has a volume slider and a switch for each kind. Browsers block sound until the first click, tap or key press. Details: [docs/AUDIO.md](./docs/AUDIO.md).
 
 ---
 

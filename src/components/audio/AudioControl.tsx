@@ -56,7 +56,6 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
     setSfxVolume,
     setClockTickOn,
     setUiSoundOn,
-    setScrollSoundOn,
   } = useSound();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -188,12 +187,6 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
           </div>
 
           <div className="clay-inset rounded-xl px-3 py-1.5">
-            <SwitchRow
-              label="Scroll melody"
-              note="Scrolling the front page plays the theme's tune."
-              checked={prefs.scrollSoundOn}
-              onChange={setScrollSoundOn}
-            />
             <SwitchRow
               label="Button sounds"
               note="Taps, switches, sliders and links."

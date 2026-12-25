@@ -22,7 +22,7 @@ export function HowItWorks() {
           <article className="md:col-span-7 camp-card-canvas ice-showcase-card snow-cap snow-cap-panel frost-corners p-6 sm:p-7 flex flex-col justify-between scroll-reveal-card">
             <div>
               <div className="flex items-center justify-between gap-3 mb-4">
-                <span className="w-11 h-11 rounded-2xl bg-amber-300 text-amber-950 flex items-center justify-center shadow-sm">
+                <span className="w-11 h-11 rounded-2xl bg-[var(--mk-1-b)] text-[var(--mk-1-ink)] flex items-center justify-center shadow-sm">
                   <Compass className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <span className="camp-badge camp-badge-yellow text-[11px]">

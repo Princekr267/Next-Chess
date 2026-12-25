@@ -1,3 +1,5 @@
+import { THUNDER_DELAY_MS } from "./thunder-events";
+
 /**
  * Thunder timing, guard rules and light curve. Pure apart from the timer held
  * by `createThunderScheduler`.
@@ -15,7 +17,7 @@ export const THUNDER = {
   decayMs: 900,
   secondPulseAfterMs: 250,
   maxPeak: 0.28,
-  /** Quieter light on the game route. */
+  /** Quieter light while a board is on the page. */
   maxGamePeak: 0.08,
   maxPulses: 2,
 } as const;
@@ -46,14 +48,14 @@ export function thunderBlockedMs(sinceStartMs: number, sinceMomentMs: number): n
   );
 }
 
-export function planThunder(rand: () => number, gameRoute: boolean): ThunderPlan {
-  const max = gameRoute ? THUNDER.maxGamePeak : THUNDER.maxPeak;
+export function planThunder(rand: () => number, playing: boolean): ThunderPlan {
+  const max = playing ? THUNDER.maxGamePeak : THUNDER.maxPeak;
   const near = rand();
   const peak = max * lerp(0.6, 1, near);
   const pulses = [{ atMs: 0, peak }];
   if (rand() < 0.45) pulses.push({ atMs: THUNDER.secondPulseAfterMs, peak: peak * 0.55 });
   // Light first, then sound: closer (brighter) strikes are heard sooner.
-  return { peak, pulses, soundDelayMs: Math.round(lerp(2000, 300, near)) };
+  return { peak, pulses, soundDelayMs: Math.round(lerp(THUNDER_DELAY_MS[1], THUNDER_DELAY_MS[0], near)) };
 }
 
 export function swellDurationMs(plan: ThunderPlan): number {
@@ -86,10 +88,43 @@ export function swellKeyframes(plan: ThunderPlan): Array<{ opacity: number; offs
   }));
 }
 
+/** How long the bolt itself glows after its last pulse begins. */
+const BOLT_TAIL_MS = 720;
+/** The faint leader feels its way down before the strike lights it up. */
+export const BOLT_LEADER_MS = 70;
+
+export function boltDurationMs(plan: ThunderPlan): number {
+  return plan.pulses[plan.pulses.length - 1].atMs + BOLT_LEADER_MS + BOLT_TAIL_MS;
+}
+
+/** Bolt brightness (0..1) at `tMs`: faint leader, sudden strike, then an afterglow for each pulse. */
+export function boltLevel(plan: ThunderPlan, tMs: number): number {
+  if (tMs <= 0 || tMs >= boltDurationMs(plan)) return 0;
+  let level = 0;
+  for (const { atMs, peak } of plan.pulses) {
+    const t = tMs - atMs - BOLT_LEADER_MS;
+    const top = peak / plan.peak;
+    if (t < 0) {
+      if (atMs === 0) level = Math.max(level, 0.28 * (tMs / BOLT_LEADER_MS));
+    } else {
+      const rise = Math.min(1, 0.28 + t / 28);
+      const glow = 0.72 * Math.exp(-Math.max(0, t - 60) / 90) + 0.28 * (1 - t / BOLT_TAIL_MS);
+      level = Math.max(level, Math.sqrt(top) * Math.min(rise, glow));
+    }
+  }
+  return Math.max(0, Math.min(1, level));
+}
+
+export function boltKeyframes(plan: ThunderPlan): Array<{ opacity: number; offset: number }> {
+  const total = boltDurationMs(plan);
+  const steps = Math.ceil(total / 14);
+  return Array.from({ length: steps + 1 }, (_, i) => ({ opacity: boltLevel(plan, (i / steps) * total), offset: i / steps }));
+}
+
 export interface ThunderSchedulerOptions {
   rand: () => number;
   now: () => number;
-  isGameRoute: () => boolean;
+  isPlaying: () => boolean;
   visible: boolean;
   onThunder: (plan: ThunderPlan) => void;
 }
@@ -101,7 +136,7 @@ export interface ThunderScheduler {
 }
 
 export function createThunderScheduler(options: ThunderSchedulerOptions): ThunderScheduler {
-  const { rand, now, isGameRoute, onThunder } = options;
+  const { rand, now, isPlaying, onThunder } = options;
   const startedAt = now();
   let lastMomentAt = -Infinity;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,7 +158,7 @@ export function createThunderScheduler(options: ThunderSchedulerOptions): Thunde
       arm(blocked + 500 + rand() * 4000);
       return;
     }
-    onThunder(planThunder(rand, isGameRoute()));
+    onThunder(planThunder(rand, isPlaying()));
     arm(nextThunderGap(rand()));
   }
 
