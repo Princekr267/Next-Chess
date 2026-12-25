@@ -16,4 +16,4 @@ CREATE INDEX "friendships_user_low_idx" ON "friendships" ("user_low_id");--> sta
 CREATE INDEX "friendships_user_high_idx" ON "friendships" ("user_high_id");--> statement-breakpoint
 ALTER TABLE "friendships" ADD CONSTRAINT "friendships_user_low_id_user_id_fkey" FOREIGN KEY ("user_low_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "friendships" ADD CONSTRAINT "friendships_user_high_id_user_id_fkey" FOREIGN KEY ("user_high_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "friendships" ADD CONSTRAINT "friendships_requested_by_user_id_fkey" FOREIGN KEY ("requested_by") REFERENCES "user"("id") ON DELETE CASCADE;/
+ALTER TABLE "friendships" ADD CONSTRAINT "friendships_requested_by_user_id_fkey" FOREIGN KEY ("requested_by") REFERENCES "user"("id") ON DELETE CASCADE;
