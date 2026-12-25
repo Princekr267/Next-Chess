@@ -727,7 +727,7 @@ export function PuzzleBoardClient({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/puzzles" className="camp-btn camp-btn-slate min-h-[44px] !px-4 !text-sm">
+        <Link href="/play?mode=puzzles" className="camp-btn camp-btn-slate min-h-[44px] !px-4 !text-sm">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           All puzzles
         </Link>

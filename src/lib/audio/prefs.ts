@@ -10,8 +10,6 @@ export const AUDIO_PREFS_SCHEMA = z.object({
   clockTickOn: z.boolean().default(false),
   /** Buttons, tabs, switches, sliders and links. */
   uiSoundOn: z.boolean().default(true),
-  /** The melody played by scrolling the landing hero. */
-  scrollSoundOn: z.boolean().default(true),
   replaySoundOn: z.boolean().default(false),
 });
 
@@ -24,7 +22,6 @@ export const DEFAULT_AUDIO_PREFS: AudioPrefs = {
   sfxVolume: 0.7,
   clockTickOn: false,
   uiSoundOn: true,
-  scrollSoundOn: true,
   replaySoundOn: false,
 };
 
@@ -41,7 +38,7 @@ export function parseAudioPrefs(raw: unknown): AudioPrefs {
   }
 
   const record = raw as Record<string, unknown>;
-  const flag = (key: "muted" | "sfxOn" | "clockTickOn" | "uiSoundOn" | "scrollSoundOn" | "replaySoundOn") =>
+  const flag = (key: "muted" | "sfxOn" | "clockTickOn" | "uiSoundOn" | "replaySoundOn") =>
     typeof record[key] === "boolean" ? record[key] : DEFAULT_AUDIO_PREFS[key];
 
   return {
@@ -54,7 +51,6 @@ export function parseAudioPrefs(raw: unknown): AudioPrefs {
         : DEFAULT_AUDIO_PREFS.sfxVolume,
     clockTickOn: flag("clockTickOn"),
     uiSoundOn: flag("uiSoundOn"),
-    scrollSoundOn: flag("scrollSoundOn"),
     replaySoundOn: flag("replaySoundOn"),
   };
 }

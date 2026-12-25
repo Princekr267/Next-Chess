@@ -18,7 +18,6 @@ import {
   type AudioPrefs,
 } from "@/lib/audio/prefs";
 import type { SoundEvent, MoveSoundInput, GameStateSoundInput } from "@/lib/audio/events";
-import type { ScrollNote } from "@/lib/audio/scroll-melody";
 import { uiSoundFor } from "@/lib/audio/ui-sounds";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import type { AudioPackId } from "@/lib/themes/types";
@@ -26,6 +25,7 @@ import {
   GAME_MOMENT_EVENT,
   isCriticalMove,
   publishGameMoment,
+  strikeNearness,
   WEATHER_THUNDER_EVENT,
   type WeatherThunderDetail,
 } from "@/lib/themes/weather/thunder-events";
@@ -38,13 +38,11 @@ export interface AudioContextValue {
     move: MoveSoundInput | null | undefined,
     game: GameStateSoundInput | null | undefined,
   ) => void;
-  playScrollNote: (note: ScrollNote) => void;
   toggleMute: () => void;
   setSfxOn: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setClockTickOn: (enabled: boolean) => void;
   setUiSoundOn: (enabled: boolean) => void;
-  setScrollSoundOn: (enabled: boolean) => void;
   setReplaySoundOn: (enabled: boolean) => void;
 }
 
@@ -53,13 +51,11 @@ const NOOP_AUDIO_CONTEXT: AudioContextValue = {
   prefs: DEFAULT_AUDIO_PREFS,
   playSound: () => {},
   playMoveSound: () => {},
-  playScrollNote: () => {},
   toggleMute: () => {},
   setSfxOn: () => {},
   setSfxVolume: () => {},
   setClockTickOn: () => {},
   setUiSoundOn: () => {},
-  setScrollSoundOn: () => {},
   setReplaySoundOn: () => {},
 };
 
@@ -201,14 +197,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     [withPlayer],
   );
 
-  const playScrollNote = useCallback(
-    (note: ScrollNote) => {
-      if (!prefsRef.current.scrollSoundOn || !pageMayPlay()) return;
-      withPlayer((rt, packId) => rt.sfxPlayer.playScrollNote(note, packId));
-    },
-    [withPlayer],
-  );
-
   // A theme introduces itself with its own sound when it is picked.
   useEffect(() => {
     if (!themeMounted || !isMounted) return;
@@ -258,7 +246,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       const { soundDelayMs } = (e as CustomEvent<WeatherThunderDetail>).detail;
       pending = setTimeout(() => {
         pending = null;
-        if (!document.hidden && pageMayPlay()) playSound("thunder");
+        if (!document.hidden && pageMayPlay()) playSound("thunder", { level: strikeNearness(soundDelayMs) });
       }, soundDelayMs);
     };
     window.addEventListener(WEATHER_THUNDER_EVENT, onThunder);
@@ -317,13 +305,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     [persistPrefs],
   );
 
-  const setScrollSoundOn = useCallback(
-    (enabled: boolean) => {
-      persistPrefs((prev) => ({ ...prev, scrollSoundOn: enabled }));
-    },
-    [persistPrefs],
-  );
-
   const setReplaySoundOn = useCallback(
     (enabled: boolean) => {
       persistPrefs((prev) => ({ ...prev, replaySoundOn: enabled }));
@@ -337,13 +318,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       prefs,
       playSound,
       playMoveSound,
-      playScrollNote,
       toggleMute,
       setSfxOn,
       setSfxVolume,
       setClockTickOn,
       setUiSoundOn,
-      setScrollSoundOn,
       setReplaySoundOn,
     }),
     [
@@ -351,13 +330,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       prefs,
       playSound,
       playMoveSound,
-      playScrollNote,
       toggleMute,
       setSfxOn,
       setSfxVolume,
       setClockTickOn,
       setUiSoundOn,
-      setScrollSoundOn,
       setReplaySoundOn,
     ],
   );

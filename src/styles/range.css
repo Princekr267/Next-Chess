@@ -2,11 +2,12 @@
    SLIDER MATERIALS, shared by every slider so they all match.
    .clay-range    plain slider; fill it with style="--range-pct: 40%"
    .themed-range  notched slider (components/ui/ThemedRange.tsx)
+   .themed-switch sliding choice: the knob as a wide capsule (ThemedSwitch.tsx)
    Hearth, Frost and Solstice are soft clay: a plump matte knob resting in a
    deep, smooth channel. Verdant keeps its glass bead in a tube of rainwater.
    ========================================================================== */
 
-:is(.themed-range, .clay-range) {
+:is(.themed-range, .clay-range, .themed-switch) {
   --knob: 40px;
   --knob-h: 40px;
   --knob-round: 50%;
@@ -32,7 +33,7 @@
 }
 
 /* Frost: snow clay in a frozen-lake channel */
-:root[data-theme="frost"] :is(.themed-range, .clay-range) {
+:root[data-theme="frost"] :is(.themed-range, .clay-range, .themed-switch) {
   --puff: #dcebf4;
   --puff-hi: #ffffff;
   --puff-lo: #7ba6bf;
@@ -45,7 +46,7 @@
 }
 
 /* Verdant: glass bead in a rain-gauge tube that fills with water */
-:root[data-theme="monsoon"] :is(.themed-range, .clay-range) {
+:root[data-theme="monsoon"] :is(.themed-range, .clay-range, .themed-switch) {
   --knob: 36px;
   --knob-h: 36px;
   --groove-h: 22px;
@@ -65,7 +66,7 @@
 }
 
 /* Solstice: coral clay in a shallow lagoon */
-:root[data-theme="summer"] :is(.themed-range, .clay-range) {
+:root[data-theme="summer"] :is(.themed-range, .clay-range, .themed-switch) {
   --puff: #f58468;
   --puff-hi: #ffc0ac;
   --puff-lo: #bf3f2a;
@@ -77,7 +78,7 @@
   --mark: rgba(15, 82, 94, 0.42);
 }
 /* After dark: moonlit clay */
-:root[data-theme="summer"][data-sun-night="true"] :is(.themed-range, .clay-range) {
+:root[data-theme="summer"][data-sun-night="true"] :is(.themed-range, .clay-range, .themed-switch) {
   --puff: #cfe0ec;
   --puff-hi: #ffffff;
   --puff-lo: #6d93ab;
@@ -154,4 +155,55 @@
 }
 @media (forced-colors: active) {
   .clay-range, .clay-range::-webkit-slider-thumb { -webkit-appearance: auto; appearance: auto; }
+}
+
+/* ── Sliding choice ──────────────────────────────────────────────────────── */
+.themed-switch {
+  --cap-ink: #2c1804;
+  --cap-face: radial-gradient(130% 190% at 24% 0%, var(--puff-hi) 0%, var(--puff) 52%, color-mix(in srgb, var(--puff) 74%, var(--puff-lo)) 100%);
+  --ind-bg: var(--cap-face);
+  --ind-shadow: var(--knob-shade);
+  --ind-radius: 999px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid var(--groove-edge);
+  background: var(--groove);
+  box-shadow: var(--groove-shade);
+}
+:root[data-theme="frost"] .themed-switch { --cap-ink: #0f2532; }
+:root[data-theme="monsoon"] .themed-switch {
+  --cap-ink: #0c2419;
+  --cap-face: linear-gradient(180deg, #ffffff 0 4%, #e3f5ec 12%, #a9d6c3 56%, #7fb9a3 84%, #f3dfae 128%);
+  --groove: linear-gradient(180deg, rgba(8, 20, 14, 0.9), rgba(20, 44, 32, 0.92));
+}
+:root[data-theme="summer"] .themed-switch { --cap-ink: #330f07; }
+:root[data-theme="summer"][data-sun-night="true"] .themed-switch { --cap-ink: #0b1924; }
+
+.themed-switch-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--ph-ink, var(--ink-light));
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+html:root .themed-switch-item[aria-checked="true"] { color: var(--cap-ink) !important; font-weight: 800; }
+.themed-switch-item:focus-visible { outline: 3px solid var(--ph-ink, var(--ink-light)); outline-offset: 2px; }
+.themed-switch:active > .sliding-indicator { --ind-shadow: var(--knob-press); }
+/* Without the measured capsule, the chosen option still stands out. */
+.themed-switch:not([data-slide-positioned="true"]) .themed-switch-item[aria-checked="true"] { background: var(--cap-face); }
+@media (forced-colors: active) {
+  .themed-switch-item[aria-checked="true"] { outline: 2px solid; }
 }

@@ -11,14 +11,16 @@ import {
 } from "@/lib/themes/weather/thunder";
 import {
   GAME_MOMENT_EVENT,
+  isBoardOnPage,
   publishThunder,
   readThunderPref,
   subscribeThunderPref,
 } from "@/lib/themes/weather/thunder-events";
+import { VerdantBolt } from "./VerdantBolt";
 
 /**
- * Occasional distant thunder: one slow swell of sky light and a far-off bolt
- * (VerdantBolt), then the rumble.
+ * Now and then a storm: the sky lights up from where the bolt (VerdantBolt)
+ * comes down, then the thunder arrives.
  * Reduced motion and reduced effects turn it off; low-power devices keep the
  * sound and skip the light.
  */
@@ -41,15 +43,19 @@ export function VerdantThunder({
     const scheduler = createThunderScheduler({
       rand: Math.random,
       now: () => performance.now(),
-      isGameRoute: () => window.location.pathname.startsWith("/play"),
+      isPlaying: isBoardOnPage,
       visible: !document.hidden,
       onThunder: (plan) => {
-        if (!lowPower) {
+        // Mostly beside the text column, on either side.
+        const side = 0.08 + Math.random() * 0.24;
+        const x = Math.random() < 0.5 ? side : 1 - side;
+        const sky = skyRef.current;
+        if (sky && !lowPower) {
+          sky.style.setProperty("--strike-x", `${x * 100}%`);
           swell?.cancel();
-          swell = skyRef.current?.animate?.(swellKeyframes(plan), swellDurationMs(plan));
+          swell = sky.animate?.(swellKeyframes(plan), swellDurationMs(plan));
         }
-        const calm = lowPower || window.location.pathname.startsWith("/play");
-        publishThunder({ soundDelayMs: plan.soundDelayMs, bolt: calm ? undefined : plan });
+        publishThunder({ soundDelayMs: plan.soundDelayMs, bolt: lowPower || isBoardOnPage() ? undefined : { plan, x } });
       },
     });
     const onMoment = () => {
@@ -69,11 +75,14 @@ export function VerdantThunder({
 
   if (!enabled || lowPower) return null;
   return (
-    <div
-      ref={skyRef}
-      aria-hidden="true"
-      data-testid="verdant-sky-light"
-      className={`verdant-sky-light ${OVERLAY_Z_CLASSES.nav}`}
-    />
+    <>
+      <div
+        ref={skyRef}
+        aria-hidden="true"
+        data-testid="verdant-sky-light"
+        className={`verdant-sky-light ${OVERLAY_Z_CLASSES.nav}`}
+      />
+      <VerdantBolt />
+    </>
   );
 }

@@ -42,7 +42,7 @@ const ALL_SFX_EVENTS: readonly SoundEvent[] = [
 ];
 
 /**
- * Development-only audition bench for tuning sounds and the scroll melody by ear.
+ * Development-only audition bench for tuning sounds by ear.
  * Shows live Web Audio node and voice counters. Uses CSS variables only.
  */
 export function AudioAuditionClient() {
@@ -65,18 +65,6 @@ export function AudioAuditionClient() {
     return () => window.clearInterval(id);
   }, []);
 
-  const handleMelody = async () => {
-    const [{ audioEngine }, { sfxPlayer }, { SCROLL_STEPS }] = await Promise.all([
-      import("@/lib/audio/engine"),
-      import("@/lib/audio/sfx"),
-      import("@/lib/audio/scroll-melody"),
-    ]);
-    await audioEngine.resume();
-    for (let step = 0; step < SCROLL_STEPS; step += 1) {
-      window.setTimeout(() => sfxPlayer.playScrollNote({ step, chapter: step % 11 === 0 }, packId), step * 190);
-    }
-  };
-
   const handleSfx = (event: SoundEvent) => {
     playSound(event, { packId });
   };
@@ -98,7 +86,7 @@ export function AudioAuditionClient() {
         </div>
 
         {/* Theme picker */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid gap-3">
           <label className="flex flex-col gap-1 text-xs font-black text-[var(--ink-dark)]">
             <span>Theme / Sound Pack</span>
             <select
@@ -114,16 +102,6 @@ export function AudioAuditionClient() {
               ))}
             </select>
           </label>
-
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={() => void handleMelody()}
-              className="camp-btn camp-btn-yellow min-h-[44px] w-full px-4 text-xs font-black"
-            >
-              Play scroll melody
-            </button>
-          </div>
         </div>
 
         {/* Live telemetry */}

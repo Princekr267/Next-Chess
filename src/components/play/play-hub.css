@@ -112,44 +112,35 @@
   --ph-hi: rgba(158, 195, 220, 0.16);
 }
 
-/* Raised tactile clay mode tabs (horizontal scroll-snap on mobile; vertical rail on desktop) */
+/* Raised tactile clay mode tabs (two by two on a phone, a vertical rail on desktop) */
 .play-hub-tabs {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 0.25rem 0.15rem 0.65rem;
-  scrollbar-width: thin;
 }
 
 @media (min-width: 768px) {
   .play-hub-tabs {
-    flex-direction: column;
-    overflow-x: visible;
-    scroll-snap-type: none;
-    padding: 0;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
   }
 }
 
 .play-tab-btn {
-  flex: 0 0 auto;
-  min-width: 140px;
+  min-width: 0;
   min-height: 54px;
-  scroll-snap-align: start;
   padding: 0.75rem 1rem;
   border-radius: 16px;
   border: 1px solid var(--ph-border);
   background: linear-gradient(155deg, var(--ph-control-top) 0%, var(--ph-control-bot) 100%);
   color: var(--ph-ink);
-  display: flex;
+  /* Equal side columns keep the name in the middle, whatever the number. */
+  display: grid;
+  grid-template-columns: 1.2rem 1fr 1.2rem;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.65rem;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   box-shadow:
     0 8px 16px -6px var(--ph-shadow),

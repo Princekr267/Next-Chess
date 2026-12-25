@@ -56,6 +56,18 @@ const MatchRulesPreview = dynamic(() => import("@/components/chess/MatchRulesPre
   ),
 });
 
+const PuzzlePanel = dynamic(
+  () => import("@/components/puzzles/PuzzlePanel").then((mod) => mod.PuzzlePanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="play-well min-h-[420px] items-center justify-center text-sm font-bold text-[var(--ph-muted)]">
+        Setting up the puzzles
+      </div>
+    ),
+  },
+);
+
 export interface PlayHubProps {
   modes?: readonly PlayModeConfig[];
   initialModeParam?: string | null;
@@ -175,10 +187,11 @@ export function PlayHub({
     writeLastUsedMode(id);
     const target = modes.find((m) => m.id === id);
     if (target && typeof window !== "undefined") {
-      const nextHash = `#${target.hash}`;
-      if (window.location.hash !== nextHash) {
-        window.history.replaceState(null, "", nextHash);
-      }
+      // `?mode=` would win over the hash on a reload, so it goes.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("mode");
+      url.hash = target.hash;
+      window.history.replaceState(null, "", url);
     }
     if (focusTab) {
       const idx = modes.findIndex((m) => m.id === id);
@@ -302,6 +315,7 @@ export function PlayHub({
 
   if (!activeMode) return null;
 
+  const isPuzzles = activeMode.id === "puzzles";
   const isOnlineBlocked = activeMode.requiresAuth && !isSessionPending && !session;
   const tcPreset = ONLINE_TIME_CONTROLS[selectedTimeControl];
   const isCustomTc = selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1;
@@ -321,7 +335,7 @@ export function PlayHub({
       </header>
 
       <div className="play-hub-layout">
-        {/* Vertical mode tabs on desktop; horizontal snap strip on mobile */}
+        {/* Vertical mode tabs on desktop; two by two on mobile */}
         <div
           role="tablist"
           aria-label="Play modes"
@@ -362,7 +376,10 @@ export function PlayHub({
               aria-labelledby={`play-tab-${activeMode.id}`}
               className="play-console play-console-enter"
             >
-              <PlayHubPreview
+              {isPuzzles ? (
+                <PuzzlePanel />
+              ) : (
+                <PlayHubPreview
                 mode={activeMode.id}
                 difficulty={difficulty}
                 onSelectDifficulty={setDifficulty}
@@ -374,7 +391,8 @@ export function PlayHub({
                 onlineTab={onlineTab}
                 joinCode={joinCode}
                 isOnlineUnrated={isOnlineUnrated}
-              />
+                />
+              )}
 
             {/* Bot & Local: Assists preset slider inset well */}
             {(activeMode.id === "bot" || activeMode.id === "local") && (
@@ -686,7 +704,7 @@ export function PlayHub({
             )}
 
             {/* Primary Launch Bar (autosaves rules on Start; no second form!) */}
-            {!isOnlineBlocked && !(activeMode.id === "online" && joinPreview) && (
+            {!isPuzzles && !isOnlineBlocked && !(activeMode.id === "online" && joinPreview) && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <p className="text-xs font-medium text-[var(--ph-muted)]">
                   {activeMode.id === "online"

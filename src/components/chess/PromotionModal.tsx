@@ -115,8 +115,9 @@ export function PromotionModal({
         <button
           type="button"
           onClick={onCancel}
-          className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 transition-colors"
+          className="clay-chip absolute top-3 right-3 flex h-11 w-11 items-center justify-center"
           title="Cancel Promotion (Esc)"
+          aria-label="Cancel promotion"
         >
           <X className="w-4 h-4" />
         </button>
@@ -132,12 +133,12 @@ export function PromotionModal({
           </span>
         </div>
 
-        <h3 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight">
+        <h3 className="text-lg sm:text-xl font-black text-[var(--mk-ink)] tracking-tight">
           Select Promotion Piece
         </h3>
-        <p className="text-xs text-gray-600 mb-4 font-medium">
+        <p className="text-xs text-[var(--mk-ink-soft)] mb-4 font-medium">
           {colorLabel} pawn advances{" "}
-          <strong className="text-gray-900 font-bold uppercase">
+          <strong className="text-[var(--mk-ink)] font-bold uppercase">
             {fromSquare} → {toSquare}
           </strong>
           . Choose your new piece:
@@ -150,10 +151,10 @@ export function PromotionModal({
               key={option.type}
               type="button"
               onClick={() => onSelectPiece(option.type)}
-              className="group relative flex flex-col items-center justify-between p-3 rounded-xl border-2 border-[var(--surface-canvas-border)] bg-[var(--surface-canvas-top)] hover:brightness-105 hover:border-amber-500 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] text-center select-none"
+              className="clay-chip relative flex flex-col items-center justify-between p-3 text-center select-none cursor-pointer hover:brightness-105"
             >
               {/* Hotkey Indicator */}
-              <span className="absolute top-1.5 right-1.5 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-amber-200/90 text-amber-950 border border-amber-300 shadow-xs">
+              <span className="absolute top-1.5 right-1.5 camp-badge !px-1.5 !py-0 text-[10px]">
                 {option.hotkey}
               </span>
 
@@ -163,16 +164,16 @@ export function PromotionModal({
                   piece={option.getPieceCode(color)}
                   size="100%"
                   alt={`${colorLabel} ${option.label}`}
-                  className="drop-shadow-md group-hover:scale-110 transition-transform duration-150"
+                  className="drop-shadow-md"
                 />
               </div>
 
               {/* Label & Value */}
               <div className="w-full mt-1">
-                <div className="text-xs sm:text-sm font-black text-gray-900">
+                <div className="text-xs sm:text-sm font-black text-[var(--mk-ink)]">
                   {option.label}
                 </div>
-                <div className="text-[10px] font-bold text-amber-800/80">
+                <div className="text-[10px] font-bold text-[var(--mk-ink-soft)]">
                   {option.points}
                 </div>
               </div>

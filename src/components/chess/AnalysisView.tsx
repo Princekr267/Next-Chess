@@ -670,11 +670,7 @@ export function AnalysisView({
                   setMobileTab("board");
                 }}
                 aria-current={whiteActive ? "step" : undefined}
-                className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
-                  whiteActive
-                    ? "bg-amber-300 text-amber-950 font-black"
-                    : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                }`}
+                className="mk-move justify-between"
               >
                 <span className="truncate">{pair.white.san}</span>
                 {wMove && (
@@ -696,11 +692,7 @@ export function AnalysisView({
                     setMobileTab("board");
                   }}
                   aria-current={blackActive ? "step" : undefined}
-                  className={`min-h-[44px] px-2.5 rounded-xl text-left font-bold flex items-center justify-between gap-1 transition-transform duration-150 motion-reduce:transition-none ${
-                    blackActive
-                      ? "bg-amber-300 text-amber-950 font-black"
-                      : "bg-[var(--surface-panel-dark)]/80 text-amber-100 hover:bg-[var(--surface-panel-dark-elevated)]"
-                  }`}
+                  className="mk-move justify-between"
                 >
                   <span className="truncate">{pair.black.san}</span>
                   {bMove && (

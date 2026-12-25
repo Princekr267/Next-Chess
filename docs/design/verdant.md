@@ -26,7 +26,7 @@ A chessboard in a garden at dusk, framed by wet leaves and lit by one paper lant
 ## Motion limits
 - Leaf sway ±1.5°, lantern sway ±1.6°, flicker at most 8%. Only transform and opacity animate.
 - Near leaves: critically damped springs, at most 9° and 14 px.
-- Thunder: 25–70 s apart, at most 2 pulses, peak 0.22 (0.08 on `/play`).
+- Thunder: 16 to 44 s apart (first after 8 to 15 s), at most 2 pulses, sky light up to 0.28. A branching bolt crosses the screen in front of the page. While a board is on the page there is no bolt and the light stays at 0.08.
 
 | Setting | Leaves and lantern | Rain | Thunder |
 | :--- | :--- | :--- | :--- |

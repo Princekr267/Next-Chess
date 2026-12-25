@@ -107,7 +107,7 @@
 /* ── Clay form ───────────────────────────────────────────────────────────── */
 /* Raised: light rolls in from the upper left, shade gathers at the lower right. */
 html:root :is(
-  .camp-btn, .clay-chip, .clay-chip-quiet, .clay-stepper, .clay-raised-sm, .clay-slide-pill.clay-slide-pill, .clay-toggle-knob, .nav-icon-visual, .mk-medal,
+  .camp-btn, .clay-chip, .clay-chip-quiet, .clay-stepper, .clay-raised-sm, .clay-toggle-knob, .nav-icon-visual, .mk-medal,
   .play-tab-btn, .play-seg-btn, .play-start-btn, .play-mini-strip, .play-meter-bar, .play-room-tile,
   .spatial-cta-primary, .spatial-cta-ghost, .summer-action-btn, .summer-secondary-btn, .summer-find-btn
 ) {
@@ -162,6 +162,30 @@ html:root .spatial-cta-primary { background: linear-gradient(150deg, var(--mk-1-
 html:root .spatial-cta-ghost { background: linear-gradient(150deg, var(--mk-3-a), var(--mk-3-b)); color: var(--mk-3-ink); }
 html:root .spatial-cta-primary:hover { background: linear-gradient(150deg, var(--mk-1-a) 30%, var(--mk-1-b) 130%); }
 html:root .spatial-cta-ghost:hover { color: var(--ink-gold); }
+
+/* One move in a score sheet; the shown move is raised. */
+html:root .mk-move {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: calc(var(--mk-radius) - 5px);
+  background: linear-gradient(150deg, var(--mk-3-a), var(--mk-3-b));
+  color: var(--mk-3-ink);
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 3px 6px -3px var(--mk-cast), inset -2px -3px 6px rgba(4, 6, 8, 0.3), inset 2px 2px 5px rgba(255, 255, 255, 0.14);
+}
+html:root .mk-move:hover { filter: brightness(1.08); }
+html:root .mk-move:focus-visible { outline: 3px solid var(--mk-focus); outline-offset: 2px; }
+html:root .mk-move[aria-current="step"] {
+  background: linear-gradient(150deg, var(--mk-1-a), var(--mk-1-b));
+  color: var(--mk-1-ink);
+  box-shadow: 0 5px 9px -4px var(--mk-cast), inset -2px -3px 6px var(--mk-lo), inset 2px 2px 5px var(--mk-hi);
+}
 
 /* ── Badges ──────────────────────────────────────────────────────────────── */
 html:root .camp-badge {
@@ -384,3 +408,18 @@ html:root { --mk-row: color-mix(in oklch, var(--ink-light) 8%, transparent); }
 html:root:is([data-theme="classic"], :not([data-theme])):not([data-theme="summer"]) .play-console { --ink-warm-accent: #f0b45a; }
 /* The nav pill is always light, so its label is always dark. */
 html:root :is(.nav-bar-surface, .nav-bar-mobile) [data-slide-active="true"] { color: var(--mk-1-ink); }
+
+/* Game panels use Tailwind's amber for highlights. Each theme lends it its own
+   metal, so one rule covers them all. 500 stays amber: it is the clock warning. */
+:root {
+  --color-amber-50: #fdf6e8; --color-amber-100: #f9ebcd; --color-amber-200: #f3dba9; --color-amber-300: #ecc878; --color-amber-400: #dba94e;
+  --color-amber-800: #7a4b16; --color-amber-900: #6b4420; --color-amber-950: #2c1804;
+}
+:root[data-theme="monsoon"] {
+  --color-amber-50: #f4f7ef; --color-amber-100: #eef0dc; --color-amber-200: #efdcb0; --color-amber-300: #ecc885; --color-amber-400: #d9aa62;
+  --color-amber-800: #6e4c1c; --color-amber-900: #4d6a55; --color-amber-950: #14271c;
+}
+:root[data-theme="frost"] {
+  --color-amber-50: #f4f9fc; --color-amber-100: #e3eff6; --color-amber-200: #cfe2ee; --color-amber-300: #b5d8ea; --color-amber-400: #93c3dc;
+  --color-amber-800: #2f5a72; --color-amber-900: #48687b; --color-amber-950: #0f2532;
+}

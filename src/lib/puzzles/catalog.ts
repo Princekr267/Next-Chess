@@ -111,9 +111,14 @@ const GENERIC_THEMES = new Set([
   "superGM",
 ]);
 
+/** False for labels about length, phase or source, such as "short" or "master". */
+export function isTacticTheme(theme: string): boolean {
+  return !GENERIC_THEMES.has(theme);
+}
+
 /** What a puzzle trains, without labels such as "advantage" or "short". */
 export function getTacticThemes(puzzle: Pick<PuzzleItem, "themes">): string[] {
-  const tactics = puzzle.themes.filter((theme) => !GENERIC_THEMES.has(theme));
+  const tactics = puzzle.themes.filter(isTacticTheme);
   return tactics.length > 0 ? tactics : puzzle.themes;
 }
 

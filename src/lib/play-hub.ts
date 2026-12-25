@@ -9,7 +9,7 @@ import type { BotDifficultyId } from "@/components/chess/bot-helpers";
 export { PLAY_MODES, type PlayModeDef };
 export type PlayModeConfig = PlayModeDef;
 
-export type HubModeId = "bot" | "local" | "online";
+export type HubModeId = "bot" | "local" | "online" | "puzzles";
 
 export interface PlayHubStartPayload {
   mode: "bot" | "local";

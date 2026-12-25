@@ -1,7 +1,6 @@
 import type { AudioPackId } from "@/lib/themes/types";
 import { audioEngine } from "../engine";
 import type { SoundEvent } from "../events";
-import type { ScrollNote } from "../scroll-melody";
 import { getSfxTimbre, type SfxTimbre } from "./voices";
 
 const MAX_CONCURRENT_VOICES = 24;
@@ -293,31 +292,47 @@ class SfxPlayer {
     });
   }
 
-  /** One step of the hero scroll melody; a new chapter adds two notes under it. */
-  playScrollNote({ step, chapter }: ScrollNote, packId: AudioPackId): void {
-    const graph = audioEngine.getGraph();
-    if (!graph) return;
-    const t = getSfxTimbre(packId);
-    const degree = t.melody[step % t.melody.length];
-    try {
-      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[degree]);
-      if (!chapter) return;
-      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[0], { gain: 0.8, ring: 1.9, delay: 0.02 });
-      this.playNote(graph.ctx, graph.sfxBus, t, t.scale[3], { gain: 0.6, ring: 1.7, delay: 0.06 });
-    } catch {
-      // Never throw into the page
-    }
-  }
-
-  /** Distant rolling rumble: a soft crack, a long low swell, then an echo of it. */
-  private playThunder(ctx: AudioContext, dest: AudioNode): void {
-    const length = 4.6 + Math.random() * 1.8;
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
+  /**
+   * Thunder. A near strike (`near` = 1) opens with a tearing crack; a far one
+   * (0) is only the roll. The roll is a chain of overlapping swells, because
+   * sound from each part of the bolt arrives at its own time.
+   */
+  private playThunder(ctx: AudioContext, dest: AudioNode, near: number): void {
+    const rate = ctx.sampleRate;
+    const length = 5.2 + Math.random() * 1.8;
+    const buffer = ctx.createBuffer(1, Math.floor(rate * length), rate);
     const data = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < data.length; i += 1) {
-      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-      data[i] = last * 3.2;
+    const swells = Array.from({ length: 7 }, (_, i) => ({
+      at: 0.12 + i * 0.5 + Math.random() * 0.4,
+      rise: 0.1 + Math.random() * 0.25,
+      fall: 0.5 + Math.random() * 0.8,
+      gain: (0.55 + Math.random() * 0.45) * Math.pow(0.8, i),
+    }));
+    const rollAt = (t: number) => {
+      let sum = 0;
+      for (const { at, rise, fall, gain } of swells) {
+        if (t > at) sum += gain * Math.min(1, (t - at) / rise) * Math.exp(-Math.max(0, t - at - rise) / fall);
+      }
+      return sum;
+    };
+    const block = 256;
+    let low = 0;
+    for (let start = 0; start < data.length; start += block) {
+      const from = rollAt(start / rate);
+      const step = (rollAt((start + block) / rate) - from) / block;
+      for (let i = 0; i < block && start + i < data.length; i += 1) {
+        low = (low + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        data[start + i] = low * 3.4 * (from + step * i);
+      }
+    }
+    const claps = near > 0.25 ? 3 + Math.round(near * 5) : 0;
+    for (let c = 0; c < claps; c += 1) {
+      const start = Math.floor(rate * (c === 0 ? 0 : Math.random() * 0.55));
+      const fade = rate * (0.018 + Math.random() * 0.06);
+      const gain = near * near * (c === 0 ? 0.5 : 0.14 + Math.random() * 0.26);
+      for (let i = 0; i < fade * 6 && start + i < data.length; i += 1) {
+        data[start + i] += (Math.random() * 2 - 1) * gain * Math.exp(-i / fade);
+      }
     }
     const t0 = ctx.currentTime;
     const source = ctx.createBufferSource();
@@ -326,17 +341,14 @@ class SfxPlayer {
     audioEngine.recordNodesCreated(3);
     source.buffer = buffer;
     filter.type = "lowpass";
-    filter.Q.value = 0.8;
-    filter.frequency.setValueAtTime(460, t0);
-    filter.frequency.exponentialRampToValueAtTime(120, t0 + 0.7);
-    filter.frequency.exponentialRampToValueAtTime(190, t0 + 1.8);
-    filter.frequency.exponentialRampToValueAtTime(55, t0 + length);
+    filter.Q.value = 0.6;
+    filter.frequency.setValueAtTime(320 + near * near * 5200, t0);
+    filter.frequency.exponentialRampToValueAtTime(260 + near * 340, t0 + 0.7);
+    filter.frequency.exponentialRampToValueAtTime(75, t0 + length);
     env.gain.setValueAtTime(0.0001, t0);
-    env.gain.linearRampToValueAtTime(0.4, t0 + 0.2);
-    env.gain.linearRampToValueAtTime(0.75, t0 + 0.7);
-    env.gain.exponentialRampToValueAtTime(0.26, t0 + 1.7);
-    env.gain.linearRampToValueAtTime(0.42, t0 + 2.4);
-    env.gain.exponentialRampToValueAtTime(0.0001, t0 + length - 0.05);
+    env.gain.linearRampToValueAtTime(0.55 + near * 0.35, t0 + 0.006);
+    env.gain.setValueAtTime(0.55 + near * 0.35, t0 + length - 1.6);
+    env.gain.linearRampToValueAtTime(0.0001, t0 + length - 0.05);
     source.connect(filter);
     filter.connect(env);
     env.connect(dest);
@@ -367,13 +379,12 @@ class SfxPlayer {
     source.stop(t0 + length);
   }
 
-  /** `level` (0..1) sets the pitch of `uiTick`, so a slider climbs as it fills. */
+  /** `level` (0..1) is the pitch of `uiTick` along a slider, or how near `thunder` is. */
   play(event: SoundEvent, packId: AudioPackId = "classic", level = 0.5): void {
     const graph = audioEngine.getGraph();
     if (!graph) return;
     const { ctx, sfxBus } = graph;
     const t = getSfxTimbre(packId);
-
 
     try {
       switch (event) {
@@ -633,7 +644,7 @@ class SfxPlayer {
           break;
 
         case "thunder":
-          this.playThunder(ctx, sfxBus);
+          this.playThunder(ctx, sfxBus, Math.min(1, Math.max(0, level)));
           break;
 
         case "themeSwitch":

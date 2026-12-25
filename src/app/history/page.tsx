@@ -6,7 +6,7 @@ import { http } from "@/lib/http";
 import { Bot, Play, Swords, TrendingUp, Users } from "lucide-react";
 import { ThemeEmptyGlyph, ThemeLoadingGlyph } from "@/components/themes/subpages/ThemeSubpageGlyphs";
 import { ThemeCard } from "@/components/themes/forms/ThemeCard";
-import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
+import { ThemedSwitch } from "@/components/ui/ThemedSwitch";
 
 interface Match {
   id: number;
@@ -297,95 +297,44 @@ export default function HistoryPage() {
             <div>
               {/* ── Filters Bar ── */}
               <div
-                className="mb-6 p-4 rounded-2xl bg-amber-950/40 border border-amber-900/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                style={{
-                  boxShadow:
-                    "4px 4px 12px rgba(28,18,6,0.35), inset -2px -2px 6px rgba(28,18,6,0.2), inset 2px 2px 6px rgba(255,210,130,0.06)",
-                }}
+                className="mk-row mb-6 p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4"
               >
                 {/* Result Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
                     Result:
                   </span>
-                  <SlidingTabGroup
-                    activeKey={resultFilter}
-                    layoutKey={matches.length}
-                    variant="chips"
-                    role="group"
-                    aria-label="Filter matches by result"
-                    className="flex items-center gap-1.5 flex-wrap"
-                  >
-                    {(
-                      [
-                        { id: "all", label: `All (${matches.length})` },
-                        { id: "win", label: `Wins (${wins})` },
-                        { id: "loss", label: `Losses (${losses})` },
-                        { id: "draw", label: `Draws (${draws})` },
-                      ] as const
-                    ).map((tab) => {
-                      const isActive = resultFilter === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          data-slide-key={tab.id}
-                          data-slide-active={isActive ? "true" : "false"}
-                          aria-pressed={isActive}
-                          onClick={() => handleResultFilterChange(tab.id)}
-                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
-                            isActive
-                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </SlidingTabGroup>
+                  <ThemedSwitch
+                    label="Filter matches by result"
+                    value={resultFilter}
+                    options={[
+                      { value: "all", label: `All (${matches.length})` },
+                      { value: "win", label: `Wins (${wins})` },
+                      { value: "loss", label: `Losses (${losses})` },
+                      { value: "draw", label: `Draws (${draws})` },
+                    ]}
+                    onChange={handleResultFilterChange}
+                    className="w-full sm:w-auto"
+                  />
                 </div>
 
                 {/* Opponent Filter Tabs */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold text-[var(--ink-dark-muted)]">
                     Mode:
                   </span>
-                  <SlidingTabGroup
-                    activeKey={opponentFilter}
-                    variant="chips"
-                    role="group"
-                    aria-label="Filter matches by mode"
-                    className="flex items-center gap-1.5 flex-wrap"
-                  >
-                    {(
-                      [
-                        { id: "all", label: "All Modes" },
-                        { id: "local", label: "Local" },
-                        { id: "bot", label: "Bot" },
-                        { id: "friend", label: "Friend" },
-                      ] as const
-                    ).map((tab) => {
-                      const isActive = opponentFilter === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          data-slide-key={tab.id}
-                          data-slide-active={isActive ? "true" : "false"}
-                          aria-pressed={isActive}
-                          onClick={() => handleOpponentFilterChange(tab.id)}
-                          className={`text-xs font-black px-3 py-1.5 min-h-[36px] rounded-xl transition-colors ${
-                            isActive
-                              ? "bg-amber-300 text-amber-950 shadow-[2px_2px_0px_#000]"
-                              : "bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </SlidingTabGroup>
+                  <ThemedSwitch
+                    label="Filter matches by mode"
+                    value={opponentFilter}
+                    options={[
+                      { value: "all", label: "All Modes" },
+                      { value: "local", label: "Local" },
+                      { value: "bot", label: "Bot" },
+                      { value: "friend", label: "Friend" },
+                    ]}
+                    onChange={handleOpponentFilterChange}
+                    className="w-full sm:w-auto"
+                  />
                 </div>
               </div>
 
@@ -411,7 +360,7 @@ export default function HistoryPage() {
                       setOpponentFilter("all");
                       setCurrentPage(1);
                     }}
-                    className="text-[11px] text-amber-400 hover:text-amber-200 underline font-extrabold"
+                    className="min-h-[44px] px-2 text-xs font-bold underline underline-offset-4 text-[var(--mk-on-dark)]"
                   >
                     Reset Filters
                   </button>

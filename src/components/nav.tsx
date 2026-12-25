@@ -16,7 +16,6 @@ import {
   NavFriendsIcon,
   NavMenuIcon,
   NavPlayIcon,
-  NavPuzzleIcon,
   NavSignInIcon,
   NavSignOutIcon,
 } from "@/components/nav/NavIcons";
@@ -26,7 +25,6 @@ import { useToast } from "@/components/ui/toast";
 
 const NAV_LINKS = [
   { href: "/play", label: "Play", Icon: NavPlayIcon },
-  { href: "/puzzles", label: "Puzzles", Icon: NavPuzzleIcon },
   { href: "/friends", label: "Friends", Icon: NavFriendsIcon },
   { href: "/history", label: "History", Icon: NavClockIcon },
 ] as const;
@@ -97,7 +95,7 @@ export function Nav() {
     pathname === href ||
     pathname.startsWith(`${href}/`) ||
     pathname.startsWith(`${href}?`) ||
-    (href === "/play" && (pathname === "/modes" || pathname.startsWith("/modes/")));
+    (href === "/play" && (/^\/(modes|puzzles)(\/|$)/.test(pathname)));
 
   const routeActiveHref =
     pathname === "/"
@@ -384,7 +382,7 @@ export function Nav() {
                 <Link
                   href="/sign-in"
                   onClick={() => setIsOpen(false)}
-                  className="min-h-[44px] flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-black uppercase tracking-wider bg-[var(--accent-brand)] text-[var(--ink-dark)]"
+                  className="camp-btn camp-btn-yellow min-h-[44px] !text-sm"
                 >
                   <NavSignInIcon className="w-4 h-4 shrink-0" />
                   <span>Sign in</span>
