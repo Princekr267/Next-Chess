@@ -16,7 +16,7 @@ const SLICES = 22;
 const RAD = Math.PI / 180;
 
 /** Small still sprig for a card's corner, lit from the upper right. */
-export function paintSpray(canvas: HTMLCanvasElement, leaves: readonly SprayLeaf[], pixels: number, frosted = false): boolean {
+export function paintSpray(canvas: HTMLCanvasElement, leaves: readonly SprayLeaf[], pixels: number): boolean {
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
   canvas.width = canvas.height = Math.round(pixels);
@@ -67,26 +67,5 @@ export function paintSpray(canvas: HTMLCanvasElement, leaves: readonly SprayLeaf
       y += cos * rows;
     }
   });
-  if (frosted) frost(ctx, canvas.width);
   return true;
-}
-
-/** Hoarfrost: green turns to cold grey-blue, and rime gathers along every upper edge. */
-function frost(ctx: CanvasRenderingContext2D, size: number): void {
-  const image = ctx.getImageData(0, 0, size, size);
-  const { data } = image;
-  const alpha = Uint8Array.from({ length: size * size }, (_, i) => data[i * 4 + 3]);
-  const rim = Math.max(2, Math.round(size / 90));
-  for (let i = 0; i < alpha.length; i += 1) {
-    if (alpha[i] === 0) continue;
-    const o = i * 4;
-    const light = Math.min(1, (data[o] * 0.3 + data[o + 1] * 0.59 + data[o + 2] * 0.11) / 150);
-    const above = i >= rim * size ? alpha[i - rim * size] : 0;
-    const cold = Math.min(1, light * 0.8 + (1 - above / 255) * 0.55);
-    data[o] = 40 + 196 * cold;
-    data[o + 1] = 68 + 178 * cold;
-    data[o + 2] = 88 + 163 * cold;
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.putImageData(image, 0, 0);
 }

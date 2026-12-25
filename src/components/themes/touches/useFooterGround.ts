@@ -8,8 +8,13 @@ import { useInView } from "./useInView";
 export interface FooterGround {
   setRunning: (running: boolean) => void;
   touch: (x: number, y: number) => void;
+  /** For grounds that answer a click. They then follow the pointer above the footer's edge too. */
+  press?: (x: number, y: number) => void;
   dispose: () => void;
 }
+
+/** Clicks on these have their own meaning. */
+const CONTROLS = "a, button, input, select, textarea, label, summary, dialog, [role='button'], [role='dialog'], [role='tab'], [role='slider']";
 
 /**
  * Drives a footer's painted ground: runs it only on screen, holds one still
@@ -35,13 +40,21 @@ export function useFooterGround(
     if (!ground) return;
     groundRef.current = ground;
     canvas.dataset.ready = "true";
-    const onMove = (e: PointerEvent) => {
+    const pass = (e: MouseEvent, to: (x: number, y: number) => void) => {
       const box = canvas.getBoundingClientRect();
-      ground.touch(e.clientX - box.left, e.clientY - box.top);
+      if (e.clientY >= box.top) to(e.clientX - box.left, e.clientY - box.top);
     };
-    footer.addEventListener("pointermove", onMove, { passive: true });
+    const { press } = ground;
+    const area: GlobalEventHandlers = press ? document : footer;
+    const onMove = (e: PointerEvent) => pass(e, ground.touch);
+    const onClick = (e: MouseEvent) => {
+      if (press && !(e.target instanceof Element && e.target.closest(CONTROLS))) pass(e, press);
+    };
+    area.addEventListener("pointermove", onMove, { passive: true });
+    area.addEventListener("click", onClick);
     return () => {
-      footer.removeEventListener("pointermove", onMove);
+      area.removeEventListener("pointermove", onMove);
+      area.removeEventListener("click", onClick);
       ground.dispose();
       groundRef.current = null;
     };

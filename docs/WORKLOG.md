@@ -796,3 +796,20 @@ P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current 
 - Limits live in memory, per server instance. The policy still allows inline scripts, which Next.js needs without nonces.
 - Whether an email is registered can still be seen from the reset and sign-up forms.
 - Not tested: Firefox, Safari, a real phone or a real signed-in account.
+
+## 2026-12-25 — A snowfield on Frost's footer that you can play with (`integration/themes`)
+
+### Changed
+- Frost's footer is snow again, by request: a field of fresh powder with firs in mist behind it and a half-buried pawn and rook (`snowfield-shader.ts`). It replaces the frozen lake and the older flat drifts.
+- Clicking the snow scatters it (`snow-spray.ts`) and leaves a dent that slowly fills in. Clicking a piece knocks its snow off.
+- Falling flakes settle on the crests again. The shader and the weather engine read the same shapes (`snow-drift.ts`).
+- `useFooterGround` can pass clicks on (`press`), never those meant for a link or button. Verdant's pond does not use it.
+- `FrostLake`, its shader and the frosted leaf option are removed.
+- Frost's hero board is a little larger and stands on a block of ice (`ice-block.ts`). The cracked ice ground around it is gone, by request, and so are `ice-cracks.ts` and its test.
+
+### Fixed
+- The friends migration ended with a stray `/`, so migrations failed on a new database.
+
+### Tests changed on purpose
+- `snow-drift.test.ts` is back. Its SVG path case now checks that the painted crests match where flakes land.
+- `frost.test.tsx` covers the snow instead of the lake; `snow-wind.test.ts` moved back into `snow-drift.test.ts`.

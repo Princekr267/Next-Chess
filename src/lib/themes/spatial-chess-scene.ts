@@ -1,5 +1,5 @@
 import type * as ThreeNamespace from "three";
-import { growIceSheet, paintIceSheet } from "./frost/ice-cracks";
+import { createNoiseTable, freezeMaterial } from "./frost/ice-block";
 import { createSlabGeometry } from "./slab-geometry";
 import { algebraicToCoords, mixHexColors } from "./summer-island-config";
 import type { SpatialThemePreset } from "./spatial-chess-presets";
@@ -159,26 +159,16 @@ export function createSpatialChessScene(
   const world = new T.Group();
   scene.add(world);
 
-  // A different sheet of ice on every visit.
-  const iceTex =
-    preset.surface === "ice"
-      ? makeCanvasTex(2048, (ctx, w) => paintIceSheet(ctx, w, growIceSheet(Math.floor(Math.random() * 1e6))))
-      : null;
-  if (iceTex) {
-    iceTex.colorSpace = T.NoColorSpace;
-    iceTex.anisotropy = 8;
-  }
+  // Frost's board stands on a block of ice against the open night, with no ground.
+  const isIce = preset.surface === "ice";
 
-  // Theme-specific ground plane shader: warm lamp desk / clear lake ice / wet courtyard stone
+  // The warm lamp desk and the wet courtyard stone share one ground shader.
   const surfaceUniforms = {
     uTime: { value: 0 },
     uDeep: { value: new T.Color(colors.surfaceDeep) },
     uEdge: { value: new T.Color(colors.surfaceEdge) },
     uGlint: { value: new T.Color(colors.surfaceGlint) },
-    uIce: { value: iceTex },
-    uMode: {
-      value: preset.surface === "desk" ? 0 : preset.surface === "ice" ? 1 : 2,
-    },
+    uMode: { value: preset.surface === "desk" ? 0 : 1 },
   };
 
   const surfaceMat = track(
@@ -198,7 +188,6 @@ export function createSpatialChessScene(
         uniform vec3 uEdge;
         uniform vec3 uGlint;
         uniform float uMode;
-        uniform sampler2D uIce;
         varying vec2 vUv;
         float hash(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.55); }
         float noise(vec2 q) {
@@ -223,22 +212,6 @@ export function createSpatialChessScene(
             float pool = exp(-d * d * 2.1);
             col += uGlint * pool * 0.22;
             alpha *= 0.72;
-          } else if (uMode < 1.5) {
-            // Frost: clear lake ice. Cracks near the surface, a second set deeper
-            // down, cloudy patches, wind-blown snow and one lamp reflection.
-            float cloud = noise(p * 2.1 + 3.0) * 0.6 + noise(p * 5.3 + 9.0) * 0.28 + noise(p * 13.0) * 0.12;
-            float swept = noise(vec2(p.x * 3.0 + p.y * 1.4, p.y * 9.0 - p.x * 2.0) + 21.0);
-            float dust = smoothstep(0.56, 0.86, swept * 0.55 + noise(p * 24.0) * 0.2 + cloud * 0.35);
-            float top = texture2D(uIce, vUv).r;
-            // Turned and enlarged, so the deep cracks never line up with the top ones.
-            vec2 q = mat2(-0.73, -0.68, 0.68, -0.73) * p * 0.62;
-            float low = texture2D(uIce, q * 0.5 + 0.5, 3.2).r;
-            col = mix(uDeep * 0.82, col, 0.16 + cloud * 0.5);
-            col += vec3(0.36, 0.56, 0.66) * low * 0.3;
-            col += vec3(0.80, 0.92, 0.98) * top * (0.42 + cloud * 0.32) * (1.0 - dust * 0.5);
-            col += vec3(0.74, 0.86, 0.94) * dust * 0.13;
-            col += uGlint * exp(-dot(p - vec2(-0.34, -0.5), p - vec2(-0.34, -0.5)) * 9.0) * 0.16;
-            alpha *= 0.62;
           } else {
             // Verdant: wet courtyard stone and one broken lantern reflection. The
             // rain itself only lands on the footer, so nothing splashes here.
@@ -260,9 +233,11 @@ export function createSpatialChessScene(
     }),
   );
 
-  const groundDisc = makeMesh(new T.CircleGeometry(7.2, 64), surfaceMat, 0, -0.58, 0, false);
-  groundDisc.rotation.x = -Math.PI / 2;
-  world.add(groundDisc);
+  if (!isIce) {
+    const groundDisc = makeMesh(new T.CircleGeometry(7.2, 64), surfaceMat, 0, -0.58, 0, false);
+    groundDisc.rotation.x = -Math.PI / 2;
+    world.add(groundDisc);
+  }
 
   // Tiered pedestal & beveled tournament board frame
   const plinthTopMat = makeStdMat(colors.plinthTop, {
@@ -270,10 +245,15 @@ export function createSpatialChessScene(
     metalness: preset.surface === "ice" ? 0.12 : 0.04,
   });
   const plinthSideMat = makeStdMat(colors.plinthSide, { roughness: 0.78, metalness: 0.04 });
+  if (isIce) {
+    const noiseTable = track(createNoiseTable(T));
+    freezeMaterial(plinthTopMat, noiseTable, 3);
+    freezeMaterial(plinthSideMat, noiseTable, 41);
+  }
   const brassMat = makeStdMat(colors.brassTrim, { roughness: 0.28, metalness: 0.8 });
 
   world.add(makeMesh(createSlabGeometry(T, 6.16, 0.24, 0.26, 0.09), plinthSideMat, 0, -0.45, 0));
-  world.add(makeMesh(createSlabGeometry(T, 5.9, 0.26, 0.2, 0.1), plinthTopMat, 0, -0.21, 0));
+  world.add(makeMesh(createSlabGeometry(T, isIce ? 5.7 : 5.9, 0.26, 0.2, isIce ? 0.05 : 0.1), plinthTopMat, 0, -0.21, 0));
 
   const boardGroup = new T.Group();
   world.add(boardGroup);

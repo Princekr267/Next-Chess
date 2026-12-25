@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
-import { FrostLake } from "@/components/themes/frost/FrostLake";
+import { FrostSnowdrift } from "@/components/themes/frost/FrostSnowdrift";
 import { isPlaySetupOpen, subscribePlaySetup } from "@/lib/play-setup";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { SolsticeShoreline } from "../solstice/SolsticeShoreline";
@@ -37,7 +37,7 @@ export function FooterThemeAccent() {
   // Nothing moves beside a game in progress; the setup screen is not one yet.
   const still = reduced || Boolean(pathname?.startsWith("/play") && !isChoosing);
   if (!isMounted) return null;
-  if (themeId === "frost") return <FrostLake still={still} />;
+  if (themeId === "frost") return <FrostSnowdrift still={still} />;
   if (themeId === "summer") return <SolsticeShoreline />;
   if (themeId !== "monsoon") return null;
   return <VerdantPond still={still} />;
