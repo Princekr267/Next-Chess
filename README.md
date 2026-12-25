@@ -11,7 +11,7 @@
 | Local pass-and-play (two players, one screen) | ✅ Ready |
 | vs Base Bot (client-side Stockfish 19 Lite WASM) | ✅ Ready |
 | Online Friend Duel (room codes, direct friend invites on `/play?mode=friend`, Pusher real-time, server clocks) | ✅ Ready |
-| Pre-game Setup Screen (Learner / Standard / Master & custom presets) | ✅ Ready |
+| Pre-game Setup Screen (Learner / Standard / Expert & custom presets) | ✅ Ready |
 | Friends & Challenges (8-char friend code, 50-friend list, one-tap challenges from `/friends` & `/play?mode=friend`) | ✅ Ready |
 | Online Match Rules (hint/takeback limits, server-verified finish & abandon, Unrated tracking) | ✅ Ready |
 | Shared Focus mode layout (mobile portrait/landscape + desktop rail) | ✅ Ready |
@@ -226,7 +226,7 @@ Next-Chess includes a seasonal material theme system resolved in the viewer's lo
 - **Seasonal Auto Windows:**
   - **Frost (Winter, Live):** **December 1 through February 28/29** (`src/lib/festive.ts`, `src/styles/themes/frost.css`)
   - **Summer (Spring/Summer, Live):** **March 1 through June 14** (`src/lib/themes/sun.ts`, `src/styles/themes/summer.css`)
-  - **Paused Seasons:** Monsoon (`Jun 15 – Sep 15`) and Autumn (`Sep 16 – Nov 30`) remain paused/hidden from the picker.
+  - **Verdant (Rainy season, Live):** **July 1 through September 30** (internal id `monsoon`, `src/styles/themes/monsoon.css`)
 - **Standalone Themes:** **Classic** and **Evergreen** (`window: null`, selectable manually in the picker without auto-activating).
 - **Ice Material, Snow Caps & Frost Corners (Frost):** Glacier glass chrome on the navigation bar and dialog headers (`.ice-surface`), procedural tileable snow ridges (`snowRidge` in `src/lib/snow-ridge.ts`, `.snow-cap`), corner rime grain (`public/frost-grain.webp`, `.frost-corners`), pale frost & glacier board squares (`src/components/chess/board-styles.ts`), 6-fold `<Crystal />` SVG glyphs, and sparse lower-screen drift specks on calm screens (`FestiveLayer`).
 - **True Directional Clay & Revolving Sun (Summer / SUMMER-3):**

@@ -14,7 +14,7 @@ function renderWithTheme(theme: "classic" | "frost" | "monsoon" | "summer", ui: 
 }
 
 describe("P6 ThemeSubpageGlyphs", () => {
-  it("renders lone-umbrella glyph for Monsoon empty state", async () => {
+  it("renders lone-umbrella glyph for Verdant empty state", async () => {
     const { container } = renderWithTheme("monsoon", <ThemeEmptyGlyph seed="m1" />);
     await waitFor(() => {
       expect(container.querySelector('[data-theme-glyph="monsoon-umbrella"]')).not.toBeNull();

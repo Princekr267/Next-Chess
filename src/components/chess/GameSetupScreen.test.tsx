@@ -47,10 +47,10 @@ describe("GameSetupScreen", () => {
   });
 
   it("opens prefilled from saved default without overwriting storage", async () => {
-    const master = BUILTIN_PRESETS.find((p) => p.id === "master")!.settings;
+    const expert = BUILTIN_PRESETS.find((p) => p.id === "expert")!.settings;
     window.localStorage.setItem(
       SETTINGS_STORAGE_KEY,
-      JSON.stringify({ version: SETTINGS_STORAGE_VERSION, lastUsed: master, presets: [] }),
+      JSON.stringify({ version: SETTINGS_STORAGE_VERSION, lastUsed: expert, presets: [] }),
     );
 
     const onStart = vi.fn();
@@ -70,15 +70,16 @@ describe("GameSetupScreen", () => {
     // Preset buttons should not exist — only range movement selects presets
     expect(screen.queryByRole("button", { name: "Learner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Standard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Master" })).not.toBeInTheDocument();
+    // The one "Expert" button is the bot strength, which shares the preset's name.
+    expect(screen.getAllByRole("button", { name: "Expert" })).toHaveLength(1);
 
-    // Slider has 4 stops (0 = Custom, 1 = Learner, 2 = Standard, 3 = Master)
+    // Slider has 4 stops (0 = Custom, 1 = Learner, 2 = Standard, 3 = Expert)
     const presetSlider = screen.getByLabelText("Assist preset level");
     expect(presetSlider).toHaveAttribute("min", "0");
     expect(presetSlider).toHaveAttribute("max", "3");
     expect(presetSlider).toHaveValue("2");
 
-    // Move slider to Master (index 3) -> updates draft & summary line immediately
+    // Move slider to Expert (index 3) -> updates draft & summary line immediately
     fireEvent.change(presetSlider, { target: { value: "3" } });
     expect(screen.getByRole("status")).toHaveTextContent(/Hints off · Undo off/i);
 
@@ -95,7 +96,7 @@ describe("GameSetupScreen", () => {
     );
     expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
 
-    // 2) "Save as default & play" saves Master as the default in localStorage
+    // 2) "Save as default & play" saves Expert as the default in localStorage
     await user.click(screen.getByRole("button", { name: /save as default & play/i }));
     expect(onStart).toHaveBeenLastCalledWith(expect.anything(), true);
     const saved = JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY)!);
@@ -145,7 +146,7 @@ describe("GameSetupScreen", () => {
     expect(screen.queryByRole("button", { name: /^Assists$/i })).not.toBeInTheDocument();
     expect(screen.getByText("Unrated")).toBeInTheDocument();
 
-    // In online variant, stops are Custom (0), Standard (1), Master (2)
+    // In online variant, stops are Custom (0), Standard (1), Expert (2)
     fireEvent.change(screen.getByLabelText("Assist preset level"), { target: { value: "2" } });
     expect(screen.getByText("Rated")).toBeInTheDocument();
   });
@@ -177,9 +178,9 @@ describe("GameSetupScreen", () => {
 
     const presetSlider = await screen.findByLabelText("Assist preset level");
     expect(presetSlider).toHaveAttribute("type", "range");
-    // Standard is index 2 -> moves to index 3 (Master)
+    // Standard is index 2 -> moves to index 3 (Expert)
     fireEvent.change(presetSlider, { target: { value: "3" } });
-    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Master");
+    expect(screen.getByTestId("active-preset-badge")).toHaveTextContent("Expert");
     expect(screen.getByRole("status")).toHaveTextContent(/Hints off/i);
 
     // Move preset back to Standard (index 2) where Limited hints & undos are visible

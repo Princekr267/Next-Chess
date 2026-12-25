@@ -123,7 +123,7 @@ export function PlayerCard({
           ) : (
             <span
               data-turn-pill="waiting"
-              className="text-[10px] font-bold text-stone-500 px-2 py-0.5 uppercase tracking-wider shrink-0"
+              className="text-[10px] font-bold text-[var(--ink-dark-muted)] px-2 py-0.5 uppercase tracking-wider shrink-0"
             >
               Waiting
             </span>

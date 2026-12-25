@@ -482,3 +482,212 @@ Mobile (360px - 767px) — Horizontal scroll-snap tabs above detail pane
 - **Cannot look photographic without raster/HDRI/models:** Pure inline SVG thumbnails (`ThemeSceneThumbnail.tsx`), paper lantern (`MonsoonLanternAndDrops`), and `ThemeSubpageGlyphs` remain stylized vector objects. True photorealism for Solstice beach loungers/umbrellas (P9) or Hearth walnut desk grain really needs either **licensed `.glb` models** (Draco/meshopt, `<= 400 KB`) or **hand-crafted photography/WebP stills**.
 - **Pre-rendered thumbnails:** Capturing actual Three.js world stills into optimized WebP thumbnails for `ThemePickerModal` requires user approval to add raster assets to `public/`.
 - **Sandcastle & red float removal:** Deferred to P9 so existing assertions in `ThemeProvider.test.tsx` aren't weakened before the replacement backdrop is chosen.
+
+---
+
+## 2026-12-24 — P11/P11+ Weather & Footers, P12/P12+ Verdant, P13 Frost Snow (`integration/themes`)
+
+### P11 / P11+ — shared weather and ground footers
+- `src/lib/themes/weather/weather-core.ts` (pure) and `weather-engine.ts`: one canvas, one capped rAF loop, typed arrays, DPR 1. Pointer, touch-drag and scroll forces; adaptive quality with hysteresis.
+- `src/components/themes/weather/WeatherLayer.tsx`: lazy, Frost and Verdant only. Off for reduced motion, reduced effects and low power.
+- `src/components/themes/footer-ground.css`: solid footer grounds for all four themes. `footer-contrast.test.ts` parses the shipped tokens, including Solstice at 21 sun phases and night.
+- Approved choices: the 3D hero keeps its own rain and snow; phones skip the small-touch-screen power rule; Solstice uses CSS sand.
+
+### P12 / P12+ — Verdant
+- **Renamed (display only, id stays `monsoon`):** registry name, blurb and auto label ("Auto: Verdant until Sep 30"), landing eyebrow, hero `aria-label`, README, `docs/LANDING.md`, `docs/design/verdant.md` (was `monsoon.md`), roster in `AGENT_RULES.md`, test titles. "Streetlamp" became "lantern" in the greeting, hero lead and landing lead. The 404 headline still says "Streetlamp", because an existing test asserts it.
+- Removed the "MONSOON" lettering, its prop and its CSS.
+- `verdant-foliage.ts`: seeded leaves (three kinds, three depths) and the lantern. `components/themes/verdant/`: foliage, lantern, backdrop, thunder, toggle.
+- Lantern: lacquer cap, pleated paper with fibres and a painted sprig, jade bead, silk tassel.
+- Rain: three bands with baked streak sprites, drifting wind and gusts, splashes sized by depth.
+- `leaf-springs.ts`: critically damped springs on the 4 near leaves, stepped inside the weather loop through `weather-companions.ts`.
+- `thunder.ts`: scheduler, guards and light curve. `weather:thunder` is published with the light; `AudioProvider` plays the existing synthesized thunder 0.3–2 s later if theme music is playing. The ambience's own 16–29 s thunder timer was removed, because it ignored the toggle and guards.
+- Checks, mates and results publish `next-chess:game-moment` (also from `GameResultCard`, so silent endings count). It blocks thunder for 8 s and cancels a pending rumble. A check that comes just *after* a rumble has begun cannot be foreseen.
+- Wet-glass panels were built, then removed: glass belongs to P16. Primary buttons keep the lantern accent.
+
+### P13 — Frost snow
+- Snow: three size, speed and softness bands, a slow two-wave drift, and about 1 flake in 15 as a six-armed crystal. All sprites are drawn once on offscreen canvases; no raster files were added.
+- `snow-drift.ts`: seeded, wind-skewed drift profiles shared by the footer art and the engine, so flakes settle and puff on the visible ridge.
+- `components/themes/frost/FrostSnowdrift.tsx`: three drifts, a blue hollow, a lit ridge and 7 glints. Text sits on packed snow below the drift. Reduced motion, reduced effects and `/play` keep the drift with still glints.
+
+### Checked in the browser
+- Step plus draw cost, Verdant at 1280: mean 0.39 ms, p95 0.8 ms (budget 2 ms). The Frost cost was not measured: the preview pane stopped delivering animation frames during all three attempts.
+- Frost in a live bot game: 0 lit pixels inside the board column over 12 frames.
+- 20 live theme switches: no canvas, drift, backdrop or sky layer left behind.
+- All four footers at 360, 768 and 1280: no overflow, no control under 44 px. Heights at 360: 190–240 px.
+- Viewed: Verdant home, `/play`, `/history`, `/profile` and `/sign-in` at 360 and 1280; Frost home at 360, 768 and 1280, plus `/history` and a game at 1280.
+
+### Honest self-critique
+- Leaves are still vector art. The near ones are little more than dark soft shapes, and the serrated leaf looks cut out where the light is strongest.
+- The lantern's paper glows evenly. Real paper would show the flame's position and uneven thickness.
+- On phones the lantern sits behind the nav or card on `/play` and `/sign-in`, so only part of it shows.
+- Frost's drifts read as clean paper layers more than powder. They have no grain, and glints on the brightest snow barely show.
+- Splash crowns along Verdant's footer look slightly drawn when many land at once.
+- Not tested: real phones, 4x CPU throttling, or thunder by ear.
+
+---
+
+## 2026-12-25 — P13+ Frost interactive snow and flowing fog (`integration/themes`)
+
+### What changed
+- **Snow:** pointer radius 140 px. `snowSwirl` turns flakes opposite ways on each side of the pointer's path, scaled by its speed; a resting pointer only pushes. `glintAlpha` adds a faint four-point sparkle near the pointer. Drag returns flakes to the wind, as before.
+- **Fog:** `fog-field.ts` is a pure solver on a grid of at most 96x54: semi-Lagrangian advection, pressure projection for the curls, diffusion and dissipation. `fog-runner.ts` is woken by the weather engine's shared `ForceField`, runs its own 30 fps loop, and cancels it once the field is idle.
+- **CPU rather than WebGL:** about 5,000 cells fit the budget easily, the maths can be tested without a GPU, and no extra WebGL context competes with the 3D hero.
+- `FrostFog.tsx`: one wrapper caps breath and moving fog together at 0.35. Coarse pointers use scroll wind only. Reduced motion keeps a still gradient; low power and reduced effects render nothing. `/play` has no resting breath, 60% strength, and a mask over the board column.
+- `useLowPower` is now shared by Verdant and Frost.
+
+### Legibility
+- The tint was darkened twice until page text passed. `fog-field.test.ts` checks every text colour found directly on Frost pages, including the 70%-opacity "coming soon" row, at the densest fog: all at least 4.5:1.
+
+### Measured
+- Solver plus paint in Node at the full 96x54 grid: mean 0.92 ms, p95 1.18 ms, max 2.4 ms (budget 3 ms).
+- In the page, snow and fog callbacks together: mean 1.27 ms, p95 2.9 ms. The preview window was not in view, so a timer drove the loops; GPU compositing is not included.
+- Fog fades out and its loop stops about 8 s after the pointer rests. 20 theme switches left no layer and no pending loop.
+
+### Honest self-critique
+- Fast sweeps leave a broad ribbon. Real curls only show with small, slow movements.
+- On phones the fog is very faint, even after a hard scroll.
+- The legibility limit keeps the fog dark, so it reads as mist in shadow rather than bright freezing fog.
+- The 3D hero covers the page, so the landing's first screen has no fog.
+- Not tested: real phones, or frame rate on a visible 60 Hz window.
+
+---
+
+## 2026-12-25 — P14 Solstice sky: cumulus clouds and gulls (`integration/themes`)
+
+P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current sky layer.
+
+### Clouds
+- `src/lib/themes/sky/cloud-field.ts` (pure): six seeded shapes. Heaps of puffs with a flat base, bent by layered noise, then packed domes at three sizes for the cauliflower lobes. Lit from surface slope plus short shadow steps.
+- Each shape is stored as four alpha masks: body, light from the left, light from the right, underside. `cloud-sprites.ts` tints them for the sun phase, so nothing is regenerated when the sun moves. Whitish at sunrise, warm underlight at sunset, dim blue at night.
+- Generated once per visit in idle slots of 12 ms. Clouds appear one by one; soft gradients stand in until then, or if canvas is missing. No raster files.
+- Three parallax layers cross in 190, 290 and 420 s, by transform only.
+
+### Hero
+- The hero scene had no 3D clouds, and its WebGL canvas is transparent over a CSS sky. The same `SolsticeSky` layer now sits behind that canvas, so hero and inner pages match without billboards passing through the hero's tone mapping.
+
+### Gulls
+- `gull-flight.ts` (pure, tested): direction, altitude, speed, one to three birds, a 20–45 s gap counted from landing. Only one flight at a time.
+- Wings are separate layers turning about the shoulder in 3D: up, edge-on, down, then a glide. The body bobs on each downstroke. The tint follows the sun cycle, and farther birds are paler, smaller and slower.
+- A hidden tab pauses a flight and drops the waiting gap.
+
+### Other
+- Reduced motion, reduced effects and low power: still clouds, no birds.
+- Old `.summer-cloud` pills removed from `summer.css`. `fx.ts`, `sun.ts`, `SunControl.tsx` and `layout.tsx` untouched.
+- Two texts over open sky used the muted ink, which was already under 4.5:1 on blue sky: the hero lead and the `/play` lead. Both now use the main ink.
+- `cloud-field.test.ts` checks the main ink against every sky and cloud colour at five sun times, and both night inks at night: all at least 4.5:1. The teal "Play." in the 56 px headline is large text and needs only 3:1.
+
+### Checked in the browser
+- `/history` at sunrise, midday, golden hour, sunset and night; the hero at morning and sunset; a bot game at sunset; hero and `/history` at 360 px. No long tasks (over 50 ms) while clouds were generated on `/history`.
+- 20 theme switches: no sky or flight left behind; clouds return at once from the cache.
+
+### Honest self-critique
+- Clouds read as real cumulus at a glance. Up close they are a lit surface, not a volume: no light glows through the thin edges.
+- All six share one family look, with a flat base and one to three towers. There is no cirrus and no torn, wind-blown cloud.
+- They do not change shape as they drift.
+- Near clouds are drawn up to 540 px wide from 420 px sprites, so they are slightly soft on high-density screens.
+- Gulls are flat silhouettes with no wing-tip or belly shading, and all beat the same way.
+- Not tested: real phones, or frame rate on a visible 60 Hz window.
+
+---
+
+## 2026-12-25 — P15 assist preset slider (`integration/themes`)
+
+### Slider
+- `ThemedRange.tsx` + `themed-range.css`: a real range input with a clear native thumb. A drawn knob follows it, because a native thumb cannot ease into place. Hit area 44 px, 220 ms ease-out, transforms only. Forced-colors mode falls back to the native parts.
+- Materials: Hearth brass knob in walnut; Frost ice slab in a frosted groove; Verdant glass bead in a gauge tube filled with water; Solstice ceramic knob in a glazed teal track, plus a night version.
+- Notch labels are pointer shortcuts, hidden from assistive technology and the tab order, since the slider already offers every notch.
+
+### Presets
+- `AssistPresetSlider.tsx` replaces the chips for Bot and Local on `/play`. Notches: Learner, Standard, Expert. Custom joins as a fourth when the rules match no preset, or when saved presets exist, and stays until Reset or a reload.
+- Custom shows a stepper each for hints and undos: Off, 1 to 20, Unlimited. The knob stays on Custom while editing, even if the numbers happen to equal a preset.
+- Saved presets are chips below the slider. Save preset and Reset work as before. vs Friend has no presets and is unchanged.
+- Captions and `aria-valuetext` come from one function, `describeAssists`, which also says when board helpers are off.
+
+### "Master" is now "Expert"
+- Storage holds setting values, never the preset name, so nothing real needed converting. `normalizeBuiltinPresetId` still maps a stored "master" safely. A preset the player named "Master" keeps its name.
+- One old assertion in `GameSetupScreen.test.tsx` said no button is called "Master". Renamed, it would clash with the bot strength "Expert", so it now expects exactly that one button.
+
+### Checked in the browser
+- Arrow keys, Home and End, a pointer drag, label clicks, a saved preset; all four themes plus Solstice night; Frost and Hearth at 360 px.
+
+### Honest self-critique
+- "Expert" now names both a preset and a bot strength on the same screen. The "Assists" title is what separates them.
+- The fill grows towards Expert, which means less help, and is fullest on Custom, where it means nothing.
+- Custom hints and undos can also be set in "Assists & Rules" below, so there are two controls for the same numbers.
+- `GameSetupScreen` keeps its older slider with Custom first. No page uses it.
+- Not tested: Firefox, Safari, a real phone or a screen reader.
+
+---
+
+## 2026-12-25 — P15 follow-up: one look for every slider (`integration/themes`)
+
+- The four slider materials moved to `src/styles/range.css`, shared by `.themed-range` and `.clay-range`. The old amber `.clay-range` style and its Solstice-night override are gone.
+- Now matching: hints and undos counts, online minutes and increment, the old setup screen, sound and music volume, and the replay scrubber. The volume sliders and the scrubber were unstyled browser sliders.
+- The Solstice sun slider keeps its own look: its track shows the sky's colours and its knob is the sun.
+- Only the notched Assists slider eases into place. Native thumbs cannot.
+- Viewed: hints and undos in all four themes plus Solstice night, and the volume sliders on Hearth. Not viewed: online minutes and increment, and the replay scrubber, which need a sign-in or a saved match.
+
+---
+
+## 2026-12-25 — Theme forms, connected hero, Frost fixes (`integration/themes`)
+
+### Hero, all themes
+- The scene behind the hero is now one fixed layer for the whole landing. As the story ends, the camera rises over the board and squares it up while the playable board slides in over the same scene.
+- New ice, wet-stone and walnut-study backgrounds. Board slabs have rounded edges, and knights are thicker.
+- Lighter: shadows update every second frame, resolution drops when frames run slow, and drawing stops once the hero has gone.
+
+### Frost
+- New icicles: thin, uneven and tapering, hanging from a snow ledge. Ice cracks are straight fractures instead of loops.
+- Snow falls across the full screen and flakes are smaller below the hero.
+- Fog stays on screen, parts where the cursor moves and slowly closes again. This replaces the fog that only appeared from movement and faded.
+
+### Solstice
+- New sun and moon: corona, limb shading, craters. The old halo rings are gone. The footer has a shoreline.
+
+### Forms, buttons, cards, footers
+- `src/styles/materials.css` holds one set of button, field, card and ink colours per theme. `form-kit.tsx` and `ThemeCard` build every form from it: snow and icicles, wet leaves, palm and surf, brass and lamplight.
+- Rebuilt: sign in, sign up, forgot and reset password, verify email, 404, error, guest join, Play console, profile, and the signed-out gates. Restyled: friends, rating chart, report form.
+- Hearth inner pages now sit in the walnut study.
+
+### Fixed on the way
+- The landing board section was wider than a phone in Hearth, Frost and Verdant: twelve grid columns with 40 px gaps need 440 px.
+- The Solstice sun button covered the search bar on phones.
+- Black and white pieces were swapped on the landing board at Solstice night.
+
+### Checked
+- 677 tests, types, lint, theme and landing budgets. New button, field and card colour pairs are at least 4.5:1.
+- In the browser: landing, `/play`, sign-in and 404 across the themes; several pages at 360 px; reduce effects on Frost. Profile and friends were viewed with made-up API data.
+
+### Honest self-critique
+- In-game panels, the analysis view and the saved-match list still use older hard-coded colours and some emoji.
+- The palm behind Solstice cards is partly hidden by the nav on short screens.
+- `materials.css` wins by specificity over older theme rules, so there are still two places that describe a button.
+- Not tested: Firefox, Safari, a real phone, a real low-end device, a real signed-in account, or a production build.
+
+## 2026-12-25 — Feedback round: sun path, smoother hero, real leaves, readable text (`integration/themes`)
+
+### Changed
+- Solstice: the sun and its light travel left to right, and board shadows fall away from it. At night the moon sits on the right and lights from there.
+- Hero: one eased driver (`src/lib/scroll/smooth-story.ts`) moves the backdrop, the exit and the camera in all four themes. The bottom strip is gone from every hero.
+- Verdant: rain falls to the footer and only lands there. Leaves are painted on a canvas (`src/lib/themes/verdant/`) and bend with gusts, rain and the cursor. Landing text has a soft shade behind it. On phones the lantern hangs below the copy.
+- Frost: ice cracks are grown from a random seed on each visit (`src/lib/themes/frost/ice-cracks.ts`). Fog clears in an uneven band along the cursor's path. A resting cursor clears nothing.
+- Hearth: panelled walls removed, plain lamplight instead (`HearthRoom.tsx`).
+- Sliders: soft clay version for Hearth, Frost, Solstice and Solstice night. Verdant's is unchanged.
+
+### Readable text
+- Scanned text contrast on history, a saved match, profile, friends, Play, a bot game, sign-up and the landing page in all themes, plus Solstice night and sunset.
+- Fixed: the puzzles note, night avatars, clocks, turn pills and selected filters, rating changes, badges, clock and graph labels, and small muted text at sunset. Pieces on the small boards have outlines.
+- Result emoji on history are replaced by labels and icons.
+
+### Tests changed on purpose
+- `weather-core.test.ts`: a resting cursor no longer pushes snow.
+- `summer-island-scene.test.ts`: the opening camera hold ends at 0.08 instead of 0.16, because the move is longer and gentler.
+- `touches.test.tsx`, `verdant.test.tsx`, `verdant-foliage.test.ts`: follow the removed strip and the canvas leaves.
+
+### Checked
+- 694 tests, types, lint, theme and landing budgets.
+
+### Honest self-critique
+- The contrast scan cannot see canvas or WebGL backgrounds. Verdant's links over the lantern were found by eye, so similar spots may remain.
+- Emoji remain in the local game, the draw offer and the mode badges.
+- Not tested: Firefox, Safari, a real phone, a low-end device, a real signed-in account, or a production build. Smoothness was judged in a hidden browser pane, not measured on a display.

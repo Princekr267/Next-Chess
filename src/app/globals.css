@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../styles/range.css";
+@import "../styles/materials.css";
 
 /* ==========================================================================
    NEXT-CHESS: CLAYMORPHISM DESIGN SYSTEM v2
@@ -854,11 +856,6 @@ a:focus-visible {
   opacity: 0.85;
 }
 
-/* Classic theme architectural footer plate */
-.theme-footer {
-  box-shadow: inset 0 1px 0 var(--cs-light);
-}
-
 /* Small raised pill for presets, difficulty, side choice, and quick chips */
 .clay-chip {
   background: linear-gradient(145deg, var(--base-cream) 0%, var(--base-card) 100%);
@@ -1145,102 +1142,8 @@ a:focus-visible {
 }
 
 /* ==========================================================================
-   ACCESSIBLE CLAY RANGE SLIDER (.clay-range) & STEPPED METER BAR
-   True sculpted 3D claymorphism: recessed inset channel + raised bevel puck.
+   STEPPED METER BAR (slider materials live in styles/range.css)
    ========================================================================== */
-
-.clay-range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.clay-range::-webkit-slider-runnable-track {
-  height: 18px;
-  border-radius: 9999px;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(243, 202, 101, 0.96) 0%,
-      #c98112 var(--range-pct, 50%),
-      rgba(232, 217, 192, 0.92) var(--range-pct, 50%),
-      rgba(245, 236, 220, 0.96) 100%
-    );
-  border: 1px solid rgba(92, 70, 48, 0.22);
-  box-shadow:
-    inset 2px 3px 6px rgba(40, 26, 10, 0.28),
-    inset -2px -2px 4px rgba(255, 250, 240, 0.85),
-    0 1px 0 rgba(255, 250, 240, 0.72);
-}
-
-.clay-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -7px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fdf4e3 50%, #eccb7c 100%);
-  border: 1.5px solid rgba(110, 68, 12, 0.42);
-  box-shadow:
-    3px 4px 10px rgba(40, 26, 10, 0.34),
-    -1px -1px 3px rgba(255, 245, 220, 0.72),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
-    inset -2px -2px 5px rgba(168, 110, 18, 0.28);
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.clay-range:hover::-webkit-slider-thumb {
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fff7e6 52%, #f1d385 100%);
-  border-color: rgba(92, 56, 0, 0.65);
-  box-shadow:
-    4px 6px 12px rgba(40, 26, 10, 0.4),
-    -1px -1px 4px rgba(255, 245, 220, 0.82),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.98),
-    inset -2px -2px 5px rgba(168, 110, 18, 0.3);
-}
-
-.clay-range:active::-webkit-slider-thumb {
-  transform: scale(0.95);
-  box-shadow:
-    2px 2px 6px rgba(40, 26, 10, 0.34),
-    inset 2px 2px 5px rgba(168, 110, 18, 0.24),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.85);
-}
-
-.clay-range::-moz-range-track {
-  height: 18px;
-  border-radius: 9999px;
-  background: rgba(240, 228, 206, 0.94);
-  border: 1px solid rgba(92, 70, 48, 0.22);
-  box-shadow:
-    inset 2px 3px 6px rgba(40, 26, 10, 0.28),
-    inset -2px -2px 4px rgba(255, 250, 240, 0.85);
-}
-
-.clay-range::-moz-range-progress {
-  height: 18px;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #f3ca65 0%, #c98112 100%);
-  box-shadow: inset 1px 2px 3px rgba(110, 68, 12, 0.25);
-}
-
-.clay-range::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fdf4e3 50%, #eccb7c 100%);
-  border: 1.5px solid rgba(110, 68, 12, 0.42);
-  box-shadow:
-    3px 4px 10px rgba(40, 26, 10, 0.34),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
-    inset -2px -2px 5px rgba(168, 110, 18, 0.28);
-}
 
 /* Stepped clay bar used for discrete strength meter gauge */
 .clay-meter-bar {
@@ -1255,12 +1158,6 @@ a:focus-visible {
   box-shadow:
     2px 3px 6px rgba(40, 26, 10, 0.25),
     inset 1px 1px 3px rgba(255, 250, 232, 0.85);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clay-range::-webkit-slider-thumb {
-    transition: none;
-  }
 }
 
 /* ==========================================================================
@@ -1408,13 +1305,6 @@ a:focus-visible {
   box-shadow: 0 10px 26px rgba(14, 9, 4, 0.56), inset 0 1px 0 rgba(239, 209, 142, 0.14);
 }
 
-:root[data-theme="classic"] footer.theme-footer,
-:root:not([data-theme]) footer.theme-footer {
-  background: linear-gradient(180deg, #21160d 0%, #160f09 100%);
-  border-top: 2px solid rgba(200, 155, 72, 0.44);
-  box-shadow: inset 0 1px 0 rgba(239, 209, 142, 0.14);
-}
-
 /* Asymmetric object-shaped cards on /modes for Hearth */
 @media (min-width: 768px) {
   :root[data-theme="classic"] .mode-object-grid,
@@ -1440,16 +1330,6 @@ a:focus-visible {
     border-radius: 14px;
     border-top: 4px solid #6b2923;
   }
-}
-
-/* Static lamp edge vignette on /play game screen (never moves over the board) */
-:root[data-theme="classic"] main:has(.camp-board-tray),
-:root:not([data-theme]) main:has(.camp-board-tray) {
-  background-image: radial-gradient(
-    ellipse 78% 72% at 50% 44%,
-    transparent 52%,
-    rgba(16, 10, 4, 0.36) 100%
-  );
 }
 
 /* Paper-slip toasts */
@@ -1535,14 +1415,6 @@ a:focus-visible {
   }
 }
 
-/* Hearth leather-bound auth card */
-:root[data-theme="classic"] .hearth-auth-card,
-:root:not([data-theme]) .hearth-auth-card {
-  border: 2px solid rgba(110, 46, 38, 0.72);
-  border-left: 8px solid #4e221e;
-  box-shadow: 0 20px 42px rgba(14, 9, 4, 0.62), inset 0 1px 0 rgba(239, 209, 142, 0.35);
-}
-
 /* Hearth ticking-clock loading indicator */
 @keyframes hearthClockTick {
   0%, 49% { transform: rotate(0deg); }
@@ -1592,12 +1464,6 @@ a:focus-visible {
   background-image: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(245, 228, 176, 0.14), transparent 72%);
 }
 
-/* Pressed-ice buttons with warm amber hover text accent */
-:root[data-theme="frost"] .camp-btn-yellow:hover {
-  color: #13202a;
-  background: linear-gradient(155deg, #f5e4b0 0%, #dce8f0 100%);
-}
-
 /* Edge-only frosted frame on /play game screen */
 :root[data-theme="frost"] main:has(.camp-board-tray) {
   box-shadow: inset 0 0 0 6px rgba(220, 232, 240, 0.08);
@@ -1629,17 +1495,6 @@ a:focus-visible {
   :root[data-theme="frost"]:not([data-reduce-motion="true"]) .hearth-rating-line {
     animation: hearthPencilDraw 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-}
-
-/* Auth fogged window card: inputs clear crisply on focus */
-:root[data-theme="frost"] .hearth-auth-card {
-  border: 1px solid rgba(220, 232, 240, 0.38);
-  box-shadow: 0 18px 38px rgba(14, 22, 29, 0.56);
-}
-
-:root[data-theme="frost"] .hearth-auth-card input:focus {
-  background: #ffffff;
-  border-color: #f5e4b0;
 }
 
 /* Ice-chip toasts */
@@ -1683,12 +1538,6 @@ a:focus-visible {
 :root[data-theme="monsoon"] .hearth-rating-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-}
-
-:root[data-theme="monsoon"] .hearth-auth-card {
-  border: 1px solid rgba(197, 155, 56, 0.36);
-  border-top: 4px solid rgba(197, 155, 56, 0.62);
-  box-shadow: 0 20px 42px rgba(8, 20, 14, 0.62), inset 0 1px 0 rgba(237, 244, 239, 0.26);
 }
 
 :root[data-theme="monsoon"] .clay-toast-surface {
@@ -1747,18 +1596,6 @@ a:focus-visible {
 :root[data-theme="summer"] .hearth-empty-shelf {
   border-top: 3px solid var(--accent-brand);
   border-bottom: 1px solid rgba(14, 124, 134, 0.24);
-}
-
-:root[data-theme="summer"] .hearth-auth-card {
-  border: 1px solid rgba(14, 124, 134, 0.28);
-  border-top: 4px solid var(--accent-brand);
-  box-shadow: 0 20px 38px rgba(11, 48, 64, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.58);
-}
-
-:root[data-theme="summer"][data-sun-night="true"] .hearth-auth-card {
-  border-color: rgba(158, 195, 220, 0.26);
-  border-top-color: var(--accent-brand);
-  box-shadow: 0 20px 42px rgba(2, 8, 14, 0.68), inset 0 1px 0 rgba(158, 195, 220, 0.14);
 }
 
 :root[data-theme="summer"][data-sun-night="true"] .clay-toast-surface {

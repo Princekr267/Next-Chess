@@ -17,6 +17,7 @@ import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import { OPERA_GAME_FRAMES, OPERA_GAME_META } from "@/lib/themes/hearth-story";
 import "./hearth.css";
 import { HearthDeskClock, HearthFireplaceEmbers } from "../../touches/HearthTouches";
+import { HearthRoom } from "../../hearth/HearthRoom";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -71,7 +72,7 @@ function OperaMiniBoard({ fen }: { fen: string }) {
                 style={{
                   WebkitTextStroke: piece.startsWith("w")
                     ? "0.9px rgba(var(--shadow-hue), 0.85)"
-                    : "0.45px rgba(239, 209, 142, 0.52)",
+                    : "1.2px rgba(239, 209, 142, 0.82)",
                   paintOrder: "stroke fill",
                 }}
               >
@@ -108,7 +109,12 @@ export function HearthLanding() {
         themeId="classic"
         reducedMotion={reduced}
         boardSectionId="hearth-board"
-        stageBackdrop={<HearthFireplaceEmbers reducedMotion={reduced} />}
+        stageBackdrop={
+          <>
+            <HearthRoom />
+            <HearthFireplaceEmbers reducedMotion={reduced} />
+          </>
+        }
         stageOverlay={<HearthDeskClock reducedMotion={reduced} />}
       />
 

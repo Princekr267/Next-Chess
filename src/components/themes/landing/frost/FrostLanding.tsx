@@ -12,10 +12,14 @@ import {
   isMajorEvalSwing,
   SAMPLE_EVAL_POINTS,
 } from "@/lib/themes/frost-story";
+import { createIcicleFringe } from "@/lib/themes/frost/icicles";
 import "./frost.css";
+import { IcicleFringeArt } from "../../frost/IcicleFringeArt";
 import { FrostHeroIcicles, FrostIceSheet } from "../../touches/FrostTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
+
+const SHELF_FRINGE = createIcicleFringe({ width: 1120, seed: 8, ledge: 13, maxLength: 78, crown: 16 });
 
 const NOOP_SUB = () => () => {};
 function getDomReduced(): boolean {
@@ -103,8 +107,12 @@ export function FrostLanding() {
             <LandingBoard />
           </div>
         </div>
-        <div className="max-w-[1120px] mx-auto">
+        {/* Ice shelf between the board and the analysis below */}
+        <div className="frost-shelf">
           <FrostIceSheet reducedMotion={reduced} />
+          <div aria-hidden="true" className="frost-shelf-snow">
+            <IcicleFringeArt fringe={SHELF_FRINGE} width={1120} height={96} idPrefix="shelf" stretch />
+          </div>
         </div>
       </section>
 

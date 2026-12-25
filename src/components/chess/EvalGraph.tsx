@@ -225,13 +225,13 @@ export const EvalGraph = React.memo(function EvalGraph({
           />
 
           {/* Y Axis Guides: W / = / B */}
-          <text x={PAD_L - 8} y={PAD_T + 8} textAnchor="end" fill="rgba(245, 228, 176, 0.75)" fontSize="11" fontWeight="800">
+          <text x={PAD_L - 8} y={PAD_T + 8} textAnchor="end" fill="rgba(245, 228, 176, 0.95)" fontSize="11" fontWeight="800">
             W
           </text>
-          <text x={PAD_L - 8} y={midY + 4} textAnchor="end" fill="rgba(220, 200, 175, 0.65)" fontSize="11" fontWeight="700">
+          <text x={PAD_L - 8} y={midY + 4} textAnchor="end" fill="rgba(232, 214, 190, 0.92)" fontSize="11" fontWeight="700">
             50
           </text>
-          <text x={PAD_L - 8} y={PAD_T + CHART_H} textAnchor="end" fill="rgba(184, 154, 114, 0.7)" fontSize="11" fontWeight="800">
+          <text x={PAD_L - 8} y={PAD_T + CHART_H} textAnchor="end" fill="rgba(222, 196, 160, 0.95)" fontSize="11" fontWeight="800">
             B
           </text>
 

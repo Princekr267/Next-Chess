@@ -36,7 +36,7 @@ export const THEME_VOICES: Record<ThemeId, ThemeVoiceSlots> = {
     notFoundHeadline: "This page dried up.",
   },
   monsoon: {
-    greeting: "Rain on the glass, warm streetlamp over the board.",
+    greeting: "Rain on the glass, warm lantern over the board.",
     resultWin: "Clean win before the storm clears.",
     resultDraw: "Level game through the downpour.",
     resultLoss: "Outmaneuvered in the rain.",

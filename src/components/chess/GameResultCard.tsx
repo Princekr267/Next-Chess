@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { LogOut, Sparkles } from "lucide-react";
 import { Crystal } from "@/components/festive/Crystal";
 import { useFestiveState } from "@/components/festive/useFestiveState";
 import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
+import { publishGameMoment } from "@/lib/themes/weather/thunder-events";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
 
 interface GameResultCardProps {
@@ -42,6 +43,11 @@ export function GameResultCard({
   const activeThemeId = themeMounted ? themeId : "classic";
   const winterActive =
     isMounted && isActive && (!themeMounted || activeThemeId === "frost");
+
+  // Covers endings with no sound of their own, such as a clock running out.
+  useEffect(() => {
+    if (result) publishGameMoment();
+  }, [result]);
 
   if (!result) return null;
 

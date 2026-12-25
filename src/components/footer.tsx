@@ -10,6 +10,7 @@ import { useTheme } from "@/components/themes/ThemeProvider";
 import { FooterThemeAccent } from "@/components/themes/touches/FooterThemeAccent";
 import { getThemeDefinition } from "@/lib/themes/registry";
 import { THEME_VOICES } from "@/lib/themes/voice";
+import "./themes/footer-ground.css";
 
 /**
  * Architectural colophon footer customised per theme material:
@@ -31,15 +32,15 @@ export function Footer() {
   return (
     <footer
       data-theme-footer={resolvedId}
-      className="theme-footer mt-auto px-5 sm:px-8 py-5 bg-[var(--surface-footer)] border-t border-[var(--surface-panel-border)]"
+      className="theme-footer mt-auto px-5 sm:px-8 py-5"
     >
       <FooterThemeAccent />
-      <div className="relative z-[1] max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="relative z-[1] max-w-6xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         {/* Left: Theme-crafted architectural plate */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="theme-footer-plate flex items-center gap-3 min-w-0">
           <span
             aria-hidden="true"
-            className="theme-footer-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-[var(--accent-brand)]/35 bg-[var(--surface-panel-dark)] text-[var(--ink-gold)]"
+            className="theme-footer-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
           >
             {resolvedId === "frost" ? (
               <Crystal seed="footer-crest" depth={2} size={20} />
@@ -56,13 +57,13 @@ export function Footer() {
             )}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-black tracking-tight text-[var(--ink-light)] flex items-center gap-2">
+            <p className="theme-footer-brand text-sm font-black tracking-tight flex items-center gap-2">
               <span>Next-Chess</span>
-              <span className="text-[11px] font-semibold text-[var(--ink-dark-muted)]">
+              <span className="theme-footer-muted text-xs font-semibold">
                 © {new Date().getFullYear()}
               </span>
             </p>
-            <p className="text-[11px] font-medium text-[var(--ink-dark-muted)] truncate">
+            <p className="theme-footer-muted text-xs font-medium">
               {voiceGreeting}
             </p>
           </div>
@@ -71,22 +72,22 @@ export function Footer() {
         {/* Right: Compact 4-item controls bar (>= 44 px targets) */}
         <nav
           aria-label="Footer controls"
-          className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-bold text-[var(--ink-dark-muted)]"
+          className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-bold"
         >
           <button
             type="button"
             onClick={openThemePicker}
             aria-label={`Theme: ${activeDef.name}`}
-            className="theme-footer-trigger min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--accent-brand)]/40 bg-[var(--surface-panel-dark)] hover:bg-[var(--clay-bg-raised)] text-[var(--ink-light)] inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+            className="theme-footer-trigger min-h-[44px] px-3.5 py-2 rounded-xl inline-flex items-center gap-2 cursor-pointer"
           >
-            <Palette className="w-3.5 h-3.5 text-[var(--ink-gold)] shrink-0" aria-hidden="true" />
+            <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Theme: {activeDef.name}</span>
           </button>
 
           <button
             type="button"
             onClick={() => openReport()}
-            className="min-h-[44px] px-3 py-2 rounded-xl hover:text-[var(--ink-gold)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+            className="theme-footer-link min-h-[44px] px-3 py-2 rounded-xl cursor-pointer"
           >
             Report a problem
           </button>
@@ -95,7 +96,7 @@ export function Footer() {
             type="button"
             aria-pressed={reduceMotion}
             onClick={toggleReduceMotion}
-            className="min-h-[44px] px-3 py-2 rounded-xl hover:text-[var(--ink-gold)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2"
+            className="theme-footer-link min-h-[44px] px-3 py-2 rounded-xl cursor-pointer"
           >
             Reduce motion: {reduceMotion ? "On" : "Off"}
           </button>
@@ -104,13 +105,13 @@ export function Footer() {
             <>
               <Link
                 href="/friends"
-                className="min-h-[44px] px-3 py-2 inline-flex items-center hover:text-[var(--ink-gold)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-xl"
+                className="theme-footer-link min-h-[44px] px-3 py-2 inline-flex items-center rounded-xl"
               >
                 Friends
               </Link>
               <Link
                 href="/profile"
-                className="min-h-[44px] px-3 py-2 inline-flex items-center hover:text-[var(--ink-gold)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-xl"
+                className="theme-footer-link min-h-[44px] px-3 py-2 inline-flex items-center rounded-xl"
               >
                 Profile
               </Link>
@@ -119,7 +120,7 @@ export function Footer() {
             !isPending && (
               <Link
                 href="/sign-in"
-                className="min-h-[44px] px-3 py-2 inline-flex items-center hover:text-[var(--ink-gold)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-2 rounded-xl"
+                className="theme-footer-link min-h-[44px] px-3 py-2 inline-flex items-center rounded-xl"
               >
                 Sign In
               </Link>

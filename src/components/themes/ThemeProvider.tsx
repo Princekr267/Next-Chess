@@ -10,6 +10,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import { FESTIVE_CHANGE_EVENT, FESTIVE_STORAGE_KEY } from "@/lib/festive";
 import { mountThemeFx } from "@/lib/themes/fx";
 import {
@@ -25,8 +26,20 @@ import {
   writeThemePreferences,
 } from "@/lib/themes/registry";
 import type { ThemeId, ThemePreferences } from "@/lib/themes/types";
+import type { WeatherKind } from "@/lib/themes/weather/weather-core";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { ThemePickerModal } from "./ThemePickerModal";
+
+const VerdantBackdrop = dynamic(() => import("./verdant/VerdantBackdrop"), { ssr: false });
+const HearthBackdrop = dynamic(() => import("./hearth/HearthBackdrop"), { ssr: false });
+const FrostFog = dynamic(() => import("./frost/FrostFog"), { ssr: false });
+const WeatherLayer = dynamic(() => import("./weather/WeatherLayer"), { ssr: false });
+
+/** Themes whose weather falls across every page and lands on the footer. */
+const THEME_WEATHER: Partial<Record<ThemeId, WeatherKind>> = {
+  frost: "snow",
+  monsoon: "rain",
+};
 
 export type ThemeSelectionValue = "auto" | ThemeId;
 
@@ -263,9 +276,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const weatherKind = isMounted ? THEME_WEATHER[themeId] : undefined;
+
   return (
     <ThemeContext.Provider value={contextValue}>
       {children}
+      {isMounted && themeId === "classic" && <HearthBackdrop />}
+      {isMounted && themeId === "monsoon" && <VerdantBackdrop reduceEffects={reduceEffects} />}
+      {isMounted && themeId === "frost" && <FrostFog reduceEffects={reduceEffects} />}
+      {weatherKind && (
+        <WeatherLayer key={weatherKind} kind={weatherKind} reduceEffects={reduceEffects} />
+      )}
       <ThemePickerModal isOpen={isPickerOpen} onClose={closeThemePicker} />
     </ThemeContext.Provider>
   );

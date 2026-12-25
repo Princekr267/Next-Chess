@@ -707,8 +707,8 @@ export function createAmbienceHandle(
         scheduleLoop(playDroplet, 130, 420, 260);
         // Second sparse droplet layer for depth
         scheduleLoop(playDroplet, 450, 1200, 720);
-        // Rare, calming distant rolling thunder (first rumble ~6 s in so user hears it!)
-        scheduleLoop(playThunder, 16_000, 29_000, 5_800);
+        // Thunder has no timer here: the weather scheduler triggers it (see
+        // `weather:thunder`), so sound follows the light and obeys the toggle.
       } else if (kind === "frostSnow") {
         // Movie-like ice crack/sparkle moments
         scheduleLoop(playIceCrack, 2_800, 6_400, 1_400);

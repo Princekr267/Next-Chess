@@ -3,8 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
-import { chapterIndex } from "@/lib/scroll/math";
-import { readBrowserPowerSignals, resolvePowerTier } from "@/lib/themes/power-tier";
+import { chapterIndex, storyScroll, storyTrack } from "@/lib/scroll/math";
+import { followShare, mountSmoothStory } from "@/lib/scroll/smooth-story";
+import {
+  POWER_TIER_THRESHOLDS,
+  readBrowserPowerSignals,
+  resolvePowerTier,
+} from "@/lib/themes/power-tier";
+import { getThemeDefinition } from "@/lib/themes/registry";
 import {
   SPATIAL_THEME_PRESETS,
   type SpatialThemeId,
@@ -18,8 +24,8 @@ import "./spatial-hero.css";
 interface SpatialChessHeroProps {
   themeId: SpatialThemeId;
   reducedMotion: boolean;
-  watermark?: string;
   boardSectionId: string;
+  /** Scenery behind the board. It stays put while the whole page scrolls. */
   stageBackdrop?: React.ReactNode;
   stageOverlay?: React.ReactNode;
 }
@@ -43,67 +49,68 @@ function SpatialFallbackSvg() {
 
 /**
  * Reusable full-bleed scroll-driven 3D Staunton chessboard hero for Hearth, Frost,
- * and Monsoon — matching Solstice's exact box-free spatial craftsmanship while
+ * and Verdant — matching Solstice's exact box-free spatial craftsmanship while
  * reusing the single lazy Three.js dependency.
  */
 export function SpatialChessHero({
   themeId,
   reducedMotion,
-  watermark,
   boardSectionId,
   stageBackdrop,
   stageOverlay,
 }: SpatialChessHeroProps) {
   const preset = SPATIAL_THEME_PRESETS[themeId];
   const storyRef = useRef<HTMLElement | null>(null);
-  const bgRef = useRef<HTMLDivElement | null>(null);
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const exitRef = useRef(0);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef(0);
   const chapterRef = useRef<0 | 1 | 2>(0);
   const [chapter, setChapter] = useState<0 | 1 | 2>(0);
   const [fallback, setFallback] = useState(false);
 
-  // Scroll progress tracking (ONE passive scroll/resize + rAF listener, zero per-frame React renders)
+  // Eased scroll position, shared by the backdrop, the exit and the camera (no React renders per frame)
   useEffect(() => {
-    let rafId: number | null = null;
+    let shownStep = -1;
+    return mountSmoothStory({
+      instant: reducedMotion,
+      read: () => {
+        const storyEl = storyRef.current;
+        if (!storyEl) return null;
+        return storyScroll(-storyEl.getBoundingClientRect().top, storyEl.offsetHeight, window.innerHeight);
+      },
+      write: ({ progress, exit }) => {
+        const worldEl = worldRef.current;
+        const stageEl = stageRef.current;
+        if (!worldEl || !stageEl) return;
+        progressRef.current = progress;
+        exitRef.current = exit;
 
-    const applyProgress = () => {
-      rafId = null;
-      const storyEl = storyRef.current;
-      const bgEl = bgRef.current;
-      if (!storyEl || !bgEl) return;
+        // The backdrop fills the screen, so repaint it only on a visible change.
+        const step = Math.round(progress * 60);
+        if (step !== shownStep) {
+          shownStep = step;
+          const [g0, g1, g2] = interpolatePresetBg(preset, step / 60);
+          worldEl.style.setProperty("--sp-bg0", g0);
+          worldEl.style.setProperty("--sp-bg1", g1);
+          worldEl.style.setProperty("--sp-bg2", g2);
+        }
+        const exitText = exit.toFixed(4);
+        if (stageEl.style.getPropertyValue("--sp-exit") !== exitText) {
+          worldEl.style.setProperty("--sp-exit", exitText);
+          stageEl.style.setProperty("--sp-exit", exitText);
+        }
+        stageEl.dataset.exiting = exit > 0.16 ? "true" : "false";
 
-      const total = Math.max(1, storyEl.offsetHeight - window.innerHeight);
-      const rect = storyEl.getBoundingClientRect();
-      const nextP = Math.min(1, Math.max(0, -rect.top / total));
-      progressRef.current = nextP;
-
-      const [g0, g1, g2] = interpolatePresetBg(preset, nextP);
-      bgEl.style.setProperty("--sp-bg0", g0);
-      bgEl.style.setProperty("--sp-bg1", g1);
-      bgEl.style.setProperty("--sp-bg2", g2);
-
-      const nextChapter = chapterIndex(nextP);
-      if (nextChapter !== chapterRef.current) {
-        chapterRef.current = nextChapter;
-        setChapter(nextChapter);
-      }
-    };
-
-    const schedule = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(applyProgress);
-    };
-
-    applyProgress();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [preset]);
+        const nextChapter = chapterIndex(progress);
+        if (nextChapter !== chapterRef.current) {
+          chapterRef.current = nextChapter;
+          setChapter(nextChapter);
+        }
+      },
+    });
+  }, [preset, reducedMotion]);
 
   // Lazy StrictMode-safe Three.js boot (requestIdleCallback, offscreen pause, full dispose)
   useEffect(() => {
@@ -167,13 +174,18 @@ export function SpatialChessHero({
         if (cancelled || !hostRef.current) return;
 
         const r = new THREE.WebGLRenderer({ antialias: power.tier === "high", alpha: true });
-        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, power.maxDpr));
+        let ratio = Math.min(window.devicePixelRatio || 1, power.maxDpr);
+        let frameNo = 0;
+        let avgFrameMs = 16;
+        r.setPixelRatio(ratio);
         r.outputColorSpace = THREE.SRGBColorSpace;
         r.toneMapping = THREE.ACESFilmicToneMapping;
         r.toneMappingExposure = preset.exposure;
         r.shadowMap.enabled = power.shadows;
         if (power.shadows) {
           r.shadowMap.type = THREE.PCFShadowMap;
+          r.shadowMap.autoUpdate = reducedMotion;
+          r.shadowMap.needsUpdate = true;
         }
         renderer = r;
 
@@ -188,7 +200,6 @@ export function SpatialChessHero({
         sceneHandle = handle;
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
 
-        let smoothP = progressRef.current;
         let px = 0;
         let py = 0;
         let tx = 0;
@@ -199,10 +210,11 @@ export function SpatialChessHero({
         const startTime = lastTime;
 
         const drawFrame = (elapsedSec: number, dtSec: number) => {
-          px += (tx - px) * 0.05;
-          py += (ty - py) * 0.05;
-          handle.cam(camera, smoothP, pullback);
-          handle.update(elapsedSec, dtSec, px, py, smoothP, reducedMotion);
+          const follow = followShare(3, dtSec);
+          px += (tx - px) * follow;
+          py += (ty - py) * follow;
+          handle.cam(camera, progressRef.current, pullback, exitRef.current);
+          handle.update(elapsedSec, dtSec, px, py, progressRef.current, reducedMotion);
           r.render(handle.scene, camera);
         };
 
@@ -216,13 +228,13 @@ export function SpatialChessHero({
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           pullback = Math.max(1, 1.15 / camera.aspect);
-          smoothP = progressRef.current;
           drawFrame((performance.now() - startTime) / 1000, 0);
         };
 
         ro = new ResizeObserver(fit);
         ro.observe(hostRef.current);
         fit();
+        hostRef.current.dataset.ready = "true";
 
         if (!reducedMotion) {
           onPointerMove = (e: PointerEvent) => {
@@ -241,19 +253,32 @@ export function SpatialChessHero({
             rafId = window.requestAnimationFrame(loop);
             const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
             lastTime = now;
-            if (!isVisible || document.hidden) return;
-            smoothP += (progressRef.current - smoothP) * 0.07;
+            // The board has fully dissolved into the playable one by this point.
+            if (!isVisible || document.hidden || exitRef.current > 0.9) return;
+            // Shadows move slowly, so every second frame is enough for them.
+            frameNo += 1;
+            r.shadowMap.needsUpdate = frameNo % 2 === 0;
             drawFrame((now - startTime) / 1000, dt);
+
+            // Slow devices trade sharpness for a steady frame rate.
+            avgFrameMs += (dt * 1000 - avgFrameMs) * 0.05;
+            if (frameNo > 90 && avgFrameMs > POWER_TIER_THRESHOLDS.slowFrameMs && ratio > 0.75) {
+              ratio = Math.max(0.75, ratio * 0.75);
+              r.setPixelRatio(ratio);
+              r.shadowMap.enabled = false;
+              frameNo = 0;
+              avgFrameMs = 16;
+              fit();
+            }
           };
           rafId = window.requestAnimationFrame(loop);
         } else {
-          let prevP = smoothP;
+          let prevP = progressRef.current;
           const check = () => {
             if (cancelled) return;
             rafId = window.requestAnimationFrame(check);
             if (!document.hidden && Math.abs(progressRef.current - prevP) > 0.001) {
               prevP = progressRef.current;
-              smoothP = prevP;
               drawFrame(0, 0);
             }
           };
@@ -283,8 +308,8 @@ export function SpatialChessHero({
     (index: 0 | 1 | 2) => {
       const storyEl = storyRef.current;
       if (!storyEl) return;
-      const total = Math.max(0, storyEl.offsetHeight - window.innerHeight);
-      const targetTop = storyEl.offsetTop + ((index + 0.5) / 3) * total;
+      const track = storyTrack(storyEl.offsetHeight, window.innerHeight);
+      const targetTop = storyEl.offsetTop + ((index + 0.5) / 3) * track;
       window.scrollTo({
         top: targetTop,
         behavior: reducedMotion ? "auto" : "smooth",
@@ -303,28 +328,28 @@ export function SpatialChessHero({
     <section
       ref={storyRef}
       className="spatial-story"
-      aria-label={`${preset.id} 3D chess showcase`}
+      aria-label={`${getThemeDefinition(themeId).name} 3D chess showcase`}
     >
+      {/* One fixed world behind the hero and everything below it, so the page
+          never changes room. Shared rain, snow and fog run just above it. */}
+      <div
+        ref={worldRef}
+        aria-hidden="true"
+        className="spatial-world"
+        style={
+          {
+            "--sp-bg0": preset.bgStart[0],
+            "--sp-bg1": preset.bgStart[1],
+            "--sp-bg2": preset.bgStart[2],
+          } as React.CSSProperties
+        }
+      >
+        {stageBackdrop}
+        <div className="spatial-world-scrim" />
+      </div>
+
       <div className="spatial-pin">
-        <div
-          ref={bgRef}
-          className="spatial-stage-bg"
-          style={
-            {
-              "--sp-bg0": preset.bgStart[0],
-              "--sp-bg1": preset.bgStart[1],
-              "--sp-bg2": preset.bgStart[2],
-            } as React.CSSProperties
-          }
-        >
-          {watermark && (
-            <span className="spatial-watermark" aria-hidden="true">
-              {watermark}
-            </span>
-          )}
-
-          {stageBackdrop}
-
+        <div ref={stageRef} className="spatial-stage">
           <div className="spatial-canvas-layer">
             {fallback ? (
               <SpatialFallbackSvg />
@@ -419,11 +444,6 @@ export function SpatialChessHero({
                 <span className="spatial-dot-pill" aria-hidden="true" />
               </button>
             ))}
-          </div>
-
-          <div className="spatial-meta">
-            <span>Scroll to orbit the board</span>
-            <span className="hidden sm:inline">Free browser play</span>
           </div>
 
           {stageOverlay}

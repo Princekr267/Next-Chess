@@ -3,8 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { http } from "@/lib/http";
-import { Play } from "lucide-react";
+import { Bot, Play, Swords, Users } from "lucide-react";
 import { ThemeEmptyGlyph, ThemeLoadingGlyph } from "@/components/themes/subpages/ThemeSubpageGlyphs";
+import { ThemeCard } from "@/components/themes/forms/ThemeCard";
 import { SlidingTabGroup } from "@/components/ui/SlidingTabGroup";
 
 interface Match {
@@ -25,16 +26,21 @@ interface Match {
 
 function ResultBadge({ result }: { result: Match["result"] }) {
   const map = {
-    win: { label: "Victory", cls: "bg-emerald-400 text-emerald-950 border-emerald-700", icon: "🏆" },
-    loss: { label: "Defeat", cls: "bg-rose-500 text-white border-rose-800", icon: "💀" },
-    draw: { label: "Draw", cls: "bg-amber-400 text-black border-amber-700", icon: "🤝" },
+    win: { label: "Victory", cls: "camp-badge-teal" },
+    loss: { label: "Defeat", cls: "camp-badge-red" },
+    draw: { label: "Draw", cls: "camp-badge-yellow" },
   } as const;
-  const { label, cls, icon } = map[result];
+  const { label, cls } = map[result];
   return (
-    <span className={`camp-badge ${cls} text-[11px] px-3 py-1 shadow-[2px_2px_0px_#000000]`}>
-      {icon} {label}
+    <span className={`camp-badge ${cls} text-[11px] px-3 py-1`}>
+      {label}
     </span>
   );
+}
+
+function OpponentIcon({ type }: { type: Match["opponentType"] }) {
+  const Icon = { bot: Bot, friend: Swords, local: Users }[type];
+  return <Icon className="w-5 h-5" strokeWidth={2.4} aria-hidden="true" />;
 }
 
 function ColorPip({ color }: { color: Match["playerColor"] }) {
@@ -56,16 +62,10 @@ function RatingDelta({ before, after }: { before: number; after: number }) {
   const positive = delta >= 0;
   return (
     <div className="flex items-center gap-1.5 text-xs font-black">
-      <span className="text-slate-400">{before}</span>
-      <span className="text-slate-600">→</span>
-      <span className={positive ? "text-emerald-400" : "text-rose-400"}>{after}</span>
-      <span
-        className={`text-[11px] px-1.5 py-0.5 rounded-full border font-black ${
-          positive
-            ? "bg-emerald-900/60 border-emerald-700 text-emerald-400"
-            : "bg-rose-900/60 border-rose-700 text-rose-400"
-        }`}
-      >
+      <span className="text-[var(--ink-dark-muted)]">{before}</span>
+      <span className="text-[var(--ink-dark-muted)]">→</span>
+      <span className={positive ? "mk-on-dark-good" : "mk-on-dark-bad"}>{after}</span>
+      <span className="mk-row !rounded-full text-[11px] px-1.5 py-0.5 font-black">
         {positive ? "+" : ""}
         {delta}
       </span>
@@ -172,14 +172,11 @@ export default function HistoryPage() {
 
       {/* ── Page Header ── */}
       <div className="mb-8 text-center">
-        <span className="camp-badge camp-badge-yellow mb-3 shadow-[2px_2px_0px_#000000]">
-          📜 MATCH RECORDS
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2 clay-fade-in motion-reduce:animate-none">
-          Your Battle History
+        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)] clay-fade-in motion-reduce:animate-none">
+          Your games
         </h1>
-        <p className="text-slate-400 text-sm mt-1.5 font-medium">
-          Every game recorded, every rating point tracked.
+        <p className="text-[var(--ink-dark-muted)] text-sm mt-1.5 font-medium">
+          Replay a finished game or check how your rating moved.
         </p>
       </div>
 
@@ -195,17 +192,19 @@ export default function HistoryPage() {
 
       {/* ── Not signed in ── */}
       {!loading && error === "not-signed-in" && (
-        <div className="hearth-empty-shelf camp-card-canvas p-8 text-center max-w-md mx-auto">
-          <div className="mb-3">
-            <ThemeEmptyGlyph seed="history-signin" size={44} />
-          </div>
-          <h2 className="text-xl font-black text-[var(--ink-dark)] mb-2">Sign In to View History</h2>
-          <p className="text-[var(--ink-muted)] text-sm mb-5 font-medium">
-            Your match history is private. Sign in to access your records.
-          </p>
-          <Link href="/sign-in" className="camp-btn camp-btn-yellow min-h-[44px] text-sm py-2 px-6 font-black inline-flex items-center justify-center">
-            Sign In
-          </Link>
+        <div className="max-w-md mx-auto pt-6">
+          <ThemeCard className="text-center">
+            <div className="mk-medal" aria-hidden="true">
+              <ThemeEmptyGlyph seed="history-signin" size={36} />
+            </div>
+            <h2 className="mk-title">Your games are private</h2>
+            <p className="mk-lead">Sign in to replay them and see how your rating moved.</p>
+            <div className="mt-7 flex flex-col gap-3.5">
+              <Link href="/sign-in?next=%2Fhistory" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
+                Sign in
+              </Link>
+            </div>
+          </ThemeCard>
         </div>
       )}
 
@@ -468,17 +467,17 @@ export default function HistoryPage() {
                         <div
                           className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xl ${
                             match.result === "win"
-                              ? "bg-emerald-400"
+                              ? "bg-emerald-400 text-emerald-950"
                               : match.result === "loss"
-                              ? "bg-rose-500"
-                              : "bg-amber-300"
+                              ? "bg-rose-700 text-[var(--mk-6-ink)]"
+                              : "bg-amber-300 text-amber-950"
                           }`}
                           style={{
                             boxShadow:
                               "3px 3px 8px rgba(28,18,6,0.4), inset -2px -2px 5px rgba(28,18,6,0.25), inset 2px 2px 5px rgba(255,215,140,0.4)",
                           }}
                         >
-                          {match.result === "win" ? "🏆" : match.result === "loss" ? "💀" : "🤝"}
+                          <OpponentIcon type={match.opponentType} />
                         </div>
 
                         <div className="min-w-0">
@@ -508,7 +507,7 @@ export default function HistoryPage() {
                                 vs {match.player2Name}
                               </span>
                             )}
-                            <span className="text-[10px] text-slate-500 font-medium">
+                            <span className="text-[10px] text-[var(--ink-dark-muted)] font-medium">
                               {formatDate(match.createdAt)}
                             </span>
                           </div>
@@ -521,7 +520,7 @@ export default function HistoryPage() {
                                 </span>
                               )}
                               {match.moveCount != null && match.moveCount > 0 && (
-                                <span className="text-slate-300/80 font-mono text-[11px]">
+                                <span className="text-[var(--ink-dark-muted)] font-mono text-[11px]">
                                   {Math.ceil(match.moveCount / 2)}{" "}
                                   {Math.ceil(match.moveCount / 2) === 1 ? "move" : "moves"}
                                 </span>
@@ -537,7 +536,7 @@ export default function HistoryPage() {
                           {match.ratingBefore != null && match.ratingAfter != null ? (
                             <RatingDelta before={match.ratingBefore} after={match.ratingAfter} />
                           ) : (
-                            <span className="text-[10px] text-slate-600 font-medium italic">
+                            <span className="text-[10px] text-[var(--ink-dark-muted)] font-medium italic">
                               Unrated
                             </span>
                           )}

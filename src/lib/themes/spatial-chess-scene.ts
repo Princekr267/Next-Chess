@@ -1,4 +1,6 @@
 import type * as ThreeNamespace from "three";
+import { growIceSheet, paintIceSheet } from "./frost/ice-cracks";
+import { createSlabGeometry } from "./slab-geometry";
 import { algebraicToCoords, mixHexColors } from "./summer-island-config";
 import type { SpatialThemePreset } from "./spatial-chess-presets";
 
@@ -12,7 +14,13 @@ export interface SpatialChessSceneHandle {
     progress: number,
     reducedMotion: boolean,
   ) => void;
-  cam: (camera: ThreeNamespace.PerspectiveCamera, progress: number, pullback: number) => void;
+  /** `exit` 0..1 lifts the camera overhead as the playable board takes over. */
+  cam: (
+    camera: ThreeNamespace.PerspectiveCamera,
+    progress: number,
+    pullback: number,
+    exit?: number,
+  ) => void;
   dispose: () => void;
 }
 
@@ -24,9 +32,10 @@ function lerp(a: number, b: number, u: number): number {
   return a + (b - a) * u;
 }
 
-function smoothstep(p: number, edge0: number, edge1: number): number {
+/** Softer than smoothstep: the camera also starts and stops accelerating gently. */
+function glide(p: number, edge0: number, edge1: number): number {
   const x = Math.min(1, Math.max(0, (p - edge0) / (edge1 - edge0)));
-  return x * x * (3 - 2 * x);
+  return x * x * x * (x * (x * 6 - 15) + 10);
 }
 
 function mixTriples(
@@ -150,12 +159,23 @@ export function createSpatialChessScene(
   const world = new T.Group();
   scene.add(world);
 
-  // Theme-specific ground plane shader: warm lamp desk / glacial ice / rippling rain puddle
+  // A different sheet of ice on every visit.
+  const iceTex =
+    preset.surface === "ice"
+      ? makeCanvasTex(2048, (ctx, w) => paintIceSheet(ctx, w, growIceSheet(Math.floor(Math.random() * 1e6))))
+      : null;
+  if (iceTex) {
+    iceTex.colorSpace = T.NoColorSpace;
+    iceTex.anisotropy = 8;
+  }
+
+  // Theme-specific ground plane shader: warm lamp desk / clear lake ice / wet courtyard stone
   const surfaceUniforms = {
     uTime: { value: 0 },
     uDeep: { value: new T.Color(colors.surfaceDeep) },
     uEdge: { value: new T.Color(colors.surfaceEdge) },
     uGlint: { value: new T.Color(colors.surfaceGlint) },
+    uIce: { value: iceTex },
     uMode: {
       value: preset.surface === "desk" ? 0 : preset.surface === "ice" ? 1 : 2,
     },
@@ -178,7 +198,19 @@ export function createSpatialChessScene(
         uniform vec3 uEdge;
         uniform vec3 uGlint;
         uniform float uMode;
+        uniform sampler2D uIce;
         varying vec2 vUv;
+        float hash(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.55); }
+        float noise(vec2 q) {
+          vec2 i = floor(q);
+          vec2 f = fract(q);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
         void main() {
           vec2 p = (vUv - 0.5) * 2.0;
           float d = length(p);
@@ -192,19 +224,34 @@ export function createSpatialChessScene(
             col += uGlint * pool * 0.22;
             alpha *= 0.72;
           } else if (uMode < 1.5) {
-            // Frost: faceted glacial sheet + subtle amber indoor reflection
-            float facet = abs(sin(p.x * 6.2 + p.y * 4.4)) * abs(cos(p.x * 3.1 - p.y * 7.0));
-            col += uGlint * pow(facet, 5.0) * 0.28;
-            alpha *= 0.48;
+            // Frost: clear lake ice. Cracks near the surface, a second set deeper
+            // down, cloudy patches, wind-blown snow and one lamp reflection.
+            float cloud = noise(p * 2.1 + 3.0) * 0.6 + noise(p * 5.3 + 9.0) * 0.28 + noise(p * 13.0) * 0.12;
+            float swept = noise(vec2(p.x * 3.0 + p.y * 1.4, p.y * 9.0 - p.x * 2.0) + 21.0);
+            float dust = smoothstep(0.56, 0.86, swept * 0.55 + noise(p * 24.0) * 0.2 + cloud * 0.35);
+            float top = texture2D(uIce, vUv).r;
+            // Turned and enlarged, so the deep cracks never line up with the top ones.
+            vec2 q = mat2(-0.73, -0.68, 0.68, -0.73) * p * 0.62;
+            float low = texture2D(uIce, q * 0.5 + 0.5, 3.2).r;
+            col = mix(uDeep * 0.82, col, 0.16 + cloud * 0.5);
+            col += vec3(0.36, 0.56, 0.66) * low * 0.3;
+            col += vec3(0.80, 0.92, 0.98) * top * (0.42 + cloud * 0.32) * (1.0 - dust * 0.5);
+            col += vec3(0.74, 0.86, 0.94) * dust * 0.13;
+            col += uGlint * exp(-dot(p - vec2(-0.34, -0.5), p - vec2(-0.34, -0.5)) * 9.0) * 0.16;
+            alpha *= 0.62;
           } else {
-            // Monsoon: dark courtyard puddle with concentric expanding raindrop ripples
-            float r1 = sin(length(p - vec2(-0.35, 0.25)) * 22.0 - uTime * 3.2);
-            float r2 = sin(length(p - vec2(0.42, -0.22)) * 26.0 - uTime * 2.7 + 1.8);
-            float r3 = sin(length(p - vec2(0.08, 0.52)) * 24.0 - uTime * 3.0 + 3.4);
-            float rings = max(0.0, (r1 + r2 + r3) / 3.0);
-            col += uGlint * pow(rings, 4.0) * 0.34;
-            alpha *= 0.55;
+            // Verdant: wet courtyard stone and one broken lantern reflection. The
+            // rain itself only lands on the footer, so nothing splashes here.
+            float wet = noise(p * 3.6 + 2.0) * 0.7 + noise(p * 9.0 + 5.0) * 0.3;
+            col = mix(uDeep, col, 0.4 + wet * 0.5);
+            vec2 m = p - vec2(0.62, -0.28);
+            float ripple = noise(vec2(p.x * 5.0, p.y * 26.0 + uTime * 0.5));
+            col += uGlint * exp(-m.x * m.x * 46.0 - m.y * m.y * 5.0) * (0.12 + ripple * 0.4);
+            alpha *= 0.74;
           }
+          // Contact shadow, so the board sits on the ground instead of floating.
+          float gap = length(max(abs(p) - 0.4, 0.0));
+          col *= 1.0 - 0.6 * exp(-gap * 11.0);
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -225,14 +272,14 @@ export function createSpatialChessScene(
   const plinthSideMat = makeStdMat(colors.plinthSide, { roughness: 0.78, metalness: 0.04 });
   const brassMat = makeStdMat(colors.brassTrim, { roughness: 0.28, metalness: 0.8 });
 
-  world.add(makeMesh(new T.BoxGeometry(6.1, 0.28, 6.1), plinthSideMat, 0, -0.44, 0));
-  world.add(makeMesh(new T.BoxGeometry(5.84, 0.22, 5.84), plinthTopMat, 0, -0.19, 0));
+  world.add(makeMesh(createSlabGeometry(T, 6.16, 0.24, 0.26, 0.09), plinthSideMat, 0, -0.45, 0));
+  world.add(makeMesh(createSlabGeometry(T, 5.9, 0.26, 0.2, 0.1), plinthTopMat, 0, -0.21, 0));
 
   const boardGroup = new T.Group();
   world.add(boardGroup);
 
   const frameMat = makeStdMat(colors.boardFrame, { roughness: 0.38, metalness: 0.08 });
-  boardGroup.add(makeMesh(new T.BoxGeometry(BOARD_SPAN + 0.62, 0.28, BOARD_SPAN + 0.62), frameMat, 0, 0.06, 0));
+  boardGroup.add(makeMesh(createSlabGeometry(T, BOARD_SPAN + 0.62, 0.28, 0.12, 0.045), frameMat, 0, 0.06, 0));
   boardGroup.add(makeMesh(new T.BoxGeometry(BOARD_SPAN + 0.14, 0.06, BOARD_SPAN + 0.14), brassMat, 0, 0.205, 0, false));
 
   // Procedural 1024px chessboard surface
@@ -332,15 +379,15 @@ export function createSpatialChessScene(
 
   const knightHeadGeo = track(
     new T.ExtrudeGeometry(horseShape, {
-      depth: 0.11,
+      depth: 0.13,
       bevelEnabled: true,
       bevelSize: 0.032,
-      bevelThickness: 0.032,
+      bevelThickness: 0.055,
       bevelSegments: 4,
       curveSegments: 16,
     }),
   );
-  knightHeadGeo.translate(-0.02, 0.21, -0.055);
+  knightHeadGeo.translate(-0.02, 0.21, -0.065);
 
   const sharedGeos = {
     pawnHead: track(new T.SphereGeometry(0.118, 28, 22)),
@@ -451,12 +498,20 @@ export function createSpatialChessScene(
   // Theme atmosphere particles: dust motes / falling snow / diagonal rain streaks
   const isRain = preset.weather === "rain";
   const isSnow = preset.weather === "snow";
-  const pCount = isRain ? 90 : isSnow ? 72 : 42;
+  // Falling weather fills the whole view; dust hangs in the lamp's light. The
+  // page's own canvas adds the far drops and flakes behind the board.
+  const falling = isRain || isSnow;
+  const spreadX = falling ? 24 : 10.5;
+  const spreadZ = falling ? 13 : 10.5;
+  const topY = falling ? 8.5 : 5;
+  // Low enough that drops and flakes leave through the bottom of the screen.
+  const floorY = falling ? -8 : 0.2;
+  const pCount = isRain ? 170 : isSnow ? 180 : 42;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i += 1) {
-    pPos[i * 3] = (((i * 7919) % 100) / 100 - 0.5) * 10.5;
-    pPos[i * 3 + 1] = 0.2 + (((i * 104729) % 100) / 100) * 4.8;
-    pPos[i * 3 + 2] = (((i * 1299709) % 100) / 100 - 0.5) * 10.5;
+    pPos[i * 3] = (((i * 7919) % 101) / 101 - 0.5) * spreadX;
+    pPos[i * 3 + 1] = floorY + (((i * 104729) % 1009) / 1009) * (topY - floorY);
+    pPos[i * 3 + 2] = (((i * 1299709) % 107) / 107 - (falling ? 0.62 : 0.5)) * spreadZ;
   }
   const pGeo = track(new T.BufferGeometry());
   pGeo.setAttribute("position", new T.BufferAttribute(pPos, 3));
@@ -481,11 +536,13 @@ export function createSpatialChessScene(
     track(
       new T.PointsMaterial({
         map: pTex,
-        size: isRain ? 0.34 : isSnow ? 0.14 : 0.12,
+        size: isRain ? 0.34 : isSnow ? 0.055 : 0.12,
         transparent: true,
         opacity: isRain ? 0.42 : isSnow ? 0.62 : 0.44,
         blending: T.AdditiveBlending,
         depthWrite: false,
+        // Falling weather crosses in front of the floor instead of ending on it.
+        depthTest: !falling,
         color: colors.particleTint,
       }),
     ),
@@ -575,6 +632,8 @@ export function createSpatialChessScene(
     }
   };
 
+  /** 0..1: how far the board has turned to face the reader squarely. */
+  let squareUp = 0;
   const lightStart = new T.Color(colors.lightStart);
   const lightEnd = new T.Color(colors.lightEnd);
   const rimStart = new T.Color(colors.rimStart);
@@ -584,9 +643,9 @@ export function createSpatialChessScene(
 
   return {
     scene,
-    cam(camera, progress, pullback) {
-      const u = smoothstep(progress, 0.16, 0.42);
-      const v = smoothstep(progress, 0.58, 0.84);
+    cam(camera, progress, pullback, exit = 0) {
+      const u = glide(progress, 0.08, 0.46);
+      const v = glide(progress, 0.54, 0.92);
       const pos = mixTriples(preset.cameraPositions, u, v);
       const target = mixTriples(preset.cameraTargets, u, v);
       camera.position.set(
@@ -594,14 +653,27 @@ export function createSpatialChessScene(
         target[1] + (pos[1] - target[1]) * pullback,
         target[2] + (pos[2] - target[2]) * pullback,
       );
-      camera.lookAt(target[0], target[1], target[2]);
+      const lift = glide(exit, 0, 0.62);
+      squareUp = lift;
+      if (lift === 0) {
+        camera.lookAt(target[0], target[1], target[2]);
+        return;
+      }
+      // On wide screens the playable board waits on the right, so drift that way.
+      const aside = camera.aspect > 1.1 ? -2.9 : 0;
+      camera.position.set(
+        lerp(camera.position.x, aside, lift),
+        lerp(camera.position.y, 11.5 * pullback, lift),
+        lerp(camera.position.z, 1.1, lift),
+      );
+      camera.lookAt(lerp(target[0], aside, lift), lerp(target[1], 0, lift), lerp(target[2], 0, lift));
     },
     update(elapsedSec, dtSec, pointerX, pointerY, progress, reducedMotion) {
       const p = Math.min(1, Math.max(0, progress));
       world.position.y = reducedMotion ? 0 : Math.sin(elapsedSec * 0.72) * 0.035;
-      world.rotation.y =
-        -0.14 + (reducedMotion ? 0 : Math.sin(elapsedSec * 0.16) * 0.08 + pointerX * 0.18);
-      world.rotation.x = reducedMotion ? 0 : pointerY * 0.04;
+      const sway = reducedMotion ? 0 : Math.sin(elapsedSec * 0.16) * 0.08 + pointerX * 0.18;
+      world.rotation.y = (sway - 0.14) * (1 - squareUp);
+      world.rotation.x = reducedMotion ? 0 : pointerY * 0.04 * (1 - squareUp);
       surfaceUniforms.uTime.value = elapsedSec;
 
       if (!reducedMotion && (isRain || isSnow)) {
@@ -611,8 +683,9 @@ export function createSpatialChessScene(
         for (let i = 0; i < pCount; i += 1) {
           let x = attr.getX(i) + driftX * dtSec;
           let y = attr.getY(i) - speed * dtSec;
-          if (y < 0.0) y = 5.0;
-          if (x < -5.2) x = 5.2;
+          if (y < floorY) y = topY;
+          if (x < -spreadX / 2) x = spreadX / 2;
+          else if (x > spreadX / 2) x = -spreadX / 2;
           attr.setX(i, x);
           attr.setY(i, y);
         }

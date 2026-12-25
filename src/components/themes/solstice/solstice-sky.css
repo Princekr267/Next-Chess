@@ -1,0 +1,128 @@
+/* Solstice sky: cumulus and gulls. Everything moves by transform only. */
+.solstice-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* In the hero it sits between the sky and the transparent 3D canvas. */
+.solstice-sky[data-variant="hero"] { position: absolute; }
+
+/* Each cloud crosses from just off the left edge to just off the right. */
+.solstice-cloud {
+  --cloud-w: 300px;
+  --cloud-sec: 250s;
+  position: absolute;
+  top: var(--cloud-top);
+  left: 0;
+  width: var(--cloud-w);
+  height: calc(var(--cloud-w) / 2);
+  transform: translate3d(calc(var(--cloud-at) * (100vw + var(--cloud-w)) - var(--cloud-w)), 0, 0);
+  animation: solsticeCloudCross var(--cloud-sec) linear calc(var(--cloud-at) * var(--cloud-sec) * -1) infinite;
+}
+.solstice-cloud[data-layer="far"] { --cloud-w: clamp(120px, 15vw, 210px); --cloud-sec: 420s; opacity: 0.72; }
+.solstice-cloud[data-layer="mid"] { --cloud-w: clamp(190px, 25vw, 350px); --cloud-sec: 290s; opacity: 0.88; }
+.solstice-cloud[data-layer="near"] { --cloud-w: clamp(270px, 37vw, 540px); --cloud-sec: 190s; opacity: 0.96; }
+@keyframes solsticeCloudCross {
+  from { transform: translate3d(calc(var(--cloud-w) * -1), 0, 0); }
+  to { transform: translate3d(100vw, 0, 0); }
+}
+
+/* Stand-in until the painted shapes are ready. */
+.solstice-cloud:not([data-ready="true"]) {
+  --cloud-soft: color-mix(in oklch, color-mix(in oklch, var(--sun-cycle-light, #fffbef) 35%, white) 72%, transparent);
+  background:
+    radial-gradient(ellipse 34% 40% at 40% 48%, var(--cloud-soft), transparent),
+    radial-gradient(ellipse 26% 34% at 62% 54%, var(--cloud-soft), transparent),
+    radial-gradient(ellipse 48% 22% at 50% 68%, var(--cloud-soft), transparent);
+}
+
+:root[data-sun-night="true"] .solstice-cloud:not([data-ready="true"]) {
+  --cloud-soft: color-mix(in oklch, var(--sun-cycle-light, #9ec3dc) 16%, transparent);
+}
+
+/* Gulls */
+.solstice-flight {
+  position: absolute;
+  inset: 0;
+  color: color-mix(in oklch, var(--sun-cycle-shade, #26617a), var(--sun-cycle-sky-mid, #cde5ef) var(--flight-haze));
+}
+.solstice-flight[data-direction="left"] { transform: scaleX(-1); }
+:root[data-sun-night="true"] .solstice-flight {
+  color: color-mix(in oklch, var(--sun-cycle-light, #9ec3dc) 42%, var(--sun-cycle-sky-top, #09131c));
+}
+.solstice-flight-across {
+  position: absolute;
+  top: var(--flight-top);
+  left: 0;
+  animation: solsticeFlightAcross var(--flight-sec) linear both;
+}
+@keyframes solsticeFlightAcross {
+  from { transform: translate3d(-160px, 0, 0); }
+  to { transform: translate3d(calc(100vw + 320px), 0, 0); }
+}
+.solstice-flight-curve {
+  animation: solsticeFlightCurve var(--flight-sec) linear both;
+}
+/* A shallow arc on top of a slow climb or descent, sampled finely enough to stay smooth. */
+@keyframes solsticeFlightCurve {
+  0% { transform: translate3d(0, 0, 0) rotate(-2deg); animation-timing-function: ease-out; }
+  50% { transform: translate3d(0, calc(var(--flight-rise) * 0.5 + var(--flight-bow)), 0) rotate(0deg); animation-timing-function: ease-in; }
+  100% { transform: translate3d(0, var(--flight-rise), 0) rotate(2deg); }
+}
+.solstice-gull {
+  position: absolute;
+  width: 72px;
+  height: 22px;
+  transform: translate3d(var(--gull-x), var(--gull-y), 0) scale(var(--gull-scale));
+  perspective: 260px;
+}
+.solstice-gull-bob {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: solsticeGullBob var(--gull-flap) ease-in-out var(--gull-phase) infinite;
+}
+.solstice-gull svg { position: absolute; overflow: visible; fill: currentColor; }
+.solstice-gull-body { inset: 0; width: 72px; height: 22px; }
+/* The wing's bottom edge is the shoulder; turning about it sweeps the tip
+   up toward the viewer, edge-on, then down, as a real side-on flap does. */
+.solstice-gull-wing {
+  left: 2px;
+  top: -36px;
+  width: 48px;
+  height: 44px;
+  transform-origin: 80% 100%;
+  animation: solsticeGullFlap var(--gull-flap) ease-in-out var(--gull-phase) infinite;
+}
+.solstice-gull-wing-far {
+  opacity: 0.72;
+  animation-name: solsticeGullFlapFar;
+}
+/* Four beats, then a long glide on raised wings. */
+@keyframes solsticeGullFlap {
+  0%, 24%, 48%, 100% { transform: rotateX(52deg) rotate(4deg); }
+  7%, 31%, 55% { transform: rotateX(8deg) rotate(-4deg); }
+  16%, 40%, 63% { transform: rotateX(138deg) rotate(8deg); }
+  72% { transform: rotateX(46deg) rotate(2deg); }
+}
+@keyframes solsticeGullFlapFar {
+  0%, 24%, 48%, 100% { transform: rotateX(-40deg) rotate(10deg); }
+  7%, 31%, 55% { transform: rotateX(-4deg) rotate(4deg); }
+  16%, 40%, 63% { transform: rotateX(-126deg) rotate(12deg); }
+  72% { transform: rotateX(-36deg) rotate(9deg); }
+}
+/* The body lifts on each downstroke. */
+@keyframes solsticeGullBob {
+  0%, 7%, 31%, 55%, 100% { transform: translate3d(0, 1.6px, 0); }
+  16%, 40%, 63% { transform: translate3d(0, -2.2px, 0); }
+  80% { transform: translate3d(0, 0, 0); }
+}
+.solstice-flight[data-paused="true"] * { animation-play-state: paused; }
+
+.solstice-sky[data-still="true"] .solstice-cloud { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .solstice-cloud { animation: none; }
+  .solstice-flight { display: none; }
+}

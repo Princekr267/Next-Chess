@@ -603,7 +603,7 @@ export function AnalysisView({
                   {Math.ceil(cm.ply / 2)}
                   {cm.side === "white" ? "." : "..."} {cm.san} {cm.mark}
                 </span>
-                <span className="text-rose-300 font-mono text-[11px] shrink-0">
+                <span className="font-mono text-[11px] shrink-0">
                   -{cm.loss.toFixed(1)}%
                 </span>
               </button>

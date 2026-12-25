@@ -9,23 +9,22 @@ afterEach(() => {
 });
 
 describe("P5 theme touches", () => {
-  it("caps Monsoon raindrop impacts at 12 and pauses when reducedMotion is set", () => {
+  it("caps Verdant raindrop impacts at 12 and pauses when reducedMotion is set", () => {
     const { container, rerender } = render(
-      <MonsoonWaterStrip variant="hero" reducedMotion={false} />,
+      <MonsoonWaterStrip reducedMotion={false} />,
     );
     expect(container.querySelectorAll(".monsoon-impact").length).toBeLessThanOrEqual(12);
     expect(container.querySelector(".monsoon-water-strip")?.getAttribute("data-paused")).toBe("false");
 
-    rerender(<MonsoonWaterStrip variant="footer" reducedMotion />);
+    rerender(<MonsoonWaterStrip reducedMotion />);
     const strip = container.querySelector(".monsoon-water-strip");
     expect(strip?.getAttribute("data-monsoon-water")).toBe("footer");
     expect(strip?.getAttribute("data-paused")).toBe("true");
   });
 
-  it("renders Monsoon lantern and glass droplets paused under reducedMotion", () => {
+  it("renders the Verdant lantern paused under reducedMotion", () => {
     const { container } = render(<MonsoonLanternAndDrops reducedMotion />);
     expect(container.querySelector(".monsoon-lantern-svg")).not.toBeNull();
-    expect(container.querySelectorAll(".monsoon-glass-drop").length).toBeLessThanOrEqual(8);
     expect(container.querySelector(".monsoon-atmosphere")?.getAttribute("data-paused")).toBe("true");
   });
 

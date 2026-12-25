@@ -8,7 +8,7 @@ import { PlayModeLink } from "@/components/PlayModeLink";
 import { useThemeOptional } from "@/components/themes/ThemeProvider";
 import { LANDING_BOT_TIERS, LANDING_FEATURES } from "@/lib/landing-content";
 import "./monsoon.css";
-import { MonsoonLanternAndDrops, MonsoonWaterStrip } from "../../touches/MonsoonTouches";
+import { MonsoonLanternAndDrops } from "../../touches/MonsoonTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
 
@@ -25,10 +25,10 @@ function getDomReduced(): boolean {
 }
 
 /**
- * Monsoon (`monsoon`) — Full-bleed 3D rain-courtyard world matching Solstice's spatial craft.
+ * Verdant (id `monsoon`) — Full-bleed 3D rain-courtyard world matching Solstice's spatial craft.
  * - Chapter 0: 3D pine & travertine Staunton board above a rippling rain puddle shader
- *   with falling diagonal rain streaks and warm brass streetlamp lighting, backed by a
- *   subtle full-bleed `MONSOON` watermark (no rectangular box!).
+ *   with falling diagonal rain streaks and a hanging paper lantern
+ *   framed by three depths of wet leaves.
  * - Below: open playable `LandingBoard` + bare hairline feature index (zero boxed cards).
  */
 export function MonsoonLanding() {
@@ -43,10 +43,8 @@ export function MonsoonLanding() {
       <SpatialChessHero
         themeId="monsoon"
         reducedMotion={reduced}
-        watermark="MONSOON"
         boardSectionId="monsoon-board"
         stageBackdrop={<MonsoonLanternAndDrops reducedMotion={reduced} />}
-        stageOverlay={<MonsoonWaterStrip variant="hero" reducedMotion={reduced} />}
       />
 
       {/* Open playable-board band (zero enclosing card box) */}

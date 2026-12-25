@@ -33,6 +33,32 @@ export function chapterIndex(p: number): 0 | 1 | 2 {
   return 2;
 }
 
+/** Share of a screen over which a pinned story hands over to the next section. */
+export const STORY_EXIT_SCREENS = 0.9;
+
+/** Pixels of scroll that drive the story itself; 0 when it is not pinned. */
+export function storyTrack(storyHeight: number, viewHeight: number): number {
+  if (storyHeight < viewHeight * 2) return 0;
+  return Math.max(1, storyHeight - viewHeight * (1 + STORY_EXIT_SCREENS));
+}
+
+/**
+ * Splits a pinned story's scroll into its own progress and a final `exit`,
+ * during which the hero dissolves into the section rising over it.
+ */
+export function storyScroll(
+  scrolled: number,
+  storyHeight: number,
+  viewHeight: number,
+): { progress: number; exit: number } {
+  const track = storyTrack(storyHeight, viewHeight);
+  if (track === 0) return { progress: 0, exit: 0 };
+  return {
+    progress: clamp01(scrolled / track),
+    exit: clamp01((scrolled - track) / (viewHeight * STORY_EXIT_SCREENS)),
+  };
+}
+
 export interface KeyframeStop {
   p: number;
   value: number;

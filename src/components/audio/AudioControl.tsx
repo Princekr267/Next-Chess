@@ -197,7 +197,8 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
               value={prefs.sfxVolume}
               aria-label="Sound effects volume"
               onChange={(e) => setSfxVolume(Number(e.target.value))}
-              className="w-full cursor-pointer min-h-[28px]"
+              className="clay-range"
+              style={{ "--range-pct": `${prefs.sfxVolume * 100}%` } as React.CSSProperties}
             />
             <div className="flex items-center justify-between gap-2 pt-0.5">
               <span className="text-[11px] font-bold text-[var(--ink-muted)]">
@@ -248,7 +249,8 @@ export function AudioControl({ variant = "desktop" }: AudioControlProps) {
               value={prefs.musicVolume}
               aria-label="Theme music volume"
               onChange={(e) => setMusicVolume(Number(e.target.value))}
-              className="w-full cursor-pointer min-h-[28px]"
+              className="clay-range"
+              style={{ "--range-pct": `${prefs.musicVolume * 100}%` } as React.CSSProperties}
             />
 
             <div className="grid grid-cols-3 gap-1.5">

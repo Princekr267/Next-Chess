@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Shared Full-Bleed 3D Spatial Chess Hero (Hearth, Frost, Monsoon)
+   Shared Full-Bleed 3D Spatial Chess Hero (Hearth, Frost, Verdant)
    Matches Solstice's box-free spatial DNA: zero outer frame boxes, open
    editorial type above & below the centered 3D Staunton board, right-edge
    dots (>= 44px targets). Zero filter: blur() transitions.
@@ -12,13 +12,36 @@
 .spatial-home-root {
   width: 100%;
   overflow-x: clip;
-  background: var(--clay-bg);
   color: var(--ink-light);
 }
 
+/* 310vh of story, then a stretch where the 3D board turns into the real one. */
 .spatial-story {
   position: relative;
-  height: 310vh;
+  height: 400vh;
+}
+
+/* The room, sky or garden. Fixed under the weather canvases (z -1), so the
+   hero and the sections below it share one unbroken background. */
+.spatial-world {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(
+    168deg,
+    var(--sp-bg0, var(--clay-bg-raised)) 0%,
+    var(--sp-bg1, var(--clay-bg)) 52%,
+    var(--sp-bg2, var(--surface-well-deep)) 100%
+  );
+}
+/* Quiets the scenery behind text once the hero has gone. */
+.spatial-world-scrim {
+  position: absolute;
+  inset: 0;
+  opacity: var(--sp-exit, 0);
+  background: radial-gradient(ellipse 62% 90% at 50% 50%, rgba(var(--shadow-hue), 0.6) 30%, rgba(var(--shadow-hue), 0.24) 100%);
 }
 
 .spatial-pin {
@@ -30,29 +53,35 @@
   overflow: hidden;
 }
 
-.spatial-stage-bg {
+.spatial-stage {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(
-    168deg,
-    var(--sp-bg0, var(--clay-bg-raised)) 0%,
-    var(--sp-bg1, var(--clay-bg)) 52%,
-    var(--sp-bg2, var(--surface-well-deep)) 100%
-  );
+}
+
+/* Leaving: text and controls clear first, then the board dissolves. */
+.spatial-stage :is(.spatial-overlay, .spatial-dots, .hearth-desk-clock) {
+  opacity: calc(1 - var(--sp-exit, 0) * 6.5);
+}
+.spatial-stage[data-exiting="true"] :is(.spatial-overlay, .spatial-dots, .hearth-desk-clock) {
+  visibility: hidden;
 }
 
 .spatial-canvas-layer {
   position: absolute;
   inset: 0;
   z-index: 2;
+  opacity: calc(1 - max(0, var(--sp-exit, 0) - 0.42) * 2.2);
 }
 
 .spatial-canvas-host {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
 }
+.spatial-canvas-host[data-ready="true"] { opacity: 1; }
 
 .spatial-canvas-host canvas {
   display: block;
@@ -101,9 +130,9 @@
   visibility: hidden;
   transform: translate3d(0, 16px, 0);
   transition:
-    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s 0.4s;
+    opacity 0.55s cubic-bezier(0.33, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.55s;
 }
 
 .spatial-chapter.is-active,
@@ -111,7 +140,7 @@
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition-delay: 0.05s, 0.05s, 0s;
+  transition-delay: 0.16s, 0.1s, 0s;
 }
 
 .spatial-h1,
@@ -237,31 +266,15 @@
   background: var(--ink-gold);
 }
 
-/* Quiet bottom edge scroll cue */
-.spatial-meta {
-  position: absolute;
-  z-index: 3;
-  left: 28px;
-  right: 28px;
-  bottom: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-light);
-  text-shadow: 0 1px 8px rgba(var(--shadow-hue), 0.92), 0 0 2px rgba(var(--shadow-hue), 0.95);
-  pointer-events: none;
-}
-
-/* Open, borderless playable-board handoff band below the 3D world */
+/* Playable board. It rises over the last of the hero to take the 3D board's place. */
 .spatial-board-band {
   position: relative;
   width: 100%;
   scroll-margin-top: 5.5rem;
+  z-index: 2;
+  margin-top: -70vh;
+  margin-top: -70svh;
   padding: 72px 24px 56px;
-  background: var(--clay-bg);
-  border-top: 1px solid var(--surface-panel-border);
 }
 
 .spatial-board-inner {
@@ -306,37 +319,20 @@
   border-bottom: 1px solid var(--surface-panel-border);
 }
 
-/* Huge subtle atmospheric watermark for Monsoon behind the 3D board */
-.spatial-watermark {
-  position: absolute;
-  inset-inline: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: clamp(72px, 18vw, 240px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  color: var(--ink-gold);
-  opacity: 0.06;
-  user-select: none;
-  pointer-events: none;
-  z-index: 1;
-}
-
 @media (max-width: 900px) {
   .spatial-overlay { padding: 5rem 16px 3rem; }
   .spatial-dots { right: 2px; }
-  .spatial-meta { left: 16px; right: 16px; bottom: 10px; font-size: 11.5px; }
-  .spatial-board-copy, .spatial-board-slot { grid-column: span 12; }
+  /* Twelve tracks with 40px gaps need 440px on their own, wider than a phone. */
+  .spatial-board-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .spatial-board-copy, .spatial-board-slot { grid-column: auto; min-width: 0; }
   .spatial-open-row > * { grid-column: span 12 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spatial-story { height: auto !important; }
   .spatial-pin { position: relative !important; height: 82svh !important; }
-  .spatial-chapter, .spatial-chapter-ctrl, .spatial-dot-pill { transition: none !important; }
+  .spatial-board-band { margin-top: 0 !important; }
+  .spatial-chapter, .spatial-chapter-ctrl, .spatial-dot-pill, .spatial-canvas-host { transition: none !important; }
 }
 
 :root[data-reduce-motion="true"] .spatial-story,
@@ -348,4 +344,9 @@
 :root[data-reduce-effects="true"] .spatial-pin {
   position: relative !important;
   height: 82svh !important;
+}
+
+:root[data-reduce-motion="true"] .spatial-board-band,
+:root[data-reduce-effects="true"] .spatial-board-band {
+  margin-top: 0 !important;
 }

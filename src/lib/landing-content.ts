@@ -117,8 +117,8 @@ export const LANDING_THEME_HEADLINES = {
     lead: "Play a friend, spar against local Stockfish, or share one board across the table.",
   },
   monsoon: {
-    eyebrow: "Monsoon · Rain on Glass",
+    eyebrow: "Verdant · Rain on Glass",
     title: "Calm chess behind the evening rain.",
-    lead: "A quiet deep-green board lit by one warm streetlamp against local Stockfish.",
+    lead: "A quiet deep-green board lit by one warm lantern against local Stockfish.",
   },
 } as const;

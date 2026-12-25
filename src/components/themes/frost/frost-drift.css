@@ -1,0 +1,53 @@
+/* Frost's thick footer snow. Colours sit here; shapes come from snow-drift.ts. */
+.frost-drift {
+  --fd-back-top: #a9c4d6;
+  --fd-back-base: #7f9fb5;
+  --fd-middle-top: #d3e3ee;
+  --fd-middle-base: #a3bfd1;
+  --fd-front-top: #ffffff;
+  --fd-shadow: #7c9fbb;
+  --fd-glint: #ffffff;
+
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--drift-h) + 1px); /* 1px overlap hides the join with the ground */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A minimum width keeps dunes long and low on phones instead of squeezed. */
+.frost-drift-art {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: max(100%, 960px);
+  height: 100%;
+}
+
+.frost-drift-ridge {
+  fill: none;
+  stroke: var(--ft-edge);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.frost-glint {
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+  animation: frostGlint var(--glint-dur) ease-in-out var(--glint-delay) infinite;
+}
+@keyframes frostGlint {
+  0%, 38%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(22deg); }
+  62% { opacity: 0; transform: scale(0.4) rotate(40deg); }
+}
+
+/* Still versions keep a few quiet sparkles rather than none. */
+.frost-drift[data-paused="true"] .frost-glint {
+  animation: none;
+  opacity: 0.55;
+  transform: scale(0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .frost-drift .frost-glint { animation: none; opacity: 0.55; transform: scale(0.7); }
+}

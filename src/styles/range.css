@@ -1,0 +1,157 @@
+/* ==========================================================================
+   SLIDER MATERIALS, shared by every slider so they all match.
+   .clay-range    plain slider; fill it with style="--range-pct: 40%"
+   .themed-range  notched slider (components/ui/ThemedRange.tsx)
+   Hearth, Frost and Solstice are soft clay: a plump matte knob resting in a
+   deep, smooth channel. Verdant keeps its glass bead in a tube of rainwater.
+   ========================================================================== */
+
+:is(.themed-range, .clay-range) {
+  --knob: 40px;
+  --knob-h: 40px;
+  --knob-round: 50%;
+  --groove-h: 24px;
+  --mark-w: 7px;
+  --mark-h: 7px;
+  /* Hearth: honey clay in a cocoa channel */
+  --puff: #efc182;
+  --puff-hi: #ffe9c6;
+  --puff-lo: #b9762f;
+  --drop: rgba(10, 5, 1, 0.55);
+  --groove: linear-gradient(180deg, #23150b, #35210f);
+  --groove-edge: #8a6238;
+  --groove-shade: inset 0 5px 9px rgba(8, 4, 1, 0.55), inset 0 -4px 7px rgba(255, 214, 150, 0.12);
+  --fill: linear-gradient(180deg, #f0a950, #d9862c);
+  --mark: rgba(255, 226, 178, 0.5);
+  --mark-edge: transparent;
+  --knob-edge: transparent;
+  --knob-line: 0px;
+  --knob-face: radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--puff-lo) 26%, transparent) 0 15%, transparent 31%), radial-gradient(circle at 36% 28%, var(--puff-hi) 0%, var(--puff) 58%, color-mix(in srgb, var(--puff) 80%, var(--puff-lo)) 100%);
+  --knob-shade: 0 9px 15px -3px var(--drop), 0 2px 4px color-mix(in srgb, var(--drop) 60%, transparent), inset 3px 4px 7px color-mix(in srgb, var(--puff-hi) 85%, transparent), inset -4px -6px 10px color-mix(in srgb, var(--puff-lo) 62%, transparent);
+  --knob-press: 0 3px 6px -1px var(--drop), inset 2px 3px 6px color-mix(in srgb, var(--puff-lo) 55%, transparent), inset -2px -3px 7px color-mix(in srgb, var(--puff-hi) 60%, transparent);
+}
+
+/* Frost: snow clay in a frozen-lake channel */
+:root[data-theme="frost"] :is(.themed-range, .clay-range) {
+  --puff: #dcebf4;
+  --puff-hi: #ffffff;
+  --puff-lo: #7ba6bf;
+  --drop: rgba(4, 12, 20, 0.5);
+  --groove: linear-gradient(180deg, #182630, #263a48);
+  --groove-edge: #6f92a8;
+  --groove-shade: inset 0 5px 9px rgba(3, 9, 15, 0.52), inset 0 -4px 7px rgba(214, 236, 248, 0.13);
+  --fill: linear-gradient(180deg, #a9d3e8, #78b0cd);
+  --mark: rgba(226, 241, 250, 0.52);
+}
+
+/* Verdant: glass bead in a rain-gauge tube that fills with water */
+:root[data-theme="monsoon"] :is(.themed-range, .clay-range) {
+  --knob: 36px;
+  --knob-h: 36px;
+  --groove-h: 22px;
+  --mark-w: 3px;
+  --mark-h: 10px;
+  --groove: linear-gradient(180deg, rgba(226, 242, 234, 0.26) 0 12%, rgba(8, 20, 14, 0.85) 34%, rgba(20, 44, 32, 0.9));
+  --groove-edge: #86a896;
+  --groove-shade: inset 0 2px 5px rgba(2, 8, 5, 0.7), inset 0 -1px 0 rgba(226, 242, 234, 0.35);
+  --fill: linear-gradient(180deg, #cdeee6 0 9%, #5fa79b 16%, #2f7a72 100%);
+  --mark: rgba(226, 242, 234, 0.72);
+  --mark-edge: transparent;
+  --knob-face: radial-gradient(circle at 32% 24%, #ffffff 0 9%, transparent 19%), radial-gradient(circle at 66% 78%, rgba(255, 236, 190, 0.95) 0%, transparent 36%), radial-gradient(circle at 50% 45%, rgba(178, 222, 206, 0.92) 0%, rgba(74, 134, 114, 0.95) 66%, #1f4a3b 100%);
+  --knob-edge: #cfe6da;
+  --knob-line: 1.5px;
+  --knob-shade: 0 5px 10px rgba(2, 9, 5, 0.6), inset 0 0 6px rgba(240, 255, 248, 0.55);
+  --knob-press: 0 1px 3px rgba(2, 9, 5, 0.6), inset 0 2px 7px rgba(8, 40, 28, 0.7);
+}
+
+/* Solstice: coral clay in a shallow lagoon */
+:root[data-theme="summer"] :is(.themed-range, .clay-range) {
+  --puff: #f58468;
+  --puff-hi: #ffc0ac;
+  --puff-lo: #bf3f2a;
+  --drop: rgba(11, 48, 64, 0.34);
+  --groove: linear-gradient(180deg, #cfe2e4, #e6f2f2);
+  --groove-edge: #7ba9ae;
+  --groove-shade: inset 0 5px 9px rgba(11, 60, 72, 0.24), inset 0 -4px 7px rgba(255, 255, 255, 0.62);
+  --fill: linear-gradient(180deg, #58c6c6, #2ca3aa);
+  --mark: rgba(15, 82, 94, 0.42);
+}
+/* After dark: moonlit clay */
+:root[data-theme="summer"][data-sun-night="true"] :is(.themed-range, .clay-range) {
+  --puff: #cfe0ec;
+  --puff-hi: #ffffff;
+  --puff-lo: #6d93ab;
+  --drop: rgba(0, 4, 8, 0.6);
+  --groove: linear-gradient(180deg, #0a1720, #16303f);
+  --groove-edge: #5f879d;
+  --groove-shade: inset 0 5px 9px rgba(0, 4, 8, 0.6), inset 0 -4px 7px rgba(158, 195, 220, 0.14);
+  --fill: linear-gradient(180deg, #4fa9ba, #2b7f92);
+  --mark: rgba(190, 220, 238, 0.5);
+}
+
+.clay-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.clay-range:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* The fill's end always sits under the knob. */
+.clay-range::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: var(--groove-h);
+  border-radius: 999px;
+  background: var(--fill) 0 0 / var(--range-pct, 50%) 100% no-repeat, var(--groove);
+  border: 1px solid var(--groove-edge);
+  box-shadow: var(--groove-shade);
+}
+.clay-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--knob);
+  height: var(--knob-h);
+  margin-top: calc((var(--groove-h) - var(--knob-h)) / 2 - 1px);
+  border-radius: var(--knob-round);
+  background: var(--knob-face);
+  border: var(--knob-line) solid var(--knob-edge);
+  box-shadow: var(--knob-shade);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.clay-range:active:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(0.93);
+  box-shadow: var(--knob-press);
+}
+.clay-range::-moz-range-track {
+  box-sizing: border-box;
+  height: var(--groove-h);
+  border-radius: 999px;
+  background: var(--fill) 0 0 / var(--range-pct, 50%) 100% no-repeat, var(--groove);
+  border: 1px solid var(--groove-edge);
+  box-shadow: var(--groove-shade);
+}
+.clay-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--knob);
+  height: var(--knob-h);
+  border-radius: var(--knob-round);
+  background: var(--knob-face);
+  border: var(--knob-line) solid var(--knob-edge);
+  box-shadow: var(--knob-shade);
+}
+.clay-range:active:not(:disabled)::-moz-range-thumb { box-shadow: var(--knob-press); }
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-range::-webkit-slider-thumb { transition: none; }
+}
+:root:is([data-reduce-motion="true"], [data-reduce-effects="true"]) .clay-range::-webkit-slider-thumb {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .clay-range, .clay-range::-webkit-slider-thumb { -webkit-appearance: auto; appearance: auto; }
+}

@@ -81,9 +81,9 @@ describe("modes config & pure helpers", () => {
       ...DEFAULT_MODE_SELECTIONS,
       difficulty: "hard",
       playerColor: "black",
-      presetId: "master",
+      presetId: "expert",
     });
-    expect(botHref).toBe("/play?mode=bot&difficulty=hard&color=black&preset=master");
+    expect(botHref).toBe("/play?mode=bot&difficulty=hard&color=black&preset=expert");
 
     const localHref = buildModeStartHref(PLAY_MODES[1], {
       ...DEFAULT_MODE_SELECTIONS,

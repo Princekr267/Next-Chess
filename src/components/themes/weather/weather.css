@@ -1,0 +1,13 @@
+/* Shared WeatherLayer: above the page background, below all page content. */
+.weather-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* The canvas replaces the older CSS specks and footer ripples while it runs. */
+:root[data-weather="snow"] .winter-specks-layer,
+:root[data-weather="rain"] .monsoon-water-strip--footer {
+  display: none;
+}

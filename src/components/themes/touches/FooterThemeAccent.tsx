@@ -1,8 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
+import { FrostSnowdrift } from "@/components/themes/frost/FrostSnowdrift";
 import { useTheme } from "@/components/themes/ThemeProvider";
+import { SolsticeShoreline } from "../solstice/SolsticeShoreline";
 import { MonsoonWaterStrip } from "./MonsoonTouches";
 
 const NOOP_SUB = () => () => {};
@@ -24,10 +27,15 @@ function getDomReduced(): boolean {
 export function FooterThemeAccent() {
   const { isMounted, themeId, reduceEffects } = useTheme();
   const { reduceMotion } = useReduceMotionPreference();
+  const pathname = usePathname();
   const domReduced = useSyncExternalStore(NOOP_SUB, getDomReduced, () => false);
 
-  if (!isMounted || themeId !== "monsoon") return null;
-
   const reduced = Boolean(reduceMotion || reduceEffects || domReduced);
-  return <MonsoonWaterStrip variant="footer" reducedMotion={reduced} />;
+  if (!isMounted) return null;
+  if (themeId === "frost") {
+    return <FrostSnowdrift still={reduced || Boolean(pathname?.startsWith("/play"))} />;
+  }
+  if (themeId === "summer") return <SolsticeShoreline />;
+  if (themeId !== "monsoon") return null;
+  return <MonsoonWaterStrip reducedMotion={reduced} />;
 }
