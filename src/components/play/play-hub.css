@@ -474,8 +474,8 @@
 /* Tactile Play Hub entrance & selection transitions (compositor-only) */
 @keyframes playPanelEnter {
   from {
-    opacity: 0.65;
-    transform: translate3d(0, 10px, 0) scale(0.992);
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
   }
   to {
     opacity: 1;
@@ -494,12 +494,17 @@
   }
 }
 
+/* A chosen button gives under the finger and comes back. */
+@keyframes playPressSettle {
+  40% { transform: scale(0.965); }
+}
+
 .play-console-enter {
-  animation: playPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPanelEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .play-well-enter {
-  animation: playPanelEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPanelEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .play-room-tile {
@@ -507,7 +512,7 @@
 }
 
 .play-seg-btn[aria-pressed="true"] {
-  animation: playPanelEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: playPressSettle 240ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -87,6 +87,13 @@ describe("/api/matches & /api/user/profile explicit projection", () => {
     expect(data.matches[0]).not.toHaveProperty("analysis");
   });
 
+  it("GET /api/matches?roomCode= rejects a malformed code before reading matches", async () => {
+    mockGetSession.mockResolvedValue({ user: { id: "user-1" } });
+    const res = await listMatches(new NextRequest("http://localhost/api/matches?roomCode=%27--"));
+    expect(res.status).toBe(400);
+    expect(mockState.selectProjections).toHaveLength(0);
+  });
+
   it("GET /api/user/profile selects explicit columns for recentMatches excluding pgn and analysis", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "user-1" } });
     mockState.selectResults.push([

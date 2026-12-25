@@ -25,7 +25,6 @@ import {
   GAME_MOMENT_EVENT,
   isCriticalMove,
   publishGameMoment,
-  strikeNearness,
   WEATHER_THUNDER_EVENT,
   type WeatherThunderDetail,
 } from "@/lib/themes/weather/thunder-events";
@@ -246,7 +245,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       const { soundDelayMs } = (e as CustomEvent<WeatherThunderDetail>).detail;
       pending = setTimeout(() => {
         pending = null;
-        if (!document.hidden && pageMayPlay()) playSound("thunder", { level: strikeNearness(soundDelayMs) });
+        if (!document.hidden && pageMayPlay()) playSound("thunder");
       }, soundDelayMs);
     };
     window.addEventListener(WEATHER_THUNDER_EVENT, onThunder);

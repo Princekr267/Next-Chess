@@ -4,8 +4,8 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { user } from "@/db/schema";
-import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
-import { checkFixedWindowRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp, jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
 import { emailSchema } from "@/lib/schemas/common";
 
 const forgotPasswordSchema = z.strictObject({

@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  boltDurationMs,
-  boltKeyframes,
   createThunderScheduler,
   firstThunderGap,
   nextThunderGap,
@@ -12,12 +10,13 @@ import {
   THUNDER,
   thunderBlockedMs,
 } from "./thunder";
-import { isCriticalMove, strikeNearness } from "./thunder-events";
+import { isCriticalMove } from "./thunder-events";
+import { STORM_LEVELS, type StormThunder } from "./storm";
 import { createRandom } from "./weather-core";
 
-const plans = (playing: boolean) => {
+const plans = (gameRoute: boolean) => {
   const rand = createRandom(5);
-  return Array.from({ length: 300 }, () => planThunder(rand, playing));
+  return Array.from({ length: 300 }, () => planThunder(rand, gameRoute));
 };
 
 describe("thunder rules", () => {
@@ -35,8 +34,8 @@ describe("thunder rules", () => {
   });
 
   it("plans at most two pulses, a capped peak and a 0.3-2 s sound delay", () => {
-    for (const [playing, cap] of [[false, 0.28], [true, 0.08]] as const) {
-      const all = plans(playing);
+    for (const [gameRoute, cap] of [[false, 0.28], [true, 0.08]] as const) {
+      const all = plans(gameRoute);
       for (const plan of all) {
         expect(plan.pulses.length).toBeLessThanOrEqual(THUNDER.maxPulses);
         expect(plan.soundDelayMs).toBeGreaterThanOrEqual(300);
@@ -71,27 +70,6 @@ describe("thunder rules", () => {
   });
 });
 
-describe("bolt light", () => {
-  it("starts and ends dark, reaches full light, and brightens once per pulse", () => {
-    for (const plan of plans(false)) {
-      const levels = boltKeyframes(plan).map((k) => k.opacity);
-      expect(levels[0]).toBe(0);
-      expect(levels[levels.length - 1]).toBe(0);
-      expect(Math.max(...levels)).toBeGreaterThan(0.85);
-      expect(Math.max(...levels)).toBeLessThanOrEqual(1);
-      const rises = levels.filter((v, i) => i > 1 && v > levels[i - 1] + 1e-9 && levels[i - 1] <= levels[i - 2] + 1e-9);
-      expect(rises.length).toBeLessThanOrEqual(plan.pulses.length);
-      expect(boltDurationMs(plan)).toBeLessThan(1100);
-    }
-  });
-
-  it("hears a near strike as near", () => {
-    expect(strikeNearness(300)).toBe(1);
-    expect(strikeNearness(2000)).toBe(0);
-    expect(strikeNearness(1150)).toBeCloseTo(0.5);
-  });
-});
-
 describe("createThunderScheduler", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -100,13 +78,19 @@ describe("createThunderScheduler", () => {
     vi.useRealTimers();
   });
 
+  let storm: StormThunder | null = null;
+  beforeEach(() => {
+    storm = STORM_LEVELS[2].thunder;
+  });
+
   const start = (visible = true) => {
     const at: number[] = [];
     const t0 = Date.now();
     const scheduler = createThunderScheduler({
       rand: createRandom(11),
       now: Date.now,
-      isPlaying: () => false,
+      isGameRoute: () => false,
+      storm: () => storm,
       visible,
       onThunder: () => at.push(Date.now() - t0),
     });
@@ -157,6 +141,48 @@ describe("createThunderScheduler", () => {
     vi.advanceTimersByTime(600_000);
     expect(at.length).toBe(heard);
     scheduler.dispose();
+  });
+
+  it("follows the rain: more strikes in a storm, none in a drizzle", () => {
+    const count = (level: number) => {
+      storm = STORM_LEVELS[level].thunder;
+      const { at, scheduler } = start();
+      vi.advanceTimersByTime(1_800_000);
+      scheduler.dispose();
+      return at.length;
+    };
+    const steady = count(2);
+    expect(count(3)).toBeGreaterThan(steady);
+    expect(count(4)).toBeGreaterThan(steady * 2);
+    expect(count(0)).toBe(0);
+  });
+
+  it("answers the slider at once, and keeps still in a hidden tab", () => {
+    const { at, scheduler } = start();
+    vi.advanceTimersByTime(60_000);
+    const before = at.length;
+    storm = null;
+    scheduler.stormChanged();
+    vi.advanceTimersByTime(300_000);
+    expect(at.length).toBe(before);
+    storm = STORM_LEVELS[4].thunder;
+    scheduler.stormChanged();
+    vi.advanceTimersByTime(6000);
+    expect(at.length).toBe(before + 1);
+    scheduler.setVisible(false);
+    scheduler.stormChanged();
+    expect(vi.getTimerCount()).toBe(0);
+    scheduler.dispose();
+  });
+
+  it("brings storm strikes nearer without raising the light cap", () => {
+    const rand = createRandom(3);
+    const mean = (distance: number) =>
+      Array.from({ length: 400 }, () => planThunder(rand, false, distance)).reduce((sum, p) => {
+        expect(p.peak).toBeLessThanOrEqual(THUNDER.maxPeak);
+        return sum + p.soundDelayMs / 400;
+      }, 0);
+    expect(mean(0.45)).toBeLessThan(mean(1));
   });
 
   it("leaves no timer behind", () => {

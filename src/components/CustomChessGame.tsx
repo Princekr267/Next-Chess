@@ -103,6 +103,7 @@ export function CustomChessGame({
 
   // Guard so we only ever save once per finished game
   const savedRef = useRef(false);
+  const [savedMatchId, setSavedMatchId] = useState<number | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
   const isRestoredRef = useRef(false);
@@ -249,6 +250,7 @@ export function CustomChessGame({
           if (data.playerTwo) setPlayerTwo(data.playerTwo);
           if (data.loggedInPlayerColor) setLoggedInPlayerColor(data.loggedInPlayerColor);
           if (typeof data.savedRef === "boolean") savedRef.current = data.savedRef;
+          if (typeof data.savedMatchId === "number") setSavedMatchId(data.savedMatchId);
           if (
             data.manualResult === "win" ||
             data.manualResult === "loss" ||
@@ -306,6 +308,7 @@ export function CustomChessGame({
           playerTwo,
           loggedInPlayerColor,
           savedRef: savedRef.current,
+          savedMatchId,
           manualResult,
           manualReason,
           hintsUsed,
@@ -315,7 +318,7 @@ export function CustomChessGame({
     } catch (err) {
       console.error("Failed to persist game state:", err);
     }
-  }, [fen, playerOne, playerTwo, loggedInPlayerColor, manualResult, manualReason, hintsUsed, undosUsed, game]);
+  }, [fen, playerOne, playerTwo, loggedInPlayerColor, savedMatchId, manualResult, manualReason, hintsUsed, undosUsed, game]);
 
   // Sync Player 1 name when user logs in
   useEffect(() => {
@@ -388,6 +391,9 @@ export function CustomChessGame({
       if (!res.ok) throw new Error("Failed to save match");
 
       const data = await res.json();
+      // The game may have been reset or taken back while it was saving.
+      if (!savedRef.current) return;
+      setSavedMatchId(data.match?.id ?? null);
       // capture rating change if backend returned it
       if (data.match?.ratingBefore != null && data.match?.ratingAfter != null) {
         setRatingChange({ before: data.match.ratingBefore, after: data.match.ratingAfter });
@@ -454,6 +460,7 @@ export function CustomChessGame({
     setTurn("White");
     setSelectedSquare(null);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     setRatingChange(null);
     setConfirmReset(false);
@@ -532,6 +539,7 @@ export function CustomChessGame({
     setTurn(game.turn() === "w" ? "White" : "Black");
     setSelectedSquare(null);
     savedRef.current = false;
+    setSavedMatchId(null);
     setSaveStatus("idle");
     setManualResult(null);
     setManualReason(null);
@@ -1080,6 +1088,10 @@ export function CustomChessGame({
                   playerColor={loggedInPlayerColor}
                   playerName={playerOne}
                   opponentName={playerTwo}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={result ?? undefined}
+                  resultReason={deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" })}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -1471,6 +1483,10 @@ export function CustomChessGame({
           playerColor={loggedInPlayerColor}
           playerName={playerOne}
           opponentName={playerTwo}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={result ?? undefined}
+          resultReason={deriveClientReasonCode(game, { agreedDraw: manualResult === "draw" })}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

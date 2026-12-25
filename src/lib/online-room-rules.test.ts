@@ -89,6 +89,10 @@ describe("sanitizeNextPath", () => {
     expect(sanitizeNextPath("//evil.example/phish", "/")).toBe("/");
     expect(sanitizeNextPath("/\\evil.example", "/")).toBe("/");
     expect(sanitizeNextPath(null, "/")).toBe("/");
+    // A browser drops the tab and folds the dot, and would leave the site.
+    expect(sanitizeNextPath("/\t/evil.example", "/")).toBe("/");
+    expect(sanitizeNextPath("/.//evil.example", "/")).toBe("/");
+    expect(sanitizeNextPath("/a/..//evil.example", "/")).toBe("/");
   });
 });
 

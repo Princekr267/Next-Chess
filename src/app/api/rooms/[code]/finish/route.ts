@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { gameRooms, matches, user } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
 import { calculateNewRating, resultToScore } from "@/lib/elo";
 import { validateFinishOutcome } from "@/lib/room-clock";
@@ -41,6 +42,11 @@ export const POST = withApiHandler(
 
     if (!session) {
       return jsonError(401, "Not authenticated");
+    }
+
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsAction);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
     }
 
     const upperCode = code.trim().toUpperCase();
@@ -133,12 +139,15 @@ export const POST = withApiHandler(
 
     if (!unrated) {
       const players: { id: string; rating: number }[] = [];
-      for (const uid of [whiteUserId, blackUserId]) {
+      // Locked, and always in the same order: two games ending together must not
+      // overwrite each other's rating change, or wait on each other forever.
+      for (const uid of [whiteUserId, blackUserId].sort()) {
         if (uid) {
           const [u] = await tx
             .select({ id: user.id, rating: user.rating })
             .from(user)
-            .where(eq(user.id, uid));
+            .where(eq(user.id, uid))
+            .for("update");
           if (u) players.push(u);
         }
       }

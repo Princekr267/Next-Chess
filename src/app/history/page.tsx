@@ -172,7 +172,7 @@ export default function HistoryPage() {
 
       {/* ── Page Header ── */}
       <div className="mb-8 text-center">
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)] clay-fade-in motion-reduce:animate-none">
+        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink-light)] rise-in">
           Your games
         </h1>
         <p className="text-[var(--ink-dark-muted)] text-sm mt-1.5 font-medium">
@@ -233,7 +233,7 @@ export default function HistoryPage() {
         <>
           {/* Stats Bar */}
           {total > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 clay-fade-in motion-reduce:animate-none">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 rise-cascade">
               {[
                 { label: "Matches", value: total, cls: "text-white" },
                 { label: "Wins", value: wins, cls: "text-emerald-400" },
@@ -256,7 +256,7 @@ export default function HistoryPage() {
           {/* Current Rating */}
           {latestRating != null && (
             <div
-              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40 clay-fade-in motion-reduce:animate-none"
+              className="flex items-center gap-3 mb-6 px-4 py-3 rounded-2xl bg-amber-950/40 rise-in"
               style={{ boxShadow: "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.08)" }}
             >
               <span className="w-9 h-9 rounded-xl bg-amber-200 flex items-center justify-center text-amber-900 font-black text-sm shrink-0"
@@ -398,11 +398,11 @@ export default function HistoryPage() {
                     <div
                       key={match.id}
                       style={{
-                        animationDelay: `${i * 30}ms`,
+                        animationDelay: `${Math.min(i, 8) * 45}ms`,
                         boxShadow:
                           "4px 4px 12px rgba(28,18,6,0.45), inset -3px -3px 8px rgba(28,18,6,0.3), inset 3px 3px 8px rgba(255,210,130,0.06)",
                       }}
-                      className={`hearth-scorebook-row clay-fade-in motion-reduce:animate-none relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
+                      className={`hearth-scorebook-row rise-in relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${
                         match.result === "win"
                           ? "bg-emerald-950/40"
                           : match.result === "loss"

@@ -6,8 +6,7 @@
   pointer-events: none;
 }
 
-/* The canvas replaces the older CSS specks and footer ripples while it runs. */
-:root[data-weather="snow"] .winter-specks-layer,
-:root[data-weather="rain"] .monsoon-water-strip--footer {
+/* The canvas replaces the older CSS specks while it runs. */
+:root[data-weather="snow"] .winter-specks-layer {
   display: none;
 }

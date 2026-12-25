@@ -11,6 +11,7 @@ import "./monsoon.css";
 import { MonsoonLanternAndDrops } from "../../touches/MonsoonTouches";
 import { LandingBoard } from "../shared/LandingBoard";
 import { SpatialChessHero } from "../shared/SpatialChessHero";
+import { RainChip } from "../../verdant/RainControl";
 
 const NOOP_SUB = () => () => {};
 function getDomReduced(): boolean {
@@ -44,6 +45,7 @@ export function MonsoonLanding() {
         themeId="monsoon"
         reducedMotion={reduced}
         boardSectionId="monsoon-board"
+        stageOverlay={reduced ? undefined : <RainChip />}
         stageBackdrop={<MonsoonLanternAndDrops reducedMotion={reduced} />}
       />
 

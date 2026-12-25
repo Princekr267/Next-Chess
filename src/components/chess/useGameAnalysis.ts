@@ -21,7 +21,6 @@ export type AnalysisStatus = "idle" | "running" | "completed" | "cancelled" | "f
 interface UseGameAnalysisOptions {
   pgn: string;
   initialAnalysis?: GameAnalysisResult | null;
-  onComplete?: (result: GameAnalysisResult) => void;
 }
 
 /**
@@ -33,7 +32,6 @@ interface UseGameAnalysisOptions {
 export function useGameAnalysis({
   pgn,
   initialAnalysis = null,
-  onComplete,
 }: UseGameAnalysisOptions) {
   const pathname = usePathname();
   const initialPathnameRef = useRef(pathname);
@@ -45,11 +43,6 @@ export function useGameAnalysis({
     result: GameAnalysisResult;
   } | null>(null);
   const throttleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onCompleteRef = useRef(onComplete);
-
-  useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
 
   const [speed, setSpeed] = useState<AnalysisSpeedId>(
     initialAnalysis?.speed ?? DEFAULT_ANALYSIS_SPEED,
@@ -198,7 +191,6 @@ export function useGameAnalysis({
         setTotalCount(outcome.totalCount);
         setStatus("completed");
         setError(null);
-        onCompleteRef.current?.(outcome.result);
       } else if (outcome.status === "cancelled") {
         setAnalysis(outcome.partialResult);
         setCompletedCount(outcome.completedCount);

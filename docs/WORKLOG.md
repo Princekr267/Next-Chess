@@ -746,3 +746,53 @@ P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current 
 - The new thunder was not judged by ear.
 - Signed-in pages (friends list, history, profile), promotion and online games were not opened.
 - Not tested: Firefox, Safari or a real phone.
+
+## 2026-12-25 — Rain slider, garden pond, theme tabs, coach fix (`integration/themes`)
+
+### Changed
+- Verdant has one rain slider (Drizzle, Light, Steady, Heavy, Storm) in the hero and the theme picker. It sets the rain, the wind in the leaves, the pond's current and how often it thunders. Drizzle and Light bring no thunder. Levels are in `src/lib/themes/weather/storm.ts`.
+- Verdant's footer is a garden pond (`VerdantPond`, one WebGL shader in `src/lib/themes/verdant/pond-shader.ts`): dark drifting water that mirrors the lantern, rain rings, wet mossy stones, and the garden's own painted leaves on the banks. The cursor leaves rings. It holds one still picture with reduced motion or effects, on low-power devices, offscreen and on `/play`; without WebGL a CSS version shows. A first version drawn with flat SVG stones was rejected for not matching the painted garden.
+- Lightning is distant again, behind the leaves, as before the full-screen bolt. The thunder sound went back with it.
+- The active tab has its own look per theme (`src/styles/tabs.css`): honey clay, lake ice, a raindrop, a lagoon bubble.
+- Hero text starts lower, clear of the floating nav. The lantern is about a fifth smaller.
+
+### Fixed
+- The coach asked signed-in players to sign in after a game, because the boards never gave the analysis their saved match. Bot, local and online games now do. An analysis that finishes before the match is saved is stored once both exist.
+- The coach called every finished game a draw. It now gets the real result.
+
+### Tests changed on purpose
+- `thunder.test.ts`, `lightning.test.ts`: back to the earlier distant bolt, plus cases for the slider.
+- `touches.test.tsx`: the old footer ripples are gone, so their case now covers the pond.
+
+### Honest self-critique
+- The coach fix is covered by tests, not by a real signed-in game.
+- The sounds were not judged by ear. Not tested: Firefox, Safari or a real phone.
+
+## 2026-12-25 — Frozen lake, motion pass, security pass (`integration/themes`)
+
+### Changed
+- Frost's footer is a frozen lake (`FrostLake`), replacing the snowdrift. It shares its runner with Verdant's pond (`src/lib/themes/ground/`).
+- Both footers now also move on the `/play` setup screen. They hold still once a game is on the board.
+- Motion (`src/styles/motion.css`): changing a Play tab glides the marker, fades the old panel out and eases the height; a new theme spreads from the card you picked; dialogs, toasts and the phone menu enter and leave; lists and the rating chart arrive in order. All of it stops with reduced motion.
+
+### Security
+- The content security policy is enforced in production; it only reported before. Added `Cross-Origin-Opener-Policy`; removed `X-Powered-By`.
+- A password reset ends every existing session. Sign-in, sign-up and reset have their own rate limits. Names are cleaned and limited at sign-up; better-auth's own `/update-user` is closed, because it skipped the profile checks.
+- The password-reset and email-check limits read the address Vercel sets, not one a visitor can fake. Away from Vercel all visitors share one limit there.
+- Request bodies are cut off while being read (`readBodyCapped`), also for saved analysis, reports and Pusher sign-in.
+- Rate limits added to room actions, invites per sender, puzzle progress and saved analysis. The puzzle coach has a daily limit and only accepts chess text.
+- Ratings are locked while a finished game updates them, so two games ending together cannot lose a change.
+- Redirects after sign-in and email verification use one check (`sanitizeNextPath`), which now also catches `/<tab>/host` and `/.//host`.
+
+### Fixed
+- The theme picker scrolled sideways in Verdant.
+- "Sound" could not be read in the phone menu: light text on a light row.
+
+### Tests changed on purpose
+- `snow-drift.test.ts` went with the snowdrift; its wind case is now `snow-wind.test.ts`. `frost.test.tsx` covers the lake.
+
+### Honest self-critique
+- Sign-up was tested with an in-memory store, not the real database. The rating lock has no test.
+- Limits live in memory, per server instance. The policy still allows inline scripts, which Next.js needs without nonces.
+- Whether an email is registered can still be seen from the reset and sign-up forms.
+- Not tested: Firefox, Safari, a real phone or a real signed-in account.

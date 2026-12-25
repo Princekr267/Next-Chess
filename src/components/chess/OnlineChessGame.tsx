@@ -43,6 +43,7 @@ import { PlayerCard } from "./PlayerCard";
 import { SideCapturedPieces } from "./CapturedPieces";
 import { OpeningChip } from "./OpeningChip";
 import { useOpening } from "./useOpening";
+import { useRoomMatchId } from "./useRoomMatchId";
 import { computeCaptureSummary } from "@/lib/captured";
 import { formatSanMovetext } from "@/lib/match-records";
 import { findCheckedKingSquare } from "@/lib/crystal";
@@ -1627,6 +1628,10 @@ export function OnlineChessGame({
       ? room.guestName || "Opponent (Waiting...)"
       : room.hostName || "Host";
   const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
+  const savedMatchId = useRoomMatchId(
+    roomCode,
+    showAnalysisOverlay && gameOverResult !== null && Boolean(session?.user),
+  );
   const openAnalysisOverlay = useCallback(async () => {
     await exitFocusMode();
     setShowAnalysisOverlay(true);
@@ -2536,6 +2541,10 @@ export function OnlineChessGame({
                   playerColor={myColor}
                   playerName={session?.user?.name || "You"}
                   opponentName={opponentName}
+                  matchId={savedMatchId}
+                  canPersist={Boolean(session?.user)}
+                  result={gameOverResult ?? undefined}
+                  resultReason={gameOverReason}
                   isOverlay
                   onClose={() => setShowAnalysisOverlay(false)}
                 />
@@ -2948,6 +2957,10 @@ export function OnlineChessGame({
           playerColor={myColor}
           playerName={session?.user?.name || "You"}
           opponentName={opponentName}
+          matchId={savedMatchId}
+          canPersist={Boolean(session?.user)}
+          result={gameOverResult ?? undefined}
+          resultReason={gameOverReason}
           isOverlay
           onClose={() => setShowAnalysisOverlay(false)}
         />

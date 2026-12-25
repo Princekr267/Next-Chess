@@ -178,7 +178,7 @@ export function RatingHistoryChart({
           })}
 
           {/* Area fill */}
-          <path d={areaPath} fill="url(#clayRatingGradient)" />
+          <path d={areaPath} fill="url(#clayRatingGradient)" className="rating-area" />
 
           {/* Line path */}
           <path

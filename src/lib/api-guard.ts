@@ -50,6 +50,45 @@ export function jsonError(
 }
 
 /**
+ * Reads a whole request body, giving up as soon as it passes `maxBytes`, so a
+ * request without an honest Content-Length cannot fill the server's memory.
+ */
+export async function readBodyCapped(
+  req: Request,
+  maxBytes: number,
+): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; response: NextResponse }> {
+  const tooLarge = () => ({ ok: false as const, response: jsonError(413, "Request body too large") });
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
+  if (!req.body) return { ok: true, bytes: new Uint8Array(0) };
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return tooLarge();
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, response: jsonError(400, "Failed to read request body") };
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes };
+}
+
+/**
  * Read and validate a JSON object body against a Zod schema.
  * - 415 if Content-Type is not application/json
  * - 413 if Content-Length or actual byte length exceeds maxBytes (default 16 KB)
@@ -71,63 +110,9 @@ export async function readJson<T>(
     };
   }
 
-  const contentLengthHeader = req.headers.get("content-length");
-  if (contentLengthHeader !== null) {
-    const declaredBytes = Number(contentLengthHeader);
-    if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
-      return {
-        ok: false,
-        response: jsonError(413, "Request body too large"),
-      };
-    }
-  }
-
-  let rawText: string;
-  if (req.body) {
-    const reader = req.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let totalBytes = 0;
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          totalBytes += value.byteLength;
-          if (totalBytes > maxBytes) {
-            await reader.cancel().catch(() => {});
-            return {
-              ok: false,
-              response: jsonError(413, "Request body too large"),
-            };
-          }
-          chunks.push(value);
-        }
-      }
-    } catch {
-      return {
-        ok: false,
-        response: jsonError(400, "Failed to read request body"),
-      };
-    }
-
-    const combined = new Uint8Array(totalBytes);
-    let offset = 0;
-    for (const chunk of chunks) {
-      combined.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    rawText = new TextDecoder().decode(combined);
-  } else {
-    rawText = await req.text();
-    const byteLength = new TextEncoder().encode(rawText).byteLength;
-    if (byteLength > maxBytes) {
-      return {
-        ok: false,
-        response: jsonError(413, "Request body too large"),
-      };
-    }
-  }
+  const body = await readBodyCapped(req, maxBytes);
+  if (!body.ok) return body;
+  const rawText = new TextDecoder().decode(body.bytes);
 
   let parsed: unknown;
   try {

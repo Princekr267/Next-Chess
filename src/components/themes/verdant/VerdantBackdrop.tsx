@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useReduceMotionPreference } from "@/components/motion/MotionProvider";
 import { useLowPower } from "@/components/themes/weather/useLowPower";
+import { VerdantBolt } from "./VerdantBolt";
 import { VerdantFoliage } from "./VerdantFoliage";
 import { VerdantLantern } from "./VerdantLantern";
 import { VerdantThunder } from "./VerdantThunder";
@@ -31,6 +32,7 @@ export default function VerdantBackdrop({ reduceEffects }: { reduceEffects: bool
           data-lite={lite ? "true" : "false"}
           className="verdant-scene verdant-backdrop"
         >
+          <VerdantBolt />
           <VerdantFoliage interactive={!still} lite={lite} />
           <div className="verdant-scrim" />
           <VerdantLantern idPrefix="vd-page-lantern" />

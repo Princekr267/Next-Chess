@@ -3,9 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches } from "@/db/schema";
-import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { jsonError, readBodyCapped, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { buildReplayPositions } from "@/lib/match-replay";
 import { validateAnalysisPayload } from "@/lib/analysis/schema";
+import { MAX_ANALYSIS_BYTES } from "@/lib/analysis/config";
 
 export const runtime = "nodejs";
 
@@ -22,6 +24,11 @@ export const PATCH = withApiHandler(
     const session = await auth.api.getSession({ headers: req.headers });
     if (!session) {
       return jsonError(401, "Not signed in");
+    }
+
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.analysisSave);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
     }
 
   const { id } = await params;
@@ -50,12 +57,9 @@ export const PATCH = withApiHandler(
     );
   }
 
-  let rawBodyText: string;
-  try {
-    rawBodyText = await req.text();
-  } catch {
-    return NextResponse.json({ error: "Unable to read request body" }, { status: 400 });
-  }
+  const body = await readBodyCapped(req, MAX_ANALYSIS_BYTES);
+  if (!body.ok) return body.response;
+  const rawBodyText = new TextDecoder().decode(body.bytes);
 
   const expectedPositions = buildReplayPositions(match.pgn).length;
   const validated = validateAnalysisPayload(rawBodyText, expectedPositions);

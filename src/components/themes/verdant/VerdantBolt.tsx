@@ -1,52 +1,48 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
-import { growStrike, paintStrike } from "@/lib/themes/weather/lightning";
-import { BOLT_LEADER_MS, boltDurationMs, boltKeyframes } from "@/lib/themes/weather/thunder";
+import { growBolt } from "@/lib/themes/weather/lightning";
+import { swellDurationMs, swellKeyframes } from "@/lib/themes/weather/thunder";
 import { WEATHER_THUNDER_EVENT, type WeatherThunderDetail } from "@/lib/themes/weather/thunder-events";
 
-/** Sharp enough for a thin core, without a full 3x canvas on phones. */
-const MAX_DPR = 1.5;
-
 /**
- * The lightning bolt, in front of the page. Each strike is painted once; after
- * that only the canvas opacity and its top-down reveal are animated.
+ * A faint, far-off strike in the sky, behind the leaves. It lights up with the
+ * same slow swell as the sky, so it never flashes faster than the sky does.
  */
 export function VerdantBolt() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let light: Animation | undefined;
-    const release = () => {
-      canvas.width = 0;
-      canvas.height = 0;
-    };
+    let glow: Animation | undefined;
     const onThunder = (e: Event) => {
-      const { bolt } = (e as CustomEvent<WeatherThunderDetail>).detail;
-      if (!bolt || !canvas.animate) return;
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-      light?.cancel();
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.scale(dpr, dpr);
-      paintStrike(ctx, growStrike(Math.random, bolt.x * width, width, height), Math.random, height);
-      canvas.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], BOLT_LEADER_MS);
-      light = canvas.animate(boltKeyframes(bolt.plan), boltDurationMs(bolt.plan));
-      light.onfinish = release;
+      const svg = svgRef.current;
+      const plan = (e as CustomEvent<WeatherThunderDetail>).detail.bolt;
+      if (!svg || !plan) return;
+      const { channel, branches } = growBolt(Math.random);
+      const [halo, core, twigs] = svg.querySelectorAll("path");
+      halo.setAttribute("d", channel);
+      core.setAttribute("d", channel);
+      twigs.setAttribute("d", branches.join(""));
+      // Beside the board, on either side.
+      svg.style.left = `${Math.random() < 0.5 ? 6 + Math.random() * 14 : 62 + Math.random() * 14}%`;
+      glow?.cancel();
+      glow = svg.animate?.(
+        swellKeyframes(plan).map((k) => ({ ...k, opacity: Math.min(0.75, (k.opacity / plan.peak) * 0.75) })),
+        swellDurationMs(plan) * 0.7,
+      );
     };
     window.addEventListener(WEATHER_THUNDER_EVENT, onThunder);
     return () => {
       window.removeEventListener(WEATHER_THUNDER_EVENT, onThunder);
-      light?.cancel();
+      glow?.cancel();
     };
   }, []);
 
-  return <canvas ref={canvasRef} width={0} height={0} aria-hidden="true" className={`verdant-bolt ${OVERLAY_Z_CLASSES.nav}`} />;
+  return (
+    <svg ref={svgRef} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="verdant-bolt">
+      <path className="verdant-bolt-halo" />
+      <path className="verdant-bolt-core" />
+      <path className="verdant-bolt-twigs" />
+    </svg>
+  );
 }

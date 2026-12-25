@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import {
@@ -12,7 +12,7 @@ import {
   validateAndNormalizePgn,
 } from "@/lib/match-records";
 import { deriveOpeningOnServer, MATCH_LIST_COLUMNS } from "@/lib/match-records-server";
-import { botDifficultySchema, playerColorSchema, safeText } from "@/lib/schemas/common";
+import { botDifficultySchema, playerColorSchema, roomCodeSchema, safeText } from "@/lib/schemas/common";
 
 export const runtime = "nodejs";
 
@@ -141,7 +141,8 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   return NextResponse.json({ match: inserted, pgnSaved }, { status: 201 });
 });
 
-// GET /api/matches -> list the logged-in user's match history, most recent first (excludes PGN/analysis blobs)
+// GET /api/matches -> list the logged-in user's match history, most recent first (excludes PGN/analysis blobs).
+// `?roomCode=` narrows it to one online game.
 export async function GET(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
 
@@ -149,10 +150,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
+  const roomCodeParam = req.nextUrl.searchParams.get("roomCode");
+  const roomCode = roomCodeParam === null ? null : roomCodeSchema.safeParse(roomCodeParam);
+  if (roomCode && !roomCode.success) {
+    return jsonError(400, "Invalid room code");
+  }
+
+  const mine = eq(matches.userId, session.user.id);
   const history = await db
     .select(MATCH_LIST_COLUMNS)
     .from(matches)
-    .where(eq(matches.userId, session.user.id))
+    .where(roomCode ? and(mine, eq(matches.roomCode, roomCode.data)) : mine)
     .orderBy(desc(matches.createdAt));
 
   return NextResponse.json({ matches: history });

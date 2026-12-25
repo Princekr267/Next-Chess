@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { getCoachRuntimeConfig, hashUserForLlm } from "@/lib/llm";
 import { getClientIp, ipHash, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, ROUTE_LIMITS } from "@/lib/limits";
 import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
 import {
   buildFallbackPuzzleCoachResponse,
@@ -16,47 +17,51 @@ export const runtime = "nodejs";
 const GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions";
 const BURST_BUCKETS = new Map<string, { count: number; resetAt: number }>();
 
+// These strings end up in the coach's prompt, so only chess gets through.
+const sanSchema = z.string().regex(/^[KQRBNOa-h1-8x+#=-]{2,16}$/);
+const themeSchema = z.string().regex(/^[\w -]{1,40}$/);
+
 const moveFeedbackSchema = z.strictObject({
   kind: z.literal("move_feedback"),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
-  themes: z.array(z.string().max(40)).max(12),
-  playedSan: z.string().min(1).max(16),
-  expectedSan: z.string().min(1).max(16),
+  themes: z.array(themeSchema).max(12),
+  playedSan: sanSchema,
+  expectedSan: sanSchema,
   classification: z.enum([
     "expected",
     "valid_alternative",
     "missed_opportunity",
     "incorrect",
   ]),
-  refutationSan: z.string().max(16).optional(),
-  allowedSanMoves: z.array(z.string().max(16)).max(40),
-  allowedSquares: z.array(z.string().max(4)).max(20),
+  refutationSan: sanSchema.optional(),
+  allowedSanMoves: z.array(sanSchema).max(40),
+  allowedSquares: z.array(z.string().regex(/^[a-h][1-8]$/)).max(20),
 });
 
 const summarySchema = z.strictObject({
   kind: z.literal("post_puzzle_summary"),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
-  themes: z.array(z.string().max(40)).max(12),
-  solutionSans: z.array(z.string().max(16)).max(20),
+  themes: z.array(themeSchema).max(12),
+  solutionSans: z.array(sanSchema).max(20),
   mistakesCount: z.number().int().min(0).max(50),
   hintsUsed: z.number().int().min(0).max(3),
   playedMovesSummary: z
     .array(
       z.strictObject({
-        san: z.string().max(16),
-        expectedSan: z.string().max(16),
+        san: sanSchema,
+        expectedSan: sanSchema,
         classification: z.enum([
           "expected",
           "valid_alternative",
           "missed_opportunity",
           "incorrect",
         ]),
-        refutationSan: z.string().max(16).optional(),
+        refutationSan: sanSchema.optional(),
       }),
     )
     .max(30),
-  allowedSanMoves: z.array(z.string().max(16)).max(40),
-  allowedSquares: z.array(z.string().max(4)).max(20),
+  allowedSanMoves: z.array(sanSchema).max(40),
+  allowedSquares: z.array(z.string().regex(/^[a-h][1-8]$/)).max(20),
 });
 
 const puzzleCoachSchema = z.discriminatedUnion("kind", [
@@ -86,7 +91,12 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     windowMs: 60_000,
     store: BURST_BUCKETS,
   });
-  if (!burst.allowed) {
+  // The AI service has a cost, so guests get a smaller share of it.
+  const daily = rateLimiter.check(
+    rateKey,
+    session?.user?.id ? ROUTE_LIMITS.puzzleCoachUser : ROUTE_LIMITS.puzzleCoachGuest,
+  );
+  if (!burst.allowed || !daily.allowed) {
     return NextResponse.json(fallback, { status: 200 });
   }
 

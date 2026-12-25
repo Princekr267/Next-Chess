@@ -99,7 +99,8 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 5.5rem 24px 3.25rem;
+  /* Clears the floating nav, which ends about 75px down */
+  padding: clamp(6.5rem, 14svh, 7.5rem) 24px 3.25rem;
   pointer-events: none;
 }
 
@@ -320,7 +321,7 @@
 }
 
 @media (max-width: 900px) {
-  .spatial-overlay { padding: 5rem 16px 3rem; }
+  .spatial-overlay { padding: clamp(6.5rem, 14svh, 7.5rem) 16px 3rem; }
   .spatial-dots { right: 2px; }
   /* Twelve tracks with 40px gaps need 440px on their own, wider than a phone. */
   .spatial-board-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; }

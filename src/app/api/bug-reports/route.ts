@@ -4,6 +4,7 @@ import {
   getClientIp,
   ipHash,
   jsonError,
+  readBodyCapped,
   requireSameOrigin,
   withApiHandler,
 } from "@/lib/api-guard";
@@ -53,9 +54,13 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     return jsonError(415, "Content-Type must be multipart/form-data");
   }
 
+  const body = await readBodyCapped(req, MAX_REPORT_REQUEST_BYTES);
+  if (!body.ok) return body.response;
   let formData: FormData;
   try {
-    formData = await req.formData();
+    formData = await new Response(body.bytes, {
+      headers: { "content-type": req.headers.get("content-type") ?? "" },
+    }).formData();
   } catch {
     return jsonError(400, "Invalid multipart form data");
   }

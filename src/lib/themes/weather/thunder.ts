@@ -1,4 +1,4 @@
-import { THUNDER_DELAY_MS } from "./thunder-events";
+import type { StormThunder } from "./storm";
 
 /**
  * Thunder timing, guard rules and light curve. Pure apart from the timer held
@@ -17,7 +17,7 @@ export const THUNDER = {
   decayMs: 900,
   secondPulseAfterMs: 250,
   maxPeak: 0.28,
-  /** Quieter light while a board is on the page. */
+  /** Quieter light on the game route. */
   maxGamePeak: 0.08,
   maxPulses: 2,
 } as const;
@@ -48,14 +48,15 @@ export function thunderBlockedMs(sinceStartMs: number, sinceMomentMs: number): n
   );
 }
 
-export function planThunder(rand: () => number, playing: boolean): ThunderPlan {
-  const max = playing ? THUNDER.maxGamePeak : THUNDER.maxPeak;
-  const near = rand();
+/** `distance` below 1 favours near strikes; the light cap never changes. */
+export function planThunder(rand: () => number, gameRoute: boolean, distance = 1): ThunderPlan {
+  const max = gameRoute ? THUNDER.maxGamePeak : THUNDER.maxPeak;
+  const near = Math.pow(rand(), distance);
   const peak = max * lerp(0.6, 1, near);
   const pulses = [{ atMs: 0, peak }];
   if (rand() < 0.45) pulses.push({ atMs: THUNDER.secondPulseAfterMs, peak: peak * 0.55 });
   // Light first, then sound: closer (brighter) strikes are heard sooner.
-  return { peak, pulses, soundDelayMs: Math.round(lerp(THUNDER_DELAY_MS[1], THUNDER_DELAY_MS[0], near)) };
+  return { peak, pulses, soundDelayMs: Math.round(lerp(2000, 300, near)) };
 }
 
 export function swellDurationMs(plan: ThunderPlan): number {
@@ -88,59 +89,31 @@ export function swellKeyframes(plan: ThunderPlan): Array<{ opacity: number; offs
   }));
 }
 
-/** How long the bolt itself glows after its last pulse begins. */
-const BOLT_TAIL_MS = 720;
-/** The faint leader feels its way down before the strike lights it up. */
-export const BOLT_LEADER_MS = 70;
-
-export function boltDurationMs(plan: ThunderPlan): number {
-  return plan.pulses[plan.pulses.length - 1].atMs + BOLT_LEADER_MS + BOLT_TAIL_MS;
-}
-
-/** Bolt brightness (0..1) at `tMs`: faint leader, sudden strike, then an afterglow for each pulse. */
-export function boltLevel(plan: ThunderPlan, tMs: number): number {
-  if (tMs <= 0 || tMs >= boltDurationMs(plan)) return 0;
-  let level = 0;
-  for (const { atMs, peak } of plan.pulses) {
-    const t = tMs - atMs - BOLT_LEADER_MS;
-    const top = peak / plan.peak;
-    if (t < 0) {
-      if (atMs === 0) level = Math.max(level, 0.28 * (tMs / BOLT_LEADER_MS));
-    } else {
-      const rise = Math.min(1, 0.28 + t / 28);
-      const glow = 0.72 * Math.exp(-Math.max(0, t - 60) / 90) + 0.28 * (1 - t / BOLT_TAIL_MS);
-      level = Math.max(level, Math.sqrt(top) * Math.min(rise, glow));
-    }
-  }
-  return Math.max(0, Math.min(1, level));
-}
-
-export function boltKeyframes(plan: ThunderPlan): Array<{ opacity: number; offset: number }> {
-  const total = boltDurationMs(plan);
-  const steps = Math.ceil(total / 14);
-  return Array.from({ length: steps + 1 }, (_, i) => ({ opacity: boltLevel(plan, (i / steps) * total), offset: i / steps }));
-}
-
 export interface ThunderSchedulerOptions {
   rand: () => number;
   now: () => number;
-  isPlaying: () => boolean;
+  isGameRoute: () => boolean;
+  /** The current storm; `null` means no thunder for now. */
+  storm: () => StormThunder | null;
   visible: boolean;
   onThunder: (plan: ThunderPlan) => void;
 }
 
 export interface ThunderScheduler {
   noteMoment: () => void;
+  /** The rain changed: start a fresh, shorter wait at the new pace. */
+  stormChanged: () => void;
   setVisible: (visible: boolean) => void;
   dispose: () => void;
 }
 
 export function createThunderScheduler(options: ThunderSchedulerOptions): ThunderScheduler {
-  const { rand, now, isPlaying, onThunder } = options;
+  const { rand, now, isGameRoute, storm, onThunder } = options;
   const startedAt = now();
   let lastMomentAt = -Infinity;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  let visible = options.visible;
 
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
@@ -150,29 +123,39 @@ export function createThunderScheduler(options: ThunderSchedulerOptions): Thunde
     clear();
     timer = setTimeout(fire, delayMs);
   };
+  const armGap = (gapMs: number) => {
+    const thunder = storm();
+    if (thunder && visible) arm(gapMs * thunder.gap);
+    else clear();
+  };
   function fire() {
     timer = null;
+    const thunder = storm();
+    if (!thunder) return;
     const at = now();
     const blocked = thunderBlockedMs(at - startedAt, at - lastMomentAt);
     if (blocked > 0) {
       arm(blocked + 500 + rand() * 4000);
       return;
     }
-    onThunder(planThunder(rand, isPlaying()));
-    arm(nextThunderGap(rand()));
+    onThunder(planThunder(rand, isGameRoute(), thunder.distance));
+    armGap(nextThunderGap(rand()));
   }
 
-  if (options.visible) arm(firstThunderGap(rand()));
+  armGap(firstThunderGap(rand()));
 
   return {
     noteMoment: () => {
       lastMomentAt = now();
     },
     // A returning tab waits a full gap, so thunder never greets the user.
-    setVisible: (visible) => {
+    setVisible: (next) => {
       if (disposed) return;
-      clear();
-      if (visible) arm(nextThunderGap(rand()));
+      visible = next;
+      armGap(nextThunderGap(rand()));
+    },
+    stormChanged: () => {
+      if (!disposed) armGap(firstThunderGap(rand()));
     },
     dispose: () => {
       disposed = true;

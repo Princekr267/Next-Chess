@@ -27,15 +27,13 @@ export function ReadOnlyRulesSheet({
 }: ReadOnlyRulesSheetProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  if (!isOpen) return null;
-
   return (
     <OverlayDialog
       isOpen={isOpen}
       onClose={onClose}
       ariaLabelledBy="readonly-rules-title"
       initialFocusRef={closeBtnRef}
-      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4 clay-fade-in motion-reduce:animate-none"
+      layoutClassName="open:flex items-end sm:items-center justify-center bg-[var(--surface-backdrop)] p-0 sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}

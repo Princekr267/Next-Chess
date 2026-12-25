@@ -1,0 +1,100 @@
+/* ==========================================================================
+   MOTION: how things arrive, leave and change, in one place.
+   Everything moves on transform and opacity, plays once, and lives inside the
+   two guards below: the system setting and the site's own switches.
+   Scripted parts: usePanelSwap (Play tabs), theme-reveal, OverlayPortal, toast.
+   ========================================================================== */
+:root {
+  --move-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A soft landing with a trace of weight, no bounce */
+  --move-settle: linear(0, 0.21 9%, 0.56 22%, 0.8 34%, 0.935 47%, 0.995 62%, 1.006 74%, 1);
+}
+
+/* The season spreads as a circle; the page under it holds still. */
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-theme-reveal]::view-transition-old(root) { z-index: 0; }
+:root[data-theme-reveal]::view-transition-new(root) { z-index: 1; }
+
+/* Play tabs: the console clips only while it changes height */
+.play-console { position: relative; }
+.play-console[data-swapping="true"] { overflow: clip; }
+.play-console-body, .play-console-ghost > * { display: flex; flex-direction: column; gap: inherit; }
+.play-console-body { flex: 1; }
+.play-console-ghost { position: absolute; inset: 0; padding: inherit; gap: inherit; pointer-events: none; }
+.play-console-ghost:empty { display: none; }
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+}
+@keyframes sheetIn {
+  from { transform: translate3d(0, 40%, 0); opacity: 0; }
+}
+@keyframes panelIn {
+  from { opacity: 0; transform: perspective(1100px) translate3d(0, 26px, 0) rotateX(5deg) scale(0.965); }
+}
+@keyframes veilIn {
+  from { background-color: transparent; }
+}
+@keyframes veilOut {
+  to { background-color: transparent; }
+}
+@keyframes panelOut {
+  to { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.975); }
+}
+@keyframes barGrow {
+  from { transform: scaleY(0.12); opacity: 0; }
+}
+@keyframes lineDraw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes unfoldIn {
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+@keyframes navLinkIn {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"], [data-reduce-effects="true"]) {
+    /* Pages: sections arrive in reading order */
+    .rise-in { animation: riseIn 520ms var(--move-settle) var(--rise, 0ms) backwards; }
+    .rise-cascade > * { animation: riseIn 520ms var(--move-settle) backwards; }
+    .rise-cascade > :nth-child(2) { animation-delay: 55ms; }
+    .rise-cascade > :nth-child(3) { animation-delay: 110ms; }
+    .rise-cascade > :nth-child(4) { animation-delay: 165ms; }
+    .rise-cascade > :nth-child(5) { animation-delay: 220ms; }
+    .rise-cascade > :nth-child(n + 6) { animation-delay: 275ms; }
+
+    /* Dialogs: a card settles in; on a phone the sheet comes up from the edge */
+    .overlay-dialog[open] { animation: veilIn 240ms ease-out; }
+    .overlay-dialog[open] > * { animation: panelIn 420ms var(--move-settle); }
+    .overlay-dialog[data-closing] { animation: veilOut 180ms ease-in forwards; }
+    .overlay-dialog[data-closing] > * { animation: panelOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+    @media (max-width: 639px) {
+      .overlay-dialog[open]:not([data-closing]) > * { animation: sheetIn 420ms var(--move-out); }
+    }
+
+    /* The strength meter rises bar by bar */
+    .play-meter-bar { transform-origin: 50% 100%; animation: barGrow 560ms var(--move-settle) calc(140ms + var(--bar, 0) * 50ms) backwards; }
+
+    /* Rating history is drawn, then its points land */
+    .rating-chart .hearth-rating-line { stroke-dasharray: 1; animation: lineDraw 1100ms cubic-bezier(0.5, 0, 0.15, 1) 120ms backwards; }
+    .rating-chart .rating-area { animation: veilArea 600ms ease-out 800ms backwards; }
+
+    /* Rules open like a drawer where the browser can animate to auto height */
+    .unfold { animation: unfoldIn 320ms var(--move-out); }
+    @supports (interpolate-size: allow-keywords) {
+      .unfold { interpolate-size: allow-keywords; height: auto; overflow: clip; transition: height 360ms var(--move-out); }
+      @starting-style { .unfold { height: 0; } }
+    }
+
+    /* Phone menu: links follow the bar as it opens */
+    .nav-cascade[data-open="true"] > * { animation: navLinkIn 340ms var(--move-out) backwards; }
+    .nav-cascade[data-open="true"] > :nth-child(2) { animation-delay: 40ms; }
+    .nav-cascade[data-open="true"] > :nth-child(3) { animation-delay: 80ms; }
+    .nav-cascade[data-open="true"] > :nth-child(4) { animation-delay: 120ms; }
+    .nav-cascade[data-open="true"] > :nth-child(n + 5) { animation-delay: 160ms; }
+  }
+}
+@keyframes veilArea { from { opacity: 0; } }

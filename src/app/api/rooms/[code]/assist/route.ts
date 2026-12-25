@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
 import { resolveActiveTurnFromRoom } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
@@ -31,6 +32,11 @@ export const POST = withApiHandler(
 
     if (!session) {
       return jsonError(401, "Not authenticated");
+    }
+
+    const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsAction);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec);
     }
 
     const parsed = await readJson(req, assistSchema);

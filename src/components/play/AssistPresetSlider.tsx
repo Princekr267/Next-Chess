@@ -125,7 +125,7 @@ export function AssistPresetSlider({
       </p>
 
       {isCustom && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 play-well-enter">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 unfold">
           <QuotaStepper
             label="Hints"
             quota={settings.hints}

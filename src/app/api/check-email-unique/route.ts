@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { getClientIp } from "@/lib/api-guard";
 import { isValidEmail } from "@/lib/email";
-import { checkFixedWindowRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
 
 const emailCheckStore = new Map<string, { count: number; resetAt: number }>();
 

@@ -318,13 +318,13 @@ export function Nav() {
         </div>
 
         <div
-          className={`grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-in-out ${
+          className={`grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"
           }`}
           inert={!isOpen || undefined}
         >
           <div className="overflow-hidden">
-            <div className="px-3 pb-3 pt-1 flex flex-col gap-1.5 border-t border-[var(--surface-panel-border)]">
+            <div data-open={isOpen ? "true" : "false"} className="nav-cascade px-3 pb-3 pt-1 flex flex-col gap-1.5 border-t border-[var(--surface-panel-border)]">
               {visibleNavLinks.map((link) => {
                 const Icon = link.Icon;
                 const active = isActive(link.href);
@@ -335,14 +335,9 @@ export function Nav() {
                     onClick={() => setIsOpen(false)}
                     className={`min-h-[44px] flex items-center gap-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-colors ${
                       active
-                        ? "text-[var(--ink-warm-accent)]"
+                        ? "drop-pill"
                         : "text-[var(--ink-light)] hover:bg-[var(--clay-bg-raised)]"
                     }`}
-                    style={
-                      active
-                        ? { background: "var(--slide-pill-nav-bg)" }
-                        : undefined
-                    }
                   >
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{link.label}</span>
