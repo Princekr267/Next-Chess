@@ -179,12 +179,12 @@ export const SPATIAL_THEME_PRESETS: Record<SpatialThemeId, SpatialThemePreset> =
       rippleColor: 0xf5e4b0,
     },
     cameraPositions: [
-      [-0.3, 5.2, 11.2],
+      [-0.28, 4.86, 10.35],
       [2.7, 3.1, 5.8],
       [-4.6, 2.35, 5.4],
     ],
     cameraTargets: [
-      [0, 0.52, 0],
+      [0, 0.6, 0],
       [0, 0.68, -0.1],
       [-0.1, 0.62, 0.12],
     ],

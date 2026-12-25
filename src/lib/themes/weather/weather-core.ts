@@ -253,11 +253,22 @@ export interface ParticleBuffer {
   depth: Uint8Array;
 }
 
+/** Uneven ground (a snowdrift), in viewport px. `profile` runs 0..1 of height. */
+export interface GroundSurface {
+  left: number;
+  width: number;
+  base: number;
+  height: number;
+  profile: Float32Array;
+}
+
 export interface WeatherEnv {
   width: number;
   groundY: number;
   /** False while the footer is offscreen: particles then fall away silently. */
   groundIsFooter: boolean;
+  /** When set, replaces the flat `groundY` line; `groundY` is then the viewport bottom. */
+  surface: GroundSurface | null;
   /** Board column kept clear of particles and forces (`x1 <= x0` = none). */
   clearX0: number;
   clearX1: number;
@@ -271,12 +282,28 @@ export function createEnv(field: ForceField): WeatherEnv {
     width: 0,
     groundY: 0,
     groundIsFooter: false,
+    surface: null,
     clearX0: 0,
     clearX1: 0,
     wind: 0,
     timeSec: 0,
     field,
   };
+}
+
+/** Linear read of a height profile at `u` in 0..1; clamped outside that range. */
+export function sampleProfile(profile: Float32Array, u: number): number {
+  const at = Math.max(0, Math.min(1, u)) * (profile.length - 1);
+  const i = Math.min(profile.length - 2, Math.floor(at));
+  return profile[i] + (profile[i + 1] - profile[i]) * (at - i);
+}
+
+/** Where a particle at `x` comes to rest. */
+export function groundYAt(env: WeatherEnv, x: number): number {
+  const s = env.surface;
+  if (!s) return env.groundY;
+  const h = sampleProfile(s.profile, (x - s.left) / s.width);
+  return Math.min(env.groundY, s.base - h * s.height);
 }
 
 /** Deterministic mulberry32 generator, so simulations are reproducible in tests. */
@@ -398,11 +425,14 @@ export function stepParticles(
     }
 
     const prevY = buf.y[i];
+    const prevGround = groundYAt(env, buf.x[i]);
     buf.x[i] += buf.vx[i] * dtSec;
     buf.y[i] = prevY + buf.vy[i] * dtSec;
 
-    if (buf.y[i] >= env.groundY) {
-      if (env.groundIsFooter && prevY < env.groundY && !isInClearColumn(buf.x[i], env)) {
+    const ground = groundYAt(env, buf.x[i]);
+    if (buf.y[i] >= ground) {
+      const solid = env.surface ? ground < env.groundY : env.groundIsFooter;
+      if (solid && prevY < prevGround && !isInClearColumn(buf.x[i], env)) {
         onLand(buf.x[i], depth);
       }
       respawn(buf, i, -30 * rand(), preset, env, rand);

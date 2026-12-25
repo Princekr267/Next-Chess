@@ -22,17 +22,17 @@
   --ft-plate-bottom: #b98f42;
 }
 
-/* Frost: black ice under a night sky */
+/* Frost: packed snow under a wind-sculpted drift */
 :root[data-theme="frost"] {
-  --ft-ground-top: #16262f;
-  --ft-ground-bottom: #0f1c25;
-  --ft-ink: #eff6fa;
-  --ft-muted: #bdd1de;
-  --ft-line: #6d8fa4;
-  --ft-edge: #8fb0c4;
-  --ft-control: #1d323f;
-  --ft-icon: #a9d2e7;
-  --ft-focus: #a9d2e7;
+  --ft-ground-top: #e6eff5;
+  --ft-ground-bottom: #c6d7e3;
+  --ft-ink: #13202a;
+  --ft-muted: #2f4555;
+  --ft-line: #4a687c;
+  --ft-edge: #ffffff; /* Lit ridge line: reads against the dark page above it */
+  --ft-control: #f4f9fc;
+  --ft-icon: #27506a;
+  --ft-focus: #1f5876;
 }
 
 /* Verdant: still, dark water */
@@ -126,7 +126,7 @@ footer.theme-footer {
   color: var(--ft-plate-muted);
 }
 
-/* Frost's lake is in themes/frost/frost-lake.css, and */
+/* Frost's snow is in themes/frost/frost-drift.css, and */
 /* Verdant's pond is in themes/verdant/verdant-pond.css. */
 
 /* ── Solstice: the last wave runs up the sand (themes/solstice/) ──────────── */

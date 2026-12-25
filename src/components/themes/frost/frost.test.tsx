@@ -1,25 +1,28 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { gustAt } from "@/lib/themes/frost/lake-runner";
-import { FrostLake } from "./FrostLake";
+import { gustAt } from "@/lib/themes/frost/snowfield-runner";
+import { FrostSnowdrift } from "./FrostSnowdrift";
 
-describe("FrostLake", () => {
-  it("is decorative, and tells the weather that snow ends on it", () => {
+describe("FrostSnowdrift", () => {
+  it("is decorative and exposes one surface for flakes to land on", () => {
     Object.defineProperty(navigator, "hardwareConcurrency", { value: 12, configurable: true });
-    const { container } = render(<FrostLake still={false} />);
-    const lake = screen.getByTestId("frost-lake");
-    expect(lake).toHaveAttribute("aria-hidden", "true");
-    expect(lake).toHaveAttribute("data-paused", "false");
-    expect(container.querySelectorAll("[data-ground-scene]")).toHaveLength(1);
+    const { container } = render(<FrostSnowdrift still={false} />);
+    const drift = screen.getByTestId("frost-snowdrift");
+    expect(drift).toHaveAttribute("aria-hidden", "true");
+    expect(drift).toHaveAttribute("data-paused", "false");
+    expect(container.querySelectorAll("[data-snow-surface]")).toHaveLength(1);
     expect(container.querySelector("image, img")).toBeNull();
   });
 
-  it("holds still when asked, and leaves nothing behind after 20 theme switches", () => {
-    const { unmount } = render(<FrostLake still />);
-    expect(screen.getByTestId("frost-lake")).toHaveAttribute("data-paused", "true");
-    unmount();
-    for (let i = 0; i < 20; i += 1) render(<FrostLake still={false} />).unmount();
-    expect(document.querySelector(".frost-lake")).toBeNull();
+  it("keeps the snow but holds it still when asked", () => {
+    const { container } = render(<FrostSnowdrift still />);
+    expect(screen.getByTestId("frost-snowdrift")).toHaveAttribute("data-paused", "true");
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+  });
+
+  it("leaves nothing behind after 20 theme switches", () => {
+    for (let i = 0; i < 20; i += 1) render(<FrostSnowdrift still={false} />).unmount();
+    expect(document.querySelector(".frost-drift")).toBeNull();
   });
 
   it("breathes: the wind has lulls and gusts, and never jumps", () => {
