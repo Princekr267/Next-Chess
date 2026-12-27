@@ -19,10 +19,10 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "chess.js": "^1.4.0",
     "drizzle-orm": "1.0.0-rc.6",
-    "lucide-react": "^1.95.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "next": "^16.5.3",
     "pusher": "^5.3.4",
@@ -53,7 +53,7 @@
     "jsdom": "^30.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
