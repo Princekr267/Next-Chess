@@ -86,9 +86,9 @@ Minimum `.env` needed to boot and use auth, match history, bots, local play, and
 ```env
 DATABASE_URL=postgresql://user:password@your-neon-host/dbname?sslmode=require
 BETTER_AUTH_SECRET=paste-your-generated-secret-here
-BETTER_AUTH_URL=
+BETTER_AUTH_URL=http://localhost:3000
 
-NEXT_PUBLIC_BETTER_AUTH_URL=
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
@@ -188,7 +188,7 @@ See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends &
 ```powershell
 # Build with public build-time vars (never pass server secrets as --build-arg)
 docker build `
-  --build-arg NEXT_PUBLIC_BETTER_AUTH_URL= `
+  --build-arg NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000 `
   --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 `
   -t next-chess:local .
 
