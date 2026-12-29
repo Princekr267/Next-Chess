@@ -264,6 +264,25 @@ describe("POST /api/bug-reports (R1)", () => {
     await expect(failRes.json()).resolves.toMatchObject({ retryable: true });
   });
 
+  it("sends one email to each developer, and succeeds if at least one arrives", async () => {
+    mockGetSession.mockResolvedValue({ user: { id: "u1" } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("DEVELOPER_EMAIL", "one@example.com, two@example.com,not-an-email, one@example.com");
+    const send = (title: string) =>
+      POST(makeMultipartReq({ category: "bug", title, description: `Testing ${title} delivery` }));
+
+    mockSendEmail.mockResolvedValue({ messageId: "m" });
+    expect((await send("Both arrive")).status).toBe(201);
+    expect(mockSendEmail.mock.calls.map(([mail]) => mail.to)).toEqual(["one@example.com", "two@example.com"]);
+
+    mockSendEmail.mockReset().mockRejectedValueOnce(new Error("bounced")).mockResolvedValueOnce({ messageId: "m" });
+    expect((await send("First fails")).status).toBe(201);
+    expect(mockSendEmail).toHaveBeenCalledTimes(2);
+
+    mockSendEmail.mockReset().mockRejectedValue(new Error("down"));
+    expect((await send("Both fail")).status).toBe(502);
+  });
+
   it("delivers signed-in report with server-named screenshot attachment and sets cooldown cookie", async () => {
     mockGetSession.mockResolvedValue({
       user: { id: "user-42", email: "secret-account@example.com" },

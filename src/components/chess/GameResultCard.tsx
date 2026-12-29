@@ -6,6 +6,12 @@ import { useTheme } from "@/components/themes/ThemeProvider";
 import { THEME_VOICES } from "@/lib/themes/voice";
 import { publishGameMoment } from "@/lib/themes/weather/thunder-events";
 import { OVERLAY_Z_CLASSES } from "@/lib/overlay";
+import type { UnratedReason } from "@/lib/online-room-rules";
+
+const UNRATED_NOTES: Record<UnratedReason, string> = {
+  unverified: "Ratings count once both players have verified their email.",
+  too_short: "The game ended before both players had moved.",
+};
 
 interface GameResultCardProps {
   result: "win" | "loss" | "draw" | null;
@@ -19,6 +25,7 @@ interface GameResultCardProps {
   ratingChange?: { before: number; after: number } | null;
   isAssisted?: boolean;
   isUnrated?: boolean;
+  unratedReason?: UnratedReason | null;
   className?: string;
   isOverlay?: boolean;
 }
@@ -34,10 +41,12 @@ export function GameResultCard({
   onExit,
   ratingChange = null,
   isAssisted = false,
-  isUnrated = false,
+  isUnrated: unratedRules = false,
+  unratedReason = null,
   className = "",
   isOverlay = false,
 }: GameResultCardProps) {
+  const isUnrated = unratedRules || unratedReason !== null;
   const { isMounted, isActive } = useFestiveState();
   const { isMounted: themeMounted, themeId } = useTheme();
   const activeThemeId = themeMounted ? themeId : "classic";
@@ -98,6 +107,9 @@ export function GameResultCard({
           </div>
         )}
         {reason && <p className="text-xs font-bold text-amber-900/80 mb-2">{reason}</p>}
+        {unratedReason && (
+          <p className="text-xs font-medium text-gray-600 mb-2">{UNRATED_NOTES[unratedReason]}</p>
+        )}
         {!session && (
           <p className="text-xs font-medium text-gray-600 mb-2">
             Sign in to save match results to your history.
@@ -198,6 +210,9 @@ export function GameResultCard({
         </div>
       )}
       {reason && <p className="text-xs font-bold text-amber-900/80 mt-0.5">{reason}</p>}
+      {unratedReason && (
+        <p className="text-xs font-medium text-gray-600 mt-1">{UNRATED_NOTES[unratedReason]}</p>
+      )}
       {!session && (
         <p className="text-xs font-medium text-gray-600 mt-1">
           Sign in to save match results to your history.

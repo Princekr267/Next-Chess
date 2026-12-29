@@ -11,7 +11,7 @@ import {
   formatTimeControlLabel,
 } from "@/lib/friends";
 import { checkUserOnline, triggerUserEventSafe } from "@/lib/friends-server";
-import { isRoomUnrated, parseOnlineMatchRules } from "@/lib/online-room-rules";
+import { isRoomUnrated, MIN_TIME_CONTROL_SEC, parseOnlineMatchRules } from "@/lib/online-room-rules";
 import { cleanupStaleWaitingRooms, createRoom } from "@/lib/room-server";
 import { roomCodeSchema } from "@/lib/schemas/common";
 import {
@@ -43,6 +43,10 @@ const challengeNewRoomSchema = z
   .refine((d) => !(d.timeControl === 0 && d.increment !== 0), {
     message: "Casual games cannot have an increment",
     path: ["increment"],
+  })
+  .refine((d) => d.timeControl === 0 || d.timeControl >= MIN_TIME_CONTROL_SEC, {
+    message: "Choose at least 1 minute",
+    path: ["timeControl"],
   });
 
 const createChallengeSchema = z.union([
@@ -136,6 +140,7 @@ export const GET = withApiHandler(async (req: NextRequest) => {
       ? isRoomUnrated({
           hintsLimit: room.hintsLimit,
           takebackLimit: room.takebackLimit,
+          timeControl: room.timeControl,
         })
       : false;
 
@@ -323,6 +328,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const isUnrated = isRoomUnrated({
     hintsLimit: txResult.room.hintsLimit,
     takebackLimit: txResult.room.takebackLimit,
+    timeControl: txResult.room.timeControl,
   });
 
   await triggerUserEventSafe(targetUserId, "challenge-received", {

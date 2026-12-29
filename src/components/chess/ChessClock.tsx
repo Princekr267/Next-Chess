@@ -59,7 +59,15 @@ export function ChessClock({
 
   // Tick the clock when active
   useEffect(() => {
-    if (!isActive || isExpired) return;
+    if (!isActive) return;
+    if (isExpired) {
+      // Already at zero when the page opened, so no tick will report it.
+      if (!timedOutRef.current) {
+        timedOutRef.current = true;
+        onTimeout?.();
+      }
+      return;
+    }
 
     lastTickRef.current = Date.now();
 
@@ -138,7 +146,8 @@ export function useChessClocks(
   const [whiteMs, setWhiteMs] = useState(initialWhiteMs ?? 0);
   const [blackMs, setBlackMs] = useState(initialBlackMs ?? 0);
   const [activeClock, setActiveClock] = useState<"white" | "black" | null>(null);
-  const isTimed = initialWhiteMs !== null && initialWhiteMs > 0;
+  // Zero is a clock that ran out, not a game without one.
+  const isTimed = initialWhiteMs !== null;
 
   const syncClocks = useCallback(
     (wMs: number, bMs: number, active: "white" | "black" | null) => {

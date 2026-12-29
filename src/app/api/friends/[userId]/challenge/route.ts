@@ -14,6 +14,7 @@ import { isRoomUnrated } from "@/lib/online-room-rules";
 import {
   checkChallengePairRateLimit,
   checkFriendWriteRateLimit,
+  checkUserOnline,
   triggerUserEventSafe,
 } from "@/lib/friends-server";
 import { roomCodeSchema } from "@/lib/schemas/common";
@@ -111,20 +112,26 @@ export const POST = withApiHandler(
   const isUnrated = isRoomUnrated({
     hintsLimit: room.hintsLimit,
     takebackLimit: room.takebackLimit,
+    timeControl: room.timeControl,
   });
 
-  await triggerUserEventSafe(targetUserId, "challenge", {
-    fromUserId: session.user.id,
-    fromName: session.user.name,
-    roomCode: room.code,
-    timeLabel,
-    isUnrated,
-    expiresAt,
-  });
+  // An invite only reaches someone who has the site open, so say when it did not.
+  const [presence, sent] = await Promise.all([
+    checkUserOnline(targetUserId),
+    triggerUserEventSafe(targetUserId, "challenge", {
+      fromUserId: session.user.id,
+      fromName: session.user.name,
+      roomCode: room.code,
+      timeLabel,
+      isUnrated,
+      expiresAt,
+    }),
+  ]);
 
   return NextResponse.json({
     ok: true,
     roomCode: room.code,
     expiresAt,
+    delivered: sent && presence !== "offline",
   });
 });

@@ -8,6 +8,7 @@ import {
   isValidEmail,
   sendEmail,
 } from "./email";
+import { plainName } from "./plain-name";
 
 describe("email helpers", () => {
   it("validates email addresses", () => {
@@ -188,5 +189,16 @@ describe("sendEmail", () => {
     expect(built.html).toContain("&lt;script&gt;");
     expect(built.html).not.toContain("U".repeat(301));
     expect(built.text).toContain("NC-A2B3C4");
+  });
+});
+
+describe("plainName", () => {
+  it("leaves nothing a mail app would turn into a link", () => {
+    expect(plainName("Win at free-prize.example.com")).toBe("Win at free-prize example com");
+    expect(plainName("https://evil.test/x")).toBe("evil test x");
+    expect(plainName("a@b.co\nBcc")).toBe("a b co Bcc");
+  });
+  it("leaves ordinary names alone", () => {
+    for (const name of ["Prince Kumar", "José-María", "Dr. Who", "O'Neil Jr."]) expect(plainName(name)).toBe(name);
   });
 });

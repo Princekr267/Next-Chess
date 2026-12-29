@@ -233,10 +233,10 @@ export function buildCoachMessages(facts: CoachFacts): {
     "4. Output VALID JSON ONLY matching this exact structure:",
     `{"summary":"string (max ${COACH_SCHEMA_LIMITS.summaryMaxChars} chars)","strengths":["up to ${COACH_SCHEMA_LIMITS.maxStrengths} items, each max ${COACH_SCHEMA_LIMITS.strengthMaxChars} chars"],"focusArea":"string (max ${COACH_SCHEMA_LIMITS.focusAreaMaxChars} chars)","moments":[{"ply":number,"explanation":"string (max ${COACH_SCHEMA_LIMITS.momentMaxChars} chars)"}]}`,
     "5. Each moment.ply MUST come from facts.criticalMoments.",
+    `6. You are coaching the ${facts.playerColor} player. Call them "you". strengths are things THEY did well, never their opponent; use an empty list if there are none.`,
+    "7. Never mention ply numbers, percentages with decimals, or the names of these JSON fields.",
   ].join("\n");
 
-  // Strip helper validator lists from serialized facts payload sent to LLM or keep concise;
-  // keeping allowedSanMoves brief isn't needed unless helpful — let's include concise facts only!
   const promptFacts = {
     level: facts.level,
     playerColor: facts.playerColor,
@@ -249,6 +249,7 @@ export function buildCoachMessages(facts: CoachFacts): {
     counts: facts.counts,
     phaseAccuracy: facts.phaseAccuracy,
     criticalMoments: facts.criticalMoments,
+    allowedSanMoves: facts.allowedSanMoves,
   };
 
   return {

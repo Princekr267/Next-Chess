@@ -5,7 +5,7 @@ import { gameRooms } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { STALE_WAITING_ROOM_TTL_MS } from "@/lib/room-server";
 
 /**
@@ -103,16 +103,11 @@ export const POST = withApiHandler(
   }
 
   // Notify the host that the guest joined via Pusher (non-fatal)
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "player-joined", {
-      guestUserId: session.user.id,
-      guestName: session.user.name,
-      hostColor: resolvedHostColor,
-    });
-  } catch (err) {
-    console.error("[rooms/join] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "player-joined", {
+    guestUserId: session.user.id,
+    guestName: session.user.name,
+    hostColor: resolvedHostColor,
+  });
 
   const guestColor = resolvedHostColor === "white" ? "black" : "white";
 

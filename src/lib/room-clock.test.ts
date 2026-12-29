@@ -153,3 +153,31 @@ describe("validateFinishOutcome", () => {
     expect(acceptedOffer).toEqual({ valid: true });
   });
 });
+
+describe("timeout endings", () => {
+  const NOW = 2_000_000;
+  const claim = (room: Partial<typeof BASE_ROOM>, result: "white" | "black") =>
+    validateFinishOutcome({
+      room: { ...BASE_ROOM, pgn: "", lastMoveAt: new Date(NOW), ...room },
+      result,
+      reason: "timeout",
+      nowMs: NOW,
+    });
+
+  it("does not end a game while time is left, and says how much", () => {
+    expect(claim({ whiteTimeMs: 2_400 }, "black")).toMatchObject({ valid: false, retryAfterMs: 2_400 });
+    expect(claim({ whiteTimeMs: 0 }, "black")).toEqual({ valid: true });
+  });
+
+  it("is a draw when the side with time left has only a king", () => {
+    expect(
+      claim({ currentFen: "7k/5q2/8/8/8/8/8/K7 b - - 0 1", blackTimeMs: 0 }, "white"),
+    ).toEqual({ valid: true, result: "draw", reason: "insufficient_material" });
+  });
+
+  it("keeps the ending already on the board", () => {
+    expect(
+      claim({ currentFen: "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", blackTimeMs: 0 }, "white"),
+    ).toMatchObject({ valid: true, result: "draw" });
+  });
+});

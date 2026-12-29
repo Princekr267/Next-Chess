@@ -4,9 +4,8 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import { getClientIp } from "@/lib/api-guard";
 import { isValidEmail } from "@/lib/email";
-import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
-
-const emailCheckStore = new Map<string, { count: number; resetAt: number }>();
+import { ROUTE_LIMITS } from "@/lib/limits";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 
 /**
  * GET /api/check-email-unique?email=...
@@ -14,11 +13,7 @@ const emailCheckStore = new Map<string, { count: number; resetAt: number }>();
  */
 export async function GET(req: NextRequest) {
   const clientIp = getClientIp(req.headers);
-  const rateLimit = checkFixedWindowRateLimit(`check-email:${clientIp}`, {
-    limit: 30,
-    windowMs: 60_000,
-    store: emailCheckStore,
-  });
+  const rateLimit = await checkSharedRateLimit(clientIp, ROUTE_LIMITS.emailCheck);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       {

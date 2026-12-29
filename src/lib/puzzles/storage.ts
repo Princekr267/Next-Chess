@@ -197,6 +197,15 @@ export function applyPuzzleProgressToState(
     params.cleanSolve,
   );
 
+  // Replaying a solved puzzle is practice: the answer is known, so it earns nothing.
+  if (wasSolved) {
+    return {
+      ...prev,
+      themeStats: nextThemeStats,
+      progressById: { ...prev.progressById, [params.puzzleId]: nextRecord },
+    };
+  }
+
   if (params.mode === "independent") {
     const nextIndStreak =
       params.status === "solved" && params.cleanSolve

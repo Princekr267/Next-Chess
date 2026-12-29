@@ -22,7 +22,8 @@ import {
   sendEmail,
   type EmailAttachment,
 } from "@/lib/email";
-import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
+import { rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
   bugReportPayloadSchema,
   MAX_REPORT_REQUEST_BYTES,
@@ -32,6 +33,14 @@ import {
 } from "@/lib/schemas/bug-report";
 
 export const runtime = "nodejs";
+
+const MAX_RECIPIENTS = 5;
+
+/** Addresses in DEVELOPER_EMAIL, separated by commas. Bad and repeated ones are dropped. */
+function parseRecipients(raw: string | undefined): string[] {
+  const all = (raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(isValidEmail);
+  return [...new Set(all)].slice(0, MAX_RECIPIENTS);
+}
 
 /**
  * POST /api/bug-reports — sends a user bug report or idea directly to DEVELOPER_EMAIL
@@ -111,16 +120,16 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const clientIpKey = process.env.BETTER_AUTH_SECRET ? ipHash(clientIp) : clientIp;
 
   if (session?.user?.id) {
-    const userRl = rateLimiter.check(session.user.id, ROUTE_LIMITS.bugReportAuthUser);
+    const userRl = await checkSharedRateLimit(session.user.id, ROUTE_LIMITS.bugReportAuthUser);
     if (!userRl.allowed) {
       return rateLimitResponse(userRl.retryAfterSec);
     }
-    const ipRl = rateLimiter.check(clientIpKey, ROUTE_LIMITS.bugReportAuthIp);
+    const ipRl = await checkSharedRateLimit(clientIpKey, ROUTE_LIMITS.bugReportAuthIp);
     if (!ipRl.allowed) {
       return rateLimitResponse(ipRl.retryAfterSec);
     }
   } else {
-    const guestRl = rateLimiter.check(clientIpKey, ROUTE_LIMITS.bugReportGuestIp);
+    const guestRl = await checkSharedRateLimit(clientIpKey, ROUTE_LIMITS.bugReportGuestIp);
     if (!guestRl.allowed) {
       return rateLimitResponse(guestRl.retryAfterSec);
     }
@@ -168,8 +177,8 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     return jsonError(409, "This report was already submitted recently.");
   }
 
-  const developerEmail = process.env.DEVELOPER_EMAIL?.trim();
-  if (!developerEmail || !isValidEmail(developerEmail)) {
+  const recipients = parseRecipients(process.env.DEVELOPER_EMAIL);
+  if (recipients.length === 0) {
     return jsonError(503, "Bug reporting is temporarily unavailable.", { retryable: true });
   }
 
@@ -190,18 +199,29 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     screenshotCount: attachments.length,
   });
 
-  try {
-    await sendEmail({
-      to: developerEmail,
-      subject,
-      html,
-      text,
-      replyTo: payload.contactEmail,
-      attachments,
-    });
-  } catch (err) {
-    // Log only non-PII status/ref, never report content
-    console.error(`[bug-reports] Delivery failed for ${ref}:`, err instanceof Error ? err.message : "unknown");
+  // One email each, in turn, so nobody sees another developer's address. Once
+  // any of them has it the report counts as sent: a retry would send it twice.
+  let delivered = 0;
+  for (const [i, to] of recipients.entries()) {
+    try {
+      await sendEmail({
+        to,
+        subject,
+        html,
+        text,
+        replyTo: payload.contactEmail,
+        attachments,
+      });
+      delivered += 1;
+    } catch (err) {
+      // Log only non-PII status/ref, never report content or the address
+      console.error(
+        `[bug-reports] Delivery of ${ref} to recipient ${i + 1} failed:`,
+        err instanceof Error ? err.message : "unknown",
+      );
+    }
+  }
+  if (delivered === 0) {
     return jsonError(
       502,
       "Could not deliver your report right now. Please retry or copy your report.",

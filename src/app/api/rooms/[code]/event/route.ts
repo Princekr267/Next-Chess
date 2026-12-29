@@ -6,7 +6,7 @@ import { gameRooms } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { resolveParticipantColor } from "@/lib/room-server";
 
 const eventSchema = z.strictObject({
@@ -78,15 +78,10 @@ export const POST = withApiHandler(
       return NextResponse.json({ error: "Game state changed" }, { status: 409 });
     }
 
-    try {
-      const pusher = getPusherServer();
-      await pusher.trigger(`presence-room-${upperCode}`, "draw-offer", {
-        fromColor: participant.color,
-        fromName: session.user.name,
-      });
-    } catch (err) {
-      console.error("[rooms/event] Pusher trigger failed (non-fatal):", err);
-    }
+    await broadcast(`presence-room-${upperCode}`, "draw-offer", {
+      fromColor: participant.color,
+      fromName: session.user.name,
+    });
 
     return NextResponse.json({ ok: true });
   }
@@ -126,16 +121,11 @@ export const POST = withApiHandler(
     })
     .where(and(eq(gameRooms.code, upperCode), eq(gameRooms.status, "in_progress")));
 
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "draw-response", {
-      accepted: false,
-      fromColor: participant.color,
-      fromName: session.user.name,
-    });
-  } catch (err) {
-    console.error("[rooms/event] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "draw-response", {
+    accepted: false,
+    fromColor: participant.color,
+    fromName: session.user.name,
+  });
 
   return NextResponse.json({ ok: true, accepted: false });
 });

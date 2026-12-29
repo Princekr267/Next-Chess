@@ -98,6 +98,7 @@ export const GET = withApiHandler(
       isUnrated: isRoomUnrated({
         hintsLimit: room.hintsLimit,
         takebackLimit: room.takebackLimit,
+        timeControl: room.timeControl,
       }),
     },
     viewerRole,

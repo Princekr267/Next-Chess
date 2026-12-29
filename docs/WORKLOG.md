@@ -813,3 +813,69 @@ P9's `SolsticeBackdrop` was reverted in `1662cc3`, so this works in the current 
 ### Tests changed on purpose
 - `snow-drift.test.ts` is back. Its SVG path case now checks that the painted crests match where flakes land.
 - `frost.test.tsx` covers the snow instead of the lake; `snow-wind.test.ts` moved back into `snow-drift.test.ts`.
+
+## 2026-12-26 — Faster friend games (`integration/themes`)
+
+### Found
+- The deployed server ran in Washington while the database is in Singapore, so every query crossed the world.
+- The deployed `NEXT_PUBLIC_PUSHER_KEY` is not a Pusher key. Pusher rejects it, so the live site polled for moves and never received friend invites. This is a Vercel setting, not code.
+
+### Changed
+- `vercel.json` runs the server in Singapore.
+- Resigning, accepting a draw, checkmate and drawn positions show their result at once and save behind it. A timeout still waits for the server's clock. If saving fails, the result is taken back.
+- `broadcast.ts`: replies no longer wait for Pusher.
+- A poll can no longer undo a draw offer or answer that is still being sent.
+- A friend invite says when the friend is not online, instead of always claiming it was sent.
+
+### Also changed
+- Coach: `openai/gpt-oss` models get room to think and must answer in an exact JSON shape. The prompt now lists the allowed moves and speaks to the player. A failed try offers "Explain my game" again, not "Regenerate".
+- Problem reports go to every address in `DEVELOPER_EMAIL` (comma separated), one email each.
+
+## 2026-12-26 — Smoother hero scroll, same picture (`integration/themes`)
+
+The page's own code was nearly idle; built-in graphics (Intel UHD, 1080p at 125%) could not keep up with the hero.
+
+- **Frame gate** (`src/lib/themes/frame-gate.ts`): a new 3D frame starts only once the last one is finished. Unfinished frames used to pile up and stall the whole page for 50 to 90 ms.
+- **Chess set** (`piece-batches.ts`): pieces of one kind are drawn together (about 210 draws per frame, now 50), without triangles too small to see. Both 3D scenes share it.
+- **Shadows**: updated every frame instead of every second one, which made frames alternate between fast and slow. The map is cropped to the board at the same detail, and the lowest slab, whose shadow nothing shows, casts none.
+- **Shaders** are built before the first frame. The landing ring's used to be built mid-scroll, and the slow-device fallback rebuilt them all by dropping shadows; it now only lowers sharpness.
+- **Frost**: the three growing icicles are separate pictures. Before, each scroll step redrew the whole 2,560 px eave and its shadow. The corner frost fades in 24 eased steps, and its masked layer is 200 px tall instead of full screen.
+- **Hearth**: the flickering glow layer covers only the glow. **Solstice**: the dunes move in 2 px eased steps. The hero gradient repaints in 16 steps instead of 60.
+- Tried and dropped: a second backdrop layer that crossfades (blending it every frame cost more than it saved), and letting two unfinished frames wait (the stalls came back).
+- Tests: `piece-batches.test.ts` covers merging, moving one piece, outline simplification and the gate.
+- Not tested: a real phone, Firefox, Safari. Frame rates vary with how warm the graphics chip is, so compare old and new side by side.
+
+## 2026-12-29 — Security review fixes, lantern you can swing (`integration/themes`)
+
+**Outside the code:** commit `92414b3` published a database password, `BETTER_AUTH_SECRET` and a Pusher secret on the public repository. They must be replaced; removing the commit is not enough.
+
+### Games
+- A timed game can no longer be declared abandoned; the clock decides. Before, a losing player could call it off while the opponent was thinking.
+- A win on time needs the clock at zero (it was accepted 2.5 s early). If a browser claims too soon, the server says how long is left and the browser asks again.
+- Time running out against a lone king is a draw. A stalemate or mate already on the board stands.
+- A finish request is refused if a move changed the position meanwhile (not for resigning).
+- The shortest clock is 1 minute on the server too.
+- Reloading a timed game on Black's turn ran White's clock on screen. Fixed.
+
+### Ratings and saved games
+- **Changed rule:** friend duels without a clock are unrated, because a losing player could stop moving forever. Rated games also need a verified email on both sides and a move from each. The result card says why a game did not count.
+- Replaying a solved puzzle no longer raises the rating or streak, for guests too. Two answers at once cannot overwrite each other.
+- 200 bot and local games a day; past 2,000, new ones are saved without their moves.
+
+### Accounts and email
+- A password reset now works for unverified addresses and verifies them, so an owner can take back an address someone else signed up with. Confirming an address needs a sign-in to that account.
+- "Forgot password" always gives the same reply. Sign-up still says when an address is taken, at most 15 checks an hour.
+- Names in emails cannot become links. Room invites need a verified sender.
+
+### Limits
+- `shared-rate-limit.ts` counts in the new `rate_limits` table (migration `add_shared_rate_limits`), for the actions that guard accounts, send email or cost money. If the table is missing it falls back to counting in memory.
+- The coach also limits tries, not only successful answers.
+
+### Verdant lantern
+- `lantern-swing.ts`: the cursor drags the lantern along and a click or tap makes it swing and flare. It stops running once it hangs still, and is off with reduced motion or effects and on low-power devices. It also answers on `/play`.
+
+### Not done
+- Inline scripts stay allowed in the CSP. Blocking them needs a nonce, which means no more prebuilt pages.
+
+### Tests changed on purpose
+- `forgot-password/route.test.ts` asserted the replies that revealed whether an account exists. It now asserts that they do not.

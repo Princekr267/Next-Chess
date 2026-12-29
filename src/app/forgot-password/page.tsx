@@ -46,8 +46,8 @@ export default function ForgotPasswordPage() {
       }
 
       setSubmitted(true);
-      toast.success("Reset link sent!", {
-        description: "Check your inbox for instructions.",
+      toast.success("Request received", {
+        description: "Check your inbox for a reset link.",
       });
     } catch {
       setError("Unable to send reset email. Please try again.");
@@ -67,7 +67,8 @@ export default function ForgotPasswordPage() {
         {submitted ? (
           <div className="space-y-5">
             <FormAlert tone="ok">
-              A password reset link has been sent to <strong>{email}</strong>. Check your spam folder if it isn&apos;t there.
+              If <strong>{email}</strong> has an account, a reset link is on its way. Check your spam folder, or try again
+              in a minute if it doesn&apos;t arrive.
             </FormAlert>
             <Link href="/sign-in" className="camp-btn camp-btn-yellow min-h-[50px] w-full">
               Back to sign in

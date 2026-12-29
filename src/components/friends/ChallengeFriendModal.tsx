@@ -63,13 +63,19 @@ export function ChallengeFriendModal({ friend, onClose }: ChallengeFriendModalPr
       });
 
       const roomCode = roomRes.data.room.code;
-      await http.post(`/api/friends/${encodeURIComponent(friend.id)}/challenge`, {
+      const { data: invite } = await http.post<{ delivered?: boolean }>(`/api/friends/${encodeURIComponent(friend.id)}/challenge`, {
         roomCode,
       });
 
-      toast.success(`Challenge sent to ${friend.name}!`, {
-        description: "Waiting room is ready.",
-      });
+      if (invite.delivered === false) {
+        toast.info(`${friend.name} is not online right now`, {
+          description: "Your room is ready. Send them the room link instead.",
+        });
+      } else {
+        toast.success(`Challenge sent to ${friend.name}!`, {
+          description: "Waiting room is ready.",
+        });
+      }
       onClose();
       router.push(`/play?mode=friend&room=${encodeURIComponent(roomCode)}`);
     } catch (err: unknown) {

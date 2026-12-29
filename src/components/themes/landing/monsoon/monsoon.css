@@ -32,6 +32,6 @@
 
 @media (max-width: 639px) {
   /* Below the copy, not across it. */
-  .monsoon-atmosphere .verdant-lantern { top: 27vh; right: -6px; }
+  .monsoon-atmosphere .verdant-lantern { --lantern-top: 27vh; right: -6px; }
   .monsoon-landing :is(.spatial-open-band, .spatial-board-copy)::before { inset-inline: -24px; mask-image: linear-gradient(180deg, transparent, black 56px, black calc(100% - 56px), transparent); }
 }

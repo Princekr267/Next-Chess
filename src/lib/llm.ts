@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { validateCoachOutput } from "./coach/validator";
+import { COACH_SCHEMA_LIMITS, validateCoachOutput } from "./coach/validator";
 import type { CoachFacts, CoachReportContent } from "./coach/types";
 
 const GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -74,6 +74,55 @@ export function hashUserForLlm(userId: string, secret?: string | null): string |
   return createHmac("sha256", key).update(userId).digest("hex").slice(0, 32);
 }
 
+/**
+ * Reasoning models spend completion tokens on thinking before they answer, so
+ * they get a small thinking effort and room for it on top of the answer.
+ */
+export function completionBudget(
+  model: string,
+  answerTokens: number,
+): { max_completion_tokens: number; reasoning_effort?: "low" } {
+  return model.startsWith("openai/gpt-oss")
+    ? { max_completion_tokens: answerTokens + 1500, reasoning_effort: "low" }
+    : { max_completion_tokens: answerTokens };
+}
+
+/** Models that support it are held to the exact shape, and to real moments. */
+function coachResponseFormat(model: string, facts: CoachFacts) {
+  if (!model.startsWith("openai/gpt-oss")) return { type: "json_object" };
+  const text = (maxChars: number) => ({ type: "string", description: `At most ${maxChars} characters` });
+  const plies = facts.criticalMoments.map((m) => m.ply);
+  return {
+    type: "json_schema",
+    json_schema: {
+      name: "coach_report",
+      strict: true,
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["summary", "strengths", "focusArea", "moments"],
+        properties: {
+          summary: text(COACH_SCHEMA_LIMITS.summaryMaxChars),
+          strengths: { type: "array", items: text(COACH_SCHEMA_LIMITS.strengthMaxChars) },
+          focusArea: text(COACH_SCHEMA_LIMITS.focusAreaMaxChars),
+          moments: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["ply", "explanation"],
+              properties: {
+                ply: { type: "integer", ...(plies.length > 0 ? { enum: plies } : {}) },
+                explanation: text(COACH_SCHEMA_LIMITS.momentMaxChars),
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
 export type LlmCoachOutcome =
   | {
       ok: true;
@@ -95,6 +144,17 @@ function parseRetryAfterMs(headerVal: string | null): number | null {
   const seconds = Number(headerVal.trim());
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   return Math.round(seconds * 1000);
+}
+
+/** The provider's short error code, such as `model_not_found`. Never its message. */
+async function readErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { error?: { code?: unknown } };
+    const code = body.error?.code;
+    return typeof code === "string" && /^[a-z_]{1,40}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
 }
 
 interface GroqChoiceMessage {
@@ -152,8 +212,8 @@ export async function requestGroqCoachReport(params: {
             { role: "user", content: userPrompt },
           ],
           temperature: TEMPERATURE,
-          max_completion_tokens: MAX_COMPLETION_TOKENS,
-          response_format: { type: "json_object" },
+          ...completionBudget(model, MAX_COMPLETION_TOKENS),
+          response_format: coachResponseFormat(model, facts),
           ...(userHash ? { user: userHash } : {}),
         }),
       });
@@ -173,7 +233,18 @@ export async function requestGroqCoachReport(params: {
       }
 
       if (response.status >= 400 && response.status < 500) {
-        console.error(`[llm] Coach provider request rejected (HTTP ${response.status}).`);
+        const code = await readErrorCode(response);
+        console.error(
+          `[llm] Coach provider request rejected (HTTP ${response.status}${code ? `, ${code}` : ""}).`,
+        );
+        // The model wrote something that was not the JSON we asked for.
+        if (code === "json_validate_failed") {
+          if (attempt === 0) continue;
+          return { ok: false, kind: "invalid_output" };
+        }
+        if (code === "model_not_found") {
+          console.error("[llm] GROQ_MODEL is not a model this key can use. See README.");
+        }
         return { ok: false, kind: "config_or_request_error" };
       }
 

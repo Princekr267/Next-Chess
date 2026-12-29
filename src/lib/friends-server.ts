@@ -119,16 +119,19 @@ export function resetFriendWriteRateStoreForTests(): void {
   challengePairRateStore.clear();
 }
 
+/** Resolves to whether Pusher took the event; it never throws. */
 export async function triggerUserEventSafe(
   targetUserId: string,
   event: string,
   payload: Record<string, unknown>,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const pusher = getPusherServer();
     await pusher.trigger(`private-user-${targetUserId}`, event, payload);
+    return true;
   } catch (err) {
     console.error(`[friends/pusher] Failed to trigger ${event} (non-fatal):`, err);
+    return false;
   }
 }
 

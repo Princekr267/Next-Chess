@@ -1,115 +1,53 @@
-import { NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { db } from "@/db";
-import { user } from "@/db/schema";
-import { getClientIp, jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
-import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
+import { getClientIp, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
+import { rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { emailSchema } from "@/lib/schemas/common";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 
 const forgotPasswordSchema = z.strictObject({
   email: emailSchema,
 });
 
-const ipRateStore = new Map<string, { count: number; resetAt: number }>();
-const emailRateStore = new Map<string, { count: number; resetAt: number }>();
-
-export function checkForgotPasswordEligibility(
-  foundUser: { email: string; emailVerified: boolean } | undefined,
-): { eligible: true } | { eligible: false; status: number; error: string } {
-  if (!foundUser) {
-    return {
-      eligible: false,
-      status: 404,
-      error: "No account found with this email address.",
-    };
-  }
-  if (!foundUser.emailVerified) {
-    return {
-      eligible: false,
-      status: 403,
-      error:
-        "This email is not verified yet. Please sign in and verify your email on your Profile page first.",
-    };
-  }
-  return { eligible: true };
-}
-
 /**
  * POST /api/forgot-password
- * Sends a password reset email ONLY if the email exists in the database
- * AND is already verified, and reports real delivery failures instead of
- * claiming the email was sent.
+ * Emails a reset link if the address has an account. The reply is the same, and
+ * takes as long, either way, so it cannot be used to find out who plays here.
  */
 export const POST = withApiHandler(async (req: NextRequest) => {
   const originErr = requireSameOrigin(req);
   if (originErr) return originErr;
 
-  const clientIp = getClientIp(req.headers);
-  const ipLimit = checkFixedWindowRateLimit(`fp-ip:${clientIp}`, {
-    limit: 6,
-    windowMs: 60_000,
-    store: ipRateStore,
-  });
-  if (!ipLimit.allowed) {
-    return jsonError(
-      429,
-      `Too many requests. Please wait ${ipLimit.retryAfterSec}s and try again.`,
-    );
-  }
+  const byIp = await checkSharedRateLimit(getClientIp(req.headers), ROUTE_LIMITS.forgotPasswordIp);
+  if (!byIp.allowed) return rateLimitResponse(byIp.retryAfterSec, "Too many requests. Please try again later.");
 
   const parsed = await readJson(req, forgotPasswordSchema);
   if (!parsed.ok) return parsed.response;
+  const email = parsed.data.email.toLowerCase();
 
-  const normalizedEmail = parsed.data.email.toLowerCase();
-
-  const emailLimit = checkFixedWindowRateLimit(`fp-email:${normalizedEmail}`, {
-    limit: 1,
-    windowMs: 60_000,
-    store: emailRateStore,
-  });
-  if (!emailLimit.allowed) {
-    return NextResponse.json(
-      {
-        error: `Please wait ${emailLimit.retryAfterSec}s before requesting another reset email.`,
-      },
-      { status: 429 },
+  const gap = await checkSharedRateLimit(email, ROUTE_LIMITS.forgotPasswordEmailGap);
+  const byEmail = gap.allowed ? await checkSharedRateLimit(email, ROUTE_LIMITS.forgotPasswordEmail) : gap;
+  if (!byEmail.allowed) {
+    return rateLimitResponse(
+      byEmail.retryAfterSec,
+      gap.allowed
+        ? "Too many reset emails for this address. Please try again later."
+        : `Please wait ${byEmail.retryAfterSec}s before requesting another reset email.`,
     );
   }
 
-  try {
-    const [foundUser] = await db
-      .select({
-        email: user.email,
-        emailVerified: user.emailVerified,
-      })
-      .from(user)
-      .where(sql`lower(${user.email}) = ${normalizedEmail}`)
-      .limit(1);
-
-    const check = checkForgotPasswordEligibility(foundUser);
-    if (!check.eligible) {
-      return NextResponse.json({ error: check.error }, { status: check.status });
+  const headers = new Headers(req.headers);
+  after(async () => {
+    try {
+      await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" }, headers });
+    } catch (err) {
+      console.error("[forgot-password] Failed to send reset email:", err instanceof Error ? err.message : "unknown");
     }
+  });
 
-    await auth.api.requestPasswordReset({
-      body: {
-        email: foundUser.email,
-        redirectTo: "/reset-password",
-      },
-      headers: req.headers,
-    });
-
-    return NextResponse.json({
-      ok: true,
-      message: "Password reset link sent!",
-    });
-  } catch (err) {
-    console.error("[forgot-password] Failed to send reset email:", err);
-    return NextResponse.json(
-      { error: "Failed to send reset email. Please try again later." },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json({
+    ok: true,
+    message: "If this email has an account, a reset link is on its way.",
+  });
 });
