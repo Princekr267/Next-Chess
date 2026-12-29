@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, CheckCircle2, Play } from "lucide-react";
+import { Bookmark, CheckCircle2, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import {
   DIFFICULTY_META,
   formatThemeLabel,
@@ -27,8 +27,8 @@ import "./puzzle-panel.css";
 
 type ListTab = "practice" | "saved";
 
-/** Rows shown before "Show all". */
-const FIRST_ROWS = 6;
+/** Puzzles shown per page in each section. */
+const PAGE_SIZE = 10;
 
 /** The Puzzles tab of the Play page. */
 export function PuzzlePanel() {
@@ -44,7 +44,7 @@ export function PuzzlePanel() {
 
   const [activeTab, setActiveTab] = useState<ListTab>("practice");
   const [themeFilter, setThemeFilter] = useState<string>("all");
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
 
   const activeRating = getRatingForMode(state, preferredMode);
   const activeStreak = getStreakForMode(state, preferredMode);
@@ -121,7 +121,10 @@ export function PuzzlePanel() {
   }, [state.savedIds]);
 
   const listed = activeTab === "saved" ? savedPuzzles : filteredTierPuzzles;
-  const shown = showAll ? listed : listed.slice(0, FIRST_ROWS);
+  const totalPages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const shown = listed.slice(startIndex, startIndex + PAGE_SIZE);
   const level = DIFFICULTY_META[preferredDifficulty];
   const themeIds = ["all", ...new Set([...weakThemes.slice(0, 3), ...availableThemes])];
   const solveHref = (puzzle: PuzzleItem, difficulty: PuzzleDifficulty) =>
@@ -180,7 +183,7 @@ export function PuzzlePanel() {
             onChange={(index) => {
               setPreferredDifficulty(PUZZLE_DIFFICULTIES[index]);
               setThemeFilter("all");
-              setShowAll(false);
+              setPage(1);
             }}
           />
           <p className="puzzle-note !mt-0">
@@ -213,7 +216,7 @@ export function PuzzlePanel() {
           ]}
           onChange={(tab) => {
             setActiveTab(tab);
-            setShowAll(false);
+            setPage(1);
           }}
           className="w-full sm:max-w-md"
         />
@@ -227,7 +230,7 @@ export function PuzzlePanel() {
                 aria-pressed={themeFilter === theme}
                 onClick={() => {
                   setThemeFilter(theme);
-                  setShowAll(false);
+                  setPage(1);
                 }}
                 className="play-seg-btn"
               >
@@ -288,10 +291,30 @@ export function PuzzlePanel() {
           </ul>
         )}
 
-        {listed.length > FIRST_ROWS && (
-          <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className="play-seg-btn self-center !px-6">
-            {showAll ? "Show fewer" : `Show all ${listed.length}`}
-          </button>
+        {totalPages > 1 && (
+          <nav aria-label="Puzzle pages" className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, Math.min(p, totalPages) - 1))}
+              disabled={currentPage <= 1}
+              className="play-seg-btn inline-flex items-center gap-1.5 !px-4 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Previous
+            </button>
+            <span className="text-sm font-bold tabular-nums text-[var(--ph-muted)]">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, Math.min(p, totalPages) + 1))}
+              disabled={currentPage >= totalPages}
+              className="play-seg-btn inline-flex items-center gap-1.5 !px-4 disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </nav>
         )}
       </section>
     </>
