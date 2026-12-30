@@ -283,6 +283,20 @@ describe("POST /api/bug-reports (R1)", () => {
     expect((await send("Both fail")).status).toBe(502);
   });
 
+  it("reads the developer addresses however they were typed", async () => {
+    mockSendEmail.mockResolvedValue({ messageId: "m" });
+    vi.stubEnv("DEVELOPER_EMAIL", '"one@example.com; Two@example.com"\n three@example.com');
+    const res = await POST(
+      makeMultipartReq({ category: "bug", title: "Typed oddly", description: "Quotes, semicolons, new lines" }),
+    );
+    expect(res.status).toBe(201);
+    expect(mockSendEmail.mock.calls.map(([mail]) => mail.to)).toEqual([
+      "one@example.com",
+      "two@example.com",
+      "three@example.com",
+    ]);
+  });
+
   it("delivers signed-in report with server-named screenshot attachment and sets cooldown cookie", async () => {
     mockGetSession.mockResolvedValue({
       user: { id: "user-42", email: "secret-account@example.com" },

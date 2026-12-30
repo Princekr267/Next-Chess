@@ -879,3 +879,13 @@ The page's own code was nearly idle; built-in graphics (Intel UHD, 1080p at 125%
 
 ### Tests changed on purpose
 - `forgot-password/route.test.ts` asserted the replies that revealed whether an account exists. It now asserts that they do not.
+
+## 2026-12-30 — Bug reports, unreadable autofill, puzzle page (`integration/themes`)
+
+- **Reports failing on the live site:** `main` read `DEVELOPER_EMAIL` as one address, so two separated by a comma counted as none. This branch already sends to several; it now also accepts semicolons, spaces, new lines and quotes, and logs when no address is valid.
+- **Brevo IP blocking:** the account answers `401` to addresses it does not know, which stops every email, not only reports. `sendEmail` now logs which setting to change. The setting itself is in the Brevo account.
+- **Report form:** an autofilled email was white on grey with a dark browser. Autofilled fields in cards and dialogs now keep the theme's text colour.
+- **Puzzle page (after merging `main`):** Save works after a solve, a replay no longer claims a rating gain, no hint while the opponent replies, and the small buttons in focus mode are 44px.
+- **Puzzle progress (issue 48):** a result that cannot be saved, or progress that cannot be loaded, now shows a message instead of failing silently. Guest results no longer depend on when React runs an update. A replay in the other mode no longer moves the solve between modes.
+- **Focus mode on phones:** the info card sat on the board for five seconds after each move. While solving it now opens above the board, with only the feedback and hint. A hint asked for in focus mode showed no text; it does now, for ten seconds.
+- **Dependencies:** pull requests 49, 50, 51 and 53 are merged into `main` (setup-node 7, better-auth 1.7.32, lucide-react, vite, jsdom 31, Node types 26). `minimatch` is 11.0.31, which closes the security alert. Left open: 52 (ESLint 10: three plugins used by `eslint-config-next` support only ESLint 9) and 54 (TypeScript 7: lint, build and Docker fail).

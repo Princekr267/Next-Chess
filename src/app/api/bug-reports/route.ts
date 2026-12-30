@@ -36,9 +36,12 @@ export const runtime = "nodejs";
 
 const MAX_RECIPIENTS = 5;
 
-/** Addresses in DEVELOPER_EMAIL, separated by commas. Bad and repeated ones are dropped. */
+/**
+ * Addresses in DEVELOPER_EMAIL, separated by commas. Semicolons, spaces and
+ * stray quotes are fine too. Bad and repeated addresses are dropped.
+ */
 function parseRecipients(raw: string | undefined): string[] {
-  const all = (raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(isValidEmail);
+  const all = (raw ?? "").toLowerCase().split(/[\s,;"']+/).filter(isValidEmail);
   return [...new Set(all)].slice(0, MAX_RECIPIENTS);
 }
 
@@ -179,6 +182,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
 
   const recipients = parseRecipients(process.env.DEVELOPER_EMAIL);
   if (recipients.length === 0) {
+    console.error("[bug-reports] DEVELOPER_EMAIL is missing or holds no valid address.");
     return jsonError(503, "Bug reporting is temporarily unavailable.", { retryable: true });
   }
 

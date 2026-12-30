@@ -178,7 +178,8 @@ export function applyPuzzleProgressToState(
   const nextRecord: PuzzleProgressRecord = {
     puzzleId: params.puzzleId,
     status: nextStatus,
-    mode: params.mode,
+    // The solve was counted under this mode, so a replay must not move it.
+    mode: wasSolved ? existing.mode : params.mode,
     attempts: (existing?.attempts ?? 0) + 1,
     hintsUsed: params.hintsUsed,
     timeTakenMs: params.timeTakenMs,

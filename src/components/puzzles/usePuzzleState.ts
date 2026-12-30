@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { http } from "@/lib/http";
+import { useToast } from "@/components/ui/toast";
 import { computeNextPuzzleRating } from "@/lib/puzzles/recommender";
 import { getPuzzleById } from "@/lib/puzzles/catalog";
 import {
@@ -26,6 +27,11 @@ import type {
 export function usePuzzleState() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const [state, setState] = useState<UserPuzzleState>(() => createEmptyPuzzleState());
   const [loading, setLoading] = useState(true);
@@ -52,7 +58,12 @@ export function usePuzzleState() {
           }
           return;
         } catch {
-          // Fall back to guest localStorage if API fails
+          // Show what this browser remembers, and say that it is not the account's.
+          if (!cancelled) {
+            toastRef.current.error("Could not load your puzzle progress", {
+              description: "Reload the page to try again.",
+            });
+          }
         }
       }
       if (!cancelled) {
@@ -160,31 +171,31 @@ export function usePuzzleState() {
           setState(data);
           return data;
         } catch {
+          toastRef.current.error("Your result was not saved", {
+            description: "Check your connection, then solve the puzzle again.",
+          });
           return null;
         }
       }
 
-      let updated: UserPuzzleState | null = null;
-      setState((prev) => {
-        const currentModeRating = getRatingForMode(prev, mode);
-        const nextRating = computeNextPuzzleRating({
-          currentRating: currentModeRating,
+      // Read from storage, so a result from another tab is not overwritten.
+      const prev = loadGuestPuzzleState();
+      const updated = applyPuzzleProgressToState(prev, {
+        puzzleId,
+        themes: puzzle.themes,
+        mode,
+        status: outcome === "failed" ? "failed" : "solved",
+        nextRating: computeNextPuzzleRating({
+          currentRating: getRatingForMode(prev, mode),
           puzzleRating: puzzle.rating,
           outcome,
-        });
-        updated = applyPuzzleProgressToState(prev, {
-          puzzleId,
-          themes: puzzle.themes,
-          mode,
-          status: outcome === "failed" ? "failed" : "solved",
-          nextRating,
-          cleanSolve: outcome === "solved_clean",
-          hintsUsed,
-          timeTakenMs,
-        });
-        saveGuestPuzzleState(updated);
-        return updated;
+        }),
+        cleanSolve: outcome === "solved_clean",
+        hintsUsed,
+        timeTakenMs,
       });
+      saveGuestPuzzleState(updated);
+      setState(updated);
       return updated;
     },
     [isSignedIn, preferredMode],

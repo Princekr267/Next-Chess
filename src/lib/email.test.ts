@@ -146,6 +146,18 @@ describe("sendEmail", () => {
     ).rejects.toThrow(/messageId/);
   });
 
+  it("says what to change when Brevo refuses the server's IP address, without logging it", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: "We have detected you are using an unrecognised IP address 203.0.113.7" }), { status: 401 }),
+    );
+    const error: Error = await sendEmail(
+      { to: "a@b.com", subject: "Hi", html: "<p>Hi</p>" },
+      { fetchImpl, apiKey: "k", senderEmail: "sender@example.com" },
+    ).then(() => new Error("sent"), (err) => err);
+    expect(error.message).toMatch(/Authorized IPs/);
+    expect(error.message).not.toContain("203.0.113.7");
+  });
+
   it("includes Brevo attachments and strips CR/LF from subject to block header injection", async () => {
     const mockFetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ messageId: "att-1" }), { status: 201 }),

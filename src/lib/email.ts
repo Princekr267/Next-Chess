@@ -123,6 +123,11 @@ export async function sendEmail(
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
+    if (response.status === 401 && /ip address/i.test(errorText)) {
+      throw new Error(
+        "Brevo refused this server's IP address (401). Hosts such as Vercel change address, so turn off IP blocking in Brevo under Settings > Security > Authorized IPs.",
+      );
+    }
     throw new Error(
       `Brevo email request failed (${response.status}): ${errorText || response.statusText}`,
     );

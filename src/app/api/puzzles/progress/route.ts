@@ -135,7 +135,8 @@ export const POST = withApiHandler(async (req: NextRequest) => {
         .update(puzzleProgress)
         .set({
           status: nextStatus,
-          mode,
+          // The solve was counted under this mode, so a replay must not move it.
+          mode: wasAlreadySolved ? prevProgress.mode : mode,
           attempts: prevProgress.attempts + 1,
           hintsUsed,
           timeTakenMs,

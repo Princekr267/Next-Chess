@@ -93,7 +93,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 - **Want Online Friend Duels?** Also fill in `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER` in `.env`.
-- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`.
+- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`. Then open Brevo's **Settings > Security > Authorized IPs** and turn off blocking for API keys, or add your address: Brevo refuses addresses it does not know with a `401`. Hosts such as Vercel have no fixed address, so there blocking has to be off.
 - **Want AI Coach?** Set `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` (without them, Coach gracefully hides the AI button and shows engine-derived summaries).
 
 ### 3. Initialize your local/dev database
