@@ -7,15 +7,12 @@ import { Chess, type Square } from "chess.js";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart2,
   Bookmark,
-  CheckCircle2,
-  Clock,
   Eye,
   Lightbulb,
-  Loader2,
+  Maximize2,
   RotateCcw,
-  Target,
-  XCircle,
 } from "lucide-react";
 import {
   MemoizedChessboard,
@@ -23,15 +20,17 @@ import {
   type SquareClickArgs,
 } from "@/components/chess/MemoizedChessboard";
 import {
+  FOCUS_WRAPPER_CLASS,
+  FOCUS_WRAPPER_STYLE,
+  FocusLayout,
+  type FocusActionItem,
+} from "@/components/chess/FocusLayout";
+import { useFocusMode } from "@/components/chess/useFocusMode";
+import {
   PromotionModal,
   type PromotionPiece,
 } from "@/components/chess/PromotionModal";
-import {
-  DIFFICULTY_META,
-  formatThemeLabel,
-  getPlayerColorForPuzzle,
-  getTacticThemes,
-} from "@/lib/puzzles/catalog";
+import { getPlayerColorForPuzzle } from "@/lib/puzzles/catalog";
 import { buildDefaultMoveFeedback } from "@/lib/puzzles/evaluator";
 import {
   buildPuzzleHint,
@@ -51,6 +50,7 @@ import type {
 } from "@/lib/puzzles/types";
 import { useSound } from "@/components/audio/AudioProvider";
 import { PuzzleCompletionPanel } from "./PuzzleCompletionPanel";
+import { PuzzleInfoCard, type PuzzleFeedback } from "./PuzzleInfoCard";
 import { usePuzzleEngine } from "./usePuzzleEngine";
 import { usePuzzleState } from "./usePuzzleState";
 
@@ -132,19 +132,57 @@ export function PuzzleBoardClient({
 
   const [status, setStatus] = useState<"playing" | "solved" | "revealed">("playing");
   const [completionTimeMs, setCompletionTimeMs] = useState(0);
-  const [feedback, setFeedback] = useState<{
-    kind: "info" | "success" | "error" | "warning";
-    text: string;
-  }>({
+  const [feedback, setFeedback] = useState<PuzzleFeedback>({
     kind: "info",
     text: `Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
   });
   const [latestState, setLatestState] = useState<UserPuzzleState | null>(null);
 
+  const {
+    wrapperRef,
+    isFocusMode,
+    isMobile,
+    isLandscape,
+    boardSizePx,
+    exitFocusMode,
+    toggleFocusMode,
+  } = useFocusMode();
+  const focusBoardStyle = useMemo<React.CSSProperties>(
+    () => ({ width: `${boardSizePx}px`, maxWidth: "100%" }),
+    [boardSizePx],
+  );
+  const [moveWidgetVisible, setMoveWidgetVisible] = useState(false);
+  const [moveWidgetNonce, setMoveWidgetNonce] = useState(0);
+  const [showCompletionDrawer, setShowCompletionDrawer] = useState(false);
+
+  const revealMoveWidget = useCallback(() => {
+    setMoveWidgetVisible(true);
+    setMoveWidgetNonce((n) => n + 1);
+  }, []);
+
   const clearTimers = useCallback(() => {
     for (const t of timersRef.current) clearTimeout(t);
     timersRef.current = [];
   }, []);
+
+  // Reset floating widget to hidden whenever entering fullscreen mode
+  useEffect(() => {
+    if (isFocusMode) {
+      queueMicrotask(() => setMoveWidgetVisible(false));
+    } else {
+      queueMicrotask(() => setShowCompletionDrawer(false));
+    }
+  }, [isFocusMode]);
+
+  // Auto-hide the floating widget 5s after a mid-puzzle move
+  useEffect(() => {
+    if (!isFocusMode || !moveWidgetVisible) return;
+    if (status !== "playing" || isEvaluating) return;
+    const timer = setTimeout(() => {
+      setMoveWidgetVisible(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [isEvaluating, isFocusMode, moveWidgetNonce, moveWidgetVisible, status]);
 
   // Cooldown tick for Hint 2 / Hint 3
   useEffect(() => {
@@ -176,6 +214,8 @@ export function PuzzleBoardClient({
     setCooldownRemaining(0);
     setCompletionTimeMs(0);
     setStatus("playing");
+    setMoveWidgetVisible(false);
+    setShowCompletionDrawer(false);
     setFeedback({
       kind: "info",
       text: `Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
@@ -330,6 +370,7 @@ export function PuzzleBoardClient({
         const nextIdx = solutionIndex + 1;
         if (nextIdx >= puzzle.solutionMoves.length || current.isCheckmate()) {
           finalizeSolve(!isExpected && isCheckmate);
+          revealMoveWidget();
           return;
         }
 
@@ -345,6 +386,7 @@ export function PuzzleBoardClient({
             text: "Move accepted. Continue the sequence.",
           });
         }
+        revealMoveWidget();
 
         const replyUci = puzzle.solutionMoves[nextIdx];
         const t = setTimeout(() => {
@@ -381,6 +423,7 @@ export function PuzzleBoardClient({
           kind: "error",
           text: "Not the solution. Try another move.",
         });
+        revealMoveWidget();
         return;
       }
 
@@ -390,6 +433,7 @@ export function PuzzleBoardClient({
         kind: "info",
         text: `Coach is analysing ${played.san} with Stockfish...`,
       });
+      revealMoveWidget();
 
       try {
         const expectedProbe = new Chess(fenBefore);
@@ -485,6 +529,7 @@ export function PuzzleBoardClient({
           setLastMove({ from, to });
           setHintSquare(null);
           finalizeSolve(true);
+          revealMoveWidget();
           return;
         }
 
@@ -494,6 +539,7 @@ export function PuzzleBoardClient({
           kind: classification === "missed_opportunity" ? "warning" : "error",
           text: explanation,
         });
+        revealMoveWidget();
       } finally {
         setIsEvaluating(false);
       }
@@ -509,6 +555,7 @@ export function PuzzleBoardClient({
       puzzle.difficulty,
       puzzle.solutionMoves,
       puzzle.themes,
+      revealMoveWidget,
       setupApplied,
       solutionIndex,
       status,
@@ -658,6 +705,7 @@ export function PuzzleBoardClient({
       kind: "error",
       text: "Solution shown. Play through it below, then try again.",
     });
+    revealMoveWidget();
     void recordOutcome(puzzle.id, "failed", {
       mode: activeMode,
       hintsUsed: highestHintLevel,
@@ -672,6 +720,7 @@ export function PuzzleBoardClient({
     puzzle.id,
     puzzle.solutionMoves,
     recordOutcome,
+    revealMoveWidget,
     setupApplied,
     solutionIndex,
     status,
@@ -724,13 +773,211 @@ export function PuzzleBoardClient({
     return null;
   }, [fen]);
 
+  const goToNextPuzzle = useMemo(() => {
+    if (!nextRecommendation) return undefined;
+    return () =>
+      router.push(
+        `/puzzles/${nextRecommendation.puzzle.id}?difficulty=${nextRecommendation.effectiveDifficulty}&mode=${activeMode}`,
+      );
+  }, [activeMode, nextRecommendation, router]);
+
+  const infoCardProps = {
+    puzzle,
+    isCoachMode,
+    modeRating,
+    isSaved,
+    onToggleSave: () => void toggleSave(puzzle.id),
+    status,
+    feedback,
+    isEvaluating,
+    activeHint,
+    highestHintLevel,
+    cooldownRemaining,
+    setupApplied,
+    onRequestHint: handleRequestHint,
+    onRevealSolution: handleRevealSolution,
+    onReset: resetPuzzle,
+    onNextPuzzle: goToNextPuzzle,
+  };
+
+  const promotionModal = pendingPromotion && (
+    <PromotionModal
+      isOpen={true}
+      color={playerTurnChar}
+      fromSquare={pendingPromotion.from}
+      toSquare={pendingPromotion.to}
+      onSelectPiece={(piece) => {
+        const { from, to } = pendingPromotion;
+        setPendingPromotion(null);
+        void processPlayerMove(from, to, piece);
+      }}
+      onCancel={() => setPendingPromotion(null)}
+    />
+  );
+
+  if (isFocusMode) {
+    const focusToolbarActions: FocusActionItem[] =
+      status === "playing"
+        ? [
+          ...(isCoachMode && highestHintLevel < 3
+            ? [
+              {
+                key: "hint",
+                label:
+                  cooldownRemaining > 0
+                    ? `Hint (${cooldownRemaining}s)`
+                    : `Hint ${highestHintLevel + 1}/3`,
+                icon: <Lightbulb className="w-4 h-4" />,
+                onClick: handleRequestHint,
+                disabled: !setupApplied || cooldownRemaining > 0 || isEvaluating,
+                tone: "yellow" as const,
+                shortcut: "H",
+              },
+            ]
+            : []),
+          {
+            key: "reveal",
+            label: "Solution",
+            icon: <Eye className="w-4 h-4" />,
+            onClick: handleRevealSolution,
+            disabled: !setupApplied || isEvaluating,
+          },
+        ]
+        : [
+          {
+            key: "retry",
+            label: "Try again",
+            icon: <RotateCcw className="w-4 h-4" />,
+            onClick: resetPuzzle,
+          },
+          ...(goToNextPuzzle
+            ? [
+              {
+                key: "next",
+                label: "Next puzzle",
+                icon: <ArrowRight className="w-4 h-4" />,
+                onClick: goToNextPuzzle,
+                tone: "yellow" as const,
+              },
+            ]
+            : []),
+          {
+            key: "analysis",
+            label: "Analysis",
+            icon: <BarChart2 className="w-4 h-4" />,
+            onClick: () => setShowCompletionDrawer((prev) => !prev),
+          },
+        ];
+
+    const focusMenuActions: FocusActionItem[] = [
+      {
+        key: "save",
+        label: isSaved ? "Saved" : "Save puzzle",
+        icon: <Bookmark className={`w-4 h-4 ${isSaved ? "fill-current" : ""}`} />,
+        onClick: () => void toggleSave(puzzle.id),
+        keepMenuOpen: true,
+      },
+      {
+        key: "all-puzzles",
+        label: "All puzzles",
+        icon: <ArrowLeft className="w-4 h-4" />,
+        onClick: () => router.push("/play?mode=puzzles"),
+      },
+    ];
+
+    return (
+      <div
+        ref={wrapperRef}
+        className={FOCUS_WRAPPER_CLASS}
+        style={FOCUS_WRAPPER_STYLE}
+      >
+        <FocusLayout
+          onExit={() => void exitFocusMode()}
+          isMobile={isMobile}
+          isLandscape={isLandscape}
+          boardSizePx={boardSizePx}
+          isGameOver={status !== "playing"}
+          hasEssentialOverlay={Boolean(pendingPromotion)}
+          topPlayer={<div aria-hidden="true" />}
+          bottomPlayer={<div aria-hidden="true" />}
+          board={
+            <div style={focusBoardStyle} className="relative">
+              <MemoizedChessboard
+                boardId={`puzzle-${puzzle.id}-focus`}
+                position={fen}
+                orientation={playerColor}
+                squareStyles={squareStyles}
+                checkedKingSquare={checkedKingSquare}
+                checkTriggerKey={fen}
+                onPieceDrop={handlePieceDrop}
+                onSquareClick={handleSquareClick}
+              />
+              {moveWidgetVisible && (
+                <div
+                  data-testid="puzzle-floating-widget"
+                  className="pointer-events-auto absolute inset-x-2 top-2 z-20 mx-auto max-w-[380px] lg:inset-x-auto lg:left-full lg:top-0 lg:ml-4 lg:w-[280px] xl:w-[320px]"
+                >
+                  <PuzzleInfoCard
+                    variant="floating"
+                    {...infoCardProps}
+                    onClose={() => setMoveWidgetVisible(false)}
+                  />
+                </div>
+              )}
+            </div>
+          }
+          toolbarActions={focusToolbarActions}
+          menuActions={focusMenuActions}
+          drawerOpen={showCompletionDrawer}
+          onToggleDrawer={() => setShowCompletionDrawer((prev) => !prev)}
+          onShortcutHint={() => {
+            if (isCoachMode && status === "playing" && highestHintLevel < 3) {
+              handleRequestHint();
+            }
+          }}
+          drawer={
+            status !== "playing" ? (
+              <div className="h-full overflow-y-auto rounded-2xl bg-[var(--surface-panel-dark-elevated)] p-2">
+                <PuzzleCompletionPanel
+                  puzzle={puzzle}
+                  mode={activeMode}
+                  status={status}
+                  attempts={attemptsCount}
+                  hintsUsed={highestHintLevel}
+                  timeTakenMs={completionTimeMs}
+                  recordedMoves={recordedMoves}
+                  onReplayPosition={(replayFen, replayLastMove) => {
+                    setFen(replayFen);
+                    setLastMove(replayLastMove);
+                  }}
+                />
+              </div>
+            ) : undefined
+          }
+          overlays={promotionModal}
+        />
+      </div>
+    );
+  }
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/play?mode=puzzles" className="camp-btn camp-btn-slate min-h-[44px] !px-4 !text-sm">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 lg:sticky lg:top-3 lg:z-[var(--z-nav)] lg:pointer-events-none">
+        <Link href="/play?mode=puzzles" className="camp-btn camp-btn-slate pointer-events-auto min-h-[44px] !px-4 !text-sm">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           All puzzles
         </Link>
+
+        <button
+          type="button"
+          onClick={() => void toggleFocusMode()}
+          aria-label="Enter focus mode (F)"
+          title="Focus mode (F)"
+          className="camp-btn camp-btn-slate pointer-events-auto min-h-[44px] !px-4 !text-sm"
+        >
+          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          Focus mode
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -752,118 +999,7 @@ export function PuzzleBoardClient({
 
         {/* Coach / Info & Completion Column */}
         <div className="lg:col-span-5 space-y-4">
-          <section aria-label="This puzzle" className="camp-card-dark space-y-4 rounded-3xl p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                {/* The name gives the tactic away, so solo players see it at the end. */}
-                <h1 className="text-2xl font-black leading-tight text-[var(--ink-light)]">
-                  {isCoachMode || status !== "playing"
-                    ? puzzle.title
-                    : `${playerColor === "white" ? "White" : "Black"} to move`}
-                </h1>
-                <p className="mt-1 text-sm text-[var(--ink-dark-muted)]">
-                  {DIFFICULTY_META[puzzle.difficulty].label}, rated {puzzle.rating}. Your {isCoachMode ? "coach" : "solo"} rating:{" "}
-                  <strong className="font-black tabular-nums text-[var(--ink-light)]">{modeRating}</strong>
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-pressed={isSaved}
-                onClick={() => void toggleSave(puzzle.id)}
-                className="clay-chip inline-flex min-h-[44px] shrink-0 items-center gap-2 px-4 text-sm font-bold"
-              >
-                <Bookmark className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`} aria-hidden="true" />
-                {isSaved ? "Saved" : "Save"}
-              </button>
-            </div>
-
-            <div
-              role="status"
-              className="mk-alert"
-              data-tone={
-                feedback.kind === "success" ? "ok" : feedback.kind === "info" ? "plain" : "bad"
-              }
-            >
-              {isEvaluating ? (
-                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              ) : feedback.kind === "success" ? (
-                <CheckCircle2 aria-hidden="true" />
-              ) : feedback.kind === "info" ? (
-                <Target aria-hidden="true" />
-              ) : (
-                <XCircle aria-hidden="true" />
-              )}
-              <span>{feedback.text}</span>
-            </div>
-
-            {activeHint && status === "playing" && (
-              <div className="mk-row px-4 py-3">
-                <h2 className="text-sm font-bold text-[var(--mk-on-dark)]">{activeHint.title}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--ink-light)]">{activeHint.text}</p>
-              </div>
-            )}
-
-            {(isCoachMode || status !== "playing") && (
-              <p className="text-sm leading-relaxed text-[var(--ink-dark-muted)]">
-                <span className="font-bold text-[var(--ink-light)]">Themes: </span>
-                {getTacticThemes(puzzle).map(formatThemeLabel).join(", ")}
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-3 pt-1">
-              {status === "playing" ? (
-                <>
-                  {isCoachMode && highestHintLevel < 3 && (
-                    <button
-                      type="button"
-                      onClick={handleRequestHint}
-                      disabled={!setupApplied || cooldownRemaining > 0 || isEvaluating}
-                      className="camp-btn camp-btn-yellow min-h-[48px] flex-1 !text-sm"
-                    >
-                      {cooldownRemaining > 0 ? (
-                        <Clock className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      {cooldownRemaining > 0
-                        ? `Hint ${highestHintLevel + 1} in ${cooldownRemaining}s`
-                        : `Hint ${highestHintLevel + 1} of 3`}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleRevealSolution}
-                    disabled={!setupApplied || isEvaluating}
-                    className="camp-btn camp-btn-slate min-h-[48px] flex-1 !text-sm"
-                  >
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                    Show solution
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={resetPuzzle} className="camp-btn camp-btn-slate min-h-[48px] !text-sm">
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    Try again
-                  </button>
-                  {nextRecommendation && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        router.push(
-                          `/puzzles/${nextRecommendation.puzzle.id}?difficulty=${nextRecommendation.effectiveDifficulty}&mode=${activeMode}`,
-                        )
-                      }
-                      className="camp-btn camp-btn-yellow min-h-[48px] flex-1 !text-sm"
-                    >
-                      Next puzzle
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </section>
+          <PuzzleInfoCard variant="card" {...infoCardProps} />
 
           {/* Post-Puzzle Completion & Analysis Screen */}
           {status !== "playing" && (
@@ -884,20 +1020,7 @@ export function PuzzleBoardClient({
         </div>
       </div>
 
-      {pendingPromotion && (
-        <PromotionModal
-          isOpen={true}
-          color={playerTurnChar}
-          fromSquare={pendingPromotion.from}
-          toSquare={pendingPromotion.to}
-          onSelectPiece={(piece) => {
-            const { from, to } = pendingPromotion;
-            setPendingPromotion(null);
-            void processPlayerMove(from, to, piece);
-          }}
-          onCancel={() => setPendingPromotion(null)}
-        />
-      )}
+      {promotionModal}
     </main>
   );
 }
