@@ -153,7 +153,7 @@ describe("FROST-2 winter theme (including unified ice board)", () => {
 
     await waitFor(() => {
       expect(document.documentElement.dataset.winterTheme).toBeUndefined();
-      expect(screen.getByRole("button", { name: "Theme: Solstice" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Theme: Hearth" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Winter theme:/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /Ice board:/ })).toBeNull();
     });

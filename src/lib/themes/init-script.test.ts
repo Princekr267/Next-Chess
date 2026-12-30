@@ -82,7 +82,7 @@ describe("THEMES-v2 T5 / Roster pre-paint init script", () => {
     expect(document.documentElement.dataset.reduceMotion).toBe("true");
   });
 
-  it("applies Solstice and sun variables before first paint during Mar 1 .. Jun 14", () => {
+  it("applies Solstice and sun variables before first paint during Apr 1 .. Jun 30", () => {
     vi.setSystemTime(new Date(2026, 3, 15, 12, 0, 0));
     window.localStorage.setItem(
       "next_chess_summer_sun_v1",

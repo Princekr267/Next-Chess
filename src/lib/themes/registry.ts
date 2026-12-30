@@ -106,7 +106,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {
     category: "season",
     status: "live",
     themeColor: "#a6e3d9",
-    window: { startMonth: 3, startDay: 1, endMonth: 6, endDay: 14 },
+    window: { startMonth: 4, startDay: 1, endMonth: 6, endDay: 30 },
     fx: ["summer-meta", "summer-clay"],
     soundPack: "summer",
     soundBrief: THEME_SOUND_BRIEFS.summer,
@@ -209,7 +209,7 @@ export function getThemeDefinition(id: ThemeId): ThemeDefinition {
  * Resolves the active live theme from preferences and viewer local date.
  * - "off" always yields "classic" (Hearth).
  * - "manual" migrates legacy "evergreen" -> "monsoon".
- * - "auto": Frost (Dec 1-Feb 29), Solstice (Mar 1-Jun 14), Verdant (Jul 1-Sep 30), else Hearth.
+ * - "auto": Frost (Dec 1-Feb 29), Solstice (Apr 1-Jun 30), Verdant (Jul 1-Sep 30), else Hearth (March, October, November).
  */
 export function resolveTheme(
   prefs: ThemePreferences = { mode: "auto" },

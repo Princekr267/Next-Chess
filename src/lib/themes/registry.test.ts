@@ -24,16 +24,16 @@ describe("Theme roster: Hearth, Frost, Solstice, Verdant", () => {
     expect(THEME_REGISTRY.summer.name).toBe("Solstice");
     expect(THEME_REGISTRY.monsoon.name).toBe("Verdant");
 
-    // Gaps -> Hearth; Frost Dec 1 - Feb 28/29; Solstice Mar 1 - Jun 14; Verdant Jul 1 - Sep 30
+    // Gaps -> Hearth; Frost Dec 1 - Feb 28/29; Solstice Apr 1 - Jun 30; Verdant Jul 1 - Sep 30
     expect(resolveTheme({ mode: "auto" }, new Date(2026, 10, 30, 23, 59))).toBe("classic");
     expect(resolveTheme({ mode: "auto" }, new Date(2026, 11, 1, 0, 0))).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 0, 8, 0, 0))).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 1, 28, 23, 59))).toBe("frost");
     expect(resolveTheme({ mode: "auto" }, new Date(2028, 1, 29, 23, 59))).toBe("frost");
-    expect(resolveTheme({ mode: "auto" }, new Date(2027, 2, 1, 0, 0))).toBe("summer");
-    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 14, 23, 59))).toBe("summer");
-    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 15, 0, 0))).toBe("classic");
-    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 30, 23, 59))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 2, 1, 0, 0))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 2, 31, 23, 59))).toBe("classic");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 3, 1, 0, 0))).toBe("summer");
+    expect(resolveTheme({ mode: "auto" }, new Date(2027, 5, 30, 23, 59))).toBe("summer");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 6, 1, 0, 0))).toBe("monsoon");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 8, 30, 23, 59))).toBe("monsoon");
     expect(resolveTheme({ mode: "auto" }, new Date(2027, 9, 1, 0, 0))).toBe("classic");
@@ -77,9 +77,9 @@ describe("Theme roster: Hearth, Frost, Solstice, Verdant", () => {
     expect(formatAutoThemeLabel(new Date(2026, 11, 15))).toBe("Auto: Frost until Feb 28");
     expect(formatAutoThemeLabel(new Date(2027, 11, 15))).toBe("Auto: Frost until Feb 29");
     expect(formatAutoThemeLabel(new Date(2028, 1, 10))).toBe("Auto: Frost until Feb 29");
-    expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Solstice until Jun 14");
+    expect(formatAutoThemeLabel(new Date(2026, 3, 15))).toBe("Auto: Solstice until Jun 30");
     expect(formatAutoThemeLabel(new Date(2026, 7, 15))).toBe("Auto: Verdant until Sep 30");
-    expect(formatAutoThemeLabel(new Date(2026, 5, 20))).toBe("Auto: Hearth");
+    expect(formatAutoThemeLabel(new Date(2026, 2, 20))).toBe("Auto: Hearth");
     expect(formatAutoThemeLabel(new Date(2026, 10, 1))).toBe("Auto: Hearth");
   });
 
