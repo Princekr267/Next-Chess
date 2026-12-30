@@ -260,6 +260,8 @@ html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input:not([type="r
   box-shadow: var(--mk-field-well);
   color: var(--mk-field-ink);
 }
+/* Autofill paints its own ink and fill, which left white text on grey in dark mode. */
+html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input, textarea, select):-webkit-autofill { -webkit-text-fill-color: var(--mk-field-ink); caret-color: var(--mk-field-ink); transition: background-color 99999s; }
 html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input, textarea)::placeholder { color: var(--mk-field-hint); opacity: 1; }
 html:root :is(.camp-card-canvas, [role="dialog"], dialog) :is(input:not([type="range"]), textarea, select):focus-visible {
   border-color: var(--mk-focus);

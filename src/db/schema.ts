@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -145,6 +145,13 @@ export const matches = pgTable("matches", {
   moveCount: integer("move_count"),
   coachReports: jsonb("coach_reports"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [index("matches_user_created_idx").on(table.userId, table.createdAt)]);
+
+/** Request counts shared by every server. See lib/shared-rate-limit.ts. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: bigint("reset_at", { mode: "number" }).notNull(), // epoch ms
 });
 
 export const aiUsage = pgTable(

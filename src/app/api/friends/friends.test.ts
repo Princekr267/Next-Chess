@@ -438,6 +438,7 @@ describe("Friends API Routes (P1)", () => {
       { params: Promise.resolve({ userId: "u2" }) },
     );
     expect(okRes.status).toBe(200);
+    expect((await okRes.json()).delivered).toBe(true);
     expect(mockTrigger).toHaveBeenCalledWith(
       "private-user-u2",
       "challenge",

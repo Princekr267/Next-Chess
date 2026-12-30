@@ -1,23 +1,43 @@
-import type { IcicleFringe } from "@/lib/themes/frost/icicles";
+import type { Icicle, IcicleFringe } from "@/lib/themes/frost/icicles";
 import "./icicles.css";
 
+function IcicleShape({ ice, idPrefix }: { ice: Icicle; idPrefix: string }) {
+  return (
+    <>
+      <path d={ice.body} fill={`url(#${idPrefix}-glass)`} />
+      <path d={ice.body} fill={`url(#${idPrefix}-depth)`} />
+      <path d={ice.shine} className="icicle-shine" />
+    </>
+  );
+}
+
 /**
- * Glassy icicles under a snowy ledge. Purely decorative and static; icicles
- * listed in `growing` stretch with `--icicle-stretch`.
+ * One icicle as a picture of its own, so it can move without the whole fringe
+ * being drawn again. It borrows its ice from the fringe with the same prefix.
  */
+export function LoneIcicleArt({ ice, width, height, idPrefix }: { ice: Icicle; width: number; height: number; idPrefix: string }) {
+  return (
+    <svg viewBox={`${ice.x - width / 2} 0 ${width} ${height}`} className="icicle-art" aria-hidden="true">
+      <IcicleShape ice={ice} idPrefix={idPrefix} />
+    </svg>
+  );
+}
+
+/** Glassy icicles under a snowy ledge. Purely decorative and static. */
 export function IcicleFringeArt({
   fringe,
   width,
   height,
   idPrefix,
-  growing,
+  omit,
   stretch = false,
 }: {
   fringe: IcicleFringe;
   width: number;
   height: number;
   idPrefix: string;
-  growing?: ReadonlySet<number>;
+  /** Icicles drawn separately with `LoneIcicleArt`. */
+  omit?: ReadonlySet<number>;
   /** Fit the box exactly instead of cropping, for cards of any width. */
   stretch?: boolean;
 }) {
@@ -53,17 +73,9 @@ export function IcicleFringeArt({
           <stop offset="1" stopColor="var(--icicle-snow-shade)" />
         </linearGradient>
       </defs>
-      {fringe.icicles.map((ice, i) => (
-        <g
-          key={ice.x}
-          className={growing?.has(i) ? "frost-icicle-grow" : undefined}
-          style={growing?.has(i) ? { transformOrigin: `${ice.x}px 8px` } : undefined}
-        >
-          <path d={ice.body} fill={`url(#${glass})`} />
-          <path d={ice.body} fill={`url(#${depth})`} />
-          <path d={ice.shine} className="icicle-shine" />
-        </g>
-      ))}
+      {fringe.icicles.map((ice, i) =>
+        omit?.has(i) ? null : <IcicleShape key={ice.x} ice={ice} idPrefix={idPrefix} />,
+      )}
       <path d={fringe.ledge} fill={`url(#${snow})`} />
       <path d={fringe.lip} className="icicle-lip" />
     </svg>

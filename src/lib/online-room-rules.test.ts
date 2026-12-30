@@ -7,6 +7,7 @@ import {
   checkTakebackRequestEligibility,
   isPendingTakebackActive,
   isPendingTakebackExpired,
+  findUnratedReason,
   isRoomUnrated,
   parseOnlineMatchRules,
   sanitizeNextPath,
@@ -214,5 +215,30 @@ describe("checkAbandonEligibility", () => {
       nowMs: lastMove.getTime() + ABANDON_AFTER_MS,
     });
     expect(allowed).toEqual({ ok: true });
+  });
+});
+
+describe("rating protection", () => {
+  it("lets the clock decide timed games instead of calling them off", () => {
+    const claim = (timeControl: number) =>
+      checkAbandonEligibility({
+        status: "in_progress",
+        currentFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        pgn: "",
+        lastMoveAt: new Date(0),
+        claimantColor: "black",
+        timeControl,
+        nowMs: ABANDON_AFTER_MS + 1,
+      });
+    expect(claim(1800)).toMatchObject({ ok: false, status: 409 });
+    expect(claim(0)).toEqual({ ok: true });
+  });
+
+  it("rates only clocked games that both verified players really played", () => {
+    expect(isRoomUnrated({ hintsLimit: 0, takebackLimit: 0, timeControl: 0 })).toBe(true);
+    expect(isRoomUnrated({ hintsLimit: 0, takebackLimit: 0, timeControl: 60 })).toBe(false);
+    expect(findUnratedReason({ plies: 1, bothVerified: true })).toBe("too_short");
+    expect(findUnratedReason({ plies: 40, bothVerified: false })).toBe("unverified");
+    expect(findUnratedReason({ plies: 2, bothVerified: true })).toBeNull();
   });
 });

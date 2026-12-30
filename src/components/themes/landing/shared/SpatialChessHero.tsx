@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { chapterIndex, storyScroll, storyTrack } from "@/lib/scroll/math";
 import { followShare, mountSmoothStory } from "@/lib/scroll/smooth-story";
+import { createFrameGate } from "@/lib/themes/frame-gate";
 import {
   POWER_TIER_THRESHOLDS,
   readBrowserPowerSignals,
@@ -20,6 +21,8 @@ import {
   type SpatialChessSceneHandle,
 } from "@/lib/themes/spatial-chess-scene";
 import "./spatial-hero.css";
+
+const BACKDROP_STEPS = 16;
 
 interface SpatialChessHeroProps {
   themeId: SpatialThemeId;
@@ -87,11 +90,12 @@ export function SpatialChessHero({
         progressRef.current = progress;
         exitRef.current = exit;
 
-        // The backdrop fills the screen, so repaint it only on a visible change.
-        const step = Math.round(progress * 60);
+        // The backdrop fills the screen, so repaint it only on a visible change: the
+        // two ends are at most 13 shades apart, which 16 steps cover without a seam.
+        const step = Math.round(progress * BACKDROP_STEPS);
         if (step !== shownStep) {
           shownStep = step;
-          const [g0, g1, g2] = interpolatePresetBg(preset, step / 60);
+          const [g0, g1, g2] = interpolatePresetBg(preset, step / BACKDROP_STEPS);
           worldEl.style.setProperty("--sp-bg0", g0);
           worldEl.style.setProperty("--sp-bg1", g1);
           worldEl.style.setProperty("--sp-bg2", g2);
@@ -184,8 +188,6 @@ export function SpatialChessHero({
         r.shadowMap.enabled = power.shadows;
         if (power.shadows) {
           r.shadowMap.type = THREE.PCFShadowMap;
-          r.shadowMap.autoUpdate = reducedMotion;
-          r.shadowMap.needsUpdate = true;
         }
         renderer = r;
 
@@ -231,6 +233,11 @@ export function SpatialChessHero({
           drawFrame((performance.now() - startTime) / 1000, 0);
         };
 
+        // Build every shader before the first frame, so none stalls a scroll later.
+        handle.cam(camera, progressRef.current, pullback, exitRef.current);
+        await r.compileAsync(handle.scene, camera);
+        if (cancelled || !hostRef.current) return;
+
         ro = new ResizeObserver(fit);
         ro.observe(hostRef.current);
         fit();
@@ -248,28 +255,30 @@ export function SpatialChessHero({
           });
           io.observe(hostRef.current);
 
+          const gate = createFrameGate(r.getContext() as WebGL2RenderingContext);
           const loop = (now: number) => {
             if (cancelled) return;
             rafId = window.requestAnimationFrame(loop);
+            // The board has fully dissolved into the playable one by an exit of 0.9.
+            if (!isVisible || document.hidden || exitRef.current > 0.9) {
+              lastTime = now;
+              return;
+            }
+            if (!gate.ready()) return;
             const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
             lastTime = now;
-            // The board has fully dissolved into the playable one by this point.
-            if (!isVisible || document.hidden || exitRef.current > 0.9) return;
-            // Shadows move slowly, so every second frame is enough for them.
             frameNo += 1;
-            r.shadowMap.needsUpdate = frameNo % 2 === 0;
-            drawFrame((now - startTime) / 1000, dt);
-
-            // Slow devices trade sharpness for a steady frame rate.
+            // Slow devices trade a little sharpness for a steady frame rate. Shadows
+            // stay: dropping them would rebuild every shader in the middle of a scroll.
             avgFrameMs += (dt * 1000 - avgFrameMs) * 0.05;
             if (frameNo > 90 && avgFrameMs > POWER_TIER_THRESHOLDS.slowFrameMs && ratio > 0.75) {
               ratio = Math.max(0.75, ratio * 0.75);
               r.setPixelRatio(ratio);
-              r.shadowMap.enabled = false;
               frameNo = 0;
               avgFrameMs = 16;
-              fit();
             }
+            drawFrame((now - startTime) / 1000, dt);
+            gate.sent();
           };
           rafId = window.requestAnimationFrame(loop);
         } else {

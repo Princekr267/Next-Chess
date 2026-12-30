@@ -254,6 +254,29 @@ describe("requestGroqCoachReport (mocked fetch)", () => {
     expect(mockLong429).toHaveBeenCalledTimes(1);
   });
 
+  it("gives reasoning models room to think and an exact shape, and retries bad JSON", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const bodies: Array<Record<string, unknown>> = [];
+    const reject = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ error: { code: "json_validate_failed" } }), { status: 400 });
+    }) as unknown as typeof fetch;
+    const ask = (model: string) =>
+      requestGroqCoachReport({ apiKey: "k", model, systemPrompt, userPrompt, facts, fetchImpl: reject });
+
+    expect(await ask("openai/gpt-oss-120b")).toEqual({ ok: false, kind: "invalid_output" });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toMatchObject({
+      reasoning_effort: "low",
+      max_completion_tokens: 2200,
+      response_format: { type: "json_schema" },
+    });
+    await ask("some-other-model");
+    expect(bodies[2]).toMatchObject({ max_completion_tokens: 700, response_format: { type: "json_object" } });
+    expect(bodies[2]).not.toHaveProperty("reasoning_effort");
+    quiet.mockRestore();
+  });
+
   it("fails immediately on 401/404 config errors and retries once on timeout", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -5,11 +5,13 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
-import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
+import { rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 import {
   buildFriendInviteEmailHtml,
   sendEmail,
 } from "@/lib/email";
+import { plainName } from "@/lib/plain-name";
 import { emailSchema } from "@/lib/schemas/common";
 
 const inviteSchema = z.strictObject({
@@ -71,6 +73,11 @@ export const POST = withApiHandler(
       return jsonError(401, "Not authenticated");
     }
 
+    // Invites carry the sender's address, so it has to be theirs.
+    if (session.user.emailVerified === false) {
+      return jsonError(403, "Verify your email on your Profile page before sending invites, or copy the link instead.");
+    }
+
     const parsed = await readJson(req, inviteSchema);
     if (!parsed.ok) return parsed.response;
 
@@ -112,7 +119,11 @@ export const POST = withApiHandler(
     return NextResponse.json({ error: limit.reason }, { status: 429 });
   }
   // Rooms are cheap to open, so the sender has a limit of their own.
-  const rl = rateLimiter.check(session.user.id, ROUTE_LIMITS.roomsInvite);
+  const perRoom = await checkSharedRateLimit(upperCode, ROUTE_LIMITS.roomsInviteRoom);
+  if (!perRoom.allowed) {
+    return rateLimitResponse(perRoom.retryAfterSec, "Invite limit reached for this room. Copy the link instead.");
+  }
+  const rl = await checkSharedRateLimit(session.user.id, ROUTE_LIMITS.roomsInvite);
   if (!rl.allowed) {
     return rateLimitResponse(rl.retryAfterSec, "You have sent a lot of invites. Copy the link instead.");
   }
@@ -135,7 +146,7 @@ export const POST = withApiHandler(
     await sendEmail({
       to: recipientEmail,
       replyTo: session.user.email,
-      subject: `${session.user.name} invited you to a Chess Duel (${upperCode})`,
+      subject: `${plainName(session.user.name)} invited you to a Chess Duel (${upperCode})`,
       html: buildFriendInviteEmailHtml({
         hostName: session.user.name,
         roomCode: upperCode,

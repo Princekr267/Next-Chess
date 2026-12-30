@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { parseOnlineMatchRules } from "@/lib/online-room-rules";
+import { MIN_TIME_CONTROL_SEC, parseOnlineMatchRules } from "@/lib/online-room-rules";
 import { cleanupStaleWaitingRooms, createRoom } from "@/lib/room-server";
 
 const MAX_WAITING_ROOMS_PER_HOST = 3;
@@ -21,6 +21,10 @@ const createRoomSchema = z
   .refine((d) => !(d.timeControl === 0 && d.increment !== 0), {
     message: "Invalid time control",
     path: ["increment"],
+  })
+  .refine((d) => d.timeControl === 0 || d.timeControl >= MIN_TIME_CONTROL_SEC, {
+    message: "Choose at least 1 minute",
+    path: ["timeControl"],
   });
 
 /**

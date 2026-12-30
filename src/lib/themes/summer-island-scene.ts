@@ -5,6 +5,7 @@ import {
   SUMMER_CHESS_COLORS,
 } from "./summer-island-config";
 
+import { batchPieces, createTurnedGeometry, type PlacedPiece } from "./piece-batches";
 import { createSlabGeometry } from "./slab-geometry";
 import type { SunCyclePalette } from "./sun-cycle";
 
@@ -134,12 +135,13 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
   const keyLight = new T.DirectionalLight(SUMMER_CHESS_COLORS.lightMorning, 3.6);
   keyLight.position.set(7.5, 9.5, 5.5);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  // Just wide enough for the turning board; the same detail as 2048 across a wider view.
+  keyLight.shadow.mapSize.set(1772, 1772);
   Object.assign(keyLight.shadow.camera, {
-    left: -5.2,
-    right: 5.2,
-    top: 5.2,
-    bottom: -5.2,
+    left: -4.5,
+    right: 4.5,
+    top: 4.5,
+    bottom: -4.5,
     near: 1,
     far: 28,
   });
@@ -277,7 +279,8 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
   const plinthSideMat = makeStdMat(SUMMER_CHESS_COLORS.plinthSide, { roughness: 0.84, metalness: 0.02 });
   const brassMat = makeStdMat(SUMMER_CHESS_COLORS.brassTrim, { roughness: 0.28, metalness: 0.78 });
 
-  world.add(makeMesh(createSlabGeometry(T, 6.16, 0.24, 0.26, 0.09), plinthSideMat, 0, -0.45, 0));
+  // The lowest slab has nothing under it that shows a shadow, so it casts none.
+  world.add(makeMesh(createSlabGeometry(T, 6.16, 0.24, 0.26, 0.09), plinthSideMat, 0, -0.45, 0, false));
   world.add(makeMesh(createSlabGeometry(T, 5.9, 0.26, 0.2, 0.1), plinthTopMat, 0, -0.21, 0));
 
   // Tournament beveled wooden board frame + thin brushed brass inlay
@@ -347,11 +350,7 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
   );
 
   // Classic Staunton piece silhouettes via LatheGeometry + sculpted Knight ExtrudeGeometry
-  const makeLathe = (pts: readonly [number, number][]): ThreeNamespace.LatheGeometry => {
-    const curve = new T.SplineCurve(pts.map(([x, y]) => new T.Vector2(x, y)));
-    const sampled = curve.getPoints(36).map((v) => new T.Vector2(Math.max(0, v.x), v.y));
-    return track(new T.LatheGeometry(sampled, 40));
-  };
+  const makeLathe = (outline: readonly [number, number][]) => track(createTurnedGeometry(T, outline));
 
   const stauntonBase: readonly [number, number][] = [
     [0, 0],
@@ -540,13 +539,14 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
   const backRank: readonly PieceType[] = ["r", "n", "b", "q", "k", "b", "n", "r"];
   const files = "abcdefgh";
   const pieceMap = new Map<string, ThreeNamespace.Group>();
+  const placed: PlacedPiece[] = [];
 
   const placePiece = (sq: string, type: PieceType, isBlack: boolean) => {
     const [file, rank] = algebraicToCoords(sq);
     const [x, z] = boardCoordsToWorld(file, rank);
     const piece = buildStauntonPiece(type, isBlack);
     piece.position.set(x, BOARD_SURFACE_Y, z);
-    boardGroup.add(piece);
+    placed.push({ kind: `${type}${isBlack ? 1 : 0}`, group: piece });
     pieceMap.set(sq, piece);
   };
 
@@ -556,6 +556,8 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
     placePiece(`${files[i]}7`, "p", true);
     placePiece(`${files[i]}8`, backRank[i], true);
   }
+  const batches = track(batchPieces(T, placed));
+  boardGroup.add(...batches.meshes);
 
   // Ultra-subtle sunlit dust motes drifting across the warm courtyard light
   const moteCount = 36;
@@ -599,13 +601,16 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
     to: [number, number];
     progress: number;
   } | null = null;
-  const ripples: Array<{
-    mesh: ThreeNamespace.Mesh;
-    mat: ThreeNamespace.MeshBasicMaterial;
-    age: number;
-  }> = [];
   const rippleGeo = track(new T.RingGeometry(0.21, 0.245, 40));
   rippleGeo.rotateX(-Math.PI / 2);
+  // One ring, kept and reused: a new material would compile its shader mid-scroll.
+  const ringMat = track(
+    new T.MeshBasicMaterial({ color: SUMMER_CHESS_COLORS.rippleBrass, transparent: true, opacity: 0, depthWrite: false }),
+  );
+  const ring = new T.Mesh(rippleGeo, ringMat);
+  ring.visible = false;
+  boardGroup.add(ring);
+  let ringAge = 0;
 
   const stepOpeningSequence = (dt: number, shouldPlay: boolean) => {
     if (shouldPlay && !activeTween) {
@@ -645,31 +650,20 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
 
       if (u >= 1) {
         piece.position.y = BOARD_SURFACE_Y;
-        const mat = new T.MeshBasicMaterial({
-          color: SUMMER_CHESS_COLORS.rippleBrass,
-          transparent: true,
-          opacity: 0.78,
-          depthWrite: false,
-        });
-        const ring = new T.Mesh(rippleGeo, mat);
         ring.position.set(piece.position.x, BOARD_SURFACE_Y + 0.008, piece.position.z);
-        boardGroup.add(ring);
-        ripples.push({ mesh: ring, mat, age: 0 });
+        ring.visible = true;
+        ringAge = 0;
         activeTween = null;
       }
+      batches.sync(piece);
     }
 
-    for (let i = ripples.length - 1; i >= 0; i -= 1) {
-      const fx = ripples[i];
-      fx.age += dt;
-      const s = 1 + fx.age * 1.4;
-      fx.mesh.scale.set(s, 1, s);
-      fx.mat.opacity = Math.max(0, 0.78 - fx.age * 1.25);
-      if (fx.age > 0.65) {
-        boardGroup.remove(fx.mesh);
-        fx.mat.dispose();
-        ripples.splice(i, 1);
-      }
+    if (ring.visible) {
+      ringAge += dt;
+      const s = 1 + ringAge * 1.4;
+      ring.scale.set(s, 1, s);
+      ringMat.opacity = Math.max(0, 0.78 - ringAge * 1.25);
+      if (ringAge > 0.65) ring.visible = false;
     }
   };
 
@@ -742,11 +736,6 @@ export function createSummerIslandScene(T: typeof ThreeNamespace): SummerIslandS
       stepOpeningSequence(dtSec, !reducedMotion && p > 0.28 && p < 0.72);
     },
     dispose() {
-      for (const fx of ripples) {
-        boardGroup.remove(fx.mesh);
-        fx.mat.dispose();
-      }
-      ripples.length = 0;
       for (const item of disposables) {
         item.dispose();
       }

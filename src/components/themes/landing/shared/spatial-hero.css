@@ -63,6 +63,8 @@
 /* Leaving: text and controls clear first, then the board dissolves. */
 .spatial-stage :is(.spatial-overlay, .spatial-dots, .hearth-desk-clock) {
   opacity: calc(1 - var(--sp-exit, 0) * 6.5);
+  /* Fades on its own, without repainting whatever lies beside it. */
+  will-change: opacity;
 }
 .spatial-stage[data-exiting="true"] :is(.spatial-overlay, .spatial-dots, .hearth-desk-clock) {
   visibility: hidden;

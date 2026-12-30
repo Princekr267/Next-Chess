@@ -11,11 +11,13 @@ import {
 
 interface MatchRulesSelectorProps {
   rules: OnlineMatchRules;
+  noClock?: boolean;
   onChange: (rules: OnlineMatchRules) => void;
 }
 
-export default function MatchRulesSelector({ rules, onChange }: MatchRulesSelectorProps) {
-  const unrated = isRoomUnrated(rules);
+export default function MatchRulesSelector({ rules, noClock = false, onChange }: MatchRulesSelectorProps) {
+  const hasHelp = isRoomUnrated(rules);
+  const unrated = hasHelp || noClock;
   const { hints, undo, hintReveal } = onlineRulesToQuotas(rules);
 
   return (
@@ -50,7 +52,13 @@ export default function MatchRulesSelector({ rules, onChange }: MatchRulesSelect
             background: "linear-gradient(145deg, var(--base-orange) 0%, var(--base-yellow) 100%)",
           }}
         >
-          Enabling hints or takebacks marks this duel as <strong>Unrated</strong> (Elo ratings stay unchanged).
+          {hasHelp ? "Enabling hints or takebacks marks" : "Playing without a clock marks"} this duel as{" "}
+          <strong>Unrated</strong> (Elo ratings stay unchanged).
+        </p>
+      )}
+      {!unrated && (
+        <p className="text-xs font-medium text-[var(--ink-muted)]">
+          Ratings change once both players have a verified email and have each made a move.
         </p>
       )}
     </section>

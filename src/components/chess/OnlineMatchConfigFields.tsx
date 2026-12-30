@@ -268,7 +268,7 @@ export function OnlineMatchConfigFields({
       </div>
 
       {/* Match Rules Configurator */}
-      <MatchRulesSelector rules={rules} onChange={onRulesChange} />
+      <MatchRulesSelector rules={rules} noClock={selectedTimeControl === 0} onChange={onRulesChange} />
     </div>
   );
 }

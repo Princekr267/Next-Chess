@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { resolveActiveTurnFromRoom } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
 
@@ -108,19 +108,14 @@ export const POST = withApiHandler(
   const used = isWhite ? updated.whiteHintsUsed : updated.blackHintsUsed;
   const remaining = Math.max(0, updated.hintsLimit - used);
 
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "assist-update", {
-      assistType: "hint",
-      byColor: participant.color,
-      whiteHintsUsed: updated.whiteHintsUsed,
-      blackHintsUsed: updated.blackHintsUsed,
-      whiteTakebacksUsed: updated.whiteTakebacksUsed,
-      blackTakebacksUsed: updated.blackTakebacksUsed,
-    });
-  } catch (err) {
-    console.error("[rooms/assist] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "assist-update", {
+    assistType: "hint",
+    byColor: participant.color,
+    whiteHintsUsed: updated.whiteHintsUsed,
+    blackHintsUsed: updated.blackHintsUsed,
+    whiteTakebacksUsed: updated.whiteTakebacksUsed,
+    blackTakebacksUsed: updated.blackTakebacksUsed,
+  });
 
   return NextResponse.json({
     ok: true,

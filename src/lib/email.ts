@@ -7,6 +7,7 @@
  * - BREVO_SENDER_NAME (optional, defaults to "Next-Chess")
  */
 
+import { plainName } from "@/lib/plain-name";
 import { generateRoomCode } from "@/lib/room-code";
 import type { BugReportCategory, BugReportContext } from "@/lib/schemas/bug-report";
 
@@ -122,6 +123,11 @@ export async function sendEmail(
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
+    if (response.status === 401 && /ip address/i.test(errorText)) {
+      throw new Error(
+        "Brevo refused this server's IP address (401). Hosts such as Vercel change address, so turn off IP blocking in Brevo under Settings > Security > Authorized IPs.",
+      );
+    }
     throw new Error(
       `Brevo email request failed (${response.status}): ${errorText || response.statusText}`,
     );
@@ -188,7 +194,7 @@ export function buildVerificationEmailHtml({
   name: string;
   url: string;
 }): string {
-  const safeName = escapeHtml(name || "Tactician");
+  const safeName = escapeHtml(plainName(name) || "Tactician");
   const safeUrl = escapeHtml(url);
   return wrapEmailLayout(
     "Email Verification",
@@ -207,6 +213,10 @@ export function buildVerificationEmailHtml({
     <p style="font-size:12px;color:#6e573a;line-height:1.5;margin:0;">
       If the button doesn&apos;t work, paste this link into your browser:<br />
       <span style="word-break:break-all;color:#8a520a;">${safeUrl}</span>
+    </p>
+    <p style="font-size:12px;color:#6e573a;line-height:1.5;margin:14px 0 0;">
+      Didn&apos;t create this account? Someone typed your address. Don&apos;t confirm it. You can ignore this email,
+      or choose &quot;Forgot password&quot; on the sign-in page to take the account over.
     </p>`,
   );
 }
@@ -218,7 +228,7 @@ export function buildPasswordResetEmailHtml({
   name: string;
   url: string;
 }): string {
-  const safeName = escapeHtml(name || "Tactician");
+  const safeName = escapeHtml(plainName(name) || "Tactician");
   const safeUrl = escapeHtml(url);
   return wrapEmailLayout(
     "Account Recovery",
@@ -251,7 +261,7 @@ export function buildFriendInviteEmailHtml({
   inviteUrl: string;
   timeLabel: string;
 }): string {
-  const safeHost = escapeHtml(hostName);
+  const safeHost = escapeHtml(plainName(hostName) || "A player");
   const safeCode = escapeHtml(roomCode);
   const safeUrl = escapeHtml(inviteUrl);
   const safeTime = escapeHtml(timeLabel);

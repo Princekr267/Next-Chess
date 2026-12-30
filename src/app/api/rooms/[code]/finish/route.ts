@@ -6,10 +6,10 @@ import { gameRooms, matches, user } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { calculateNewRating, resultToScore } from "@/lib/elo";
-import { validateFinishOutcome } from "@/lib/room-clock";
-import { isRoomUnrated } from "@/lib/online-room-rules";
+import { loadRoomChess, validateFinishOutcome } from "@/lib/room-clock";
+import { findUnratedReason, isRoomUnrated, type UnratedReason } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
 import { deriveRoomFinishMatchData } from "@/lib/match-records";
 import { loadServerOpeningsSafe } from "@/lib/match-records-server";
@@ -29,8 +29,9 @@ const finishSchema = z.strictObject({
  * Security & Rating Rules:
  * - Verifies every outcome server-side via `validateFinishOutcome` (self-resign,
  *   clock timeout, stored accepted draw offer, or strict PGN checkmate/stalemate).
- * - Reads `hintsLimit`/`takebackLimit` directly from DB; skips Elo updates when
- *   hints or takeback are enabled (while still writing `matches` rows with null ratings).
+ * - Reads the rules directly from DB; skips Elo updates for unrated rooms, games
+ *   that ended before both sides moved, and players without a verified email
+ *   (while still writing `matches` rows with null ratings).
  */
 export const POST = withApiHandler(
   async (req: NextRequest, { params }: { params: Promise<{ code: string }> }) => {
@@ -53,7 +54,6 @@ export const POST = withApiHandler(
     const parsed = await readJson(req, finishSchema);
     if (!parsed.ok) return parsed.response;
 
-    const { result, reason } = parsed.data;
 
   const [room] = await db
     .select()
@@ -83,13 +83,21 @@ export const POST = withApiHandler(
 
   const outcomeCheck = validateFinishOutcome({
     room,
-    result,
-    reason,
+    result: parsed.data.result,
+    reason: parsed.data.reason,
     claimantColor: participant.color,
   });
   if (!outcomeCheck.valid) {
-    return NextResponse.json({ error: outcomeCheck.error }, { status: outcomeCheck.status });
+    return NextResponse.json(
+      {
+        error: outcomeCheck.error,
+        ...(outcomeCheck.retryAfterMs === undefined ? {} : { retryAfterMs: outcomeCheck.retryAfterMs }),
+      },
+      { status: outcomeCheck.status },
+    );
   }
+  const result = outcomeCheck.result ?? parsed.data.result;
+  const reason = outcomeCheck.reason ?? parsed.data.reason?.trim();
 
   const hostIsWhite = room.hostColor !== "black";
   const whiteUserId = hostIsWhite ? room.hostUserId : room.guestUserId;
@@ -120,17 +128,30 @@ export const POST = withApiHandler(
         takebackRequestBy: null,
         takebackExpiresAt: null,
       })
-      .where(and(eq(gameRooms.code, upperCode), eq(gameRooms.status, "in_progress")))
+      .where(
+        and(
+          eq(gameRooms.code, upperCode),
+          eq(gameRooms.status, "in_progress"),
+          // Anything but a resignation was judged on this position, so it must still stand.
+          reason === "resignation" ? undefined : eq(gameRooms.version, room.version),
+        ),
+      )
       .returning();
 
     if (!completedRoom) {
-      return { alreadyCompleted: true as const };
+      const [latest] = await tx
+        .select({ status: gameRooms.status })
+        .from(gameRooms)
+        .where(eq(gameRooms.code, upperCode));
+      return { closed: true as const, status: latest?.status };
     }
 
     const unrated = isRoomUnrated({
       hintsLimit: completedRoom.hintsLimit,
       takebackLimit: completedRoom.takebackLimit,
+      timeControl: completedRoom.timeControl,
     });
+    let unratedReason: UnratedReason | null = null;
 
     let whiteRatingBefore: number | null = null;
     let whiteRatingAfter: number | null = null;
@@ -138,13 +159,13 @@ export const POST = withApiHandler(
     let blackRatingAfter: number | null = null;
 
     if (!unrated) {
-      const players: { id: string; rating: number }[] = [];
+      const players: { id: string; rating: number; emailVerified: boolean }[] = [];
       // Locked, and always in the same order: two games ending together must not
       // overwrite each other's rating change, or wait on each other forever.
       for (const uid of [whiteUserId, blackUserId].sort()) {
         if (uid) {
           const [u] = await tx
-            .select({ id: user.id, rating: user.rating })
+            .select({ id: user.id, rating: user.rating, emailVerified: user.emailVerified })
             .from(user)
             .where(eq(user.id, uid))
             .for("update");
@@ -156,6 +177,13 @@ export const POST = withApiHandler(
       const blackPlayer = players.find((p) => p.id === blackUserId);
 
       if (whitePlayer && blackPlayer) {
+        unratedReason = findUnratedReason({
+          plies: loadRoomChess(room.currentFen, room.pgn).history().length,
+          bothVerified: whitePlayer.emailVerified && blackPlayer.emailVerified,
+        });
+      }
+
+      if (whitePlayer && blackPlayer && !unratedReason) {
         whiteRatingBefore = whitePlayer.rating;
         blackRatingBefore = blackPlayer.rating;
         whiteRatingAfter = calculateNewRating(
@@ -212,8 +240,9 @@ export const POST = withApiHandler(
     }
 
     return {
-      alreadyCompleted: false as const,
-      unrated,
+      closed: false as const,
+      unrated: unrated || unratedReason !== null,
+      unratedReason,
       whiteRatingBefore,
       whiteRatingAfter,
       blackRatingBefore,
@@ -221,36 +250,43 @@ export const POST = withApiHandler(
     };
   });
 
-  if (txResult.alreadyCompleted) {
-    return NextResponse.json({ ok: true, alreadyCompleted: true });
+  if (txResult.closed) {
+    if (txResult.status === "in_progress") {
+      return jsonError(409, "Position changed; reload the latest move");
+    }
+    return NextResponse.json(
+      txResult.status === "abandoned"
+        ? { ok: true, alreadyAbandoned: true, status: "abandoned" }
+        : { ok: true, alreadyCompleted: true },
+    );
   }
 
   const {
     unrated,
+    unratedReason,
     whiteRatingBefore,
     whiteRatingAfter,
     blackRatingBefore,
     blackRatingAfter,
   } = txResult;
 
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "game-ended", {
-      result,
-      reason: reason ?? null,
-      unrated,
-      whiteRatingBefore,
-      whiteRatingAfter,
-      blackRatingBefore,
-      blackRatingAfter,
-    });
-  } catch (err) {
-    console.error("[rooms/finish] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "game-ended", {
+    result,
+    reason: reason ?? null,
+    unrated,
+    unratedReason,
+    whiteRatingBefore,
+    whiteRatingAfter,
+    blackRatingBefore,
+    blackRatingAfter,
+  });
 
   return NextResponse.json({
     ok: true,
+    result,
+    reason: reason ?? null,
     unrated,
+    unratedReason,
     whiteRatingBefore,
     whiteRatingAfter,
     blackRatingBefore,

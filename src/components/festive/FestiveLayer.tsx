@@ -141,6 +141,8 @@ export function WinterCornerFrostOverlay({
   );
 }
 
+const FROST_FADE_STEPS = 24;
+
 /**
  * Hydration-safe calm-screen FX layer for Frost specks, pausing on hidden tabs.
  * When rendered standalone without `ThemeProvider` (e.g. unit tests), it also
@@ -173,7 +175,9 @@ export function FestiveLayer() {
       const scrollY = Math.max(0, window.scrollY || 0);
       const fadeSpan = Math.max(360, (docEl.scrollHeight - window.innerHeight) * 0.72);
       const progress = Math.min(1, Math.max(0, scrollY / fadeSpan));
-      el.style.setProperty("--frost-scroll", progress.toFixed(3));
+      // Every change redraws all the frost, so it fades in steps and CSS eases between them.
+      const stepped = (Math.ceil(progress * FROST_FADE_STEPS) / FROST_FADE_STEPS).toFixed(3);
+      if (el.style.getPropertyValue("--frost-scroll") !== stepped) el.style.setProperty("--frost-scroll", stepped);
     };
 
     const onScroll = () => {

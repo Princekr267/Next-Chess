@@ -33,6 +33,8 @@ export function useScrollStory(reducedMotion: boolean): ScrollStoryState {
 
   useEffect(() => {
     let shownStep = -1;
+    let shownDrop = "";
+    const dunes = heroRef.current?.querySelector<SVGElement>(".summer-dunes");
     return mountSmoothStory({
       instant: reducedMotion,
       read: () => {
@@ -56,7 +58,12 @@ export function useScrollStory(reducedMotion: boolean): ScrollStoryState {
           heroEl.style.setProperty("--sh-g2", g2);
           heroEl.style.setProperty("--sh-g3", g3);
         }
-        heroEl.style.setProperty("--sh-p", progress.toFixed(4));
+        // Every move redraws the dunes, so they go two pixels at a time and CSS eases between.
+        const drop = `translate3d(0px, ${Math.round(progress * 14) * 2}px, 0px)`;
+        if (dunes && drop !== shownDrop) {
+          shownDrop = drop;
+          dunes.style.transform = drop;
+        }
         heroEl.style.setProperty("--sp-exit", exit.toFixed(4));
         heroEl.dataset.exiting = exit > 0.16 ? "true" : "false";
 

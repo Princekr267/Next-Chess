@@ -15,6 +15,7 @@ export interface RoomClockState {
   drawOfferAcceptedBy?: string | null;
 }
 
+/** How late a move may still arrive after the clock ran out, to allow for a slow network. */
 export const TIMEOUT_GRACE_MS = 2500;
 
 /** Load a room's chess position from PGN (when available) or FEN. */
@@ -91,6 +92,26 @@ export function getAdjustedRoomClocks(
   return { whiteTimeMs, blackTimeMs, activeTurn };
 }
 
+export type FinishOutcome =
+  | {
+      valid: true;
+      /** Set when the position calls for another ending than the one claimed. */
+      result?: "white" | "black" | "draw";
+      reason?: string;
+    }
+  | {
+      valid: false;
+      status: number;
+      error: string;
+      /** For a timeout claimed too soon: how long until the clock really runs out. */
+      retryAfterMs?: number;
+    };
+
+function hasOnlyKing(chess: Chess, side: "white" | "black"): boolean {
+  const color = side === "white" ? "w" : "b";
+  return chess.board().flat().every((p) => !p || p.color !== color || p.type === "k");
+}
+
 /**
  * Validate finish claims against authoritative server room state so neither player
  * can claim fabricated checkmates, draws, early timeouts, or opponent resignations.
@@ -101,7 +122,7 @@ export function validateFinishOutcome(params: {
   reason?: unknown;
   claimantColor?: "white" | "black";
   nowMs?: number;
-}): { valid: true } | { valid: false; status: number; error: string } {
+}): FinishOutcome {
   const { room, result, reason, claimantColor, nowMs = Date.now() } = params;
 
   if (result !== "white" && result !== "black" && result !== "draw") {
@@ -160,13 +181,30 @@ export function validateFinishOutcome(params: {
       return { valid: false, status: 409, error: "Game is not timed" };
     }
     const { whiteTimeMs, blackTimeMs, activeTurn } = getAdjustedRoomClocks(room, nowMs);
-    const activeRemaining = activeTurn === "white" ? whiteTimeMs : blackTimeMs;
-    if (activeRemaining === null || activeRemaining > TIMEOUT_GRACE_MS) {
-      return { valid: false, status: 409, error: "Active clock has not expired" };
-    }
     const expectedWinner = activeTurn === "white" ? "black" : "white";
     if (result !== expectedWinner) {
       return { valid: false, status: 409, error: "Result does not match timed-out side" };
+    }
+    // A game that already ended on the board cannot be won or lost on time.
+    const chess = loadRoomChess(room.currentFen, room.pgn);
+    if (chess.isCheckmate()) {
+      return { valid: true, result: expectedWinner, reason: "checkmate" };
+    }
+    if (chess.isDraw()) {
+      return { valid: true, result: "draw", reason: "stalemate_or_repetition" };
+    }
+    const activeRemaining = activeTurn === "white" ? whiteTimeMs : blackTimeMs;
+    if (activeRemaining === null || activeRemaining > 0) {
+      return {
+        valid: false,
+        status: 409,
+        error: "Active clock has not expired",
+        ...(activeRemaining === null ? {} : { retryAfterMs: activeRemaining }),
+      };
+    }
+    // A lone king can never give checkmate, so running out of time against it is a draw.
+    if (hasOnlyKing(chess, expectedWinner)) {
+      return { valid: true, result: "draw", reason: "insufficient_material" };
     }
     return { valid: true };
   }

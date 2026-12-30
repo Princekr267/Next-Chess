@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { getCoachRuntimeConfig, hashUserForLlm } from "@/lib/llm";
+import { completionBudget, getCoachRuntimeConfig, hashUserForLlm } from "@/lib/llm";
 import { getClientIp, ipHash, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
-import { rateLimiter, ROUTE_LIMITS } from "@/lib/limits";
+import { ROUTE_LIMITS } from "@/lib/limits";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
 import {
   buildFallbackPuzzleCoachResponse,
@@ -92,11 +93,17 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     store: BURST_BUCKETS,
   });
   // The AI service has a cost, so guests get a smaller share of it.
-  const daily = rateLimiter.check(
+  if (!burst.allowed) {
+    return NextResponse.json(fallback, { status: 200 });
+  }
+  const daily = await checkSharedRateLimit(
     rateKey,
     session?.user?.id ? ROUTE_LIMITS.puzzleCoachUser : ROUTE_LIMITS.puzzleCoachGuest,
   );
-  if (!burst.allowed || !daily.allowed) {
+  if (
+    !daily.allowed ||
+    (!session?.user?.id && !(await checkSharedRateLimit("all", ROUTE_LIMITS.puzzleCoachGuestsTotal)).allowed)
+  ) {
     return NextResponse.json(fallback, { status: 200 });
   }
 
@@ -123,7 +130,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
           { role: "user", content: userPrompt },
         ],
         temperature: 0.3,
-        max_completion_tokens: 240,
+        ...completionBudget(config.model, 240),
         response_format: { type: "json_object" },
         ...(userHash ? { user: userHash } : {}),
       }),

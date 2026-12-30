@@ -46,7 +46,6 @@ import type {
   PuzzleItem,
   PuzzleSolvingMode,
   RecordedPuzzleMove,
-  UserPuzzleState,
 } from "@/lib/puzzles/types";
 import { useSound } from "@/components/audio/AudioProvider";
 import { PuzzleCompletionPanel } from "./PuzzleCompletionPanel";
@@ -136,7 +135,6 @@ export function PuzzleBoardClient({
     kind: "info",
     text: `Find the best move for ${playerColor === "white" ? "White" : "Black"}.`,
   });
-  const [latestState, setLatestState] = useState<UserPuzzleState | null>(null);
 
   const {
     wrapperRef,
@@ -174,15 +172,15 @@ export function PuzzleBoardClient({
     }
   }, [isFocusMode]);
 
-  // Auto-hide the floating widget 5s after a mid-puzzle move
+  // Auto-hide the floating widget 5s after a mid-puzzle move, or 10s with a hint to read
   useEffect(() => {
     if (!isFocusMode || !moveWidgetVisible) return;
     if (status !== "playing" || isEvaluating) return;
     const timer = setTimeout(() => {
       setMoveWidgetVisible(false);
-    }, 5000);
+    }, activeHint ? 10_000 : 5000);
     return () => clearTimeout(timer);
-  }, [isEvaluating, isFocusMode, moveWidgetNonce, moveWidgetVisible, status]);
+  }, [activeHint, isEvaluating, isFocusMode, moveWidgetNonce, moveWidgetVisible, status]);
 
   // Cooldown tick for Hint 2 / Hint 3
   useEffect(() => {
@@ -255,18 +253,17 @@ export function PuzzleBoardClient({
     return () => clearTimers();
   }, [clearTimers, isCoachMode, puzzle.fen, puzzle.setupMove, warmUp]);
 
-  const effectiveState = latestState ?? state;
-  const isSaved = effectiveState.savedIds.includes(puzzle.id);
-  const modeRating = getRatingForMode(effectiveState, activeMode);
-  const modeStreak = getStreakForMode(effectiveState, activeMode);
+  const isSaved = state.savedIds.includes(puzzle.id);
+  const modeRating = getRatingForMode(state, activeMode);
+  const modeStreak = getStreakForMode(state, activeMode);
 
   const solvedIds = useMemo(() => {
     const set = new Set<string>();
-    for (const [id, rec] of Object.entries(effectiveState.progressById)) {
+    for (const [id, rec] of Object.entries(state.progressById)) {
       if (rec.status === "solved") set.add(id);
     }
     return set;
-  }, [effectiveState.progressById]);
+  }, [state.progressById]);
 
   const nextRecommendation = useMemo(
     () =>
@@ -275,7 +272,7 @@ export function PuzzleBoardClient({
         userPuzzleRating: modeRating,
         streak: modeStreak,
         solvedIds,
-        themeStats: effectiveState.themeStats,
+        themeStats: state.themeStats,
         excludeId: puzzle.id,
       }),
     [
@@ -283,7 +280,7 @@ export function PuzzleBoardClient({
       modeRating,
       modeStreak,
       solvedIds,
-      effectiveState.themeStats,
+      state.themeStats,
       puzzle.id,
     ],
   );
@@ -291,6 +288,8 @@ export function PuzzleBoardClient({
   const finalizeSolve = useCallback(
     (usedAltLine: boolean) => {
       const elapsed = Math.max(1000, Date.now() - startTimeRef.current);
+      // A puzzle earns rating once, so a replay must not claim that it did.
+      const solvedBefore = state.progressById[puzzle.id]?.status === "solved";
       setCompletionTimeMs(elapsed);
       setStatus("solved");
       const outcome =
@@ -299,19 +298,19 @@ export function PuzzleBoardClient({
         kind: "success",
         text: usedAltLine
           ? "Puzzle solved with a valid alternative strategy!"
-          : outcome === "solved_clean"
-            ? "Puzzle solved cleanly! Your rating increased."
-            : "Puzzle solved!",
+          : outcome === "solved_retry"
+            ? "Puzzle solved!"
+            : solvedBefore
+              ? "Puzzle solved cleanly! It counted towards your rating the first time."
+              : "Puzzle solved cleanly! Your rating increased.",
       });
       void recordOutcome(puzzle.id, outcome, {
         mode: activeMode,
         hintsUsed: highestHintLevel,
         timeTakenMs: elapsed,
-      }).then((updated) => {
-        if (updated) setLatestState(updated);
       });
     },
-    [activeMode, hadMistake, highestHintLevel, puzzle.id, recordOutcome],
+    [activeMode, hadMistake, highestHintLevel, puzzle.id, recordOutcome, state.progressById],
   );
 
   const processPlayerMove = useCallback(
@@ -653,7 +652,9 @@ export function PuzzleBoardClient({
   );
 
   const handleRequestHint = useCallback(() => {
-    if (!setupApplied || status !== "playing" || cooldownRemaining > 0) return;
+    if (!setupApplied || status !== "playing" || isEvaluating || cooldownRemaining > 0) return;
+    // The opponent is still replying: a hint now would describe their move.
+    if (gameRef.current.turn() !== playerTurnChar) return;
     const nextLevel = Math.min(3, highestHintLevel + 1) as HintLevel;
     const expected = puzzle.solutionMoves[solutionIndex];
     if (!expected) return;
@@ -661,6 +662,7 @@ export function PuzzleBoardClient({
     const hint = buildPuzzleHint(nextLevel, puzzle, gameRef.current.fen(), expected);
     setHighestHintLevel(nextLevel);
     setActiveHint(hint);
+    revealMoveWidget();
     if (hint.highlightSquare) {
       setHintSquare(hint.highlightSquare);
       setSelectedSquare(hint.highlightSquare);
@@ -673,7 +675,10 @@ export function PuzzleBoardClient({
   }, [
     cooldownRemaining,
     highestHintLevel,
+    isEvaluating,
+    playerTurnChar,
     puzzle,
+    revealMoveWidget,
     setupApplied,
     solutionIndex,
     status,
@@ -710,8 +715,6 @@ export function PuzzleBoardClient({
       mode: activeMode,
       hintsUsed: highestHintLevel,
       timeTakenMs: elapsed,
-    }).then((updated) => {
-      if (updated) setLatestState(updated);
     });
   }, [
     activeMode,
@@ -915,7 +918,10 @@ export function PuzzleBoardClient({
               {moveWidgetVisible && (
                 <div
                   data-testid="puzzle-floating-widget"
-                  className="pointer-events-auto absolute inset-x-2 top-2 z-20 mx-auto max-w-[380px] lg:inset-x-auto lg:left-full lg:top-0 lg:ml-4 lg:w-[280px] xl:w-[320px]"
+                  className={`pointer-events-auto absolute inset-x-2 top-2 z-20 mx-auto max-w-[380px] ${
+                    // On a phone it would cover the squares you still have to play on.
+                    status === "playing" ? "max-lg:portrait:top-auto max-lg:portrait:bottom-full max-lg:portrait:mb-3" : ""
+                  } lg:inset-x-auto lg:left-full lg:top-0 lg:ml-4 lg:w-[280px] xl:w-[320px]`}
                 >
                   <PuzzleInfoCard
                     variant="floating"

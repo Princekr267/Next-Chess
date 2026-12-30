@@ -9,11 +9,13 @@
     linear-gradient(180deg, #2a1a0e 0%, #1d120a 52%, #120a05 100%);
 }
 /* Firelight from below, breathing slowly. */
+/* Only as large as the glow itself: a flickering layer is blended on every
+   frame, so a full-screen one would cost the 3D board its smoothness. */
 .hearth-room::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 50% 44% at 6% 104%, rgba(255, 138, 56, 0.2), transparent 70%);
+  inset: 73% 59% 0 0;
+  background: radial-gradient(ellipse 121.95% 162.96% at 14.63% 114.81%, rgba(255, 138, 56, 0.2), transparent 70%);
   animation: hearthFirelight 7s ease-in-out infinite;
 }
 @keyframes hearthFirelight {

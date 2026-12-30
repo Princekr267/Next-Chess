@@ -164,6 +164,8 @@ export function CoachPanel({
     return findCachedForLevel(reportsByKey, level, analysis.version);
   }, [analysis, level, reportsByKey]);
 
+  /** A stand-in summary shown after a failed try does not count as a report. */
+  const hasAiReport = activeCachedReport?.source === "ai";
   const displayedReport: StoredCoachReport | null =
     activeCachedReport ?? templateFallback;
 
@@ -323,10 +325,10 @@ export function CoachPanel({
             <button
               type="button"
               disabled={isGenerating || (limitReached && !activeCachedReport)}
-              onClick={() => void handleRequestCoach(Boolean(activeCachedReport))}
+              onClick={() => void handleRequestCoach(hasAiReport)}
               className="camp-btn camp-btn-yellow min-h-[44px] w-full !py-2.5 !px-4 !text-xs font-black flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {activeCachedReport ? (
+              {hasAiReport ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Regenerate ({LEVEL_LABELS[level]})</span>

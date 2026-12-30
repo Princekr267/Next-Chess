@@ -8,6 +8,7 @@ import {
   isValidEmail,
   sendEmail,
 } from "./email";
+import { plainName } from "./plain-name";
 
 describe("email helpers", () => {
   it("validates email addresses", () => {
@@ -145,6 +146,18 @@ describe("sendEmail", () => {
     ).rejects.toThrow(/messageId/);
   });
 
+  it("says what to change when Brevo refuses the server's IP address, without logging it", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: "We have detected you are using an unrecognised IP address 203.0.113.7" }), { status: 401 }),
+    );
+    const error: Error = await sendEmail(
+      { to: "a@b.com", subject: "Hi", html: "<p>Hi</p>" },
+      { fetchImpl, apiKey: "k", senderEmail: "sender@example.com" },
+    ).then(() => new Error("sent"), (err) => err);
+    expect(error.message).toMatch(/Authorized IPs/);
+    expect(error.message).not.toContain("203.0.113.7");
+  });
+
   it("includes Brevo attachments and strips CR/LF from subject to block header injection", async () => {
     const mockFetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ messageId: "att-1" }), { status: 201 }),
@@ -188,5 +201,16 @@ describe("sendEmail", () => {
     expect(built.html).toContain("&lt;script&gt;");
     expect(built.html).not.toContain("U".repeat(301));
     expect(built.text).toContain("NC-A2B3C4");
+  });
+});
+
+describe("plainName", () => {
+  it("leaves nothing a mail app would turn into a link", () => {
+    expect(plainName("Win at free-prize.example.com")).toBe("Win at free-prize example com");
+    expect(plainName("https://evil.test/x")).toBe("evil test x");
+    expect(plainName("a@b.co\nBcc")).toBe("a b co Bcc");
+  });
+  it("leaves ordinary names alone", () => {
+    for (const name of ["Prince Kumar", "José-María", "Dr. Who", "O'Neil Jr."]) expect(plainName(name)).toBe(name);
   });
 });

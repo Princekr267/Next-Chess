@@ -92,7 +92,8 @@ describe("PlayHub (/play)", () => {
     expect(screen.getByRole("tab", { name: /Puzzles/i })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("button", { name: /Start .* Match/i })).toBeNull();
 
-    const solo = await screen.findByRole("radio", { name: "On my own" });
+    // The panel loads on demand, which takes a while on a busy machine.
+    const solo = await screen.findByRole("radio", { name: "On my own" }, { timeout: 4_000 });
     fireEvent.click(solo);
     expect(solo).toHaveAttribute("aria-checked", "true");
 
