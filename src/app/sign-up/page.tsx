@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { ArrowRight, Check, Loader2, Mail, UserRound, UserRoundPlus, X } from "lucide-react";
@@ -238,14 +239,19 @@ function SignUpContent() {
           </button>
         </form>
 
-        <FormDivider>Already registered?</FormDivider>
+        <FormDivider>or</FormDivider>
 
-        <Link
-          href={nextPath ? `/sign-in?next=${encodeURIComponent(nextPath)}` : "/sign-in"}
-          className="camp-btn camp-btn-white min-h-[46px] w-full text-sm"
-        >
-          Sign in instead
-        </Link>
+        <GoogleSignInButton callbackURL={nextPath || "/profile"} onError={setError} />
+
+        <p className="mt-5 text-center text-sm text-[var(--mk-ink-soft)]">
+          Already registered?{" "}
+          <Link
+            href={nextPath ? `/sign-in?next=${encodeURIComponent(nextPath)}` : "/sign-in"}
+            className="mk-link"
+          >
+            Sign in instead
+          </Link>
+        </p>
       </ThemeCard>
     </ThemeCardPage>
   );

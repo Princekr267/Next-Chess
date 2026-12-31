@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useToast } from "@/components/ui/toast";
 import { ThemeCard, ThemeCardPage } from "@/components/themes/forms/ThemeCard";
 import { FormAlert, FormDivider, FormHeader, PasswordField, TextField } from "@/components/ui/form-kit";
@@ -123,9 +124,12 @@ function SignInContent() {
 
         <FormDivider>or</FormDivider>
 
-        <Link href="/modes" className="camp-btn camp-btn-white min-h-[46px] w-full text-sm">
-          Play as a guest
-        </Link>
+        <div className="space-y-3">
+          <GoogleSignInButton callbackURL={nextPath} onError={setError} />
+          <Link href="/modes" className="camp-btn camp-btn-white min-h-[46px] w-full text-sm">
+            Play as a guest
+          </Link>
+        </div>
 
         <p className="mt-5 text-center text-sm text-[var(--mk-ink-soft)]">
           New here?{" "}

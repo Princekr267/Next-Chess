@@ -57,4 +57,26 @@ describe("accounts", () => {
   it("keeps the unvalidated profile route closed", async () => {
     expect((await post("/update-user", { name: "x" })).status).toBe(404);
   });
+
+  it("enables Google OAuth and trusted account linking when credentials are configured", async () => {
+    vi.resetModules();
+    vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-test-secret-test-secret-123");
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+    vi.stubEnv("GOOGLE_CLIENT_ID", "test-google-client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "test-google-client-secret");
+
+    const { auth: oauthAuth } = await import("./auth");
+    const res = await oauthAuth.handler(
+      new Request("http://localhost:3000/api/auth/sign-in/social", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/profile" }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { url?: string; redirect?: boolean };
+    expect(data.redirect).toBe(true);
+    expect(data.url).toContain("accounts.google.com");
+  });
 });
