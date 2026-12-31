@@ -269,11 +269,15 @@ export function computeAnalysisSummary(moves: readonly AnalyzedMove[]): Analysis
   };
 }
 
+function estimateAnalysisSeconds(positionCount: number, movetimeMs: number): number {
+  return Math.max(1, Math.round((positionCount * movetimeMs) / 1000));
+}
+
 /**
  * Formats an estimated analysis duration string from number of positions and movetime.
  */
 export function formatAnalysisEstimate(positionCount: number, movetimeMs: number): string {
-  const totalSec = Math.max(1, Math.round((positionCount * movetimeMs) / 1000));
+  const totalSec = estimateAnalysisSeconds(positionCount, movetimeMs);
   if (totalSec < 60) {
     return `about ${totalSec} s for this game`;
   }
@@ -282,4 +286,17 @@ export function formatAnalysisEstimate(positionCount: number, movetimeMs: number
   return secs > 0
     ? `about ${mins}m ${secs}s for this game`
     : `about ${mins} min for this game`;
+}
+
+/**
+ * Formats a compact estimated total duration for a speed option (e.g. "~3s", "~1m 10s").
+ */
+export function formatAnalysisSpeedTime(positionCount: number, movetimeMs: number): string {
+  const totalSec = estimateAnalysisSeconds(positionCount, movetimeMs);
+  if (totalSec < 60) {
+    return `~${totalSec}s`;
+  }
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return secs > 0 ? `~${mins}m ${secs}s` : `~${mins}m`;
 }
