@@ -81,6 +81,23 @@ describe("adaptive puzzle recommender", () => {
       outcome: "failed",
     });
     expect(afterFail).toBeLessThan(1000);
+
+    // Provisional solvers (<30 solves) move faster than established solvers (>=30 solves)
+    const provisionalGain =
+      computeNextPuzzleRating({
+        currentRating: 1200,
+        puzzleRating: 1200,
+        outcome: "solved_clean",
+        solvedCount: 5,
+      }) - 1200;
+    const establishedGain =
+      computeNextPuzzleRating({
+        currentRating: 1200,
+        puzzleRating: 1200,
+        outcome: "solved_clean",
+        solvedCount: 35,
+      }) - 1200;
+    expect(provisionalGain).toBeGreaterThan(establishedGain);
   });
 
   it("recommends unsolved puzzles in preferred difficulty and steps up when rating surpasses tier", () => {

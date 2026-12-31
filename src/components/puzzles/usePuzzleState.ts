@@ -167,10 +167,13 @@ export function usePuzzleState() {
       let updated: UserPuzzleState | null = null;
       setState((prev) => {
         const currentModeRating = getRatingForMode(prev, mode);
+        const currentSolvedCount =
+          mode === "independent" ? prev.independentSolvedCount : prev.coachSolvedCount;
         const nextRating = computeNextPuzzleRating({
           currentRating: currentModeRating,
           puzzleRating: puzzle.rating,
           outcome,
+          solvedCount: currentSolvedCount,
         });
         updated = applyPuzzleProgressToState(prev, {
           puzzleId,

@@ -3,11 +3,11 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { gameRooms, matches, user } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, isNotNull } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import { getPusherServer } from "@/lib/pusher-server";
-import { calculateNewRating, resultToScore } from "@/lib/elo";
+import { calculateNewRating, getKFactor, resultToScore } from "@/lib/elo";
 import { validateFinishOutcome } from "@/lib/room-clock";
 import { isRoomUnrated } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
@@ -138,7 +138,7 @@ export const POST = withApiHandler(
     let blackRatingAfter: number | null = null;
 
     if (!unrated) {
-      const players: { id: string; rating: number }[] = [];
+      const players: { id: string; rating: number; ratedGames: number }[] = [];
       // Locked, and always in the same order: two games ending together must not
       // overwrite each other's rating change, or wait on each other forever.
       for (const uid of [whiteUserId, blackUserId].sort()) {
@@ -148,7 +148,13 @@ export const POST = withApiHandler(
             .from(user)
             .where(eq(user.id, uid))
             .for("update");
-          if (u) players.push(u);
+          if (u) {
+            const [{ ratedGames }] = await tx
+              .select({ ratedGames: count() })
+              .from(matches)
+              .where(and(eq(matches.userId, uid), isNotNull(matches.ratingAfter)));
+            players.push({ ...u, ratedGames: Number(ratedGames ?? 0) });
+          }
         }
       }
 
@@ -158,15 +164,25 @@ export const POST = withApiHandler(
       if (whitePlayer && blackPlayer) {
         whiteRatingBefore = whitePlayer.rating;
         blackRatingBefore = blackPlayer.rating;
+        const whiteK = getKFactor({
+          rating: whiteRatingBefore,
+          gamesPlayed: whitePlayer.ratedGames,
+        });
+        const blackK = getKFactor({
+          rating: blackRatingBefore,
+          gamesPlayed: blackPlayer.ratedGames,
+        });
         whiteRatingAfter = calculateNewRating(
           whiteRatingBefore,
           blackRatingBefore,
           resultToScore(whiteMatchResult as "win" | "loss" | "draw"),
+          whiteK,
         );
         blackRatingAfter = calculateNewRating(
           blackRatingBefore,
           whiteRatingBefore,
           resultToScore(blackMatchResult as "win" | "loss" | "draw"),
+          blackK,
         );
 
         await tx.update(user).set({ rating: whiteRatingAfter }).where(eq(user.id, whitePlayer.id));
