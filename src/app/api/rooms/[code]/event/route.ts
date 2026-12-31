@@ -10,7 +10,7 @@ import { broadcast } from "@/lib/broadcast";
 import { resolveParticipantColor } from "@/lib/room-server";
 
 const eventSchema = z.strictObject({
-  type: z.enum(["draw-offer", "draw-response"]),
+  type: z.enum(["draw-offer", "draw-response", "draw-cancel"]),
   payload: z.strictObject({ accepted: z.boolean().optional() }).optional(),
 });
 
@@ -84,6 +84,33 @@ export const POST = withApiHandler(
     });
 
     return NextResponse.json({ ok: true });
+  }
+
+  if (type === "draw-cancel") {
+    // Idempotent: if the offer was already declined, accepted, cleared by a move, or expired, succeed quietly.
+    if (room.drawOfferBy !== participant.color) {
+      return NextResponse.json({ ok: true, alreadyCleared: true });
+    }
+
+    await db
+      .update(gameRooms)
+      .set({
+        drawOfferBy: null,
+        drawOfferAcceptedBy: null,
+      })
+      .where(
+        and(
+          eq(gameRooms.code, upperCode),
+          eq(gameRooms.status, "in_progress"),
+          eq(gameRooms.drawOfferBy, participant.color),
+        ),
+      );
+
+    await broadcast(`presence-room-${upperCode}`, "draw-cancel", {
+      fromColor: participant.color,
+    });
+
+    return NextResponse.json({ ok: true, cancelled: true });
   }
 
   // draw-response: only the opponent of drawOfferBy may accept or decline

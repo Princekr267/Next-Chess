@@ -34,6 +34,7 @@ import { computeCaptureSummary } from "@/lib/captured";
 import { deriveClientReasonCode, formatSanMovetext, type ResultReasonCode } from "@/lib/match-records";
 import { MoveHistory } from "./MoveHistory";
 import { GameResultCard } from "./GameResultCard";
+import { GameResultModal } from "./GameResultModal";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { MemoizedChessboard } from "./MemoizedChessboard";
 import { findCheckedKingSquare } from "@/lib/crystal";
@@ -129,6 +130,9 @@ export function BotChessGame({
   const [playerColor, setPlayerColor] = useState<"white" | "black">(initialPlayerColor);
   const [difficulty] = useState<BotDifficultyId>(initialDifficulty);
   const [resigned, setResigned] = useState(false);
+  const [gameCounter, setGameCounter] = useState(0);
+  const [mountKey] = useState(() => `bot-${Date.now()}`);
+  const gameSessionKey = `${mountKey}-${gameCounter}`;
 
   // Engine & search state
   const engineRef = useRef<BotEngine | null>(null);
@@ -435,6 +439,7 @@ export function BotChessGame({
     setHintMove(null);
     setEvalScore(null);
     setResigned(false);
+    setGameCounter((c) => c + 1);
     setIsBotThinking(false);
     setIsHintLoading(false);
     setHintsUsed(0);
@@ -789,6 +794,25 @@ export function BotChessGame({
     </div>
   );
 
+  const botReasonForModal = deriveClientReasonCode(game, { resigned }) ?? outcome?.reason ?? null;
+  const renderGameResultModal = () => (
+    <GameResultModal
+      mode="bot"
+      outcome={outcome?.result ?? null}
+      reason={botReasonForModal}
+      game={game}
+      gameKey={gameSessionKey}
+      playEndSound={false}
+      saveStatus={saveStatus}
+      isSignedIn={Boolean(session?.user)}
+      isAssisted={isAssisted}
+      onRematch={onRematch}
+      onPrimaryAction={onReturnToSetup ?? (() => resetGame(playerColor))}
+      onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
+      onExit={handleExitGame}
+    />
+  );
+
   if (isFocusMode) {
     const focusToolbarActions: FocusActionItem[] = [
       {
@@ -936,18 +960,7 @@ export function BotChessGame({
                 </OverlayPortal>
               )}
 
-              <GameResultCard
-                result={outcome?.result ?? null}
-                reason={outcome?.reason ?? null}
-                session={session}
-                saveStatus={saveStatus}
-                isAssisted={isAssisted}
-                onPlayAgain={onReturnToSetup ?? (() => resetGame(playerColor))}
-                onRematch={onRematch}
-                onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
-                onExit={handleExitGame}
-                isOverlay
-              />
+              {renderGameResultModal()}
 
               {renderPromotionModal()}
               {renderRulesSheet()}
@@ -1299,6 +1312,7 @@ export function BotChessGame({
         />
       </div>
 
+      {renderGameResultModal()}
       {renderPromotionModal()}
       {renderRulesSheet()}
       {showAnalysisOverlay && (

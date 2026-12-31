@@ -66,6 +66,7 @@ async function resign() {
 describe("ending an online game", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.sessionStorage.clear();
     get.mockResolvedValue({ data: {} } as never);
   });
 
@@ -139,5 +140,24 @@ describe("ending an online game", () => {
     await act(async () => calls[0].ok({ ok: true, alreadyCompleted: true }));
     expect((await screen.findAllByText(resultWin)).length).toBeGreaterThan(0);
     expect(screen.queryByText(resultLoss)).not.toBeInTheDocument();
+  });
+
+  it("auto-cancels a sent draw offer after 10 seconds and notifies the server", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      post.mockResolvedValue({ data: { ok: true } } as never);
+      play({ drawOfferBy: "white" });
+
+      expect(screen.getAllByRole("button", { name: /offered/i })[0]).toBeDisabled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(10_000);
+      });
+
+      expect(post).toHaveBeenCalledWith("/api/rooms/HUGM7Z/event", { type: "draw-cancel" });
+      expect(screen.getAllByRole("button", { name: /draw/i })[0]).not.toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

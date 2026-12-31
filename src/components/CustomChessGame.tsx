@@ -21,6 +21,7 @@ import { computeCaptureSummary } from "@/lib/captured";
 import { deriveClientReasonCode, formatSanMovetext, type ResultReasonCode } from "@/lib/match-records";
 import { MoveHistory } from "./chess/MoveHistory";
 import { GameResultCard } from "./chess/GameResultCard";
+import { GameResultModal } from "./chess/GameResultModal";
 import { PromotionModal, PromotionPiece } from "./chess/PromotionModal";
 import { MemoizedChessboard } from "./chess/MemoizedChessboard";
 import { findCheckedKingSquare } from "@/lib/crystal";
@@ -150,6 +151,9 @@ export function CustomChessGame({
   const [manualReason, setManualReason] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [drawOffer, setDrawOffer] = useState<"White" | "Black" | null>(null);
+  const [drawOfferSecondsLeft, setDrawOfferSecondsLeft] = useState(10);
+  const [gameSessionKey, setGameSessionKey] = useState(() => `local-${Date.now()}`);
+  const [alreadyFinishedOnRestore, setAlreadyFinishedOnRestore] = useState(false);
 
   const settings = initialSettings ?? DEFAULT_GAME_SETTINGS;
   const [faceToFace, setFaceToFace] = useState<boolean>(() => {
@@ -260,6 +264,14 @@ export function CustomChessGame({
           }
           if (typeof data.manualReason === "string") {
             setManualReason(data.manualReason);
+          }
+          if (
+            game.isGameOver() ||
+            data.manualResult === "win" ||
+            data.manualResult === "loss" ||
+            data.manualResult === "draw"
+          ) {
+            setAlreadyFinishedOnRestore(true);
           }
           if (
             data.hintsUsed &&
@@ -449,6 +461,24 @@ export function CustomChessGame({
     saveMatch("draw", "draw_agreement");
   }
 
+  // Auto-cancel local draw offer after 10 seconds (cleans up on accept/decline/reset/unmount).
+  useEffect(() => {
+    if (!drawOffer) return;
+    const startedAt = Date.now();
+    queueMicrotask(() => setDrawOfferSecondsLeft(10));
+    const tick = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((10_000 - (Date.now() - startedAt)) / 1000));
+      setDrawOfferSecondsLeft(remaining);
+    }, 500);
+    const timeout = setTimeout(() => {
+      setDrawOffer(null);
+    }, 10_000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timeout);
+    };
+  }, [drawOffer]);
+
   function handleDeclineDraw() {
     setDrawOffer(null);
   }
@@ -466,6 +496,8 @@ export function CustomChessGame({
     setConfirmReset(false);
     setManualResult(null);
     setManualReason(null);
+    setAlreadyFinishedOnRestore(false);
+    setGameSessionKey(`local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
     setHintsUsed({ white: 0, black: 0 });
     setUndosUsed({ white: 0, black: 0 });
     clearHint();
@@ -870,7 +902,8 @@ export function CustomChessGame({
           <Handshake className="mx-auto mb-1 h-7 w-7" aria-hidden="true" />
           <h4 className="text-base font-black text-gray-900 mb-1">Draw Offered</h4>
           <p className="text-xs text-gray-600 mb-3 font-medium">
-            <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?
+            <strong>{offeringPlayer}</strong> ({drawOffer}) offers a mutual draw. Do you accept?{" "}
+            <span className="font-bold tabular-nums">({drawOfferSecondsLeft}s)</span>
           </p>
           <div className="flex items-center justify-center gap-2">
             <button
@@ -908,6 +941,38 @@ export function CustomChessGame({
   // =========================================================================
   // 1. SHARED FOCUS MODE (Mobile Portrait / Landscape + Desktop Vignette)
   // =========================================================================
+  const localWinnerColor: "white" | "black" | null =
+    result && result !== "draw" && game.isCheckmate()
+      ? game.turn() === "w"
+        ? "black"
+        : "white"
+      : null;
+  const localReasonForModal =
+    manualResult === "draw"
+      ? "draw_agreement"
+      : deriveClientReasonCode(game) ?? manualReason;
+
+  const renderGameResultModal = () => (
+    <GameResultModal
+      mode="local"
+      outcome={result}
+      winnerColor={localWinnerColor}
+      reason={localReasonForModal}
+      game={game}
+      gameKey={gameSessionKey}
+      alreadyFinishedOnMount={alreadyFinishedOnRestore}
+      playEndSound={false}
+      saveStatus={saveStatus}
+      ratingChange={ratingChange}
+      isSignedIn={Boolean(session?.user)}
+      isAssisted={isAssisted}
+      onRematch={onRematch}
+      onPrimaryAction={onReturnToSetup ?? resetGame}
+      onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
+      onExit={handleExitGame}
+    />
+  );
+
   if (isFocusMode) {
     const focusToolbarActions: FocusActionItem[] = [];
 
@@ -1067,20 +1132,7 @@ export function CustomChessGame({
             <>
               {renderDrawOfferModal()}
               {renderPromotionModal()}
-
-              <GameResultCard
-                result={result}
-                reason={manualReason}
-                session={session}
-                saveStatus={saveStatus}
-                isAssisted={isAssisted}
-                onPlayAgain={onReturnToSetup ?? resetGame}
-                onRematch={onRematch}
-                onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
-                onExit={handleExitGame}
-                ratingChange={ratingChange}
-                isOverlay
-              />
+              {renderGameResultModal()}
               {renderRulesSheet()}
               {showAnalysisOverlay && (
                 <DynamicAnalysisView
@@ -1459,6 +1511,7 @@ export function CustomChessGame({
       {/* Draw Offer & Rules Modals */}
       {renderDrawOfferModal()}
       {renderPromotionModal()}
+      {renderGameResultModal()}
       {renderRulesSheet()}
 
       {/* Game Result Card on Mobile (< lg) */}

@@ -1662,3 +1662,140 @@ body {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   GameResultModal — game-over popup animations (compositor-only, CSS tokens)
+   ========================================================================== */
+@keyframes grmEnterWin {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes grmEnterLoss {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes grmEnterDraw {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grmTrophyPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes grmRatingIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes grmConfettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--grm-dx, 0px), var(--grm-dy, -90px), 0) rotate(var(--grm-rot, 180deg));
+  }
+}
+
+.grm-enter-win {
+  animation: grmEnterWin 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.grm-enter-loss {
+  animation: grmEnterLoss 360ms ease-out both;
+}
+
+.grm-enter-draw {
+  animation: grmEnterDraw 280ms ease-out both;
+}
+
+.grm-trophy-pop {
+  animation: grmTrophyPop 460ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.grm-rating-in {
+  animation: grmRatingIn 260ms ease-out both;
+}
+
+.grm-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.grm-confetti-piece {
+  position: absolute;
+  top: 42%;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: grmConfettiBurst 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grm-enter-win,
+  .grm-enter-loss,
+  .grm-enter-draw,
+  .grm-trophy-pop,
+  .grm-rating-in,
+  .grm-confetti-piece {
+    animation: none !important;
+  }
+  .grm-confetti {
+    display: none;
+  }
+}
+
+:root[data-reduce-motion="true"] :is(.grm-enter-win, .grm-enter-loss, .grm-enter-draw, .grm-trophy-pop, .grm-rating-in, .grm-confetti-piece),
+:root[data-reduce-effects="true"] :is(.grm-enter-win, .grm-enter-loss, .grm-enter-draw, .grm-trophy-pop, .grm-rating-in, .grm-confetti-piece) {
+  animation: none !important;
+}
+
+:root[data-reduce-motion="true"] .grm-confetti,
+:root[data-reduce-effects="true"] .grm-confetti {
+  display: none;
+}
