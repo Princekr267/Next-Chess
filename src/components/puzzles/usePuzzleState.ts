@@ -180,6 +180,8 @@ export function usePuzzleState() {
 
       // Read from storage, so a result from another tab is not overwritten.
       const prev = loadGuestPuzzleState();
+      const currentSolvedCount =
+        mode === "independent" ? prev.independentSolvedCount : prev.coachSolvedCount;
       const updated = applyPuzzleProgressToState(prev, {
         puzzleId,
         themes: puzzle.themes,
@@ -189,6 +191,7 @@ export function usePuzzleState() {
           currentRating: getRatingForMode(prev, mode),
           puzzleRating: puzzle.rating,
           outcome,
+          solvedCount: currentSolvedCount,
         }),
         cleanSolve: outcome === "solved_clean",
         hintsUsed,

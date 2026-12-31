@@ -1,37 +1,41 @@
+import { expectedScore, getKFactor, MIN_RATING } from "@/lib/elo";
 import { DIFFICULTY_META, getAllPuzzles } from "./catalog";
 import type { PuzzleDifficulty, PuzzleItem, ThemeStat } from "./types";
 
-const MIN_PUZZLE_RATING = 500;
 const MAX_PUZZLE_RATING = 2900;
 
 export function clampPuzzleRating(rating: number): number {
-  return Math.max(MIN_PUZZLE_RATING, Math.min(MAX_PUZZLE_RATING, Math.round(rating)));
+  return Math.max(MIN_RATING, Math.min(MAX_PUZZLE_RATING, Math.round(rating)));
 }
 
 /**
- * Updates the user's adaptive puzzle rating based on solve outcome.
- * Clean first-try solves step the rating up faster; retries give a smaller boost;
- * failed/revealed puzzles gently lower the target rating.
+ * Updates the user's adaptive puzzle rating using Chess.com-aligned Elo:
+ * - Expected score from `expectedScore(currentRating, puzzleRating)`
+ * - Dynamic K-factor via `getKFactor` (K=40 provisional <30 solves, K=20 established, K=10 at 2400+)
+ * - Clean solves get full Elo gain; retries get 40% partial credit; failures drop by `K * expected`
+ * - Clamped to [100, 2900]
  */
 export function computeNextPuzzleRating(params: {
   currentRating: number;
   puzzleRating: number;
   outcome: "solved_clean" | "solved_retry" | "failed";
+  solvedCount?: number;
 }): number {
-  const { currentRating, puzzleRating, outcome } = params;
-  const expected = 1 / (1 + Math.pow(10, (puzzleRating - currentRating) / 400));
+  const { currentRating, puzzleRating, outcome, solvedCount } = params;
+  const k = getKFactor({ rating: currentRating, gamesPlayed: solvedCount });
+  const expected = expectedScore(currentRating, puzzleRating);
 
   if (outcome === "solved_clean") {
-    const gain = Math.max(14, Math.round(44 * (1 - expected)));
+    const gain = Math.max(1, Math.round(k * (1 - expected)));
     return clampPuzzleRating(currentRating + gain);
   }
 
   if (outcome === "solved_retry") {
-    const gain = Math.max(5, Math.round(18 * (1 - expected)));
+    const gain = Math.max(1, Math.round(k * 0.4 * (1 - expected)));
     return clampPuzzleRating(currentRating + gain);
   }
 
-  const drop = Math.max(10, Math.round(28 * expected));
+  const drop = Math.max(1, Math.round(k * expected));
   return clampPuzzleRating(currentRating - drop);
 }
 

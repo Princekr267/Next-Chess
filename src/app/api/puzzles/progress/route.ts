@@ -87,6 +87,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
             currentRating: prevIndRating,
             puzzleRating: puzzle.rating,
             outcome,
+            solvedCount: prevStats?.independentSolvedCount ?? 0,
           })
         : prevIndRating;
 
@@ -96,6 +97,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
             currentRating: prevCoachRating,
             puzzleRating: puzzle.rating,
             outcome,
+            solvedCount: prevStats?.coachSolvedCount ?? 0,
           })
         : prevCoachRating;
 

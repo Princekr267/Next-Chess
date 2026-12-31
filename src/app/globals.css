@@ -80,6 +80,11 @@
   --surface-info-start: #fbf1d4;
   --surface-info-end: #f5e4b0;
   --selection-bg: #fbbf24;
+  /* Official Google "G" brand mark (kept in CSS so components stay hex-free) */
+  --brand-google-blue: #4285f4;
+  --brand-google-green: #34a853;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-red: #ea4335;
   --selection-fg: #19120d;
   --focus-ring-color: #c97d10;
   --caret-color: #c97d10;

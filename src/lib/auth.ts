@@ -15,6 +15,19 @@ import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 
 const signUpNameSchema = safeText({ min: 2, max: 50 });
 
+function sanitizeOAuthName(rawName: unknown): string {
+  const direct = signUpNameSchema.safeParse(rawName);
+  if (direct.success) return direct.data;
+  if (typeof rawName === "string") {
+    const truncated = signUpNameSchema.safeParse(rawName.trim().slice(0, 50));
+    if (truncated.success) return truncated.data;
+  }
+  return "Player";
+}
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
 /** Paths where a guess or a flood matters. Their counts are shared by every server. */
 const GUARDED_PATHS = [
   "/sign-in/email",
@@ -36,7 +49,6 @@ export function readTokenEmail(token: unknown): string | null {
     return null;
   }
 }
-
 const authBaseURL = (
   process.env.BETTER_AUTH_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -89,6 +101,21 @@ export const auth = betterAuth({
       });
     },
   },
+  socialProviders:
+    googleClientId && googleClientSecret
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        }
+      : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
   // Names and avatars change through /api/user/profile, which validates them.
   // Password resets start at /api/forgot-password, which never tells whether an account exists.
   disabledPaths: ["/update-user", "/request-password-reset"],
@@ -117,9 +144,12 @@ export const auth = betterAuth({
     user: {
       create: {
         // A name is shown to other players and goes into invite emails.
-        before: async (user) => {
+        before: async (user, ctx) => {
           const name = signUpNameSchema.safeParse(user.name);
           if (!name.success) {
+            if (ctx?.path?.startsWith("/callback")) {
+              return { data: { ...user, name: sanitizeOAuthName(user.name), image: null } };
+            }
             throw new APIError("BAD_REQUEST", { message: "Choose a name between 2 and 50 characters." });
           }
           return { data: { ...user, name: name.data, image: null } };
