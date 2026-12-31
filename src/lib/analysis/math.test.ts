@@ -8,6 +8,7 @@ import {
   computeMoveLoss,
   evaluateTerminalPosition,
   formatAnalysisEstimate,
+  formatAnalysisSpeedTime,
   moveAccuracyPercent,
   toWhiteEvaluation,
   winPercentFromCp,
@@ -151,5 +152,8 @@ describe("move loss, classification boundaries, accuracy & summary", () => {
     expect(summary.black.counts.mistake).toBe(1); // g5 lost 13 -> mistake
     expect(summary.criticalMoments.map((c) => c.ply)).toEqual([2, 4]);
     expect(formatAnalysisEstimate(10, 250)).toBe("about 3 s for this game");
+    expect(formatAnalysisSpeedTime(10, 250)).toBe("~3s");
+    expect(formatAnalysisSpeedTime(100, 600)).toBe("~1m");
+    expect(formatAnalysisSpeedTime(110, 600)).toBe("~1m 6s");
   });
 });

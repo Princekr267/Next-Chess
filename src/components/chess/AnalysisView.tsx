@@ -29,7 +29,10 @@ import {
   ANALYSIS_SPEED_PRESETS,
   MOVE_LABEL_META,
 } from "@/lib/analysis/config";
-import { formatAnalysisEstimate } from "@/lib/analysis/math";
+import {
+  formatAnalysisEstimate,
+  formatAnalysisSpeedTime,
+} from "@/lib/analysis/math";
 import type {
   AnalysisSpeedId,
   AnalyzedMove,
@@ -458,7 +461,9 @@ export function AnalysisView({
             label: (
               <>
                 <span>{item.label}</span>
-                <span className="text-[10px] font-bold opacity-80">{item.movetimeMs}ms</span>
+                <span className="text-[10px] font-bold opacity-80 tabular-nums">
+                  {formatAnalysisSpeedTime(positions.length, item.movetimeMs)}
+                </span>
               </>
             ),
           };
