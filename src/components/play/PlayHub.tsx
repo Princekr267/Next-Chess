@@ -38,6 +38,7 @@ import { openPlaySetup } from "@/lib/play-setup";
 import { nextModeIndex, writeLastUsedMode } from "@/lib/modes";
 import {
   DEFAULT_ONLINE_RULES,
+  isRoomUnrated,
   type OnlineMatchRules,
 } from "@/lib/online-room-rules";
 import {
@@ -346,7 +347,7 @@ export function PlayHub({
   const isCustomTc = selectedTimeControl === ONLINE_TIME_CONTROLS.length - 1;
   const previewTcSec = isCustomTc ? customMinutes * 60 : (tcPreset?.totalSec ?? 300);
   const previewIncSec = isCustomTc ? customIncrement : (tcPreset?.incSec ?? 0);
-  const isOnlineUnrated = onlineRules.hintsLimit > 0 || onlineRules.takebackLimit > 0;
+  const isOnlineUnrated = isRoomUnrated({ ...onlineRules, timeControl: previewTcSec });
 
   return (
     <div className="play-hub-shell">

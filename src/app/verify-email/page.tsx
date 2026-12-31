@@ -12,6 +12,7 @@ import { FormAlert, FormHeader } from "@/components/ui/form-kit";
 
 function VerifyEmailContent() {
   const toast = useToast();
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const callbackURL = sanitizeNextPath(searchParams.get("callbackURL"), "/profile");
@@ -52,6 +53,7 @@ function VerifyEmailContent() {
   }
 
   const verified = status === "verified";
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/verify-email?${searchParams.toString()}`)}`;
   return (
     <ThemeCardPage>
       <ThemeCard>
@@ -75,6 +77,25 @@ function VerifyEmailContent() {
               Continue to Next-Chess
               <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
+          </div>
+        ) : !session?.user ? (
+          <div className="space-y-4">
+            <FormAlert tone="ok">Sign in to your account first, so we know this address is really yours.</FormAlert>
+            {sessionLoading ? (
+              <p className="text-center text-sm font-bold">Checking session...</p>
+            ) : (
+              <Link href={signInHref} className="camp-btn camp-btn-yellow min-h-[52px] w-full text-base">
+                Sign in to confirm
+                <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+              </Link>
+            )}
+            <p className="text-center text-sm text-[var(--mk-ink-soft)]">
+              Didn&apos;t create this account?{" "}
+              <Link href="/forgot-password" className="mk-link">
+                Reset its password
+              </Link>{" "}
+              to take it over.
+            </p>
           </div>
         ) : (
           <div className="space-y-4">

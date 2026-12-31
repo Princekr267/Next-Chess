@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { attachLanternSwing } from "@/lib/themes/verdant/lantern-swing";
 import { generateLantern, LANTERN, lanternHalfWidth } from "@/lib/themes/verdant-foliage";
 
 const PAPER = generateLantern("verdant-lantern", 11, 5);
@@ -16,15 +20,21 @@ const CROWN = `M-23 ${-CUT - 24}Q-14 ${-CUT - 22} -11 ${-CUT - 19}H11Q14 ${-CUT 
 /**
  * Hanging paper lantern: pleated paper painted with a leaf sprig, a lacquer
  * cap, a jade bead and a silk tassel. Its glow is a stack of pre-baked radial
- * gradients, so flicker (<= 8%) and sway are the only things that animate.
+ * gradients, so flicker (<= 8%) and sway are the only things that animate on
+ * their own. When `interactive`, the cursor and clicks swing it.
  */
-export function VerdantLantern({ idPrefix }: { idPrefix: string }) {
+export function VerdantLantern({ idPrefix, interactive = false }: { idPrefix: string; interactive?: boolean }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (interactive && rootRef.current) return attachLanternSwing(rootRef.current);
+  }, [interactive]);
   const id = (name: string) => `${idPrefix}-${name}`;
   const url = (name: string) => `url(#${id(name)})`;
   return (
-    <div className="verdant-lantern" data-testid="verdant-lantern">
+    <div ref={rootRef} className="verdant-lantern" data-testid="verdant-lantern">
       <span className="verdant-glow verdant-glow--wash" />
       <span className="verdant-glow verdant-glow--mid" />
+      <span className="verdant-glow verdant-glow--flare" />
       <span className="verdant-shafts" />
       <div className="verdant-lantern-pivot">
         <svg viewBox="-80 -130 160 260" className="monsoon-lantern-svg" fill="none">

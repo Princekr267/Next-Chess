@@ -26,7 +26,7 @@ export function MonsoonLanternAndDrops({
     >
       <VerdantBolt />
       <VerdantFoliage interactive={!reducedMotion} />
-      <VerdantLantern idPrefix="vd-hero-lantern" />
+      <VerdantLantern idPrefix="vd-hero-lantern" interactive={!reducedMotion} />
     </div>
   );
 }

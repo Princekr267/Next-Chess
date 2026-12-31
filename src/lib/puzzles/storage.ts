@@ -178,7 +178,8 @@ export function applyPuzzleProgressToState(
   const nextRecord: PuzzleProgressRecord = {
     puzzleId: params.puzzleId,
     status: nextStatus,
-    mode: params.mode,
+    // The solve was counted under this mode, so a replay must not move it.
+    mode: wasSolved ? existing.mode : params.mode,
     attempts: (existing?.attempts ?? 0) + 1,
     hintsUsed: params.hintsUsed,
     timeTakenMs: params.timeTakenMs,
@@ -196,6 +197,15 @@ export function applyPuzzleProgressToState(
     params.status === "solved",
     params.cleanSolve,
   );
+
+  // Replaying a solved puzzle is practice: the answer is known, so it earns nothing.
+  if (wasSolved) {
+    return {
+      ...prev,
+      themeStats: nextThemeStats,
+      progressById: { ...prev.progressById, [params.puzzleId]: nextRecord },
+    };
+  }
 
   if (params.mode === "independent") {
     const nextIndStreak =

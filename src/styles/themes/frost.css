@@ -380,6 +380,9 @@
 
 :root[data-theme="frost"] .winter-frost-corner-rime-bottom,
 :root[data-winter-theme="true"] .winter-frost-corner-rime-bottom {
+  /* As tall as the rime reaches: a masked layer costs its whole area every frame. */
+  top: auto;
+  height: 200px;
   background-color: transparent;
   background-image: var(--ice-crystal-texture), var(--ice-crystal-texture), var(--ice-frost-texture);
   background-size: 350px 270px, 430px 310px, 96px 96px;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { matches } from "@/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
 import {
@@ -15,6 +15,11 @@ import { deriveOpeningOnServer, MATCH_LIST_COLUMNS } from "@/lib/match-records-s
 import { botDifficultySchema, playerColorSchema, roomCodeSchema, safeText } from "@/lib/schemas/common";
 
 export const runtime = "nodejs";
+
+/** Nobody finishes this many games in a day; a script does. */
+const MAX_SAVED_PER_DAY = 200;
+/** Past this many bot and local games, new ones keep their result but not their moves. */
+const MAX_GAMES_WITH_MOVES = 2_000;
 
 const createMatchSchema = z
   .strictObject({
@@ -68,6 +73,18 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const { opponentType, botDifficulty, playerColor, player2Name, result, pgn, reasonCode } =
     parsed.data;
 
+  const [saved] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      today: sql<number>`(count(*) filter (where ${matches.createdAt} > now() - interval '1 day'))::int`,
+    })
+    .from(matches)
+    .where(and(eq(matches.userId, session.user.id), ne(matches.opponentType, "friend")));
+  if ((saved?.today ?? 0) >= MAX_SAVED_PER_DAY) {
+    return rateLimitResponse(60 * 60, "You have saved a lot of games today. Try again tomorrow.");
+  }
+  const keepMoves = (saved?.total ?? 0) < MAX_GAMES_WITH_MOVES;
+
   // Server-only validation & derivation of PGN, move count, opening, and finish reason
   let normalizedPgn: string | null = null;
   let moveCount: number | null = null;
@@ -80,9 +97,9 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     const validated = validateAndNormalizePgn(pgn);
     validatedPgn = validated;
     if (validated.ok) {
-      normalizedPgn = validated.pgn;
+      normalizedPgn = keepMoves ? validated.pgn : null;
       moveCount = validated.moveCount;
-      pgnSaved = true;
+      pgnSaved = keepMoves;
 
       const opening = await deriveOpeningOnServer(validated.moves);
       if (opening) {

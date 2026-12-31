@@ -46,12 +46,17 @@
 /* ── Lantern ──────────────────────────────────────────────────────────────── */
 .verdant-lantern {
   --lantern-w: calc(122px * var(--vd-scale));
+  --lantern-top: calc(4vh + 40px * var(--vd-scale));
   position: absolute;
-  top: calc(4vh + 40px * var(--vd-scale));
+  top: var(--lantern-top);
   right: clamp(4px, 5.5vw, 96px);
   width: var(--lantern-w);
   aspect-ratio: 160 / 260;
+  /* Hangs from the top edge. lib/themes/verdant/lantern-swing.ts sets the angles. */
+  transform-origin: 50% calc(-1 * var(--lantern-top));
+  rotate: var(--swing, 0deg);
 }
+.verdant-lantern[data-swinging="true"] { will-change: rotate; }
 
 .verdant-lantern-pivot {
   position: absolute;
@@ -79,6 +84,7 @@
   width: 23%;
   overflow: visible;
   transform-origin: 50% 0;
+  rotate: var(--tassel-swing, 0deg);
   animation: verdantTassel 3.7s ease-in-out infinite alternate;
 }
 @keyframes verdantTassel {
@@ -102,6 +108,13 @@
   width: calc(var(--lantern-w) * 3.2);
   aspect-ratio: 1;
   background: radial-gradient(circle, rgba(255, 207, 122, 0.4) 0%, rgba(240, 160, 72, 0.17) 38%, transparent 70%);
+}
+/* The flame flares up when the lantern is tapped. */
+.verdant-glow--flare {
+  width: calc(var(--lantern-w) * 3.6);
+  aspect-ratio: 1;
+  opacity: var(--flare, 0);
+  background: radial-gradient(circle, rgba(255, 226, 158, 0.55) 0%, rgba(246, 176, 86, 0.22) 40%, transparent 70%);
 }
 .verdant-glow--core {
   top: 54%;

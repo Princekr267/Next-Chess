@@ -9,6 +9,8 @@ import {
 export const TAKEBACK_EXPIRE_MS = 15_000;
 export const TAKEBACK_COOLDOWN_MS = 30_000;
 export const ABANDON_AFTER_MS = 3 * 60 * 1000;
+/** Shortest clock a game may have. Anything less is lost before the first move. */
+export const MIN_TIME_CONTROL_SEC = 60;
 
 export type PlayerColor = "white" | "black";
 
@@ -71,12 +73,32 @@ export function parseOnlineMatchRules(raw: unknown): OnlineMatchRules {
   };
 }
 
+type RatedRules = Pick<OnlineMatchRules, "hintsLimit" | "takebackLimit"> & {
+  /** Seconds, 0 for no clock. */
+  timeControl?: number;
+};
+
 /**
- * Online friend duels are unrated (no Elo change) whenever hints or takebacks
- * are enabled (`hintsLimit > 0 || takebackLimit > 0`).
+ * Online friend duels are unrated (no Elo change) with hints or takebacks, and
+ * without a clock: there, a player who is losing could simply stop moving.
  */
-export function isRoomUnrated(rules: Pick<OnlineMatchRules, "hintsLimit" | "takebackLimit">): boolean {
-  return rules.hintsLimit > 0 || rules.takebackLimit > 0;
+export function isRoomUnrated(rules: RatedRules): boolean {
+  return rules.hintsLimit > 0 || rules.takebackLimit > 0 || rules.timeControl === 0;
+}
+
+/** Each side must have moved once before a game can change ratings. */
+export const MIN_RATED_PLIES = 2;
+
+export type UnratedReason = "unverified" | "too_short";
+
+/** Why a game with rated rules still leaves both ratings alone, or null when it counts. */
+export function findUnratedReason(params: {
+  plies: number;
+  bothVerified: boolean;
+}): UnratedReason | null {
+  if (!params.bothVerified) return "unverified";
+  if (params.plies < MIN_RATED_PLIES) return "too_short";
+  return null;
 }
 
 /**
@@ -261,11 +283,30 @@ export function checkAbandonEligibility(params: {
   pgn: string | null;
   lastMoveAt: Date | null;
   claimantColor: PlayerColor;
+  /** Seconds, 0 for no clock. */
+  timeControl?: number;
   nowMs?: number;
 }): { ok: true } | { ok: false; status: number; error: string; remainingMs?: number } {
-  const { status, currentFen, pgn, lastMoveAt, claimantColor, nowMs = Date.now() } = params;
+  const {
+    status,
+    currentFen,
+    pgn,
+    lastMoveAt,
+    claimantColor,
+    timeControl = 0,
+    nowMs = Date.now(),
+  } = params;
   if (status !== "in_progress") {
     return { ok: false, status: 409, error: "Game is not in progress" };
+  }
+  // The clock already ends these games. Calling one off would let a losing
+  // player escape while the opponent is only thinking.
+  if (timeControl > 0) {
+    return {
+      ok: false,
+      status: 409,
+      error: "This game has a clock. If your opponent does not return, you win when their time runs out",
+    };
   }
   const activeTurn = resolveActiveTurnFromRoom(currentFen, pgn);
   if (activeTurn === claimantColor) {
@@ -296,7 +337,7 @@ export function checkAbandonEligibility(params: {
   return { ok: true };
 }
 
-export function formatOnlineRulesChip(rules: OnlineMatchRules): string {
+export function formatOnlineRulesChip(rules: OnlineMatchRules & { timeControl?: number }): string {
   const parts: string[] = [isRoomUnrated(rules) ? "Unrated" : "Rated"];
   parts.push(rules.hintsLimit > 0 ? `Hints: ${rules.hintsLimit}` : "Hints Off");
   parts.push(rules.takebackLimit > 0 ? `Takeback: ${rules.takebackLimit}` : "Takeback Off");

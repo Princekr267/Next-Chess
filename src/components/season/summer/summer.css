@@ -21,7 +21,6 @@
   --sh-g1: #b4e4df;
   --sh-g2: #f9ebd2;
   --sh-g3: #f7d7a8;
-  --sh-p: 0;
   width: 100%;
   color: var(--sh-ink);
   font-family: var(--font-summer-display), var(--font-body), system-ui, sans-serif;
@@ -239,7 +238,7 @@
   width: 100%;
   pointer-events: none;
   z-index: 1;
-  transform: translate3d(0, calc(var(--sh-p, 0) * 28px), 0);
+  transition: transform 300ms ease-out;
 }
 
 /* Centered full-viewport 3D stage */

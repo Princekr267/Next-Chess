@@ -11,7 +11,7 @@ import "./verdant.css";
 
 /**
  * Fixed dusk garden behind every Verdant page, under the rain canvas.
- * It holds still on `/play`. On `/` the landing brings the same garden itself.
+ * It holds still on `/play`, where only the lantern answers the pointer. On `/` the landing brings the same garden itself.
  * Low-power devices get a simplified static scene.
  */
 export default function VerdantBackdrop({ reduceEffects }: { reduceEffects: boolean }) {
@@ -35,7 +35,7 @@ export default function VerdantBackdrop({ reduceEffects }: { reduceEffects: bool
           <VerdantBolt />
           <VerdantFoliage interactive={!still} lite={lite} />
           <div className="verdant-scrim" />
-          <VerdantLantern idPrefix="vd-page-lantern" />
+          <VerdantLantern idPrefix="vd-page-lantern" interactive={!lite && !reduceMotion} />
         </div>
       )}
       <VerdantThunder reduceEffects={reduceEffects} lowPower={lowPower} />

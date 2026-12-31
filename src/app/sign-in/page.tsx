@@ -55,22 +55,28 @@ function SignInContent() {
     setFieldErrors({});
     setLoading(true);
 
-    const { error } = await authClient.signIn.email({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const { error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
 
-    setLoading(false);
+      if (error) {
+        const msg = error.message || "Invalid email or password. Please try again.";
+        setError(msg);
+        toast.error("Sign in failed", { description: msg });
+        return;
+      }
 
-    if (error) {
-      const msg = error.message || "Invalid email or password. Please try again.";
+      toast.success("Signed in!", { description: "Welcome back to Next-Chess." });
+      router.push(nextPath);
+    } catch {
+      const msg = "Could not reach the server. Check your connection and try again.";
       setError(msg);
       toast.error("Sign in failed", { description: msg });
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    toast.success("Signed in!", { description: "Welcome back to Next-Chess." });
-    router.push(nextPath);
   }
 
   return (

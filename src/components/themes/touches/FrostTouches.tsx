@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { IcicleFringeArt } from "@/components/themes/frost/IcicleFringeArt";
+import { IcicleFringeArt, LoneIcicleArt } from "@/components/themes/frost/IcicleFringeArt";
 import { createIcicleFringe } from "@/lib/themes/frost/icicles";
 import { useInView } from "./useInView";
 
@@ -14,6 +14,8 @@ const EAVE_FRINGE = createIcicleFringe({
   // The nav hangs here, with the headline just below it.
   calm: [EAVE.width / 2, 320],
 });
+/** Room for one growing icicle and its shadow. */
+const LONE = { width: 64, height: 160 } as const;
 /** The three longest icicles lengthen as the page scrolls, and drip. */
 const GROWING = new Set(
   EAVE_FRINGE.icicles
@@ -26,7 +28,7 @@ const GROWING = new Set(
 
 /**
  * Glass icicles under a snowy eave along the top edge of the Frost hero stage.
- * Three marked icicles lengthen subtly with scroll via transform: scaleY()
+ * Three of the icicles lengthen subtly with scroll via transform: scaleY()
  * driven by one passive scroll/resize listener active only while visible.
  */
 export function FrostHeroIcicles({
@@ -40,8 +42,13 @@ export function FrostHeroIcicles({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    const growing = el.querySelectorAll<HTMLElement>(".frost-icicle-grow");
+    // Set on the three themselves: a variable on the eave would restyle every icicle.
+    const stretch = (scale: number) => {
+      for (const ice of growing) ice.style.transform = `scaleY(${scale.toFixed(3)})`;
+    };
     if (reducedMotion || !inView) {
-      el.style.setProperty("--icicle-stretch", "1");
+      stretch(1);
       return;
     }
 
@@ -51,7 +58,7 @@ export function FrostHeroIcicles({
       const maxScroll = Math.max(1, window.innerHeight * 1.4);
       const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       // Subtle 1.0 -> 1.16 lengthen on the 3 growing icicles only
-      el.style.setProperty("--icicle-stretch", (1 + p * 0.16).toFixed(3));
+      stretch(1 + p * 0.16);
     };
     const schedule = () => {
       if (rafId !== null) return;
@@ -78,7 +85,22 @@ export function FrostHeroIcicles({
       data-paused={reducedMotion || !inView ? "true" : "false"}
       className="frost-icicles-bar"
     >
-      <IcicleFringeArt fringe={EAVE_FRINGE} {...EAVE} idPrefix="eave" growing={GROWING} />
+      {/* Behind the ledge they hang from */}
+      {[...GROWING].map((i) => {
+        const ice = EAVE_FRINGE.icicles[i];
+        return (
+          <span
+            key={i}
+            className="frost-icicle-grow"
+            style={{ ...LONE, left: `calc(50% + ${ice.x - (EAVE.width + LONE.width) / 2}px)` }}
+          >
+            <LoneIcicleArt ice={ice} {...LONE} idPrefix="eave" />
+          </span>
+        );
+      })}
+      <div className="frost-icicles-still">
+        <IcicleFringeArt fringe={EAVE_FRINGE} {...EAVE} idPrefix="eave" omit={GROWING} />
+      </div>
       {[...GROWING].map((i, order) => {
         const ice = EAVE_FRINGE.icicles[i];
         return (

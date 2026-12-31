@@ -6,7 +6,7 @@ import { gameRooms } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { loadRoomChess, TIMEOUT_GRACE_MS } from "@/lib/room-clock";
 import {
   isPendingTakebackActive,
@@ -152,22 +152,17 @@ export const POST = withApiHandler(
   }
 
   // Relay move to the channel (non-fatal)
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "move", {
-      from,
-      to,
-      promotion: promotion ?? null,
-      fen: chess.fen(),
-      pgn: chess.pgn(),
-      whiteTimeMs,
-      blackTimeMs,
-      version: updated.version,
-      movedBy: session.user.id,
-    });
-  } catch (err) {
-    console.error("[rooms/move] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "move", {
+    from,
+    to,
+    promotion: promotion ?? null,
+    fen: chess.fen(),
+    pgn: chess.pgn(),
+    whiteTimeMs,
+    blackTimeMs,
+    version: updated.version,
+    movedBy: session.user.id,
+  });
 
   return NextResponse.json({
     ok: true,

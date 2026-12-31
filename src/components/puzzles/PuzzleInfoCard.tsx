@@ -74,6 +74,10 @@ export function PuzzleInfoCard({
 }: PuzzleInfoCardProps) {
   const isFloating = variant === "floating";
 
+  // On a phone the card sits between the board and the Exit button, and the
+  // toolbar has the same actions, so while solving only the feedback stays.
+  const phoneExtra = isFloating && status === "playing" ? "max-lg:portrait:hidden" : "";
+
   const containerClass = isFloating
     ? "w-full max-h-full overflow-y-auto rounded-2xl border border-[var(--base-dark-border)]/45 bg-[var(--surface-panel-dark)]/75 backdrop-blur-md shadow-xl p-3.5 sm:p-4 space-y-2.5"
     : "camp-card-dark space-y-4 rounded-3xl p-5 sm:p-6";
@@ -82,7 +86,7 @@ export function PuzzleInfoCard({
     ? "text-base sm:text-lg font-black leading-tight text-[var(--ink-light)]"
     : "text-2xl font-black leading-tight text-[var(--ink-light)]";
 
-  const btnMinH = isFloating ? "min-h-[38px] !py-1.5 !px-3 !text-xs" : "min-h-[48px] !text-sm";
+  const btnMinH = isFloating ? "min-h-[44px] !py-1.5 !px-3 !text-xs" : "min-h-[48px] !text-sm";
 
   return (
     <section
@@ -90,7 +94,7 @@ export function PuzzleInfoCard({
       data-puzzle-info-variant={variant}
       className={containerClass}
     >
-      <div className="flex items-start justify-between gap-2.5">
+      <div className={`flex items-start justify-between gap-2.5 ${phoneExtra}`}>
         <div className="min-w-0">
           <h1 className={titleClass}>{puzzle.title}</h1>
           <p className={`mt-1 ${isFloating ? "text-xs" : "text-sm"} text-[var(--ink-dark-muted)]`}>
@@ -106,7 +110,7 @@ export function PuzzleInfoCard({
             aria-pressed={isSaved}
             onClick={onToggleSave}
             className={`clay-chip inline-flex items-center gap-1.5 font-bold ${
-              isFloating ? "min-h-[36px] px-2.5 text-xs" : "min-h-[44px] px-4 text-sm"
+              isFloating ? "min-h-[44px] px-2.5 text-xs" : "min-h-[44px] px-4 text-sm"
             }`}
           >
             <Bookmark className={`h-3.5 w-3.5 ${isSaved ? "fill-current" : ""}`} aria-hidden="true" />
@@ -119,7 +123,7 @@ export function PuzzleInfoCard({
               onClick={onClose}
               aria-label="Dismiss puzzle overlay"
               title="Dismiss"
-              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[var(--base-dark-border)]/40 bg-black/20 text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--base-dark-border)]/40 bg-black/20 text-[var(--ink-dark-muted)] hover:text-[var(--ink-light)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -158,13 +162,13 @@ export function PuzzleInfoCard({
       )}
 
       {(isCoachMode || status !== "playing") && (
-        <p className={`${isFloating ? "text-xs" : "text-sm"} leading-relaxed text-[var(--ink-dark-muted)]`}>
+        <p className={`${isFloating ? "text-xs" : "text-sm"} leading-relaxed text-[var(--ink-dark-muted)] ${phoneExtra}`}>
           <span className="font-bold text-[var(--ink-light)]">Themes: </span>
           {getTacticThemes(puzzle).map(formatThemeLabel).join(", ")}
         </p>
       )}
 
-      <div className={`flex flex-wrap ${isFloating ? "gap-2" : "gap-3 pt-1"}`}>
+      <div className={`flex flex-wrap ${isFloating ? "gap-2" : "gap-3 pt-1"} ${phoneExtra}`}>
         {status === "playing" ? (
           <>
             {isCoachMode && highestHintLevel < 3 && (

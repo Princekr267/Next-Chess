@@ -74,10 +74,19 @@ import {
   ABANDON_AFTER_MS,
   formatOnlineRulesChip,
   isRoomUnrated,
+  type UnratedReason,
   TAKEBACK_EXPIRE_MS,
   type OnlineMatchRules,
   type PlayerColor,
 } from "@/lib/online-room-rules";
+
+/** A timeout claimed this much too early is simply sent again when the time is up. */
+const MAX_TIMEOUT_WAIT_MS = 5_000;
+
+function readRetryAfterMs(err: unknown): number | null {
+  const ms = (err as { response?: { data?: { retryAfterMs?: unknown } } })?.response?.data?.retryAfterMs;
+  return typeof ms === "number" && Number.isFinite(ms) ? Math.max(0, ms) : null;
+}
 
 /** Number of half-moves played, derived from a FEN string. */
 export function fenPly(fen: string): number {
@@ -303,6 +312,7 @@ export function OnlineChessGame({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">(() =>
     initialRoom.status === "completed" ? "saved" : "idle",
   );
+  const [unratedReason, setUnratedReason] = useState<UnratedReason | null>(null);
   const [pendingFinishRetry, setPendingFinishRetry] = useState<{
     result: "white" | "black" | "draw";
     reason: string;
@@ -311,6 +321,8 @@ export function OnlineChessGame({
     initialRoom.status === "completed" || initialRoom.status === "abandoned",
   );
   const isSubmittingMoveRef = useRef(false);
+  /** A draw offer or answer is on its way, so a poll must not undo what it shows. */
+  const drawActionRef = useRef(false);
 
   // Pawn promotion
   const [pendingPromotion, setPendingPromotion] = useState<{
@@ -343,6 +355,11 @@ export function OnlineChessGame({
   // Load initial FEN or PGN into chess.js
   useEffect(() => {
     let cancelled = false;
+    // Until here the board is empty, so the clocks think it is White's turn.
+    const startClock = () => {
+      if (initialRoom?.status !== "in_progress" || initialRoom.whiteTimeMs == null) return;
+      syncClocks(initialRoom.whiteTimeMs, initialRoom.blackTimeMs ?? 0, game.turn() === "w" ? "white" : "black");
+    };
     queueMicrotask(() => {
       if (cancelled) return;
       if (initialRoom?.pgn) {
@@ -350,6 +367,7 @@ export function OnlineChessGame({
           game.loadPgn(initialRoom.pgn);
           setFen(game.fen());
           setMoves(game.history());
+          startClock();
           return;
         } catch {}
       }
@@ -358,6 +376,7 @@ export function OnlineChessGame({
           game.load(initialRoom.currentFen);
           setFen(game.fen());
           setMoves(game.history());
+          startClock();
         } catch (err) {
           console.warn("Failed to load initial FEN", err);
         }
@@ -366,7 +385,15 @@ export function OnlineChessGame({
     return () => {
       cancelled = true;
     };
-  }, [initialRoom?.currentFen, initialRoom?.pgn, game]);
+  }, [
+    initialRoom?.currentFen,
+    initialRoom?.pgn,
+    initialRoom?.status,
+    initialRoom?.whiteTimeMs,
+    initialRoom?.blackTimeMs,
+    game,
+    syncClocks,
+  ]);
 
   // Surface lazy Stockfish hint errors via toast
   useEffect(() => {
@@ -384,8 +411,11 @@ export function OnlineChessGame({
     }),
     [room.hintsLimit, room.takebackLimit, room.hintReveal],
   );
-  const isUnrated = isRoomUnrated(rules);
-  const rulesChipText = useMemo(() => formatOnlineRulesChip(rules), [rules]);
+  const isUnrated = isRoomUnrated({ ...rules, timeControl: room.timeControl });
+  const rulesChipText = useMemo(
+    () => formatOnlineRulesChip({ ...rules, timeControl: room.timeControl }),
+    [rules, room.timeControl],
+  );
   const onlineRulesAsSettings = useMemo<GameSettings>(
     () => ({
       hints: {
@@ -430,6 +460,7 @@ export function OnlineChessGame({
   const lastMoveAtMs = room.lastMoveAt ? new Date(room.lastMoveAt).getTime() : null;
   const needsAbandonTicker =
     !opponentOnline &&
+    !isTimed &&
     room.status === "in_progress" &&
     !gameOverResult &&
     !isAbandoned &&
@@ -468,17 +499,76 @@ export function OnlineChessGame({
     }
   }, [pendingTakeback, nowTickMs, roomCode]);
 
-  // Finish game helper
+  /** Puts the board, clocks and result back to what the server has. */
+  const restoreFromServer = useCallback(async () => {
+    try {
+      const { data } = await http.get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`);
+      const serverRoom = data.room as OnlineRoomState | undefined;
+      if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
+      else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
+      if (serverRoom) {
+        setRoom(serverRoom);
+        setFen(game.fen());
+        setMoves(game.history());
+        if (isTimed && serverRoom.whiteTimeMs != null && serverRoom.blackTimeMs != null) {
+          syncClocks(
+            serverRoom.whiteTimeMs,
+            serverRoom.blackTimeMs,
+            game.turn() === "w" ? "white" : "black",
+          );
+        }
+        if (serverRoom.status === "completed") {
+          finishedRef.current = true;
+          stopClocks();
+          setGameOverReason(serverRoom.resultReason ?? "unknown");
+          setGameOverResult(
+            serverRoom.result === "draw"
+              ? "draw"
+              : serverRoom.result === myColor
+              ? "win"
+              : "loss",
+          );
+        }
+      }
+    } catch (syncError) {
+      console.error("Room state recovery failed", syncError);
+    }
+  }, [roomCode, game, isTimed, syncClocks, stopClocks, myColor]);
+
+  /**
+   * Ends the game. The result shows at once and is saved behind it, so a click
+   * is never left unanswered. Only a timeout waits, because the server's clock
+   * decides that one. `confirm` runs first when the ending needs a step of its
+   * own, such as accepting a draw.
+   */
   const finalizeGame = useCallback(
-    async (result: "white" | "black" | "draw", reason: string) => {
+    async (
+      result: "white" | "black" | "draw",
+      reason: string,
+      confirm?: () => Promise<unknown>,
+    ) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
       setPendingFinishRetry(null);
       setSaveStatus("saving");
       stopClocks();
 
+      const show = (outcome: string, why: string) => {
+        setGameOverResult(outcome === "draw" ? "draw" : outcome === myColor ? "win" : "loss");
+        setGameOverReason(why);
+      };
+      if (reason !== "timeout") show(result, reason);
+
+      let confirmed = !confirm;
       try {
-        const { data } = await http.post<{
+        await confirm?.();
+        confirmed = true;
+        const save = () => http.post<{
+          alreadyCompleted?: boolean;
+          alreadyAbandoned?: boolean;
+          result?: "white" | "black" | "draw";
+          reason?: string | null;
+          unratedReason?: UnratedReason | null;
           whiteRatingBefore?: number | null;
           blackRatingBefore?: number | null;
           whiteRatingAfter?: number | null;
@@ -487,18 +577,31 @@ export function OnlineChessGame({
           result,
           reason,
         });
+        const { data } = await save().catch(async (err: unknown) => {
+          // Our clock can reach zero a moment before the server's.
+          const wait = readRetryAfterMs(err);
+          if (reason !== "timeout" || wait === null || wait > MAX_TIMEOUT_WAIT_MS) throw err;
+          await new Promise((resolve) => setTimeout(resolve, wait + 50));
+          return save();
+        });
+
+        if (data.alreadyAbandoned) {
+          setGameOverResult(null);
+          setIsAbandoned(true);
+        } else if (data.alreadyCompleted) {
+          // The other side ended it first, perhaps another way: show what was saved.
+          const latest = await http
+            .get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`)
+            .catch(() => null);
+          const saved = latest?.data.room;
+          show(saved?.result ?? result, saved?.resultReason ?? reason);
+        } else {
+          // The server has the last word, for example a draw against a lone king.
+          show(data.result ?? result, data.reason ?? reason);
+          setUnratedReason(data.unratedReason ?? null);
+        }
 
         const isWhite = myColor === "white";
-        const myResult =
-          result === "draw"
-            ? "draw"
-            : (result === "white" && isWhite) || (result === "black" && !isWhite)
-            ? "win"
-            : "loss";
-
-        setGameOverResult(myResult);
-        setGameOverReason(reason);
-
         const before = isWhite ? data.whiteRatingBefore : data.blackRatingBefore;
         const after = isWhite ? data.whiteRatingAfter : data.blackRatingAfter;
         if (before != null && after != null) {
@@ -508,6 +611,22 @@ export function OnlineChessGame({
       } catch (err) {
         console.error("Failed to finish game", err);
         finishedRef.current = false;
+        setGameOverResult(null);
+        setGameOverReason(null);
+        if (!confirmed) {
+          const apiErr = err as { response?: { data?: { error?: string } } };
+          setSaveStatus("idle");
+          toastRef.current.error("That did not go through", {
+            description: apiErr.response?.data?.error ?? "Please check your connection and try again.",
+          });
+          return;
+        }
+        if (reason === "timeout" && (err as { response?: { status?: number } }).response?.status === 409) {
+          // The clock had not run out after all: a late move got through. Carry on from there.
+          setSaveStatus("idle");
+          await restoreFromServer();
+          return;
+        }
         setPendingFinishRetry({ result, reason });
         setSaveStatus("error");
         toastRef.current.error("Failed to finish match", {
@@ -515,7 +634,7 @@ export function OnlineChessGame({
         });
       }
     },
-    [myColor, roomCode, stopClocks],
+    [myColor, roomCode, stopClocks, restoreFromServer],
   );
 
   // Handle clock expiration for either active player (server verifies against lastMoveAt)
@@ -573,6 +692,7 @@ export function OnlineChessGame({
       whiteRatingAfter?: number | null;
       blackRatingBefore?: number | null;
       blackRatingAfter?: number | null;
+      unratedReason?: UnratedReason | null;
     };
 
     let channel: PusherChannelLike | null = null;
@@ -856,6 +976,7 @@ export function OnlineChessGame({
 
         setGameOverResult(myResult);
         setGameOverReason(data.reason);
+        setUnratedReason(data.unratedReason ?? null);
         playSoundRef.current(
           myResult === "win" ? "gameWin" : myResult === "loss" ? "gameLose" : "gameDraw",
         );
@@ -984,12 +1105,11 @@ export function OnlineChessGame({
           setCooldownUntilMs(null);
         }
 
-        setDrawOfferReceived(
-          Boolean(srv.drawOfferBy) &&
-            srv.drawOfferBy !== state.myColor &&
-            srv.status === "in_progress",
-        );
-        setDrawOfferSent(srv.drawOfferBy === state.myColor && srv.status === "in_progress");
+        if (!drawActionRef.current && !finishedRef.current) {
+          const offered = srv.status === "in_progress" ? srv.drawOfferBy : null;
+          setDrawOfferReceived(Boolean(offered) && offered !== state.myColor);
+          setDrawOfferSent(offered === state.myColor);
+        }
 
         // Sync position whenever server version advances (covers both forward moves & takebacks)
         const serverVer = srv.version ?? 0;
@@ -1117,44 +1237,13 @@ export function OnlineChessGame({
           description: "Restoring the latest room position.",
         });
         setStatusMessage("Move not accepted. Restoring the latest room position…");
-        try {
-          const { data } = await http.get<{ room?: OnlineRoomState }>(`/api/rooms/${roomCode}`);
-          const serverRoom = data.room as OnlineRoomState | undefined;
-          if (serverRoom?.pgn) game.loadPgn(serverRoom.pgn);
-          else if (serverRoom?.currentFen) game.load(serverRoom.currentFen);
-          if (serverRoom) {
-            setRoom(serverRoom);
-            setFen(game.fen());
-            setMoves(game.history());
-            if (isTimed && serverRoom.whiteTimeMs != null && serverRoom.blackTimeMs != null) {
-              syncClocks(
-                serverRoom.whiteTimeMs,
-                serverRoom.blackTimeMs,
-                game.turn() === "w" ? "white" : "black",
-              );
-            }
-            if (serverRoom.status === "completed") {
-              finishedRef.current = true;
-              stopClocks();
-              setGameOverReason(serverRoom.resultReason ?? "unknown");
-              setGameOverResult(
-                serverRoom.result === "draw"
-                  ? "draw"
-                  : serverRoom.result === myColor
-                  ? "win"
-                  : "loss",
-              );
-            }
-          }
-        } catch (syncError) {
-          console.error("Room state recovery failed", syncError);
-        }
+        await restoreFromServer();
         setTimeout(() => setStatusMessage(null), 4000);
       } finally {
         isSubmittingMoveRef.current = false;
       }
     },
-    [roomCode, game, isTimed, onMoveMade, finalizeGame, syncClocks, stopClocks, myColor],
+    [roomCode, game, isTimed, onMoveMade, finalizeGame, restoreFromServer],
   );
 
   // Promotion detection helper
@@ -1430,6 +1519,8 @@ export function OnlineChessGame({
 
   // Draw offer actions
   async function handleSendDrawOffer() {
+    if (drawActionRef.current) return;
+    drawActionRef.current = true;
     setDrawOfferSent(true);
     setStatusMessage("Draw offer sent. Waiting for response...");
     try {
@@ -1442,26 +1533,24 @@ export function OnlineChessGame({
       setDrawOfferSent(false);
       setStatusMessage(null);
       toast.error("Failed to send draw offer");
+    } finally {
+      drawActionRef.current = false;
     }
   }
 
   async function handleAcceptDraw() {
     setDrawOfferReceived(false);
-    try {
-      await http.post(`/api/rooms/${roomCode}/event`, {
+    await finalizeGame("draw", "draw_agreement", () =>
+      http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-response",
         payload: { accepted: true },
-      });
-      await finalizeGame("draw", "draw_agreement");
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      toast.error("Could not accept draw", {
-        description: axiosErr.response?.data?.error ?? "Offer may no longer be active.",
-      });
-    }
+      }),
+    );
   }
 
   async function handleDeclineDraw() {
+    if (drawActionRef.current) return;
+    drawActionRef.current = true;
     setDrawOfferReceived(false);
     try {
       await http.post(`/api/rooms/${roomCode}/event`, {
@@ -1470,6 +1559,8 @@ export function OnlineChessGame({
       });
     } catch (err) {
       console.error("Failed to decline draw", err);
+    } finally {
+      drawActionRef.current = false;
     }
   }
 
@@ -1580,9 +1671,16 @@ export function OnlineChessGame({
     if (challengingFriendId) return;
     setChallengingFriendId(friend.id);
     try {
-      await http.post(`/api/friends/${encodeURIComponent(friend.id)}/challenge`, {
-        roomCode,
-      });
+      const { data } = await http.post<{ delivered?: boolean }>(
+        `/api/friends/${encodeURIComponent(friend.id)}/challenge`,
+        { roomCode },
+      );
+      if (data.delivered === false) {
+        toast.info(`${friend.name} is not online right now`, {
+          description: "Send them the room link instead, or try again when they are.",
+        });
+        return;
+      }
       setChallengedFriendIds((prev) => ({ ...prev, [friend.id]: true }));
       toast.success(`Challenge sent to ${friend.name}!`, {
         description: "Invite delivered.",
@@ -1630,7 +1728,7 @@ export function OnlineChessGame({
   const inMemoryPgn = useMemo(() => formatSanMovetext(moves), [moves]);
   const savedMatchId = useRoomMatchId(
     roomCode,
-    showAnalysisOverlay && gameOverResult !== null && Boolean(session?.user),
+    showAnalysisOverlay && gameOverResult !== null && saveStatus === "saved" && Boolean(session?.user),
   );
   const openAnalysisOverlay = useCallback(async () => {
     await exitFocusMode();
@@ -1886,11 +1984,12 @@ export function OnlineChessGame({
           <div className="flex items-start gap-2">
             <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              Opponent disconnected. Disconnects never grant automatic wins; if it remains their turn
-              without a move for 3 minutes, you can declare the game abandoned (void, no rating change).
+              {isTimed
+                ? "Opponent disconnected. Their clock keeps running, and you win if it reaches zero on their turn."
+                : "Opponent disconnected. Disconnects never grant automatic wins; if it remains their turn without a move for 3 minutes, you can declare the game abandoned (no result)."}
             </span>
           </div>
-          {isOpponentTurn && lastMoveAtMs != null && (
+          {!isTimed && isOpponentTurn && lastMoveAtMs != null && (
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-[11px] font-black tabular-nums">
                 {canClaimAbandon
@@ -2521,6 +2620,7 @@ export function OnlineChessGame({
                   onExit={onExit}
                   ratingChange={ratingChange}
                   isUnrated={isUnrated}
+                  unratedReason={unratedReason}
                   isAssisted={totalAssistsUsed > 0}
                   isOverlay
                 />
@@ -2660,6 +2760,7 @@ export function OnlineChessGame({
               onExit={onExit}
               ratingChange={ratingChange}
               isUnrated={isUnrated}
+              unratedReason={unratedReason}
               isAssisted={totalAssistsUsed > 0}
             />
           )}
@@ -2944,6 +3045,7 @@ export function OnlineChessGame({
             onExit={onExit}
             ratingChange={ratingChange}
             isUnrated={isUnrated}
+            unratedReason={unratedReason}
             isAssisted={totalAssistsUsed > 0}
           />
         )}

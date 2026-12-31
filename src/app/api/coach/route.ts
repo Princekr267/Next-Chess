@@ -30,6 +30,7 @@ import {
   readUserDailyUsageCount,
 } from "@/lib/coach/usage";
 import { checkFixedWindowRateLimit } from "@/lib/rate-limit";
+import { checkSharedRateLimit } from "@/lib/shared-rate-limit";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { z } from "zod";
 import type { GameAnalysisResult } from "@/lib/analysis/types";
@@ -170,6 +171,24 @@ export const POST = withApiHandler(async (req: NextRequest) => {
         body: {
           error: "Daily AI Coach limit reached. Resets daily (UTC).",
           remainingToday: 0,
+          dailyCap: config.dailyCap!,
+        },
+      };
+    }
+
+    // Every try costs money, also one that fails or runs next to others, but only
+    // a good answer uses up a turn. So tries have a limit of their own.
+    const tries = await checkSharedRateLimit(session.user.id, {
+      id: "coach:tries",
+      limit: config.dailyCap! * 2,
+      windowMs: 24 * 60 * 60 * 1000,
+    });
+    if (!tries.allowed) {
+      return {
+        status: 429,
+        body: {
+          error: "Too many coach requests today. Please try again tomorrow.",
+          remainingToday: computeRemainingQuota(usedBefore, config.dailyCap!),
           dailyCap: config.dailyCap!,
         },
       };

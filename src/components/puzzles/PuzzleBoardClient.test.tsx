@@ -30,11 +30,16 @@ vi.mock("./usePuzzleEngine", () => ({
   }),
 }));
 
+const saved = vi.hoisted(() => ({
+  progressById: {} as Record<string, { status: string }>,
+  savedIds: [] as string[],
+}));
+
 vi.mock("./usePuzzleState", () => ({
   usePuzzleState: () => ({
     state: {
-      progressById: {},
-      savedIds: [],
+      progressById: saved.progressById,
+      savedIds: saved.savedIds,
       themeStats: {},
       soloRating: 1000,
       coachRating: 1000,
@@ -200,5 +205,93 @@ describe("PuzzleBoardClient fullscreen mode & floating widget", () => {
       fireEvent.click(within(widget).getByRole("button", { name: "Try again" }));
     });
     expect(screen.queryByTestId("puzzle-floating-widget")).toBeNull();
+  });
+});
+
+describe("PuzzleBoardClient after a solve", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    saved.progressById = {};
+    saved.savedIds = [];
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    saved.progressById = {};
+    saved.savedIds = [];
+    recordOutcomeMock.mockImplementation(() => Promise.resolve(null));
+  });
+
+  const view = (mode: "coach" | "independent" = "independent") => (
+    <PuzzleBoardClient puzzle={TEST_PUZZLE} initialDifficulty="beginner" initialMode={mode} />
+  );
+  const press = (name: string, ms = 0) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      vi.advanceTimersByTime(ms);
+    });
+  async function solve() {
+    const page = render(view());
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    await press("Play right move 1", 350);
+    await press("Play right move 2");
+    return page;
+  }
+
+  it("still shows a puzzle as saved when it is saved after solving it", async () => {
+    // The server answers a solve with a copy of the state from before the save.
+    recordOutcomeMock.mockImplementation((() =>
+      Promise.resolve({ progressById: {}, savedIds: [], themeStats: {} })) as never);
+    const page = await solve();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false");
+    saved.savedIds = [TEST_PUZZLE.id];
+    page.rerender(view());
+    expect(screen.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("claims a higher rating only the first time a puzzle is solved", async () => {
+    const page = await solve();
+    expect(screen.getByText(/your rating increased/i)).toBeInTheDocument();
+    page.unmount();
+
+    saved.progressById = { [TEST_PUZZLE.id]: { status: "solved" } };
+    await solve();
+    expect(screen.queryByText(/your rating increased/i)).toBeNull();
+    expect(screen.getByText(/counted towards your rating the first time/i)).toBeInTheDocument();
+  });
+
+  it("shows the text of a hint asked for in focus mode, long enough to read it", async () => {
+    render(view("coach"));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    await press("Enter focus mode (F)", 10);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /hint 1/i })[0]);
+    });
+    const widget = screen.getByTestId("puzzle-floating-widget");
+    expect(within(widget).getAllByRole("heading").length).toBeGreaterThan(1);
+    for (const [ms, shown] of [[9_000, true], [1_100, false]] as const) {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+      expect(screen.queryByTestId("puzzle-floating-widget") !== null).toBe(shown);
+    }
+  });
+
+  it("gives no hint while the opponent is still replying", async () => {
+    render(view("coach"));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    await press("Play right move 1", 100);
+    await press("Hint 1 of 3");
+    expect(screen.getByRole("button", { name: "Hint 1 of 3" })).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    await press("Hint 1 of 3");
+    expect(screen.queryByRole("button", { name: "Hint 1 of 3" })).toBeNull();
   });
 });

@@ -5,13 +5,14 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import { checkAbandonEligibility } from "@/lib/online-room-rules";
 import { resolveParticipantColor } from "@/lib/room-server";
 
 /**
  * POST /api/rooms/[code]/abandon — allow the waiting player to declare a game
  * abandoned once it has been the opponent's turn past `ABANDON_AFTER_MS` (3 minutes).
+ * Only for games without a clock; with one, the clock decides.
  *
  * Ends the room cleanly as `status = "abandoned"` with `result = null`,
  * no Elo rating updates, and no `matches` rows inserted.
@@ -60,6 +61,7 @@ export const POST = withApiHandler(
     pgn: room.pgn,
     lastMoveAt: room.lastMoveAt,
     claimantColor: participant.color,
+    timeControl: room.timeControl,
     nowMs,
   });
 
@@ -94,15 +96,10 @@ export const POST = withApiHandler(
     return NextResponse.json({ error: "Game state changed; reload room" }, { status: 409 });
   }
 
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "game-abandoned", {
-      reason: "abandoned",
-      abandonedBy: participant.color,
-    });
-  } catch (err) {
-    console.error("[rooms/abandon] Pusher trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "game-abandoned", {
+    reason: "abandoned",
+    abandonedBy: participant.color,
+  });
 
   return NextResponse.json({ ok: true, status: "abandoned" });
 });

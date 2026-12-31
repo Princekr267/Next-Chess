@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { gameRooms } from "@/db/schema";
 import { jsonError, readJson, requireSameOrigin, withApiHandler } from "@/lib/api-guard";
 import { rateLimiter, rateLimitResponse, ROUTE_LIMITS } from "@/lib/limits";
-import { getPusherServer } from "@/lib/pusher-server";
+import { broadcast } from "@/lib/broadcast";
 import {
   buildTakebackAcceptValues,
   checkTakebackRequestEligibility,
@@ -121,18 +121,13 @@ export const POST = withApiHandler(
       );
     }
 
-    try {
-      const pusher = getPusherServer();
-      await pusher.trigger(`presence-room-${upperCode}`, "takeback-request", {
-        fromColor: participant.color,
-        fromName: session.user.name,
-        expiresAt: expiresAt.toISOString(),
-        remainingMs: TAKEBACK_EXPIRE_MS,
-        version: updated.version,
-      });
-    } catch (err) {
-      console.error("[rooms/takeback] Pusher request trigger failed (non-fatal):", err);
-    }
+    await broadcast(`presence-room-${upperCode}`, "takeback-request", {
+      fromColor: participant.color,
+      fromName: session.user.name,
+      expiresAt: expiresAt.toISOString(),
+      remainingMs: TAKEBACK_EXPIRE_MS,
+      version: updated.version,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -176,18 +171,13 @@ export const POST = withApiHandler(
       return NextResponse.json({ error: "Takeback request already resolved" }, { status: 409 });
     }
 
-    try {
-      const pusher = getPusherServer();
-      await pusher.trigger(`presence-room-${upperCode}`, "takeback-response", {
-        accepted: false,
-        reason: "declined",
-        requesterColor,
-        cooldownUntil: cooldownUntil.toISOString(),
-        version: declined.version,
-      });
-    } catch (err) {
-      console.error("[rooms/takeback] Pusher decline trigger failed (non-fatal):", err);
-    }
+    await broadcast(`presence-room-${upperCode}`, "takeback-response", {
+      accepted: false,
+      reason: "declined",
+      requesterColor,
+      cooldownUntil: cooldownUntil.toISOString(),
+      version: declined.version,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -226,31 +216,26 @@ export const POST = withApiHandler(
     );
   }
 
-  try {
-    const pusher = getPusherServer();
-    await pusher.trigger(`presence-room-${upperCode}`, "takeback-response", {
-      accepted: true,
-      requesterColor,
-      fen: acceptedRoom.currentFen,
-      pgn: acceptedRoom.pgn,
-      version: acceptedRoom.version,
-      whiteTimeMs: acceptedRoom.whiteTimeMs,
-      blackTimeMs: acceptedRoom.blackTimeMs,
-      whiteTakebacksUsed: acceptedRoom.whiteTakebacksUsed,
-      blackTakebacksUsed: acceptedRoom.blackTakebacksUsed,
-      cooldownUntil: acceptedRoom.takebackCooldownUntil?.toISOString() ?? null,
-    });
-    await pusher.trigger(`presence-room-${upperCode}`, "assist-update", {
-      assistType: "takeback",
-      byColor: requesterColor,
-      whiteHintsUsed: acceptedRoom.whiteHintsUsed,
-      blackHintsUsed: acceptedRoom.blackHintsUsed,
-      whiteTakebacksUsed: acceptedRoom.whiteTakebacksUsed,
-      blackTakebacksUsed: acceptedRoom.blackTakebacksUsed,
-    });
-  } catch (err) {
-    console.error("[rooms/takeback] Pusher accept trigger failed (non-fatal):", err);
-  }
+  await broadcast(`presence-room-${upperCode}`, "takeback-response", {
+    accepted: true,
+    requesterColor,
+    fen: acceptedRoom.currentFen,
+    pgn: acceptedRoom.pgn,
+    version: acceptedRoom.version,
+    whiteTimeMs: acceptedRoom.whiteTimeMs,
+    blackTimeMs: acceptedRoom.blackTimeMs,
+    whiteTakebacksUsed: acceptedRoom.whiteTakebacksUsed,
+    blackTakebacksUsed: acceptedRoom.blackTakebacksUsed,
+    cooldownUntil: acceptedRoom.takebackCooldownUntil?.toISOString() ?? null,
+  });
+  await broadcast(`presence-room-${upperCode}`, "assist-update", {
+    assistType: "takeback",
+    byColor: requesterColor,
+    whiteHintsUsed: acceptedRoom.whiteHintsUsed,
+    blackHintsUsed: acceptedRoom.blackHintsUsed,
+    whiteTakebacksUsed: acceptedRoom.whiteTakebacksUsed,
+    blackTakebacksUsed: acceptedRoom.blackTakebacksUsed,
+  });
 
   return NextResponse.json({
     ok: true,

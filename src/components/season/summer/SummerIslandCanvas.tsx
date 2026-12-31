@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { followShare } from "@/lib/scroll/smooth-story";
+import { createFrameGate } from "@/lib/themes/frame-gate";
 import {
   POWER_TIER_THRESHOLDS,
   readBrowserPowerSignals,
@@ -121,8 +122,6 @@ export function SummerIslandCanvas({
         r.toneMappingExposure = 0.98;
         r.shadowMap.enabled = power.shadows;
         r.shadowMap.type = THREE.PCFSoftShadowMap;
-        r.shadowMap.autoUpdate = reducedMotion;
-        r.shadowMap.needsUpdate = true;
         renderer = r;
 
         onContextLost = (e: Event) => {
@@ -190,6 +189,11 @@ export function SummerIslandCanvas({
           drawFrame((performance.now() - startTime) / 1000, 0);
         };
 
+        // Build every shader before the first frame, so none stalls a scroll later.
+        handle.cam(camera, progressRef.current, pullback, exitRef.current);
+        await r.compileAsync(handle.scene, camera);
+        if (cancelled || !hostRef.current) return;
+
         resizeObserver = new ResizeObserver(fit);
         resizeObserver.observe(hostRef.current);
         fit();
@@ -207,27 +211,30 @@ export function SummerIslandCanvas({
           });
           intersectionObserver.observe(hostRef.current);
 
+          const gate = createFrameGate(r.getContext() as WebGL2RenderingContext);
           const loop = (now: number) => {
             if (cancelled) return;
             rafId = window.requestAnimationFrame(loop);
+            // The board has fully dissolved into the playable one by an exit of 0.9.
+            if (!isVisible || document.hidden || exitRef.current > 0.9) {
+              lastTime = now;
+              return;
+            }
+            if (!gate.ready()) return;
             const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
             lastTime = now;
-            // The board has fully dissolved into the playable one by this point.
-            if (!isVisible || document.hidden || exitRef.current > 0.9) return;
             frameNo += 1;
-            r.shadowMap.needsUpdate = frameNo % 2 === 0;
-            drawFrame((now - startTime) / 1000, dt);
-
-            // Slow devices trade sharpness for a steady frame rate.
+            // Slow devices trade a little sharpness for a steady frame rate. Shadows
+            // stay: dropping them would rebuild every shader in the middle of a scroll.
             avgFrameMs += (dt * 1000 - avgFrameMs) * 0.05;
             if (frameNo > 90 && avgFrameMs > POWER_TIER_THRESHOLDS.slowFrameMs && ratio > 0.75) {
               ratio = Math.max(0.75, ratio * 0.75);
               r.setPixelRatio(ratio);
-              r.shadowMap.enabled = false;
               frameNo = 0;
               avgFrameMs = 16;
-              fit();
             }
+            drawFrame((now - startTime) / 1000, dt);
+            gate.sent();
           };
           rafId = window.requestAnimationFrame(loop);
         } else {

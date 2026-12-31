@@ -82,6 +82,12 @@ function SignUpContent() {
         );
         const data = (await res.json()) as { available?: boolean; message?: string };
         if (controller.signal.aborted) return;
+        // Out of checks or a server fault: say nothing, signing up checks it anyway.
+        if (!res.ok) {
+          setEmailCheckState("idle");
+          setEmailMessage(null);
+          return;
+        }
 
         if (data.available) {
           setEmailCheckState("available");

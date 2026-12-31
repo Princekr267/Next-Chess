@@ -86,14 +86,14 @@ Minimum `.env` needed to boot and use auth, match history, bots, local play, and
 ```env
 DATABASE_URL=postgresql://user:password@your-neon-host/dbname?sslmode=require
 BETTER_AUTH_SECRET=paste-your-generated-secret-here
-BETTER_AUTH_URL=
+BETTER_AUTH_URL=http://localhost:3000
 
-NEXT_PUBLIC_BETTER_AUTH_URL=
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 - **Want Online Friend Duels?** Also fill in `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, and `NEXT_PUBLIC_PUSHER_CLUSTER` in `.env`.
-- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`.
+- **Want Emails (verification / reset / room invites)?** Fill in `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`. Then open Brevo's **Settings > Security > Authorized IPs** and turn off blocking for API keys, or add your address: Brevo refuses addresses it does not know with a `401`. Hosts such as Vercel have no fixed address, so there blocking has to be off.
 - **Want AI Coach?** Set `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` (without them, Coach gracefully hides the AI button and shows engine-derived summaries).
 
 ### 3. Initialize your local/dev database
@@ -104,7 +104,7 @@ Use your **own personal dev database / Neon branch**, then apply the reviewed SQ
 npx drizzle-kit migrate
 ```
 
-Run it again after every pull that adds a folder to `drizzle/`. Puzzle progress for signed-in players needs the `add_puzzles` migration; without it, guests can still solve puzzles.
+Run it again after every pull that adds a folder to `drizzle/`. Puzzle progress for signed-in players needs the `add_puzzles` migration; without it, guests can still solve puzzles. Limits shared between servers need `add_shared_rate_limits`.
 
 ### 4. Start the app
 
@@ -128,6 +128,8 @@ npm run check      # ESLint + TypeScript check + Vitest unit/component suite
 - **Stockfish bot fails to load (`/engine/*.wasm` 404):** Run `npm run copy-engine`.
 - **Vitest feels slow or times out on high-core Windows laptops:** Run `npx vitest run --maxWorkers=4`.
 - **Online Friend Duel won't sync:** Confirm both server `PUSHER_*` and client `NEXT_PUBLIC_PUSHER_*` variables are set in `.env`, then restart `npm run dev`.
+- **Moves arrive a second or two late and friend invites never arrive on the deployed site:** `NEXT_PUBLIC_PUSHER_KEY` must be the same value as `PUSHER_KEY`. With a wrong key the site quietly falls back to polling. It is built into the browser code, so redeploy after changing it.
+- **Deploying on Vercel:** `vercel.json` runs the server in Singapore (`sin1`), next to the database. If your database is somewhere else, change it to match.
 - **AI Coach tab only shows engine summary:** Expected unless `AI_COACH_ENABLED=true`, `GROQ_API_KEY`, and `GROQ_MODEL` are all configured on the server.
 
 ---
@@ -169,9 +171,9 @@ See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends &
 | `PUSHER_APP_ID` / `KEY` / `SECRET` / `CLUSTER` | Runtime | Server | For online duels & live challenges | Server-side Pusher triggers (`presence-room-*`, `private-user-*`) & channel auth |
 | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | Runtime | Server | For emails | Verification, password reset & invite emails |
 | `BREVO_SENDER_NAME` | Runtime | Server | No | Sender display name (defaults to `Next-Chess`) |
-| `DEVELOPER_EMAIL` | Runtime | Server | For bug reports | Recipient email for `/api/bug-reports` (never exposed to client or required at build time) |
+| `DEVELOPER_EMAIL` | Runtime | Server | For bug reports | One or more recipient emails for `/api/bug-reports`, separated by commas (never exposed to client or required at build time) |
 | `AI_COACH_ENABLED` | Runtime | Server | No | Set `"true"` to enable live Groq AI Coach |
-| `GROQ_API_KEY` / `GROQ_MODEL` | Runtime | Server | When Coach enabled | Groq OpenAI-compatible credentials & model ID |
+| `GROQ_API_KEY` / `GROQ_MODEL` | Runtime | Server | When Coach enabled | Groq key, and a model name from [Groq's list](https://console.groq.com/docs/models). Use `openai/gpt-oss-120b` |
 | `AI_COACH_DAILY_CAP` | Runtime | Server | No | Int `1..100` requests/user/UTC day (default `10`) |
 | `NEXT_PUBLIC_BETTER_AUTH_URL` | Build-time & Runtime | Client | Recommended | Better Auth client base URL |
 | `NEXT_PUBLIC_APP_URL` | Build-time & Runtime | Public | Recommended | Shareable invite URL fallback |
@@ -186,7 +188,7 @@ See [docs/friends-challenges.md](./docs/friends-challenges.md) for the Friends &
 ```powershell
 # Build with public build-time vars (never pass server secrets as --build-arg)
 docker build `
-  --build-arg NEXT_PUBLIC_BETTER_AUTH_URL= `
+  --build-arg NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3000 `
   --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 `
   -t next-chess:local .
 
@@ -218,7 +220,9 @@ docker compose up --build
 
 ## Known Limitations
 
-- **Best-effort rate limiting:** In-memory limiters (`src/lib/rate-limit.ts` on `/api/forgot-password`, `/api/friends/**` mutations/challenges, and `src/app/api/rooms/[code]/invite/route.ts`) store counters in a per-process Node `Map`. Limits reset on restart and are not shared across multiple containers or serverless instances.
+- **Rate limits:** Sign-in, sign-up, password resets, emails, problem reports and AI requests are counted in the `rate_limits` table, shared by every server (`src/lib/shared-rate-limit.ts`). Without that table (run `npx drizzle-kit migrate`), and for quick actions such as moves, each server keeps its own count in memory, which a restart resets.
+- **Fair ratings:** A friend duel changes ratings only with a clock, without hints or takebacks, once both players have moved and both have a verified email. Someone with several real inboxes can still trade wins with themselves.
+- **Content Security Policy:** Inline scripts are allowed, because blocking them would mean building every page on each visit instead of serving it ready-made.
 - **Guest online duels:** Creating or joining online Friend Duel rooms currently requires signing in; guests can play Bot and Local modes.
 - **Single-threaded WASM engine:** Stockfish runs in a single-threaded Web Worker in the browser (`stockfish-19-lite-single`) so Cross-Origin Isolation headers (`COOP`/`COEP`) are not required.
 

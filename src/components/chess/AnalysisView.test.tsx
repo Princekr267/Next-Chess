@@ -208,6 +208,12 @@ describe("AnalysisView", () => {
 
     expect(screen.getByText("Computer analysis, for learning")).toBeInTheDocument();
     expect(screen.getByText("about 1 s for this game")).toBeInTheDocument();
+    expect(screen.queryByText("120ms")).not.toBeInTheDocument();
+    expect(screen.queryByText("250ms")).not.toBeInTheDocument();
+    expect(screen.queryByText("600ms")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /quick.*~1s/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /standard.*~1s/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /deep.*~3s/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /analyze game/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Board" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Graph" })).toBeInTheDocument();
