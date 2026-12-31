@@ -889,3 +889,8 @@ The page's own code was nearly idle; built-in graphics (Intel UHD, 1080p at 125%
 - **Puzzle progress (issue 48):** a result that cannot be saved, or progress that cannot be loaded, now shows a message instead of failing silently. Guest results no longer depend on when React runs an update. A replay in the other mode no longer moves the solve between modes.
 - **Focus mode on phones:** the info card sat on the board for five seconds after each move. While solving it now opens above the board, with only the feedback and hint. A hint asked for in focus mode showed no text; it does now, for ten seconds.
 - **Dependencies:** pull requests 49, 50, 51 and 53 are merged into `main` (setup-node 7, better-auth 1.7.32, lucide-react, vite, jsdom 31, Node types 26). `minimatch` is 11.0.31, which closes the security alert. Left open: 52 (ESLint 10: three plugins used by `eslint-config-next` support only ESLint 9) and 54 (TypeScript 7: lint, build and Docker fail).
+
+## 2026-12-30 — Theme dates (`integration/themes`)
+
+- Hearth now has all of March, and Solstice runs from 1 April to 30 June (it was 1 March to 14 June, with Hearth from 15 June). Frost, Verdant, and Hearth in October and November stay as they were.
+- **Tests changed on purpose:** `registry.test.ts` and `Festive.test.tsx` asserted the old dates.
