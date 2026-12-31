@@ -50,6 +50,7 @@ import { findCheckedKingSquare } from "@/lib/crystal";
 import { ChessClock, useChessClocks } from "./ChessClock";
 import { PromotionModal, PromotionPiece } from "./PromotionModal";
 import { GameResultCard } from "./GameResultCard";
+import { GameResultModal } from "./GameResultModal";
 import { MoveHistory } from "./MoveHistory";
 import { ReadOnlyRulesSheet } from "./ReadOnlyRulesSheet";
 import { MemoizedChessboard, type PieceDropArgs, type SquareClickArgs } from "./MemoizedChessboard";
@@ -320,9 +321,15 @@ export function OnlineChessGame({
   const finishedRef = useRef(
     initialRoom.status === "completed" || initialRoom.status === "abandoned",
   );
+  const [alreadyFinishedOnMount] = useState(
+    () => initialRoom.status === "completed" || initialRoom.status === "abandoned",
+  );
+  const [endSoundAlreadyPlayed, setEndSoundAlreadyPlayed] = useState(false);
   const isSubmittingMoveRef = useRef(false);
   /** A draw offer or answer is on its way, so a poll must not undo what it shows. */
   const drawActionRef = useRef(false);
+  const drawCancelledAtRef = useRef(0);
+  const [drawOfferSecondsLeft, setDrawOfferSecondsLeft] = useState(10);
 
   // Pawn promotion
   const [pendingPromotion, setPendingPromotion] = useState<{
@@ -863,8 +870,15 @@ export function OnlineChessGame({
         }
       });
 
+      channel.bind("draw-cancel", (data: DrawEvent) => {
+        if (data.fromColor && data.fromColor !== myColor) {
+          setDrawOfferReceived(false);
+        }
+      });
+
       channel.bind("draw-response", (data: DrawEvent) => {
         if (data.fromColor && data.fromColor !== myColor && !data.accepted) {
+          drawCancelledAtRef.current = Date.now();
           setDrawOfferSent(false);
           setStatusMessage("Opponent declined the draw offer.");
           setTimeout(() => setStatusMessage(null), 4000);
@@ -977,9 +991,6 @@ export function OnlineChessGame({
         setGameOverResult(myResult);
         setGameOverReason(data.reason);
         setUnratedReason(data.unratedReason ?? null);
-        playSoundRef.current(
-          myResult === "win" ? "gameWin" : myResult === "loss" ? "gameLose" : "gameDraw",
-        );
 
         const before = isWhite ? data.whiteRatingBefore : data.blackRatingBefore;
         const after = isWhite ? data.whiteRatingAfter : data.blackRatingAfter;
@@ -1105,7 +1116,11 @@ export function OnlineChessGame({
           setCooldownUntilMs(null);
         }
 
-        if (!drawActionRef.current && !finishedRef.current) {
+        if (
+          !drawActionRef.current &&
+          !finishedRef.current &&
+          Date.now() - drawCancelledAtRef.current >= 4000
+        ) {
           const offered = srv.status === "in_progress" ? srv.drawOfferBy : null;
           setDrawOfferReceived(Boolean(offered) && offered !== state.myColor);
           setDrawOfferSent(offered === state.myColor);
@@ -1517,17 +1532,51 @@ export function OnlineChessGame({
     }
   }
 
+  // Auto-cancel sent draw offer after 10s so neither side sees a stuck offer/notification.
+  useEffect(() => {
+    if (!drawOfferSent) return;
+    const timer = setTimeout(() => {
+      drawCancelledAtRef.current = Date.now();
+      setDrawOfferSent(false);
+      setStatusMessage(null);
+      void http
+        .post(`/api/rooms/${roomCode}/event`, { type: "draw-cancel" })
+        .catch(() => {
+          // Best-effort clear; next move/game end also clears drawOfferBy.
+        });
+    }, 10_000);
+    return () => clearTimeout(timer);
+  }, [drawOfferSent, roomCode]);
+
+  // Auto-dismiss received draw banner after 10s even if sender disconnects before cancelling.
+  useEffect(() => {
+    if (!drawOfferReceived) return;
+    const startedAt = Date.now();
+    queueMicrotask(() => setDrawOfferSecondsLeft(10));
+    const tick = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((10_000 - (Date.now() - startedAt)) / 1000));
+      setDrawOfferSecondsLeft(remaining);
+    }, 500);
+    const timer = setTimeout(() => {
+      drawCancelledAtRef.current = Date.now();
+      setDrawOfferReceived(false);
+    }, 10_000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timer);
+    };
+  }, [drawOfferReceived]);
+
   // Draw offer actions
   async function handleSendDrawOffer() {
     if (drawActionRef.current) return;
     drawActionRef.current = true;
     setDrawOfferSent(true);
-    setStatusMessage("Draw offer sent. Waiting for response...");
+    setStatusMessage(null);
     try {
       await http.post(`/api/rooms/${roomCode}/event`, {
         type: "draw-offer",
       });
-      toast.info("Draw offer sent", { description: "Waiting for opponent response." });
     } catch (err) {
       console.error("Failed to send draw offer", err);
       setDrawOfferSent(false);
@@ -1551,6 +1600,7 @@ export function OnlineChessGame({
   async function handleDeclineDraw() {
     if (drawActionRef.current) return;
     drawActionRef.current = true;
+    drawCancelledAtRef.current = Date.now();
     setDrawOfferReceived(false);
     try {
       await http.post(`/api/rooms/${roomCode}/event`, {
@@ -1572,6 +1622,7 @@ export function OnlineChessGame({
       return;
     }
     setConfirmResign(false);
+    setEndSoundAlreadyPlayed(true);
     playSound("resign");
     const winner = myColor === "white" ? "black" : "white";
     await finalizeGame(winner, "resignation");
@@ -1949,7 +2000,8 @@ export function OnlineChessGame({
     drawOfferReceived ? (
       <div className="w-full p-3.5 bg-purple-100 border-2 border-purple-800 rounded-xl flex items-center justify-between gap-3 shadow-[3px_3px_0px_rgba(var(--shadow-hue),0.75)] animate-in fade-in zoom-in-95 duration-150">
         <span className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
-          <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!
+          <Handshake className="w-5 h-5 text-purple-700" /> Opponent offered a draw!{" "}
+          <span className="font-mono text-xs tabular-nums opacity-80">({drawOfferSecondsLeft}s)</span>
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -2351,6 +2403,31 @@ export function OnlineChessGame({
   // ══════════════════════════════════════════════════════════════════════════
   // 2. SHARED FOCUS MODE (Mobile Portrait / Landscape + Desktop Vignette)
   // ══════════════════════════════════════════════════════════════════════════
+  const onlineModalOutcome = isAbandoned ? "abandoned" : gameOverResult;
+  const renderGameResultModal = () => (
+    <GameResultModal
+      mode="online"
+      outcome={onlineModalOutcome}
+      reason={isAbandoned ? "abandoned" : gameOverReason}
+      game={game}
+      gameKey={roomCode}
+      alreadyFinishedOnMount={alreadyFinishedOnMount}
+      playEndSound={!endSoundAlreadyPlayed && !isAbandoned}
+      saveStatus={saveStatus}
+      ratingChange={ratingChange}
+      isSignedIn={Boolean(session?.user)}
+      isUnrated={isUnrated}
+      unratedReason={unratedReason}
+      isAssisted={totalAssistsUsed > 0}
+      primaryActionLabel="Back to Lobby"
+      onPrimaryAction={onExit}
+      onAnalyze={
+        !isAbandoned && moves.length > 0 ? () => void openAnalysisOverlay() : undefined
+      }
+      onExit={onExit}
+    />
+  );
+
   if (isFocusMode) {
     const focusToolbarActions: FocusActionItem[] = [
       ...(rules.hintsLimit > 0
@@ -2609,23 +2686,7 @@ export function OnlineChessGame({
                 </div>
               </OverlayPortal>
               {renderPromotionModal()}
-              {gameOverResult && (
-                <GameResultCard
-                  result={gameOverResult}
-                  reason={gameOverReason}
-                  session={session}
-                  saveStatus={saveStatus}
-                  onPlayAgain={onExit}
-                  onAnalyze={moves.length > 0 ? () => void openAnalysisOverlay() : undefined}
-                  onExit={onExit}
-                  ratingChange={ratingChange}
-                  isUnrated={isUnrated}
-                  unratedReason={unratedReason}
-                  isAssisted={totalAssistsUsed > 0}
-                  isOverlay
-                />
-              )}
-              {renderAbandonedCard(true)}
+              {renderGameResultModal()}
               <ReadOnlyRulesSheet
                 isOpen={showRulesSheet}
                 mode="online"
@@ -3052,6 +3113,7 @@ export function OnlineChessGame({
         {renderAbandonedCard(false)}
       </div>
 
+      {renderGameResultModal()}
       {renderPromotionModal()}
       {showAnalysisOverlay && (
         <DynamicAnalysisView
